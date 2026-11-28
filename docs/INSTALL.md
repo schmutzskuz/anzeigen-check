@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.3.0"}
+{"ok":true,"version":"0.4.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -208,7 +208,7 @@ geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.3.0).*
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.4.0).*
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
 späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.

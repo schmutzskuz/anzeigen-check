@@ -82,16 +82,23 @@ final class Matcher
      * sellerRef ist eine je Antwort vergebene laufende Nummer: Gleiche Nummer heißt
      * gleicher Verkäufer. Der gespeicherte Verkäufer-Hash verlässt den Server nicht.
      * photos nennt die angefragten Hashes, zu denen die Anzeige passt.
+     * selfFirst ist true, wenn die angefragte Anzeige schon länger bekannt ist als die
+     * gefundene (first_seen = erste Prüfung mit Teilen, nicht das Einstelldatum).
      *
-     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>}>
+     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, selfFirst:bool}>
      */
     public function bildTreffer(array $a): array
     {
+        $bekannt = $this->pdo->prepare('SELECT first_seen FROM ads WHERE platform = ? AND ad_id = ?');
+        $bekannt->execute([$a['platform'], $a['adId']]);
+        // false, wenn die Anzeige noch nie gespeichert wurde
+        $eigenesErstes = $bekannt->fetchColumn();
+
         $abstand = 'BIT_COUNT(i.dhash ^ ' . self::HEX . ')';
         $abfrage = $this->pdo->prepare(
-            'SELECT ad_id, seller_hash, same_seller, distance
+            'SELECT ad_id, seller_hash, same_seller, distance, first_seen
              FROM (
-                SELECT a.ad_id, a.seller_hash, a.last_seen, (a.seller_hash = ?) AS same_seller,
+                SELECT a.ad_id, a.seller_hash, a.first_seen, a.last_seen, (a.seller_hash = ?) AS same_seller,
                        ' . $abstand . ' AS distance,
                        ROW_NUMBER() OVER (PARTITION BY a.seller_hash
                                           ORDER BY ' . $abstand . ', a.last_seen DESC) AS nr
@@ -110,7 +117,12 @@ final class Matcher
             foreach ($abfrage->fetchAll() as $zeile) {
                 $id = (string) $zeile['ad_id'];
                 $nummer = $verkaeufer[$zeile['seller_hash']] ??= count($verkaeufer) + 1;
-                $treffer[$id] ??= self::treffer($zeile) + ['sellerRef' => $nummer, 'photos' => []];
+                $treffer[$id] ??= self::treffer($zeile) + [
+                    'sellerRef' => $nummer,
+                    'photos' => [],
+                    // DATETIME-Strings "JJJJ-MM-TT hh:mm:ss" lassen sich direkt vergleichen
+                    'selfFirst' => $eigenesErstes !== false && $eigenesErstes < $zeile['first_seen'],
+                ];
                 $treffer[$id]['distance'] = min($treffer[$id]['distance'], (int) $zeile['distance']);
                 if (!in_array($hash, $treffer[$id]['photos'], true)) {
                     $treffer[$id]['photos'][] = $hash;

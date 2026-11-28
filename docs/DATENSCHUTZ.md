@@ -87,8 +87,8 @@ genannten Angaben zur Anzeige sowie den Zeitpunkt der ersten und der letzten Pr�
 
 Wer eine Anzeige prüft, erhält vom Server die Nummern anderer Anzeigen mit ähnlichen Fotos oder
 Texten, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer
-stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), und einen
-Vergleichspreis.
+stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), ob die geprüfte
+Anzeige schon länger bekannt ist als diese, und einen Vergleichspreis.
 
 ### IP-Adresse
 

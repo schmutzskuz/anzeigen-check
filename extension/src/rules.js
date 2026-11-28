@@ -23,6 +23,7 @@
     preisAuffaellig: 20,
     gleichesFoto: 35,          // genau ein anderer Verkäufer nutzt dasselbe Foto
     herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
+    fotoOriginal: 15,          // ein anderer Verkäufer, aber diese Anzeige war zuerst da
     gleicherText: 25,
     gewerblichMitImpressum: -10,
     abholungUndSicherBezahlen: -10,
@@ -138,8 +139,9 @@
    * @param {Date} [optionen.jetzt]
    * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
    *   { imageMatches, textMatches, priceMedian, priceCount }, ohne Vergleich null.
-   *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[] };
-   *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
+   *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[], selfFirst? };
+   *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes,
+   *   selfFirst heißt: Die Datenbank kennt die geprüfte Anzeige länger als diese.
    * @returns {{risiko:number, vertrauen:number, ampel:string, ampelText:string,
    *   gruende:object[], fehlend:string[]}} Die Punkte in gruende sind Risikopunkte.
    */
@@ -181,7 +183,10 @@
 
     if (treffer) bewerteTreffer(ad, treffer, regel);
 
-    // Entlastendes
+    // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
+    // entlasten weder "Etablierter Verkäufer" noch Abholung mit "Sicher bezahlen".
+    // Beim Herstellerfoto und beim mutmaßlichen Original bleiben beide.
+    const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (verkaeufer.gewerblich === true && verkaeufer.impressum === true) {
       regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, 'Gewerblicher Anbieter mit Impressum.');
     }
@@ -189,13 +194,10 @@
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
     const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
-      && abzeichen.length >= GRENZEN.etabliertAbzeichen) {
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
         `Etablierter Verkäufer: Konto älter als ${GRENZEN.etabliertJahre} Jahre und ${abzeichen.length} Abzeichen.`);
     }
-    // Ein fremdes Foto wiegt schwerer: Dann entlasten Abholung und "Sicher bezahlen" nicht
-    // (ein Herstellerfoto zählt dabei nicht als fremdes Foto)
-    const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, 'Abholung möglich und „Sicher bezahlen“ wird angeboten.');
     }
@@ -223,10 +225,14 @@
    * Teilt Foto-Treffer bei fremden Verkäufern danach, wie viele andere Verkäufer dasselbe
    * Foto nutzen. Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen,
    * deshalb gilt je Foto die höhere Zahl einer Quelle – gezählt wird nur, was sicher ist.
-   * @returns {{einzeln: object[], hersteller: boolean}} einzeln = Treffer zu Fotos mit
-   *   genau einem anderen Verkäufer
+   * Ein Foto mit nur einem anderen Verkäufer gilt als "Original hier", wenn die Datenbank
+   * jede Anzeige mit diesem Foto erst nach der geprüften gesehen hat. Treffer, über die
+   * die Datenbank nichts weiß (nur aus der Suche), belegen das nicht.
+   * @returns {{fremd: object[], original: object[], hersteller: boolean}} fremd und
+   *   original = Treffer zu Fotos mit genau einem anderen Verkäufer
    */
   function werteFotos(fremde) {
+    const neuere = new Set(fremde.filter((t) => t.selfFirst === true).map((t) => String(t.adId)));
     const fotos = new Map(); // eigenes Foto → { treffer, verkaeufer je Quelle }
     for (const t of fremde) {
       for (const foto of t.photos?.length ? t.photos : ['?']) {
@@ -238,14 +244,16 @@
         if (t.sellerRef != null) eintrag.quellen.get(quelle).add(t.sellerRef);
       }
     }
-    const einzeln = [];
+    const fremd = [];
+    const original = [];
     let hersteller = false;
     for (const { treffer, quellen } of fotos.values()) {
       const anzahl = Math.max(...[...quellen.values()].map((verkaeufer) => verkaeufer.size));
       if (anzahl >= GRENZEN.herstellerfotoAbVerkaeufern) hersteller = true;
-      else einzeln.push(...treffer);
+      else if (treffer.every((t) => neuere.has(String(t.adId)))) original.push(...treffer);
+      else fremd.push(...treffer);
     }
-    return { einzeln, hersteller };
+    return { fremd, original, hersteller };
   }
 
   /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */
@@ -264,11 +272,15 @@
     const fotos = andereAnzeigen(treffer.imageMatches);
     const fremdeFotos = fotos.filter((t) => !t.sameSeller);
     if (fremdeFotos.length) {
-      const { einzeln, hersteller } = werteFotos(fremdeFotos);
-      // Nutzt auch nur eines der Fotos genau ein anderer Verkäufer, zählt das voll
-      if (einzeln.length) {
+      const { fremd, original, hersteller } = werteFotos(fremdeFotos);
+      // Es zählt nur die schwerste Einstufung: Nutzt auch nur eines der Fotos genau ein
+      // anderer Verkäufer, ohne dass diese Anzeige zuerst da war, zählt das voll
+      if (fremd.length) {
         regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto,
-          `Gleiches Foto in Anzeige eines anderen Verkäufers (ID ${ids(einzeln)}).`);
+          `Gleiches Foto in Anzeige eines anderen Verkäufers (ID ${ids(fremd)}).`);
+      } else if (original.length) {
+        regel('foto-original', PUNKTE.fotoOriginal,
+          'Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original');
       } else if (hersteller) {
         regel('herstellerfoto', PUNKTE.herstellerfoto, 'Herstellerfoto, wird von mehreren Anbietern genutzt');
       }
