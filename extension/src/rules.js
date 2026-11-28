@@ -30,7 +30,10 @@
     formulierungJe: 5,
     formulierungMax: 20,
     nurEinFoto: 5,
-    preisAuffaellig: 20,
+    // Preisalarm gestaffelt nach Anteil am Median (härteste Stufe zuerst). Mit zusätzlichem
+    // Zubehör eine Stufe härter. Erst ab preisStarkAb zählt er als starkes Signal.
+    preisStufen: [{ anteil: 0.45, punkte: 30 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
+    preisStarkAb: 20,
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
     gehacktesKonto: 20,        // altes Konto und sehr niedriger Preis oder nur ganz neue Anzeigen
     allgemeinerName: 5,        // "Privat", "Anbieter", Initialen …
@@ -51,7 +54,6 @@
   const GRENZEN = {
     kontoSehrNeuTage: 30,
     kontoNeuMonate: 6,
-    preisAnteilVomMedian: 0.6, // darunter gilt der Preis als deutlich zu niedrig
     preisMinVergleichswerte: 5,
     gehacktMaxAnzeigen: 2,     // höchstens so viele Anzeigen online (und Konto "etabliert" alt)
     // Gehacktes Konto ohne Preisalarm: alle aktiven Anzeigen (2 bis 5, davon mindestens eine
@@ -237,6 +239,16 @@
 
   // Starke Signale: Zwei davon zusammen deckeln den Vertrauens-Score (siehe GRENZEN.maxVertrauenKombi)
   const STARKE_SIGNALE = ['preis-auffaellig', 'gehacktes-konto', 'foto-fremder-verkaeufer', 'freunde-familie'];
+
+  // Zubehör, das über die Grundausstattung hinausgeht (Titel oder Beschreibung). Ein einzelner
+  // "Controller" oder "Joy-Con" gehört meist zur Konsole und zählt nur mit "zweiter", "2" usw.
+  // "Spiel(e)" nur großgeschrieben, damit "ich spiele" nicht zählt. Verneintes zählt nicht.
+  const ZUSATZ_ZUBEHOER = [
+    /\bpro[\s-]?controller\b/giu,
+    /(?<!\p{L})(?:zwei|drei|vier|[2-4]|zweite[nmr]?|zus(?:ä|ae)tzliche[nmr]?|extra|weitere[nmr]?)\s+(?:controller|joy[\s-]?cons?)(?!\p{L})/giu,
+    /(?<!\p{L})(?:tasche|transporttasche|schutzhülle|hülle|case|amiibos?|ladestation|headset|kopfhörer|schutzfolie|panzerglas)(?!\p{L})/giu,
+    /(?<!\p{L})(?:Spiele?|Games?)(?!\p{L})/gu,
+  ];
 
   /* ---------- Hilfsfunktionen ---------- */
 
@@ -434,18 +446,20 @@
     if (treffer) bewerteTreffer(ad, treffer, regel);
     const liste = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : null;
     const ploetzlich = liste?.ploetzlich === true;
-    const preisAlarm = gruende.some((g) => g.id === 'preis-auffaellig');
+    const preisGrund = gruende.find((g) => g.id === 'preis-auffaellig');
+    const preisAlarm = Boolean(preisGrund);
+    const preisStark = preisAlarm && preisGrund.punkte >= PUNKTE.preisStarkAb;
 
     // Übernommene Konten: altes Konto mit kaum Anzeigen und sehr niedrigem Preis – oder altes
     // Konto, dessen aktive Anzeigen alle erst in den letzten Tagen eingestellt wurden.
     // Zählt einmal; "Plötzlich viele neue Anzeigen" sagt schon dasselbe.
     const altesKonto = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt);
-    const gehacktPreis = preisAlarm && altesKonto
+    const gehacktPreis = preisStark && altesKonto
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
     // Nur neue Anzeigen allein sind bei alten Konten häufig harmlos (Gelegenheitsverkäufer):
-    // Das zählt erst zusammen mit einem Preisalarm oder einem allgemeinen Verkäufernamen.
+    // Das zählt erst zusammen mit Preisalarm, allgemeinem Verkäufernamen oder "Freunde und Familie".
     const gehacktNeu = !gehacktPreis && altesKonto && !ploetzlich && liste?.alleNeu > 0
-      && (preisAlarm || allgemeinerName);
+      && (preisAlarm || allgemeinerName || freundeFamilie);
     if (gehacktPreis) {
       regel('gehacktes-konto', PUNKTE.gehacktesKonto,
         verkaeufer.anzeigenOnline === 1 ? t('gehacktEins', GRENZEN.etabliertJahre)
@@ -466,16 +480,17 @@
     // "Sicher bezahlen". Beim Herstellerfoto und beim mutmaßlichen Original bleibt alles.
     // Außerdem: kein Etabliert-Bonus bei möglichem gehacktem Konto, und "Sicher bezahlen"
     // zählt nicht, wenn der Text "Freunde und Familie" verlangt. Bei einem Preisalarm
-    // entfallen beide Boni (Etabliert und Abholung mit "Sicher bezahlen").
+    // entfallen beide Boni (Etabliert und Abholung mit "Sicher bezahlen"), bei "Freunde und
+    // Familie" alle drei (auch das Impressum).
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
-    if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto) {
+    if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto && !freundeFamilie) {
       regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, t('gewerblichImpressum'));
     }
     const abholungAusgeschlossen = formulierungen.includes('nur Versand') || formulierungen.includes('keine Abholung');
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
     const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
-      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt && !ploetzlich && !preisAlarm) {
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt && !ploetzlich && !preisAlarm && !freundeFamilie) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
         t('etabliert', [GRENZEN.etabliertJahre, abzeichen.length]));
     }
@@ -485,7 +500,9 @@
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
     let risiko = Math.max(0, Math.min(100, summe));
-    const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)).map((g) => g.id));
+    // Der Preisalarm zählt erst ab der 60-%-Stufe als starkes Signal
+    const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)
+      && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
     if (starke.size >= GRENZEN.kombiMinSignale) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
@@ -639,24 +656,31 @@
     return ergebnis.sort((a, b) => FOTO_ARTEN.indexOf(a.art) - FOTO_ARTEN.indexOf(b.art));
   }
 
+  /** Bietet die Anzeige mehr als den Hauptartikel an (Bundle im Titel oder Zubehör im Text)? */
+  function hatZusatzZubehoer(ad) {
+    if (AC.suche?.istBundle?.(ad.titel) === true) return true;
+    const text = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
+    return fundstellen(text, ZUSATZ_ZUBEHOER).length > 0;
+  }
+
   /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */
   function bewerteTreffer(ad, treffer, regel) {
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
 
-    // Preisvergleich aus Suche und Datenbank; zählt höchstens einmal
+    // Preisvergleich aus Suche und Datenbank; zählt höchstens einmal (die niedrigere Quote)
     if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
-      const quellen = [
-        treffer.suchPreis,
-        { median: treffer.priceMedian, anzahl: treffer.priceCount },
-      ];
-      const zuNiedrig = quellen.find((q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0
-        && ad.preisCent < q.median * GRENZEN.preisAnteilVomMedian);
-      if (zuNiedrig) {
-        // Ein Bundle (Konsole + Spiel) unter dem Preis des Hauptartikels ist noch auffälliger
-        const bundle = AC.suche?.istBundle?.(ad.titel) === true;
-        regel('preis-auffaellig', PUNKTE.preisAuffaellig,
-          t(bundle ? 'preisAuffaelligBundle' : 'preisAuffaellig', AC.i18n.euro(zuNiedrig.median)));
+      const quellen = [treffer.suchPreis, { median: treffer.priceMedian, anzahl: treffer.priceCount }]
+        .filter((q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0);
+      const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
+      const stufen = PUNKTE.preisStufen;
+      const stufe = vergleich ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
+      if (stufe >= 0) {
+        // Mehr Zubehör als die Grundausstattung und trotzdem billiger: eine Stufe härter
+        const zubehoer = hatZusatzZubehoer(ad);
+        const punkte = stufen[zubehoer ? Math.max(0, stufe - 1) : stufe].punkte;
+        regel('preis-auffaellig', punkte,
+          t(zubehoer ? 'preisAuffaelligBundle' : 'preisAuffaellig', AC.i18n.euro(vergleich.median)));
       }
     }
 
@@ -696,5 +720,5 @@
     }
   }
 
-  AC.rules = { bewerte, listenFotos, istAllgemeinerName, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, listenFotos, istAllgemeinerName, hatZusatzZubehoer, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
 })();

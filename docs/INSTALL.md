@@ -283,8 +283,10 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    senkt den Vertrauens-Score (nutzen es mehrere Verkäufer, gilt es als Herstellerfoto und senkt
    ihn nur wenig). Außerdem vergleicht die Suche den **Preis**: Liegt er deutlich unter
    vergleichbaren Angeboten, senkt das den Score, und Pluspunkte für Abholung mit „Sicher
-   bezahlen“ oder einen langjährigen Verkäufer entfallen. Wird etwas im Paket angeboten
-   („Konsole + Spiel“), vergleicht TagCheck mit dem Preis des Hauptartikels allein. **Klicke deshalb bei teuren Käufen immer auf
+   bezahlen“ oder einen langjährigen Verkäufer entfallen. Je billiger, desto mehr Abzug (ab
+   unter 70 % des üblichen Preises). Gibt es Zubehör dazu („Konsole + Spiel“, „mit Pro
+   Controller und Tasche“) und ist es trotzdem billiger als die Konsole allein, zieht TagCheck
+   mehr ab. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,

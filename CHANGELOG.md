@@ -2,6 +2,15 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.17.0 – 28.11.2026
+
+- Preisalarm gestaffelt: unter 70 % des Medians −10, unter 60 % −20, unter 45 % −30. Als starkes
+  Signal für den Kombi-Deckel und das gehackte Konto zählt er erst ab −20.
+- Zubehör aus Titel und Beschreibung (Pro Controller, Tasche, Spiele, Amiibo …): Liegt ein solches
+  Angebot unter dem Median, eine Stufe härter, Text „trotz zusätzlichem Zubehör“.
+- „Freunde und Familie“ streicht alle Boni (Etabliert, Gewerbe, Abholung/„Sicher bezahlen“).
+- „Gehacktes Konto über neue Anzeigen“ zählt auch zusammen mit „Freunde und Familie“.
+
 ## Erweiterung 0.16.0 – 28.11.2026
 
 - Kombi-Deckel: Zwei oder mehr starke Signale (Preisalarm, gehacktes Konto, fremdes Foto,

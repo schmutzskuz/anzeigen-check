@@ -121,7 +121,7 @@ Umgesetzt so:
   im Hauptteil (Pro, Max, Plus, Mini, OLED, Digital …) und zusätzliche 1–2-stellige Zahlen
   („Switch“ ≠ „Switch 2“), Zubehör (Tasche, Hülle, Kabel …, außer hinter „mit“/„inkl.“/„+“),
   Gesuche, Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
-  5 Preisen. Bei einem Bundle heißt der Grund „… – trotz Zubehör/Spiel“.
+  5 Preisen. Mit zusätzlichem Zubehör heißt der Grund „… – trotz zusätzlichem Zubehör“.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
   Nichts davon geht ans Backend.
 
@@ -186,11 +186,11 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | – Link im Text (außer kleinanzeigen.de, wa.me, t.me) | +10 |
 | – Maschinenübersetzung: Genusfehler („meine Auto“), „ich bin verkaufen“; Wendungen wie „Lieber Käufer“, „für mehr Informationen“, Leerzeichen vor ?/! zählen erst zu zweit | +10 |
 | – Auffällig viele Großbuchstaben (≥ 8 Wörter, über die Hälfte) oder Ausrufezeichen (≥ 6 oder 3× „!!“) | +5 |
-| „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“); deckelt den Vertrauens-Score zusätzlich bei **69** (nie grün) | +20 |
+| „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“); deckelt den Vertrauens-Score zusätzlich bei **69** (nie grün); streicht alle Boni (Etabliert, Gewerbe, Abholung/„Sicher bezahlen“) | +20 |
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
-| Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
-| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm oder allgemeiner Verkäufername (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
+| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +30**. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +30 |
+| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm, allgemeiner Verkäufername oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
 | Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
 | Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
@@ -201,15 +201,25 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
-| Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel) | −10 |
+| Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
-| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“) → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
-| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“ und bei einem Preisalarm) | −10 |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“) → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
 Vergleichsangebote um 630 €, Name „privater Anbieter“, Konto seit 2012, 2 Anzeigen online, beide
 aus den letzten 3 Tagen → vorher 100 (grün), der Name startet Suche und Verkäuferliste, danach
-**35/100, rot** (Kombi-Deckel: Preisalarm + gehacktes Konto). Das ist der „Borkum-Testfall“.
+**35/100, rot** (Preis 56 % mit Zubehör → +30, Kombi-Deckel: Preisalarm + gehacktes Konto).
+Das ist der „Borkum-Testfall“ (Testfall A).
+
+**Testfall B:** „Nintendo Switch 2 - Zelda 40th Anniversary Edition“ für 400 € (Median 620 €, 65 %),
+laut Beschreibung mit Pro Controller und Tasche, F&F im Text, Name „Privater Nutzer“, Konto seit
+2022, 1 Anzeige online → vorher 69 (gelb), danach **25/100, rot** (Preis +10 → mit Zubehör +20,
+Kombi-Deckel aus Preis und F&F).
+
+**Fehlalarme, die grün bzw. gelb bleiben müssen:** ehrliche Anzeige mit 68 % des Medians ohne
+weitere Signale (90, grün); F&F allein (69, gelb); „Privat“ mit normalem Preis und alten Anzeigen
+(grün); Verkäufer „S.N.“ (kein Abzug).
 
 **Testfall:** 320 € bei Vergleichsangeboten um 625 €, „Freunde und Familie“ im Text, Konto seit
 2013 mit Top-Abzeichen, 1 Anzeige online → vor der Suche 69 (gelb), die Suche startet
