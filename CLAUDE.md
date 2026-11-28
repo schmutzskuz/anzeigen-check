@@ -95,7 +95,7 @@ parst die erste Ergebnisseite, berechnet dHash der Vorschaubilder und zeigt Anze
 gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche pro Anzeige,
 mindestens 10 Sekunden zwischen zwei Suchen. Auf Klick – und **automatisch genau einmal**, wenn
 schon ohne Suche ein Warnsignal vorliegt: „Freunde und Familie“, Konto jünger als 30 Tage,
-Kontaktdaten im Text oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
+Kontaktdaten im Text, Mitleidsgeschichte oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
 auch ein fehlgeschlagener Versuch zählt (`autosuche:<ID>`, 60 Tage), von Hand geht es weiter.
 „Spedition“ und „Zoll“ allein lösen keine automatische Suche aus (zählen aber als Formulierung).
 Abschaltbar in den Optionen: „Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen“
@@ -149,9 +149,16 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Konto jünger als 30 Tage | +20 |
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
 | Keine Abzeichen / keine Bewertungen | +10 |
-| Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
+| **Textanalyse** (zusammen höchstens +30, schwerste zuerst; Gekürztes bleibt als Info sichtbar): | |
+| – Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
+| – Vorkasse, Anzahlung, Kaution, „vorab überweisen“, Reservierungsgebühr (nicht verneint; Kaution nicht bei Vermietung) | +15 |
+| – Zeitdruck: „muss heute noch weg“, „schnell sein“, „eilt“, „wer zuerst kommt“ (nicht „kann heute noch abgeholt werden“) | +10 |
+| – Mitleidsgeschichte: Krankheit, Krankenhaus, Notlage, „brauche das Geld“, Umzug ins Ausland | +10 |
+| – Link im Text (außer kleinanzeigen.de, wa.me, t.me) | +10 |
+| – Maschinenübersetzung: Genusfehler („meine Auto“), „ich bin verkaufen“; Wendungen wie „Lieber Käufer“, „für mehr Informationen“, Leerzeichen vor ?/! zählen erst zu zweit | +10 |
+| – Auffällig viele Großbuchstaben (≥ 8 Wörter, über die Hälfte) oder Ausrufezeichen (≥ 6 oder 3× „!!“) | +5 |
 | „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“); deckelt den Vertrauens-Score zusätzlich bei **69** (nie grün) | +20 |
-| Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
+| Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
 | Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig | +20 |
@@ -236,6 +243,14 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Die Frist steht auch in `docs/DATENSCHUTZ.md` und `docs/INSTALL.md`.
 
 ---
+
+## Gestaltung
+
+Ruhig und kompakt wie ein Werkzeug, kein „KI-Look“: Systemschrift, 13 px Grundschrift,
+Zahlen tabellarisch (`tabular-nums`), linksbündig, dünne Trennlinien statt Karten.
+Eine Akzentfarbe `#1E2B3C` (Kopfzeile, Buttons, Links). Ampelfarben nur für den Score-Punkt
+und die Punkte-Zahlen. Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis.
+Icons: `extension/icons/icon-{16,32,48,128}.png` (Vorlage `icon.svg`).
 
 ## Dokumentation
 

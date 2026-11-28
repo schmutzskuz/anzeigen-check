@@ -105,10 +105,10 @@
   /** Ein Eintrag der Liste "Ähnliche Anzeigen". */
   function suchEintrag(t) {
     const merkmale = [
-      t.gleichesFoto && h('span', { class: 'ac-marke ac-marke-foto' }, 'gleiches Foto'),
-      t.aehnlicherTitel && h('span', { class: 'ac-marke' }, 'ähnlicher Titel'),
-      t.gleicherVerkaeufer && h('span', { class: 'ac-marke' }, 'selber Verkäufer'),
-    ];
+      t.gleichesFoto && h('strong', {}, 'gleiches Foto'),
+      t.aehnlicherTitel && 'ähnlicher Titel',
+      t.gleicherVerkaeufer && 'selber Verkäufer',
+    ].filter(Boolean).flatMap((m, i) => (i ? [' · ', m] : [m]));
     const titel = t.link
       ? h('a', { href: t.link, target: '_blank', rel: 'noopener noreferrer' }, t.titel)
       : h('span', {}, t.titel);
@@ -116,7 +116,7 @@
       t.vorschauUrl ? h('img', { src: t.vorschauUrl, alt: '', loading: 'lazy' }) : null,
       h('div', {}, titel,
         h('span', { class: 'ac-eckdaten' }, [t.preis, t.ort].filter(Boolean).join(' · ')),
-        h('span', { class: 'ac-marken' }, ...merkmale.filter(Boolean))));
+        h('span', { class: 'ac-merkmale' }, ...merkmale)));
   }
 
   function preisZeile({ median, anzahl }) {
@@ -168,9 +168,6 @@
   }
 
   function zeigePanel(ergebnis, abgleich, suche) {
-    const lampen = ['rot', 'gelb', 'gruen'].map((farbe) =>
-      h('span', { class: `ac-lampe ac-lampe-${farbe}${farbe === ergebnis.ampel ? ' ac-an' : ''}` }));
-
     const liste = ergebnis.gruende.length
       ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
         h('li', { class: grundArt(g.punkte) },
@@ -179,11 +176,9 @@
       : h('p', { class: 'ac-leer' }, 'Keine Auffälligkeiten gefunden.');
 
     const panel = panelGeruest(ergebnis.ampel, `${ergebnis.vertrauen}/100`, [
-      h('div', { class: 'ac-ampelzeile' },
-        h('div', { class: 'ac-ampel', 'aria-hidden': 'true' }, ...lampen),
-        h('div', {},
-          h('strong', { class: 'ac-urteil' }, ergebnis.ampelText),
-          h('span', { class: 'ac-score' }, `Vertrauens-Score: ${ergebnis.vertrauen} von 100`))),
+      h('p', { class: 'ac-urteil' },
+        h('strong', {}, ergebnis.ampelText),
+        h('span', { class: 'ac-score' }, `Vertrauens-Score: ${ergebnis.vertrauen} von 100`)),
       liste,
       ergebnis.fehlend.length
         ? h('p', { class: 'ac-fehlend' }, `Nicht gefunden, daher nicht bewertet: ${ergebnis.fehlend.join(', ')}.`)

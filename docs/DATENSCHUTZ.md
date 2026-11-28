@@ -49,8 +49,8 @@ Titel auf, und zwar
 
 - wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst, oder
 - **automatisch, ohne Klick,** wenn die geöffnete und sichtbare Anzeige ein Warnsignal zeigt:
-  „Freunde und Familie“ im Text, ein Konto, das jünger als 30 Tage ist, Kontaktdaten im Text oder
-  verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Das geschieht je
+  „Freunde und Familie“ im Text, ein Konto, das jünger als 30 Tage ist, Kontaktdaten im Text, eine
+  Mitleidsgeschichte oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Das geschieht je
   Anzeige höchstens einmal, auch wenn der Versuch scheitert. **Abschalten** kannst du das in den
   Einstellungen mit dem Haken **Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen**
   (voreingestellt: an).

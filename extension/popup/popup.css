@@ -1,33 +1,58 @@
+/* Gleiche Gestaltung wie das Panel: eine Akzentfarbe, Ampelfarben nur für Punkt und Zahlen. */
+:root {
+  --akzent: #1e2b3c;
+  --text: #1c1f23;
+  --leise: #63676c;
+  --linie: #e4e4e1;
+  --rot: #c0392b;
+  --gelb: #c99700;
+  --gruen: #2e7d4f;
+  --grau: #8a8f94;
+}
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   width: 300px;
-  padding: 12px;
+  padding: 8px 10px 10px;
   background: #fff;
-  color: #1d1f21;
-  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-h1 { font-size: 14px; font-weight: 600; }
+header { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--linie); }
+h1 { color: var(--akzent); font-size: 13px; font-weight: 600; }
 
-.urteil { display: flex; align-items: center; gap: 8px; }
-#licht { width: 14px; height: 14px; border-radius: 50%; }
-#licht.gruen { background: #2e9e44; }
-#licht.gelb { background: #f0b400; }
-#licht.rot { background: #d93025; }
-#ampeltext { flex: 1; font-size: 16px; }
+#meldung { padding-top: 6px; }
+
+.urteil { display: flex; align-items: center; gap: 7px; padding: 7px 0 2px; }
+#licht { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--grau); }
+#licht.gruen { background: var(--gruen); }
+#licht.gelb { background: var(--gelb); }
+#licht.rot { background: var(--rot); }
+#ampeltext { flex: 1; font-weight: 600; }
 #score { font-weight: 600; font-variant-numeric: tabular-nums; }
 
-#titel { margin: 6px 0; overflow: hidden; color: #5a6066; text-overflow: ellipsis; white-space: nowrap; }
+#titel { padding-bottom: 6px; overflow: hidden; color: var(--leise); text-overflow: ellipsis; white-space: nowrap; }
 
 ul { list-style: none; }
-li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid #eceef0; }
-.punkte { flex: none; min-width: 32px; font-weight: 700; text-align: right; }
-.risiko .punkte { color: #a31b12; }
-.entlastung .punkte { color: #1c6b2c; }
-.info .punkte { color: #5a6066; }
+li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linie); }
+.punkte { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.risiko .punkte { color: var(--rot); }
+.entlastung .punkte { color: var(--gruen); }
+.info .punkte { color: var(--grau); font-weight: 400; font-size: 12px; }
 
-#einstellungen { margin-top: 10px; background: none; border: 0; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; }
+.hinweis { padding-top: 6px; border-top: 1px solid var(--linie); color: var(--leise); font-size: 11px; }
 
-.hinweis { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #6b7177; font-size: 11px; }
+#einstellungen {
+  margin-top: 8px;
+  background: none;
+  border: 0;
+  color: var(--akzent);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: #d6d6d2;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+#einstellungen:hover { text-decoration-color: currentColor; }

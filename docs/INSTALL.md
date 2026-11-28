@@ -250,8 +250,8 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    vergleichbaren Angeboten, senkt das den Score. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
-   Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text
-   oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
+   Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
+   eine Mitleidsgeschichte oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
    nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
    Anzeigen suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je

@@ -16,7 +16,15 @@
     kontoSehrNeu: 20,          // jünger als 30 Tage
     kontoNeu: 8,               // jünger als 6 Monate
     keineAbzeichen: 10,
+    // Textanalyse: Signale im Anzeigentext, zusammen höchstens textMax
     kontaktImText: 15,
+    zeitdruck: 10,
+    mitleid: 10,
+    linkImText: 10,
+    vorkasse: 15,
+    schreibweise: 5,           // viele Großbuchstaben oder Ausrufezeichen
+    uebersetzung: 10,          // typische Fehler maschineller Übersetzung
+    textMax: 30,
     formulierungJe: 5,
     formulierungMax: 20,
     nurEinFoto: 5,
@@ -55,7 +63,8 @@
 
   // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
   // (zusätzlich verdächtige Formulierungen, siehe unten)
-  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text'];
+  // ("mitleid" enthält "Umzug ins Ausland", das früher eine Formulierung war)
+  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid'];
   // Diese Formulierungen sind oft harmlos: Sie zählen im Score, lösen aber keine Suche aus
   const FORMULIERUNGEN_OHNE_SUCHE = ['Spedition', 'Zoll'];
 
@@ -95,7 +104,7 @@
     { name: 'nur Überweisung', muster: [/\b(?:nur|ausschlie(?:ß|ss)lich)\s+(?:(?:per|gegen)\s+)?(?:vorab[\s-]?|bank[\s-]?)?(?:über|ueber)weisung/i] },
     { name: 'bin im Ausland', muster: [/\b(?:bin|befinde\s+mich|lebe|arbeite|wohne)\b[^.!?\n]{0,30}\bim\s+ausland\b/i] },
     { name: 'auf Montage', muster: [/\bauf\s+montage\b/i] },
-    { name: 'Umzug ins Ausland', muster: [/\bumzug[s]?\s+ins\s+ausland\b/i, /\bziehe[n]?\b[^.!?\n]{0,20}\bins\s+ausland\b/i] },
+    // "Umzug ins Ausland" gehört jetzt zur Textanalyse (Mitleidsgeschichten)
     { name: 'Erbschaft', muster: [/\berbschaft/i] },
     {
       // "27 Zoll" (Maßeinheit) darf nicht anschlagen
@@ -120,6 +129,78 @@
   const VERNEINT_DAVOR = /(?:^|[^\p{L}])(?:kein\p{L}*|nicht|ohne|niemals|nie)\s+(?:(?:per|über|via|an|mit|als|bei|die|das|mehr|paypal|pay\s?pal|zahlung\p{L}*|bezahlung\p{L}*|option)[\s\-„"“]+)*[„"“]?$/iu;
   const VERNEINT_DANACH = /^[“"”]?\s*(?:(?:wird|werden|ist|geht|zahlung\p{L}*|bezahlung\p{L}*)\s+)*(?:nicht|ausgeschlossen)(?!\p{L})/iu;
 
+  /* ---------- Textanalyse ---------- */
+  // Alle Muster brauchen das g-Flag (matchAll). \b kennt keine Umlaute, deshalb stehen
+  // an Wortgrenzen mit Umlaut Lookarounds.
+
+  const ZEITDRUCK = [
+    /\b(?:nur|muss|müssen|soll|sollte)\s+(?:noch\s+)?heute(?:\s+noch)?(?!\p{L})/giu,
+    // "heute noch" – aber nicht "kann heute noch abgeholt werden"
+    /\bheute\s+noch(?!\p{L})(?!\s+(?:\p{L}+\s+){0,2}(?:abhol|abgeholt|abzuhol|versend|versand|verschick|erreichbar|anschau|anzuschau|besichtig|ansehen|ausprobier|möglich|machbar))/giu,
+    /\bschnell\s+sein\b/giu,
+    /\b(?:seid|sei|wer)\s+schnell(?:\s+ist)?\b/giu,
+    /\bschnell\s+zuschlagen\b/giu,
+    /\bwer\s+zuerst\s+kommt\b/giu,
+    /\bfirst\s+come\b/giu,
+    /\beilt\b/giu,
+    /\bletzte\s+chance\b/giu,
+    /\bnur\s+noch\s+(?:wenige\s+(?:stunden|minuten)|kurz(?:e\s+zeit)?|bis\s+(?:heute|morgen))\b/giu,
+    /\bmuss\s+(?:heute|sofort|dringend|schnell)\s+weg\b/giu,
+    /\bdringend\s+(?:abzugeben|zu\s+verkaufen|verkaufen)\b/giu,
+  ];
+
+  const MITLEID = [
+    /\b(?:wegen|aufgrund|durch)\s+(?:meiner\s+|einer\s+)?(?:schweren\s+)?krankheit\b/giu,
+    /\b(?:bin|ist|wurde|wurden|sind)\s+(?:\p{L}+\s+){0,2}?(?:schwer\s+)?(?:krank|erkrankt)\b/giu,
+    /\b(?:habe|hat|an)\s+krebs\b|\bkrebs(?:erkrankung|diagnose)\b/giu,
+    /\b(?:im|ins)\s+krankenhaus\b/giu,
+    /\bchemo(?:therapie)?\b/giu,
+    /\b(?:op|operation|behandlung|arztkosten|medikamente)\s+(?:\p{L}+\s+){0,3}?(?:bezahlen|finanzieren|zahlen)\b/giu,
+    /\bnotlage\b/giu,
+    /\bfinanzielle[nr]?\s+(?:not|schwierigkeiten|probleme)\b/giu,
+    /\bgeldnot\b/giu,
+    /\bin\s+(?:eine\s+)?not\s+geraten\b/giu,
+    /\bbrauche\s+(?:\p{L}+\s+){0,2}?(?:das\s+)?geld\b/giu,
+    /\b(?:bin|wurde)\s+arbeitslos\b|\bjob\s+verloren\b/giu,
+    /\bumzug[s]?\s+ins\s+ausland\b/giu,
+    /\bziehe[n]?\b[^.!?\n]{0,20}\bins\s+ausland\b/giu,
+  ];
+
+  // Links und Domains; Kleinanzeigen selbst und Messenger-Kurzlinks zählen hier nicht
+  const LINK = /(?:https?:\/\/|www\.)[^\s<>"]+|(?<![\p{L}\d@.\-])(?:[a-z0-9][a-z0-9-]{1,62}\.)+(?:de|com|net|org|eu|info|biz|shop|store|online|site|xyz|io|me|co|at|ch|ly|link|app)(?![\p{L}\d-])(?:\/[^\s<>"]*)?/giu;
+  const LINK_AUSNAHMEN = /(?:^|[/.])(?:kleinanzeigen\.de|wa\.me|t\.me)(?:[/:?#]|$)/i;
+
+  const VORKASSE = [
+    /\bvorkasse\b/giu,
+    /\banzahlung\b/giu,
+    /\bkaution\b/giu,
+    /\b(?:vorab|im\s+voraus)\s+(?:\p{L}+\s+){0,2}?(?:bezahl|zahl|überweis)\p{L}*/giu,
+    /\b(?:reservierungs|versicherungs|bearbeitungs)gebühr\p{L}*/giu,
+  ];
+  // Bei Vermietung und Verleih ist eine Kaution üblich
+  const VERMIETUNG = /vermiet|\bmiete\b|verleih|leihgebühr|ausleihen|zu\s+leihen|mietpreis/i;
+
+  // Grammatische Geschlechtsfehler, wie sie Übersetzungsprogramme machen ("meine Auto")
+  const GENUS_FEHLER = [
+    /\bmeine\s+(?:auto|handy|fahrrad|sofa|bett|tablet|notebook|telefon|smartphone|iphone|motorrad|klavier|zelt|regal|fernseher|laptop)(?![\p{L}\d-])/giu,
+    /\bmein\s+(?:kamera|uhr|konsole|waschmaschine|couch|jacke|tasche|lampe|maschine|kommode|vitrine|gitarre|drohne|playstation|xbox)(?![\p{L}\d-])/giu,
+    /\b(?:der|die)\s+(?:handy|auto|fahrrad|sofa|bett|tablet|motorrad)(?![\p{L}\d-])/giu,
+  ];
+  // Grober Satzbaufehler ("ich bin verkaufen"), zählt wie ein Genusfehler
+  const SATZBAU_FEHLER = [/\bich\s+bin\s+(?:verkaufen|verkaufe|verkauft\s+mein)\b/giu];
+  // Wendungen, die aus dem Englischen übersetzt klingen
+  const UEBERSETZUNGS_WENDUNGEN = [
+    /\b(?:liebe[rn]?|sehr\s+geehrte[rn]?)\s+(?:käufer\p{L}*|kunde[n]?|interessent\p{L}*)/giu,
+    /\bfür\s+mehr\s+(?:informationen|infos|details)\b/giu,
+    /\bist\s+in\s+perfekt(?:er|em)\s+(?:zustand|kondition)\b/giu,
+    /\bkondition\b/giu,
+  ];
+
+  // Verneinung im selben Satzteil: "keine Vorkasse", "Kaution ist nicht nötig"
+  const VERNEINUNG_DAVOR = /(?:^|[^\p{L}])(?:kein\p{L}*|nicht|ohne|niemals|nie)(?:\s+\p{L}+){0,3}\s*$/iu;
+  const VERNEINUNG_DANACH = /^\s*(?:\p{L}+\s+){0,3}?(?:nicht|ausgeschlossen|unnötig)(?!\p{L})/iu;
+  const SATZGRENZE = /[.,;!?\n]/;
+
   const AMPEL_TEXT = { gruen: 'Unauffällig', gelb: 'Vorsicht', rot: 'Hohes Risiko' };
 
   /* ---------- Hilfsfunktionen ---------- */
@@ -134,6 +215,93 @@
   const verlangtFreundeFamilie = (text) => FREUNDE_FAMILIE.some((muster) => [...text.matchAll(muster)]
     .some((treffer) => !VERNEINT_DAVOR.test(text.slice(Math.max(0, treffer.index - 60), treffer.index))
       && !VERNEINT_DANACH.test(text.slice(treffer.index + treffer[0].length, treffer.index + treffer[0].length + 50))));
+
+  /**
+   * Fundstellen der Muster, die im selben Satzteil nicht verneint sind.
+   * @param {object} [o] o.folgeNomen=false: Treffer überspringen, auf die ein großgeschriebenes
+   *   Wort folgt ("die Handy Hülle" ist ein getrenntes Kompositum, kein Fehler)
+   */
+  function fundstellen(text, muster, { verneinbar = true, folgeNomen = true } = {}) {
+    const funde = [];
+    for (const m of muster) {
+      for (const treffer of text.matchAll(m)) {
+        const vorher = text.slice(Math.max(0, treffer.index - 50), treffer.index);
+        const nachher = text.slice(treffer.index + treffer[0].length, treffer.index + treffer[0].length + 50);
+        const satzVorher = vorher.split(SATZGRENZE).pop();
+        const satzNachher = nachher.split(SATZGRENZE)[0];
+        if (verneinbar && (VERNEINUNG_DAVOR.test(satzVorher) || VERNEINUNG_DANACH.test(satzNachher)
+          || /(?:^|[^\p{L}])(?:nicht|kein\p{L}*)(?!\p{L})/iu.test(treffer[0]))) continue;
+        if (!folgeNomen && /^\s+\p{Lu}/u.test(nachher)) continue;
+        funde.push(treffer[0].replace(/\s+/g, ' ').trim());
+      }
+    }
+    return funde;
+  }
+
+  const zitat = (funde) => funde.slice(0, 2).map((f) => `„${f.length > 40 ? `${f.slice(0, 39)}…` : f}“`).join(', ');
+
+  /** Viele Wörter komplett in Großbuchstaben oder viele Ausrufezeichen? */
+  function laut(text) {
+    const woerter = text.match(/\p{L}{4,}/gu) || [];
+    const gross = woerter.filter((w) => w === w.toUpperCase() && w !== w.toLowerCase()).length;
+    const ausrufezeichen = (text.match(/!/g) || []).length;
+    const ketten = (text.match(/!{2,}/g) || []).length;
+    return (gross >= 8 && gross / woerter.length > 0.5) || ausrufezeichen >= 6 || ketten >= 3;
+  }
+
+  /** Fehler, die auf eine maschinelle Übersetzung hindeuten (Genusfehler wiegen doppelt). */
+  function uebersetzungsFehler(text) {
+    const genus = [
+      ...fundstellen(text, GENUS_FEHLER, { verneinbar: false, folgeNomen: false }),
+      ...fundstellen(text, SATZBAU_FEHLER, { verneinbar: false }),
+    ];
+    const wendungen = fundstellen(text, UEBERSETZUNGS_WENDUNGEN, { verneinbar: false });
+    // Leerzeichen vor ? oder ! (französische Schreibweise)
+    const leerzeichen = (text.match(/\p{L} [?!]/gu) || []).length >= 2 ? ['Leerzeichen vor ? oder !'] : [];
+    const gewicht = genus.length * 2 + new Set(wendungen.map((w) => w.toLowerCase())).size + leerzeichen.length;
+    return gewicht >= 2 ? [...genus, ...wendungen, ...leerzeichen] : [];
+  }
+
+  /**
+   * Signale im Anzeigentext. Jedes zählt einmal; zusammen höchstens PUNKTE.textMax.
+   * @returns {{id:string, punkte:number, text:string}[]}
+   */
+  function textSignale(volltext) {
+    const signale = [];
+    const signal = (id, punkte, text) => signale.push({ id, punkte, text });
+
+    const kontakte = findeKontakte(volltext);
+    if (kontakte.length) signal('kontakt-im-text', PUNKTE.kontaktImText, `Kontakt außerhalb der Plattform im Text: ${kontakte.join(', ')}.`);
+
+    const vorkasse = fundstellen(volltext, VERMIETUNG.test(volltext) ? VORKASSE.filter((m) => !m.source.includes('kaution')) : VORKASSE);
+    if (vorkasse.length) signal('vorkasse', PUNKTE.vorkasse, `Vorkasse, Anzahlung oder Kaution verlangt: ${zitat(vorkasse)}.`);
+
+    const zeitdruck = fundstellen(volltext, ZEITDRUCK);
+    if (zeitdruck.length) signal('zeitdruck', PUNKTE.zeitdruck, `Zeitdruck im Text: ${zitat(zeitdruck)}.`);
+
+    const mitleid = fundstellen(volltext, MITLEID);
+    if (mitleid.length) signal('mitleid', PUNKTE.mitleid, `Mitleidsgeschichte im Text: ${zitat(mitleid)}.`);
+
+    const links = [...volltext.matchAll(LINK)].map((m) => m[0].replace(/[.,;:!?)]+$/, ''))
+      .filter((link) => !LINK_AUSNAHMEN.test(link.replace(/^https?:\/\//i, '/')));
+    if (links.length) signal('link-im-text', PUNKTE.linkImText, `Link im Text: ${[...new Set(links)].slice(0, 2).join(', ')}.`);
+
+    const uebersetzung = uebersetzungsFehler(volltext);
+    if (uebersetzung.length) {
+      signal('uebersetzung', PUNKTE.uebersetzung, `Typische Fehler maschineller Übersetzung: ${zitat(uebersetzung)}.`);
+    }
+
+    if (laut(volltext)) signal('schreibweise', PUNKTE.schreibweise, 'Auffällig viele Großbuchstaben oder Ausrufezeichen.');
+
+    // Deckeln: die schwersten zuerst, was über den Deckel geht, wird gekürzt
+    let rest = PUNKTE.textMax;
+    return signale.sort((a, b) => b.punkte - a.punkte).map((s) => {
+      const punkte = Math.min(s.punkte, rest);
+      rest -= punkte;
+      if (punkte === s.punkte) return s;
+      return { ...s, punkte, text: `${s.text} (${punkte ? `zählt nur ${punkte}` : 'zählt nicht mehr'}, Text-Signale höchstens ${PUNKTE.textMax})` };
+    });
+  }
 
   const euro = (cent) => (cent / 100).toLocaleString('de-DE', {
     style: 'currency', currency: 'EUR', minimumFractionDigits: cent % 100 ? 2 : 0,
@@ -197,12 +365,8 @@
       regel('keine-abzeichen', PUNKTE.keineAbzeichen, 'Der Anbieter hat keine Abzeichen und keine Bewertungen.');
     }
 
-    // Kontaktdaten im Text
-    const kontakte = findeKontakte(volltext);
-    if (kontakte.length) {
-      regel('kontakt-im-text', PUNKTE.kontaktImText,
-        `Kontakt außerhalb der Plattform im Text: ${kontakte.join(', ')}.`);
-    }
+    // Textanalyse (Kontaktdaten, Vorkasse, Zeitdruck, Mitleid, Links, Übersetzung, Schreibweise)
+    for (const s of textSignale(volltext)) regel(s.id, s.punkte, s.text);
 
     const freundeFamilie = verlangtFreundeFamilie(volltext);
     if (freundeFamilie) {
@@ -385,5 +549,5 @@
     }
   }
 
-  AC.rules = { bewerte, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
 })();
