@@ -29,7 +29,7 @@
   function leererZustand(anzeigenId) {
     return {
       anzeigenId, titel: null, daten: null, ergebnis: null, signatur: null, wartetSeit: Date.now(),
-      abgleichGeplant: false, abgleich: null, suche: null,
+      abgleichGeplant: false, abgleich: null, suche: null, autoOffen: false,
     };
   }
 
@@ -136,7 +136,11 @@
     const abschnitt = (...inhalt) => h('div', { class: 'ac-suche' }, ...inhalt);
 
     if (!suche) return abschnitt(knopf('Ähnliche Anzeigen suchen'));
-    if (suche.status === 'laeuft') return abschnitt(knopf('Suche läuft …', true));
+    if (suche.status === 'laeuft') {
+      return abschnitt(
+        suche.automatisch ? h('p', { class: 'ac-meldung' }, 'Warnsignal gefunden – die Suche startet von selbst.') : null,
+        knopf('Suche läuft …', true));
+    }
     if (suche.status === 'meldung') {
       return abschnitt(h('p', { class: 'ac-meldung' }, suche.text), knopf('Ähnliche Anzeigen suchen'));
     }
@@ -151,6 +155,7 @@
     ].filter(Boolean);
     return abschnitt(
       h('h3', {}, 'Ähnliche Anzeigen'),
+      d.automatisch ? h('p', { class: 'ac-eckdaten' }, 'Wegen eines Warnsignals automatisch gesucht.') : null,
       h('p', { class: 'ac-eckdaten' },
         `Gesucht nach „${d.woerter.join(' ')}“ am ${new Date(d.zeit).toLocaleDateString('de-DE')}, `
         + `${d.geprueft} Ergebnisse geprüft.`),
@@ -263,8 +268,7 @@
       zustand.abgleichGeplant = true;
       const ziel = zustand;
       setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
-      // Früheres Suchergebnis wieder anzeigen; gesucht wird dabei nicht
-      setTimeout(() => sucheAehnliche(ziel, { nurGespeichert: true }), ABGLEICH_VERZOEGERUNG_MS);
+      setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
     }
   }
 
@@ -294,30 +298,63 @@
     bilder: daten.bilder?.map((url) => AC.parser.bildUrlMitRegel(url, AC.selectors.bild.hashRegel)) ?? null,
   });
 
-  /** Suche nach ähnlichen Anzeigen: nur auf Klick (oder um Gespeichertes zu holen). */
-  async function sucheAehnliche(ziel, { nurGespeichert = false } = {}) {
-    if (ziel !== zustand || !ziel.daten || ziel.suche?.status === 'laeuft') return;
+  /**
+   * Suche nach ähnlichen Anzeigen: auf Klick, automatisch bei einem Warnsignal oder
+   * nur, um ein gespeichertes Ergebnis zu holen.
+   * @returns die Antwort des Hintergrunddienstes
+   */
+  async function sucheAehnliche(ziel, { nurGespeichert = false, automatisch = false } = {}) {
+    if (ziel !== zustand || !ziel.daten || ziel.suche?.status === 'laeuft') return null;
     if (!nurGespeichert) {
-      ziel.suche = { status: 'laeuft' };
+      ziel.suche = { status: 'laeuft', automatisch };
       plane();
     }
 
     let antwort;
     try {
-      antwort = await api.runtime.sendMessage({ typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert });
+      antwort = await api.runtime.sendMessage({
+        typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert, automatisch,
+      });
     } catch {
       antwort = null;
     }
-    if (ziel !== zustand) return;
+    if (ziel !== zustand) return null;
     if (antwort?.ok) ziel.suche = { status: 'fertig', daten: antwort.daten };
     // Die Nachfrage nach Gespeichertem darf eine inzwischen geklickte Suche nicht überschreiben
-    else if (nurGespeichert) return;
+    else if (nurGespeichert) return antwort;
+    else if (antwort?.schonVersucht) ziel.suche = null;
     else if (antwort?.wartenSekunden) {
-      ziel.suche = { status: 'meldung', text: `Bitte noch ${antwort.wartenSekunden} Sekunden warten, dann erneut klicken.` };
+      const text = automatisch
+        ? `Warnsignal gefunden – die Suche startet in ${antwort.wartenSekunden} Sekunden.`
+        : `Bitte noch ${antwort.wartenSekunden} Sekunden warten, dann erneut klicken.`;
+      ziel.suche = { status: 'meldung', text };
     } else {
       ziel.suche = { status: 'meldung', text: antwort?.fehler || 'Erweiterung wurde neu geladen – bitte Seite neu laden.' };
     }
     plane();
+    return antwort;
+  }
+
+  /** Beim Öffnen: Gespeichertes anzeigen, sonst bei einem Warnsignal einmal selbst suchen. */
+  async function ladeSuche(ziel) {
+    const antwort = await sucheAehnliche(ziel, { nurGespeichert: true });
+    if (ziel !== zustand || !antwort?.keine) return;
+    ziel.autoOffen = AC.rules.hatWarnsignal(AC.rules.bewerte(ziel.daten));
+    starteAutoSuche(ziel);
+  }
+
+  async function starteAutoSuche(ziel) {
+    // Nur für die Anzeige, die gerade sichtbar ist: Tabs im Hintergrund warten
+    if (ziel !== zustand || !ziel.autoOffen || document.visibilityState !== 'visible') return;
+    // Läuft schon eine Suche oder liegt ein Ergebnis vor, ist nichts mehr zu tun
+    if (ziel.suche?.status === 'laeuft' || ziel.suche?.status === 'fertig') return;
+    ziel.autoOffen = false;
+    const antwort = await sucheAehnliche(ziel, { automatisch: true });
+    if (antwort?.wartenSekunden) {
+      // Mindestabstand noch nicht erreicht: danach erneut versuchen
+      ziel.autoOffen = true;
+      setTimeout(() => starteAutoSuche(ziel), antwort.wartenSekunden * 1000 + 200);
+    }
   }
 
   /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
@@ -372,6 +409,7 @@
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich
     new MutationObserver(plane).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     window.addEventListener('popstate', plane);
+    document.addEventListener('visibilitychange', () => starteAutoSuche(zustand));
     setInterval(() => {
       const urlGewechselt = location.href !== letzteUrl;
       letzteUrl = location.href;

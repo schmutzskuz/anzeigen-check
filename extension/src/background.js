@@ -2,8 +2,8 @@
  * Hintergrundskript (Chrome: Service Worker, Firefox: Event-Page):
  * lädt die Fotos der geöffneten Anzeige, bildet die Hashes und fragt das Backend.
  * Fotos und Texte verlassen den Browser nicht, nur ihre Hashes.
- * Auf Klick sucht es außerdem auf Kleinanzeigen nach ähnlichen Anzeigen; diese
- * Ergebnisse bleiben im Browser.
+ * Auf Klick – oder bei einem Warnsignal einmal von selbst – sucht es außerdem auf
+ * Kleinanzeigen nach ähnlichen Anzeigen; diese Ergebnisse bleiben im Browser.
  */
 'use strict';
 
@@ -31,6 +31,8 @@ if (typeof importScripts === 'function') {
   const SUCHE_MERKEN_MS = 60 * 24 * 60 * 60 * 1000;
   const SUCHE_ABSTAND_MS = 10000;
   const SUCHE_ZEITPUNKT = 'letzteSuche';
+  // Merkt, dass für eine Anzeige schon einmal automatisch gesucht wurde (auch erfolglos)
+  const AUTO_PRAEFIX = 'autosuche:';
   const SUCHE_TIMEOUT_MS = 20000;
   const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
 
@@ -126,7 +128,7 @@ if (typeof importScripts === 'function') {
   async function raeumeCacheAuf() {
     const alles = await api.storage.local.get(null);
     const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) ? CACHE_DAUER_MS
-      : schluessel.startsWith(SUCHE_PRAEFIX) ? SUCHE_MERKEN_MS : null);
+      : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS : null);
     const alt = Object.keys(alles).filter((schluessel) => dauer(schluessel) !== null
       && !(Date.now() - alles[schluessel].zeit < dauer(schluessel)));
     if (alt.length) await api.storage.local.remove(alt);
@@ -217,8 +219,11 @@ if (typeof importScripts === 'function') {
     };
   }
 
-  /** @param nurGespeichert nur ein früheres Ergebnis liefern, niemals suchen */
-  async function sucheAehnliche(anzeige, nurGespeichert) {
+  /**
+   * @param nurGespeichert nur ein früheres Ergebnis liefern, niemals suchen
+   * @param automatisch ohne Klick (Warnsignal): je Anzeige nur ein einziger Versuch
+   */
+  async function sucheAehnliche(anzeige, { nurGespeichert, automatisch }) {
     const schluessel = SUCHE_PRAEFIX + anzeige.anzeigenId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
     if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS) return { ok: true, daten: eintrag };
@@ -226,22 +231,29 @@ if (typeof importScripts === 'function') {
 
     const woerter = AC.suche.suchwoerter(anzeige.titel);
     if (!woerter.length) return { ok: false, fehler: 'Der Titel enthält keine Wörter, nach denen sich suchen lässt.' };
+    const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
+    if (automatisch) {
+      const frueher = (await api.storage.local.get(merker))[merker];
+      if (frueher && Date.now() - frueher.zeit < SUCHE_MERKEN_MS) return { ok: false, schonVersucht: true };
+    }
     const wartenSekunden = await reserviereSuche();
     if (wartenSekunden) return { ok: false, wartenSekunden };
+    // Vor dem Aufruf merken, damit eine abgelehnte Suche nicht bei jedem Besuch wiederholt wird
+    if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
 
     const ergebnisse = await holeSuchergebnisse(woerter.join(' '));
-    const daten = { zeit: Date.now(), woerter, ...(await vergleiche(anzeige, ergebnisse)) };
+    const daten = { zeit: Date.now(), woerter, automatisch, ...(await vergleiche(anzeige, ergebnisse)) };
     await api.storage.local.set({ [schluessel]: daten });
     await raeumeCacheAuf();
     return { ok: true, daten };
   }
 
-  function sucheEinmal(anzeige, nurGespeichert) {
+  function sucheEinmal(anzeige, art) {
     const id = anzeige.anzeigenId;
     if (laufendeSuchen.has(id)) return laufendeSuchen.get(id);
-    const lauf = sucheAehnliche(anzeige, nurGespeichert)
+    const lauf = sucheAehnliche(anzeige, art)
       .catch((fehler) => ({ ok: false, fehler: fehler.message }));
-    if (!nurGespeichert) {
+    if (!art.nurGespeichert) {
       laufendeSuchen.set(id, lauf);
       lauf.finally(() => laufendeSuchen.delete(id));
     }
@@ -294,7 +306,10 @@ if (typeof importScripts === 'function') {
       return true; // Antwort folgt asynchron
     }
     if (nachricht?.typ === 'ac:suchen' && gueltig) {
-      sucheEinmal(nachricht.anzeige, nachricht.nurGespeichert === true).then(antworte);
+      sucheEinmal(nachricht.anzeige, {
+        nurGespeichert: nachricht.nurGespeichert === true,
+        automatisch: nachricht.automatisch === true,
+      }).then(antworte);
       return true;
     }
     // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen

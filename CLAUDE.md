@@ -93,7 +93,11 @@ Button „Ähnliche Anzeigen suchen“ im Panel: Service Worker ruft die Kleinan
 den 4–6 markantesten Wörtern des Titels auf (im Browser des Nutzers, mit seinen Cookies),
 parst die erste Ergebnisseite, berechnet dHash der Vorschaubilder und zeigt Anzeigen mit
 gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche pro Anzeige,
-mindestens 10 Sekunden zwischen zwei Suchen. Nur auf Klick, nie automatisch.
+mindestens 10 Sekunden zwischen zwei Suchen. Auf Klick – und **automatisch genau einmal**, wenn
+schon ohne Suche ein Warnsignal vorliegt: „Freunde und Familie“, Konto jünger als 30 Tage,
+Kontaktdaten im Text oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
+auch ein fehlgeschlagener Versuch zählt (`autosuche:<ID>`, 60 Tage), von Hand geht es weiter.
+Sonst nie automatisch.
 
 Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
@@ -141,7 +145,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
 | Keine Abzeichen / keine Bewertungen | +10 |
 | Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
-| „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“) | +20 |
+| „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“); deckelt den Vertrauens-Score zusätzlich bei **69** (nie grün) | +20 |
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
 | Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
@@ -157,7 +161,8 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel und bei „Mögliches gehacktes Konto“) | −10 |
 
 **Testfall:** 320 € bei Vergleichsangeboten um 625 €, „Freunde und Familie“ im Text, Konto seit
-2013 mit Top-Abzeichen, 1 Anzeige online → nach der Suche **40/100, rot**.
+2013 mit Top-Abzeichen, 1 Anzeige online → vor der Suche 69 (gelb), die Suche startet
+automatisch, danach **40/100, rot**.
 
 Fotos werden einzeln gewertet, es zählt nur die schwerste Einstufung (+35 vor +15 vor +5).
 Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehrere“ zählt ein Foto
@@ -179,8 +184,9 @@ IDs vergleichen lassen.
 - **Älteste bekannte Anzeige ist nicht automatisch der Urheber:** Stammt das Foto von außerhalb
   oder ist das Original weder in Datenbank noch Suche, gilt die älteste Kopie als Original.
 - **first_seen** (nur Rückfall) ist die erste Prüfung mit Teilen, nicht das Einstelldatum.
-- **Preisvergleich erst nach Klick:** Ohne Suche (und ohne 5 Datenbank-Preise) greifen weder die
-  Preisregel noch „Mögliches gehacktes Konto“; der Testfall bleibt dann grün.
+- **Preisvergleich erst nach einer Suche:** Ohne Warnsignal und ohne Klick (und ohne 5
+  Datenbank-Preise) greifen weder die Preisregel noch „Mögliches gehacktes Konto“. Ein
+  gehacktes Konto mit unauffälligem Text bleibt dann grün.
 - **Wenige vergleichbare Titel:** Titel mit unter 3 Wörtern oder stark abweichender Schreibweise
   erreichen die 5 Vergleichspreise oft nicht.
 

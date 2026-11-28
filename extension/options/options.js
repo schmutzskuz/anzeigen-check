@@ -71,7 +71,7 @@
 
   async function leeren() {
     const alles = await api.storage.local.get(null);
-    const eintraege = Object.keys(alles).filter((k) => k.startsWith('check:') || k.startsWith('suche:'));
+    const eintraege = Object.keys(alles).filter((k) => /^(check|suche|autosuche):/.test(k));
     await api.storage.local.remove(eintraege);
     status(`Zwischenspeicher geleert (${eintraege.length} Einträge).`, 'gut');
   }

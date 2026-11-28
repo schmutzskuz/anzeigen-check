@@ -8,8 +8,9 @@ Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check
 
 ## Das Wichtigste in Kürze
 
-- Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast. Nur wenn du auf
-  **Ähnliche Anzeigen suchen** klickst, wird zusätzlich eine Seite mit Suchergebnissen gelesen.
+- Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast. Zusätzlich wird eine Seite
+  mit Suchergebnissen gelesen, wenn du auf **Ähnliche Anzeigen suchen** klickst oder wenn die
+  Anzeige ein **Warnsignal** zeigt (siehe unten).
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen.
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
@@ -33,24 +34,32 @@ Lokal im Speicher der Erweiterung liegen:
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer, die passenden Foto-Hashes und eine
   laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen, außerdem der
   Vergleichspreis als Median mit der Anzahl der Angebote). Sie gelten 60 Tage,
-- der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten.
+- der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten,
+- je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage).
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
 Ergebnisse in den Einstellungen mit **Zwischenspeicher leeren** sofort löschen. Beim Entfernen der
 Erweiterung löscht der Browser alle diese Daten.
 
-## Ähnliche Anzeigen suchen (nur auf Klick)
+## Ähnliche Anzeigen suchen
 
-Erst wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst, ruft die Erweiterung in deinem
-Browser die Suche von Kleinanzeigen mit einigen Wörtern aus dem Titel auf. Der Aufruf läuft wie
-eine eigene Suche: mit deinen Cookies von Kleinanzeigen, also auch mit deiner dortigen Anmeldung.
-Kleinanzeigen kann ihn deshalb dir zuordnen; es gelten die Datenschutzbestimmungen von
-Kleinanzeigen.
+Die Erweiterung ruft in deinem Browser die Suche von Kleinanzeigen mit einigen Wörtern aus dem
+Titel auf, und zwar
+
+- wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst, oder
+- **automatisch, ohne Klick,** wenn die geöffnete und sichtbare Anzeige ein Warnsignal zeigt:
+  „Freunde und Familie“ im Text, ein Konto, das jünger als 30 Tage ist, Kontaktdaten im Text oder
+  verdächtige Formulierungen. Das geschieht je Anzeige höchstens einmal, auch wenn der Versuch
+  scheitert.
+
+Der Aufruf läuft wie eine eigene Suche: mit deinen Cookies von Kleinanzeigen, also auch mit deiner
+dortigen Anmeldung. Kleinanzeigen kann ihn deshalb dir zuordnen; es gelten die
+Datenschutzbestimmungen von Kleinanzeigen.
 
 Die Erweiterung liest die erste Ergebnisseite, lädt je Ergebnis das erste Foto (ohne Cookies) und
 vergleicht es in deinem Browser mit den Fotos der geöffneten Anzeige. **Nichts davon wird an den
-Server übertragen.** Je Anzeige wird höchstens einmal gesucht, und zwischen zwei Suchen liegen
-mindestens 10 Sekunden.
+Server übertragen.** Je Anzeige gibt es höchstens eine erfolgreiche Suche, und zwischen zwei
+Suchen liegen mindestens 10 Sekunden.
 
 ## Was an den Server übertragen wird
 
@@ -77,7 +86,7 @@ Die Schaltfläche **Verbindung testen** in den Einstellungen sendet nur eine Pro
 Anzeigendaten.
 
 Ohne Server-Adresse wird nichts an den Server übertragen. Fotos lädt die Erweiterung dann nur
-noch für die Suche nach ähnlichen Anzeigen, also nach deinem Klick.
+noch für die Suche nach ähnlichen Anzeigen, also nach deinem Klick oder bei einem Warnsignal.
 
 ## Was der Server speichert
 
@@ -124,7 +133,7 @@ Fotos wird dorthin übermittelt. Dann gelten deren Datenschutzbestimmungen.
 
 | Berechtigung | Zweck |
 |---|---|
-| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, auf Klick nach ähnlichen Anzeigen suchen |
+| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, auf Klick oder bei einem Warnsignal nach ähnlichen Anzeigen suchen |
 | Zugriff auf `img.kleinanzeigen.de` | Fotos laden, um ihre Prüfsummen zu berechnen |
 | Speicher (`storage`) | Einstellungen, Zwischenspeicher und Suchergebnisse |
 

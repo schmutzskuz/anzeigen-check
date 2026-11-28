@@ -40,6 +40,8 @@
     preisMinVergleichswerte: 5,
     gehacktMaxAnzeigen: 2,     // höchstens so viele Anzeigen online (und Konto "etabliert" alt)
     privatMaxAnzeigen: 10,     // mehr ist für Privatnutzer auffällig
+    // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
+    maxVertrauenFreundeFamilie: 69,
     herstellerfotoAbVerkaeufern: 2,
     etabliertJahre: 2,
     etabliertAbzeichen: 2,
@@ -50,6 +52,9 @@
 
   // Schlechte Bewertungsstufe ("Na ja Zufriedenheit") spricht nicht für den Verkäufer
   const NEGATIVES_ABZEICHEN = /\bna\s?ja\b/i;
+
+  // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
+  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'formulierungen'];
 
   /* ---------- Textmuster ---------- */
 
@@ -250,7 +255,14 @@
     }
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
-    const risiko = Math.max(0, Math.min(100, summe));
+    let risiko = Math.max(0, Math.min(100, summe));
+    const mindestRisiko = 100 - GRENZEN.maxVertrauenFreundeFamilie;
+    if (freundeFamilie && risiko < mindestRisiko) {
+      risiko = mindestRisiko;
+      // erklärt, warum der Score nicht zur Summe der Gründe passt
+      regel('deckel-freunde-familie', 0,
+        `Wegen „Freunde und Familie“ ist der Score auf höchstens ${GRENZEN.maxVertrauenFreundeFamilie} begrenzt.`);
+    }
     const vertrauen = 100 - risiko;
     const ampel = ampelFuer(vertrauen);
 
@@ -366,5 +378,8 @@
     }
   }
 
-  AC.rules = { bewerte, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
+  /** Liegt ein Grund vor, der eine automatische Suche rechtfertigt? */
+  const hatWarnsignal = (ergebnis) => ergebnis.gruende.some((g) => WARNSIGNALE.includes(g.id));
+
+  AC.rules = { bewerte, hatWarnsignal, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
 })();

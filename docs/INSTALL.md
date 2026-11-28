@@ -238,6 +238,7 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    - **Rot** (0 bis 40): hohes Risiko
 
    Darunter stehen die Gründe: Ein **Minus** senkt den Score, ein **Plus** spricht für die Anzeige.
+   Verlangt der Text „Freunde und Familie“, gibt es höchstens 69 Punkte, also nie Grün.
 3. Unten im Panel steht, was der **Datenbank-Abgleich** ergeben hat. Er braucht ein paar
    Sekunden. Das Ergebnis wird 24 Stunden gemerkt; **Zwischenspeicher leeren** in den
    Einstellungen erzwingt eine neue Prüfung.
@@ -248,8 +249,10 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    ihn nur wenig). Außerdem vergleicht die Suche den **Preis**: Liegt er deutlich unter
    vergleichbaren Angeboten, senkt das den Score. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
-   Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
-   mit mindestens 10 Sekunden Abstand. Verglichen wird die erste Seite der Suchergebnisse und je
+   Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
+   Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text
+   oder verdächtige Formulierungen. Es bleibt bei höchstens einer Suche je Anzeige und
+   mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
 6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem
