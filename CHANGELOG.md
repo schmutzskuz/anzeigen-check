@@ -2,6 +2,11 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.23.1 – 28.11.2026
+
+- Kombi-Deckel „Konto jünger als 30 Tage ohne Abzeichen + Preisalarm“ greift erst ab der
+  −20-Stufe; bei einem kleinen Preisalarm (−10) bleibt es beim Deckel 60 (gelb).
+
 ## Erweiterung 0.23.0 – 28.11.2026
 
 - Strengere Preisstufen für Neuware (neu, versiegelt, OVP, originalverpackt, ungeöffnet): unter

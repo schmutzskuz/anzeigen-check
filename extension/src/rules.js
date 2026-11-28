@@ -548,8 +548,8 @@
       && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
     // Zusätzlich: junges Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm (jede Stufe)
     const fakeShop = jungOhneAbzeichen && preisAlarm && gruende.some((g) => g.id === 'nur-herstellerfoto');
-    // … und Konto jünger als 30 Tage ohne Abzeichen + Preisalarm (jede Stufe)
-    const sehrNeuMitPreis = preisAlarm && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
+    // … und Konto jünger als 30 Tage ohne Abzeichen + starker Preisalarm (ab der +20-Stufe)
+    const sehrNeuMitPreis = preisStark && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
       && kontoAlter(verkaeufer.aktivSeit, jetzt) === 'sehrNeu';
     if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop || sehrNeuMitPreis) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);

@@ -246,7 +246,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
-| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe – **oder** Konto jünger als 30 Tage ohne Abzeichen + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe – **oder** Konto jünger als 30 Tage ohne Abzeichen + Preisalarm ab der +20-Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
@@ -262,8 +262,9 @@ Kombi-Deckel aus Preis und F&F).
 
 **Testfall iPhone:** „NEU & VERSIEGELT Apple iPhone 18 Pro Max 256GB Burgunder“, 1.000 €, Median
 1.399 € (71,5 %), Konto seit 08.11.2026 ohne Abzeichen, Name „Privat“ → vorher 60 (gelb), jetzt
-**35 (rot)**: Neuware unter 75 % → +20, Kombi aus jungem Konto und Preisalarm. Fehlalarme: altes
-Konto mit Abzeichen, versiegelt für 90 % (grün); gebraucht mit Kratzern für 72 % (grün).
+**35 (rot)**: Neuware unter 75 % → +20, Kombi aus jungem Konto und Preisalarm. Fehlalarme: neues
+Konto ohne Abzeichen, versiegelt für 84 % (60, gelb); altes Konto mit Abzeichen, versiegelt für
+90 % (grün); gebraucht mit Kratzern für 72 % (grün).
 
 **Testfall C:** „Switch 2 Zelda ocarina of time“, 390 €, Kategorie Konsolen, einziges Foto ist das
 offizielle Produktbild, Verkäufer „ChrisS97“ seit 29.10.2026 ohne Abzeichen, 2 Anzeigen online →
