@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "__MSG_appDescription__",
   "default_locale": "en",
   "icons": {
@@ -32,7 +32,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.kleinanzeigen.de/*"],
-      "js": ["src/i18n.js", "src/selectors.js", "src/parser.js", "src/rules.js", "src/content.js"],
+      "js": ["src/i18n.js", "src/selectors.js", "src/parser.js", "src/verkaeufer.js", "src/rules.js", "src/content.js"],
       "css": ["src/panel.css"],
       "run_at": "document_idle"
     }

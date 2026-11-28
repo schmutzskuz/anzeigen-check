@@ -36,7 +36,10 @@ Lokal im Speicher der Erweiterung liegen:
   laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen, außerdem der
   Vergleichspreis als Median mit der Anzahl der Angebote). Sie gelten 60 Tage,
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten,
-- je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage).
+- je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage),
+- zu den weiteren Anzeigen eines Verkäufers je Nutzernummer: Nummer, Preis und Datum jeder
+  Anzeige und ob sie als Neuware angeboten wird – keine Titel oder Texte (24 Stunden), dazu ein
+  Vermerk über einen automatischen Abruf (24 Stunden).
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
 Ergebnisse in den Einstellungen mit **Zwischenspeicher leeren** sofort löschen. Beim Entfernen der
@@ -52,8 +55,8 @@ Titel auf, und zwar
   „Freunde und Familie“ im Text, ein Konto, das jünger als 30 Tage ist, Kontaktdaten im Text, eine
   Mitleidsgeschichte oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Das geschieht je
   Anzeige höchstens einmal, auch wenn der Versuch scheitert. **Abschalten** kannst du das in den
-  Einstellungen mit dem Haken **Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen**
-  (voreingestellt: an).
+  Einstellungen mit dem Haken **Bei Warnsignalen automatisch nach ähnlichen Anzeigen und weiteren
+  Anzeigen des Verkäufers suchen** (voreingestellt: an).
 
 Der Aufruf läuft wie eine eigene Suche: mit deinen Cookies von Kleinanzeigen, also auch mit deiner
 dortigen Anmeldung. Kleinanzeigen kann ihn deshalb dir zuordnen; es gelten die
@@ -63,6 +66,15 @@ Die Erweiterung liest die erste Ergebnisseite, lädt je Ergebnis das erste Foto 
 vergleicht es in deinem Browser mit den Fotos der geöffneten Anzeige. **Nichts davon wird an den
 Server übertragen.** Je Anzeige gibt es höchstens eine erfolgreiche Suche, und zwischen zwei
 Suchen liegen mindestens 10 Sekunden.
+
+## Weitere Anzeigen des Verkäufers prüfen
+
+Auf Klick auf **Weitere Anzeigen des Verkäufers prüfen** – oder bei einem Warnsignal einmal
+automatisch, mit demselben Haken abschaltbar – ruft die Erweiterung in deinem Browser die
+öffentliche Seite „Alle Anzeigen“ des Verkäufers auf (erste Seite, mit deinen Cookies von
+Kleinanzeigen). Ausgewertet werden nur Anzahl, Preise, Datum und ob Artikel als Neuware
+angeboten werden. **Nichts davon wird an den Server übertragen.** Je Verkäufer wird höchstens
+einmal in 24 Stunden abgerufen; es gilt derselbe Mindestabstand wie bei der Suche.
 
 ## Was an den Server übertragen wird
 

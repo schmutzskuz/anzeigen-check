@@ -282,10 +282,16 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
    eine Mitleidsgeschichte oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
    nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
-   Anzeigen suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
+   Anzeigen und weiteren Anzeigen des Verkäufers suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
-6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
+6. Im Abschnitt **Weitere Anzeigen (X)** prüft **Weitere Anzeigen des Verkäufers prüfen** die
+   anderen Anzeigen dieses Verkäufers: wie viele er in den letzten Tagen eingestellt hat, zu
+   welchen Preisen und ob es teure Neuwaren sind. Ein altes Konto, das plötzlich mehrere teure
+   Artikel einstellt, kann gehackt sein. Viele günstige Gebrauchtsachen (Kellerräumung) gelten als
+   normal. Bei einem Warnsignal geschieht das von selbst, höchstens einmal je Verkäufer und Tag.
+   Der Abschnitt lässt sich mit einem Klick auf die Überschrift einklappen.
+7. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem
    Klick wird die Adresse des Fotos an den jeweiligen Suchdienst geschickt.
 

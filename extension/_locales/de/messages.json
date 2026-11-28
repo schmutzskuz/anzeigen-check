@@ -461,6 +461,104 @@
   "bildsucheBing": {
     "message": "Mit der Bing-Bildersuche suchen"
   },
+  "verkaeuferPloetzlich": {
+    "message": "Plötzlich viele neue Anzeigen – mögliches gehacktes Konto"
+  },
+  "verkaeuferNeuware": {
+    "message": "Privatnutzer bietet $P1$ Neuwaren über $P2$ an – evtl. nicht angemeldeter Händler",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "weitereAnzeigen": {
+    "message": "Weitere Anzeigen ($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "weitereAnzeigenOhneZahl": {
+    "message": "Weitere Anzeigen"
+  },
+  "verkaeuferKnopf": {
+    "message": "Weitere Anzeigen des Verkäufers prüfen"
+  },
+  "verkaeuferLaeuft": {
+    "message": "Anzeigen werden geladen …"
+  },
+  "verkaeuferAutoStart": {
+    "message": "Warnsignal gefunden – die Anzeigen des Verkäufers werden geprüft."
+  },
+  "verkaeuferAutomatisch": {
+    "message": "Wegen eines Warnsignals automatisch geprüft."
+  },
+  "verkaeuferZusammenfassung": {
+    "message": "$P1$ Anzeigen am $P2$ geprüft, davon $P3$ aus den letzten 3 Tagen ($P4$ ab $P5$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      },
+      "p4": {
+        "content": "$4"
+      },
+      "p5": {
+        "content": "$5"
+      }
+    }
+  },
+  "verkaeuferPreise": {
+    "message": "Preise von $P1$ bis $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "verkaeuferNeuwareZahl": {
+    "message": "Neuwaren über $P2$: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "verkaeuferUnvollstaendig": {
+    "message": "Nur die ersten $P1$ Anzeigen geprüft; weitere Seiten werden nicht abgerufen.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerVerkaeuferAbgelehnt": {
+    "message": "Kleinanzeigen hat den Abruf der Verkäuferseite abgelehnt (HTTP $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerVerkaeuferUnlesbar": {
+    "message": "Die Verkäuferseite war nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Verkäuferseite."
+  },
   "fehlerServerNichtErreichbar": {
     "message": "Server nicht erreichbar. In den Einstellungen „Verbindung testen“."
   },
@@ -549,10 +647,10 @@
     "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos und Texte selbst werden nie übertragen."
   },
   "autosucheLabel": {
-    "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen"
+    "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen und weiteren Anzeigen des Verkäufers suchen"
   },
   "autosucheHilfe": {
-    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte oder verdächtige Formulierungen. Die Suche läuft dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige. Ausgeschaltet wird nur auf deinen Klick gesucht."
+    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
   },
   "speichern": {
     "message": "Speichern"

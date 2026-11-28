@@ -120,6 +120,17 @@ Umgesetzt so:
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
   Nichts davon geht ans Backend.
 
+### Weitere Anzeigen des Verkäufers (umgesetzt)
+- Button „Weitere Anzeigen des Verkäufers prüfen“, bei Warnsignal automatisch (gleicher Schalter
+  wie die Suche). Ruft `s-bestandsliste.html?userId=…` einmal ab (nur Seite 1, 25 Anzeigen),
+  Selektoren in `selectors.js` → `verkaeuferListe`, Parser `src/verkaeufer.js`.
+- Gleiche Sperren wie die Suche (gemeinsamer Mindestabstand 10 s), max. 1 Abruf je Verkäufer,
+  Ergebnis 24 h lokal (`verkaeufer:<userId>`), automatischer Versuch nur einmal
+  (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein.
+- Panel: einklappbarer Abschnitt „Weitere Anzeigen (X)“ mit kurzer Zusammenfassung.
+- Beispielseite: `docs/samples/verkaeufer1.html` (Kellerräumung, 11 günstige Artikel an einem
+  Tag – darf nicht anschlagen).
+
 ### Phase 4 – Firefox + Veröffentlichung
 - Ein gemeinsamer Code-Stand. `extension/manifest.json` ist die Chrome-Fassung (nur
   `background.service_worker`); Chrome lädt direkt `extension/`.
@@ -169,6 +180,8 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig | +20 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
+| Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
+| Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
 | **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
@@ -194,6 +207,8 @@ Suchergebnissen gehen. `first_seen` (Feld `selfFirst`) zählt nur als Rückfall,
 IDs vergleichen lassen.
 
 ### Bekannte Schwächen
+- **Weitere Anzeigen:** Das Datum in der Bestandsliste ist das Sortierdatum; hochgeschobene alte
+  Anzeigen wirken neu. Bei mehr als 25 Anzeigen wird nur die erste Seite gelesen.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
   Konten, sieht es wie ein Herstellerfoto aus und zählt nur +5.
 - **Neu eingestellte Anzeigen:** Wer seine Anzeige löscht und neu einstellt, bekommt eine neue,

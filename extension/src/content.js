@@ -44,6 +44,7 @@
     return {
       anzeigenId, titel: null, daten: null, ergebnis: null, signatur: null, wartetSeit: Date.now(),
       abgleichGeplant: false, abgleich: null, suche: null, autoOffen: false,
+      verkaeufer: null, verkaeuferAutoOffen: false, verkaeuferOffen: true,
     };
   }
 
@@ -252,6 +253,48 @@
       ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
   }
 
+  /** Einklappbarer Abschnitt "Weitere Anzeigen (X)" mit kurzer Zusammenfassung. */
+  function verkaeuferAbschnitt(daten, verkaeufer) {
+    if (!daten.verkaeufer?.id) return null;
+    const liste = verkaeufer?.status === 'fertig' ? verkaeufer.daten : null;
+    const online = daten.verkaeufer.anzeigenOnline;
+    const anzahl = liste && !(liste.unvollstaendig && typeof online === 'number') ? liste.anzeigen.length : online;
+    const ueberschrift = typeof anzahl === 'number' ? t('weitereAnzeigen', anzahl) : t('weitereAnzeigenOhneZahl');
+
+    const knopf = (text, gesperrt = false) => {
+      const element = h('button', { type: 'button', class: 'ac-suchen' }, text);
+      element.disabled = gesperrt;
+      element.addEventListener('click', () => pruefeVerkaeufer(zustand));
+      return element;
+    };
+    let inhalt;
+    if (!verkaeufer) inhalt = [knopf(t('verkaeuferKnopf'))];
+    else if (verkaeufer.status === 'laeuft') {
+      inhalt = [verkaeufer.automatisch ? h('p', { class: 'ac-meldung' }, t('verkaeuferAutoStart')) : null, knopf(t('verkaeuferLaeuft'), true)];
+    } else if (verkaeufer.status === 'meldung') {
+      inhalt = [h('p', { class: 'ac-meldung' }, meldungText(verkaeufer.meldung)), knopf(t('verkaeuferKnopf'))];
+    } else {
+      const g = AC.rules.GRENZEN;
+      const kz = AC.verkaeuferListe.auswerten(liste, Date.now(), {
+        neuTage: g.verkaeuferNeuTage, auffaelligAbCent: g.verkaeuferAuffaelligAbCent, neuwareAbCent: g.neuwareAbCent,
+      });
+      inhalt = [
+        liste.automatisch ? h('p', { class: 'ac-eckdaten' }, t('verkaeuferAutomatisch')) : null,
+        h('p', {}, t('verkaeuferZusammenfassung', [kz.anzahl, AC.i18n.datum(liste.zeit), kz.neu, kz.neuAuffaellig, AC.i18n.euro(g.verkaeuferAuffaelligAbCent)])),
+        kz.preisMin !== null ? h('p', { class: 'ac-eckdaten' }, t('verkaeuferPreise', [AC.i18n.euro(kz.preisMin), AC.i18n.euro(kz.preisMax)])) : null,
+        h('p', { class: 'ac-eckdaten' }, t('verkaeuferNeuwareZahl', [kz.neuwareTeuer, AC.i18n.euro(g.neuwareAbCent)])),
+        liste.unvollstaendig ? h('p', { class: 'ac-eckdaten' }, t('verkaeuferUnvollstaendig', kz.anzahl)) : null,
+      ];
+    }
+
+    const bereich = h('details', { class: 'ac-abschnitt ac-verkaeufer' },
+      h('summary', {}, h('h3', {}, ueberschrift)),
+      h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
+    bereich.open = zustand.verkaeuferOffen;
+    bereich.addEventListener('toggle', () => { zustand.verkaeuferOffen = bereich.open; });
+    return bereich;
+  }
+
   function zeigePanel(ergebnis, abgleich, suche) {
     const liste = ergebnis.gruende.length
       ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
@@ -271,6 +314,7 @@
         liste,
         ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
       suchAbschnitt(suche),
+      verkaeuferAbschnitt(zustand.daten, zustand.verkaeufer),
       abgleichAbschnitt(abgleich),
       h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
     ]);
@@ -335,7 +379,7 @@
     }
 
     const ergebnis = AC.rules.bewerte(daten, { treffer: alleTreffer(zustand) });
-    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, daten.titel]);
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel]);
     const bilderSignatur = JSON.stringify(daten.bilder);
     const panelGeaendert = signatur !== zustand.signatur;
     const bilderGeaendert = bilderSignatur !== zustand.bilderSignatur;
@@ -350,11 +394,12 @@
       const ziel = zustand;
       setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
+      setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS);
     }
   }
 
   /** Treffer aus Datenbank-Abgleich und Suche für die Bewertung zusammenführen. */
-  function alleTreffer({ abgleich, suche }) {
+  function alleTreffer({ abgleich, suche, verkaeufer }) {
     const datenbank = abgleich?.treffer;
     // Ohne bekannten Verkäufer könnte ein Treffer von ihm selbst stammen, dann zählt er nicht
     const fotos = suche?.daten?.verkaeuferBekannt
@@ -365,11 +410,13 @@
         }))
       : [];
     const suchPreis = suche?.daten?.preisvergleich?.anzahl ? suche.daten.preisvergleich : null;
-    if (!datenbank && !fotos.length && !suchPreis) return null;
+    const verkaeuferListe = verkaeufer?.status === 'fertig' ? verkaeufer.daten : null;
+    if (!datenbank && !fotos.length && !suchPreis && !verkaeuferListe) return null;
     return {
       textMatches: [], priceMedian: null, priceCount: 0, ...datenbank,
       imageMatches: [...(datenbank?.imageMatches ?? []), ...fotos],
       suchPreis,
+      verkaeuferListe,
     };
   }
 
@@ -439,7 +486,64 @@
     }
   }
 
-  const beiSichtbarkeit = () => starteAutoSuche(zustand);
+  /* ---------- Weitere Anzeigen des Verkäufers ---------- */
+
+  /**
+   * Ruft die weiteren Anzeigen des Verkäufers ab: auf Klick, automatisch bei einem Warnsignal
+   * oder nur, um ein gespeichertes Ergebnis zu holen. Sperren und Cache liegen im Hintergrunddienst.
+   */
+  async function pruefeVerkaeufer(ziel, { nurGespeichert = false, automatisch = false } = {}) {
+    const userId = ziel.daten?.verkaeufer?.id;
+    if (beendet || ziel !== zustand || !userId) return null;
+    // Ein wartender automatischer Abruf darf erneut starten, sonst nie zwei gleichzeitig
+    if (ziel.verkaeufer?.status === 'laeuft' && !ziel.verkaeuferWartet) return null;
+    ziel.verkaeuferWartet = false;
+    if (!nurGespeichert) {
+      ziel.verkaeufer = { status: 'laeuft', automatisch };
+      plane();
+    }
+    const antwort = await sende({ typ: 'ac:verkaeufer', userId, nurGespeichert, automatisch });
+    if (beendet || ziel !== zustand) return null;
+    if (antwort?.ok) ziel.verkaeufer = { status: 'fertig', daten: antwort.daten };
+    else if (nurGespeichert) return antwort;
+    else if (antwort?.schonVersucht || antwort?.abgeschaltet) ziel.verkaeufer = null;
+    else if (antwort?.wartenSekunden) {
+      ziel.verkaeufer = automatisch
+        ? { status: 'laeuft', automatisch }
+        : { status: 'meldung', meldung: { schluessel: 'wartenHand', werte: [antwort.wartenSekunden] } };
+    } else {
+      ziel.verkaeufer = { status: 'meldung', meldung: antwort?.fehler ?? null };
+    }
+    plane();
+    return antwort;
+  }
+
+  /** Beim Öffnen: Gespeichertes anzeigen, sonst bei einem Warnsignal einmal selbst abrufen. */
+  async function ladeVerkaeufer(ziel) {
+    const antwort = await pruefeVerkaeufer(ziel, { nurGespeichert: true });
+    if (beendet || ziel !== zustand || !antwort?.keine) return;
+    ziel.verkaeuferAutoOffen = AC.rules.bewerte(ziel.daten).warnsignal;
+    starteAutoVerkaeufer(ziel);
+  }
+
+  async function starteAutoVerkaeufer(ziel) {
+    const erlaubt = await autoSucheErlaubt();
+    if (!erlaubt || beendet || ziel !== zustand || !ziel.verkaeuferAutoOffen || document.visibilityState !== 'visible') return;
+    if (ziel.verkaeufer?.status === 'fertig' || (ziel.verkaeufer?.status === 'laeuft' && !ziel.verkaeuferWartet)) return;
+    ziel.verkaeuferAutoOffen = false;
+    // Läuft die Ähnlichkeitssuche gerade, kommt dieser Abruf nach dem Mindestabstand dran
+    const antwort = await pruefeVerkaeufer(ziel, { automatisch: true });
+    if (antwort?.wartenSekunden) {
+      ziel.verkaeuferAutoOffen = true;
+      ziel.verkaeuferWartet = true;
+      setTimeout(() => starteAutoVerkaeufer(ziel), antwort.wartenSekunden * 1000 + 200);
+    }
+  }
+
+  const beiSichtbarkeit = () => {
+    starteAutoSuche(zustand);
+    starteAutoVerkaeufer(zustand);
+  };
 
   /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
   async function gleicheAb(ziel) {

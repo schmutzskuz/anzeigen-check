@@ -3,14 +3,15 @@
  * lädt die Fotos der geöffneten Anzeige, bildet die Hashes und fragt das Backend.
  * Fotos und Texte verlassen den Browser nicht, nur ihre Hashes.
  * Auf Klick – oder bei einem Warnsignal einmal von selbst – sucht es außerdem auf
- * Kleinanzeigen nach ähnlichen Anzeigen; diese Ergebnisse bleiben im Browser.
+ * Kleinanzeigen nach ähnlichen Anzeigen und ruft die weiteren Anzeigen des Verkäufers ab;
+ * diese Ergebnisse bleiben im Browser.
  */
 'use strict';
 
 // Chrome lädt nur diese Datei. Für Firefox trägt build.mjs die hier genannten Dateien
 // als background.scripts ins Manifest ein – neue Abhängigkeiten also nur hier ergänzen.
 if (typeof importScripts === 'function') {
-  importScripts('selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js');
+  importScripts('selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js', 'verkaeufer.js');
 }
 
 (() => {
@@ -37,6 +38,12 @@ if (typeof importScripts === 'function') {
   const SUCHE_TIMEOUT_MS = 20000;
   const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
 
+  // Weitere Anzeigen des Verkäufers: höchstens ein Abruf je Verkäufer, Ergebnis 24 h gemerkt.
+  // Es gelten dieselben Sperren wie bei der Suche (gemeinsamer Mindestabstand).
+  const VERKAEUFER_PRAEFIX = 'verkaeufer:';
+  const AUTO_VERKAEUFER_PRAEFIX = 'autoverkaeufer:';
+  const VERKAEUFER_MERKEN_MS = 24 * 60 * 60 * 1000;
+
   /**
    * Fehler, die im Panel übersetzt angezeigt werden: { schluessel, werte } für eigene Texte,
    * { text } für Meldungen des Servers (die sind deutsch).
@@ -52,6 +59,7 @@ if (typeof importScripts === 'function') {
   // Gleiche Anzeige in zwei Tabs → nur eine Anfrage
   const laufend = new Map();
   const laufendeSuchen = new Map();
+  const laufendeVerkaeufer = new Map();
   // Reiht die Prüfung des Mindestabstands auf, damit zwei Klicks nicht gleichzeitig durchrutschen
   let suchSperre = Promise.resolve();
 
@@ -143,7 +151,9 @@ if (typeof importScripts === 'function') {
   async function raeumeCacheAuf() {
     const alles = await api.storage.local.get(null);
     const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) ? CACHE_DAUER_MS
-      : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS : null);
+      : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS
+        : schluessel.startsWith(VERKAEUFER_PRAEFIX) || schluessel.startsWith(AUTO_VERKAEUFER_PRAEFIX) ? VERKAEUFER_MERKEN_MS
+          : null);
     const alt = Object.keys(alles).filter((schluessel) => dauer(schluessel) !== null
       && !(Date.now() - alles[schluessel].zeit < dauer(schluessel)));
     if (alt.length) await api.storage.local.remove(alt);
@@ -273,6 +283,58 @@ if (typeof importScripts === 'function') {
     return lauf;
   }
 
+  /* ---------- Weitere Anzeigen des Verkäufers ---------- */
+
+  /**
+   * Ruft die erste Seite der Bestandsliste ab (mit den Cookies des Nutzers) und liefert nur
+   * wenige Merkmale je Anzeige. Gleiche Regeln wie bei der Suche: automatisch nur einmal,
+   * Mindestabstand, Ergebnis wird gemerkt.
+   */
+  async function pruefeVerkaeufer(userId, { nurGespeichert, automatisch }) {
+    const schluessel = VERKAEUFER_PRAEFIX + userId;
+    const eintrag = (await api.storage.local.get(schluessel))[schluessel];
+    if (eintrag && Date.now() - eintrag.zeit < VERKAEUFER_MERKEN_MS) return { ok: true, daten: eintrag };
+    if (nurGespeichert) return { ok: false, keine: true };
+
+    const merker = AUTO_VERKAEUFER_PRAEFIX + userId;
+    if (automatisch) {
+      if ((await AC.einstellungen.lade()).autoSuche === false) return { ok: false, abgeschaltet: true };
+      const frueher = (await api.storage.local.get(merker))[merker];
+      if (frueher && Date.now() - frueher.zeit < VERKAEUFER_MERKEN_MS) return { ok: false, schonVersucht: true };
+    }
+    const wartenSekunden = await reserviereSuche();
+    if (wartenSekunden) return { ok: false, wartenSekunden };
+    if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
+
+    let antwort;
+    try {
+      antwort = await fetch(AC.selectors.verkaeuferListe.url(userId), {
+        credentials: 'include',
+        signal: AbortSignal.timeout(SUCHE_TIMEOUT_MS),
+      });
+    } catch {
+      throw new Meldung('fehlerKleinanzeigenNichtErreichbar');
+    }
+    if (!antwort.ok) throw new Meldung('fehlerVerkaeuferAbgelehnt', antwort.status);
+    const liste = AC.verkaeuferListe.lese(await antwort.text(), Date.now());
+    if (!liste) throw new Meldung('fehlerVerkaeuferUnlesbar');
+
+    const daten = { ...liste, automatisch };
+    await api.storage.local.set({ [schluessel]: daten });
+    await raeumeCacheAuf();
+    return { ok: true, daten };
+  }
+
+  function verkaeuferEinmal(userId, art) {
+    if (laufendeVerkaeufer.has(userId)) return laufendeVerkaeufer.get(userId);
+    const lauf = pruefeVerkaeufer(userId, art).catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }));
+    if (!art.nurGespeichert) {
+      laufendeVerkaeufer.set(userId, lauf);
+      lauf.finally(() => laufendeVerkaeufer.delete(userId));
+    }
+    return lauf;
+  }
+
   async function pruefe(anzeige) {
     const einstellungen = await AC.einstellungen.lade();
     const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
@@ -335,6 +397,15 @@ if (typeof importScripts === 'function') {
     }
     if (nachricht?.typ === 'ac:suchen' && gueltig) {
       sucheEinmal(nachricht.anzeige, {
+        nurGespeichert: nachricht.nurGespeichert === true,
+        automatisch: nachricht.automatisch === true,
+      }).then(antworte);
+      return true;
+    }
+    if (nachricht?.typ === 'ac:verkaeufer') {
+      const userId = String(nachricht.userId ?? '');
+      if (!/^\d{1,15}$/.test(userId)) return false;
+      verkaeuferEinmal(userId, {
         nurGespeichert: nachricht.nurGespeichert === true,
         automatisch: nachricht.automatisch === true,
       }).then(antworte);

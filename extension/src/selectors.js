@@ -74,6 +74,24 @@
       ergebnisEintrag: /<article\b[^>]*\bdata-adid=/,
     },
 
+    // Alle Anzeigen eines Verkäufers ("Bestandsliste", serverseitig gerendertes HTML; abgeleitet
+    // aus einer gespeicherten Seite und live geprüft, Stand 11/2026). 25 Anzeigen je Seite,
+    // sortiert nach Sortierdatum (neueste zuerst); abgerufen wird nur die erste Seite.
+    verkaeuferListe: {
+      url: (userId) => `https://www.kleinanzeigen.de/s-bestandsliste.html?userId=${encodeURIComponent(userId)}`,
+      anzeige: /<article\b[^>]*\bdata-adid="(\d{6,20})"[\s\S]*?<\/article>/g,
+      // Titel als Link oder (bei manchen Anzeigen) als <span class="ellipsis …">
+      titel: /class="ellipsis[^"]*"[^>]*>([^<]*)</,
+      preis: /class="aditem-main--middle--price-shipping--price"[^>]*>([^<]*)</,
+      datum: /icon-calendar-open[^>]*>\s*<\/i>([^<]*)</,
+      beschreibung: /class="aditem-main--middle--description"[^>]*>([^<]*)</,
+      privat: /userprofile-details-text"[^>]*>\s*Privater\s+Nutzer/i,
+      gewerblich: /userprofile-details-text"[^>]*>\s*Gewerblicher\s+Nutzer/i,
+      weitereSeiten: /class="[^"]*pagination-next/,
+      // Seite erkannt: Profilkopf vorhanden
+      seiteErkannt: /class="[^"]*userprofile/,
+    },
+
     // Hier wird die Leiste mit den Buttons zur Bildersuche eingefügt (direkt unter der Galerie)
     bildersucheAnker: '#viewad-main-info',
 

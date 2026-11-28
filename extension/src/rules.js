@@ -34,6 +34,9 @@
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
     gehacktesKonto: 20,        // altes Konto, kaum Anzeigen, sehr niedriger Preis
     vieleAnzeigenPrivat: 5,
+    // Weitere Anzeigen des Verkäufers (Bestandsliste)
+    ploetzlichAktiv: 15,       // altes Konto, plötzlich mehrere neue (nicht billige) Anzeigen
+    neuwarePrivat: 10,         // Privatnutzer mit mehreren teuren Neuwaren
     gleichesFoto: 35,          // genau ein anderer Verkäufer nutzt dasselbe Foto
     herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
     fotoOriginal: 15,          // ein anderer Verkäufer, aber diese Anzeige war zuerst da
@@ -50,6 +53,17 @@
     preisMinVergleichswerte: 5,
     gehacktMaxAnzeigen: 2,     // höchstens so viele Anzeigen online (und Konto "etabliert" alt)
     privatMaxAnzeigen: 10,     // mehr ist für Privatnutzer auffällig
+    // "Plötzlich viele neue Anzeigen": Konto älter als 1 Jahr, mindestens 3 neue Anzeigen
+    // ab 100 € in den letzten 3 Tagen und davor höchstens 1 weitere. Günstige Artikel zählen
+    // nicht – eine Kellerräumung mit vielen Kleinteilen ist normal.
+    ploetzlichKontoJahre: 1,
+    ploetzlichMinNeu: 3,
+    ploetzlichMaxAeltere: 1,
+    verkaeuferNeuTage: 3,
+    verkaeuferAuffaelligAbCent: 10000,
+    // "Mehrere Neuwaren": mindestens 3 Anzeigen mit neu/OVP/versiegelt über 300 €
+    neuwareAbCent: 30000,
+    neuwareMinAnzahl: 3,
     // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
     maxVertrauenFreundeFamilie: 69,
     herstellerfotoAbVerkaeufern: 2,
@@ -320,9 +334,9 @@
   }
 
   /** Ist das Konto älter als die für "etabliert" nötige Zahl von Jahren? */
-  function kontoEtabliert(aktivSeit, jetzt) {
+  function kontoEtabliert(aktivSeit, jetzt, jahre = GRENZEN.etabliertJahre) {
     const [jahr, monat, tag] = aktivSeit.split('-').map(Number);
-    const grenze = Date.UTC(jetzt.getFullYear() - GRENZEN.etabliertJahre, jetzt.getMonth(), jetzt.getDate());
+    const grenze = Date.UTC(jetzt.getFullYear() - jahre, jetzt.getMonth(), jetzt.getDate());
     return Date.UTC(jahr, monat - 1, tag) < grenze;
   }
 
@@ -336,7 +350,8 @@
    * @param {object} [optionen]
    * @param {Date} [optionen.jetzt]
    * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
-   *   { imageMatches, textMatches, priceMedian, priceCount, suchPreis?: { median, anzahl } },
+   *   { imageMatches, textMatches, priceMedian, priceCount, suchPreis?: { median, anzahl },
+   *   verkaeuferListe?: Ergebnis von AnzeigenCheck.verkaeuferListe.lese() },
    *   ohne Vergleich null.
    *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[], selfFirst? };
    *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
@@ -390,6 +405,7 @@
     }
 
     if (treffer) bewerteTreffer(ad, treffer, regel);
+    const ploetzlich = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : false;
 
     // Altes Konto, kaum Anzeigen, sehr niedriger Preis: typisch für übernommene Konten
     const gehackt = gruende.some((g) => g.id === 'preis-auffaellig')
@@ -414,7 +430,7 @@
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
     const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
-      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt) {
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt && !ploetzlich) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
         t('etabliert', [GRENZEN.etabliertJahre, abzeichen.length]));
     }
@@ -496,6 +512,34 @@
       else fremd.push(...treffer);
     }
     return { fremd, original, hersteller };
+  }
+
+  /**
+   * Regeln zu den weiteren Anzeigen des Verkäufers.
+   * @returns {boolean} true, wenn "Plötzlich viele neue Anzeigen" zutrifft
+   */
+  function bewerteVerkaeufer(ad, liste, jetzt, regel) {
+    const verkaeufer = ad.verkaeufer || {};
+    const kz = AC.verkaeuferListe.auswerten(liste, jetzt.getTime(), {
+      neuTage: GRENZEN.verkaeuferNeuTage,
+      auffaelligAbCent: GRENZEN.verkaeuferAuffaelligAbCent,
+      neuwareAbCent: GRENZEN.neuwareAbCent,
+    });
+
+    // Ältere Anzeigen: aus der Liste, bei unvollständiger Liste aus "X Anzeigen online"
+    const online = typeof verkaeufer.anzeigenOnline === 'number' ? verkaeufer.anzeigenOnline : null;
+    const aeltere = liste.unvollstaendig && online === null
+      ? Infinity
+      : Math.max(kz.anzahl - kz.neu, (online ?? 0) - kz.neu);
+    const ploetzlich = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt, GRENZEN.ploetzlichKontoJahre)
+      && kz.neuAuffaellig >= GRENZEN.ploetzlichMinNeu && aeltere <= GRENZEN.ploetzlichMaxAeltere;
+    if (ploetzlich) regel('verkaeufer-ploetzlich', PUNKTE.ploetzlichAktiv, t('verkaeuferPloetzlich'));
+
+    const privat = verkaeufer.gewerblich === false || (verkaeufer.gewerblich == null && liste.privat === true);
+    if (privat && kz.neuwareTeuer >= GRENZEN.neuwareMinAnzahl) {
+      regel('verkaeufer-neuware', PUNKTE.neuwarePrivat, t('verkaeuferNeuware', [kz.neuwareTeuer, AC.i18n.euro(GRENZEN.neuwareAbCent)]));
+    }
+    return ploetzlich;
   }
 
   /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */

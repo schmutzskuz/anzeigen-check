@@ -461,6 +461,104 @@
   "bildsucheBing": {
     "message": "Search with Bing Visual Search"
   },
+  "verkaeuferPloetzlich": {
+    "message": "Suddenly many new listings – possibly hacked account"
+  },
+  "verkaeuferNeuware": {
+    "message": "Private seller offers $P1$ new items over $P2$ – possibly an unregistered dealer",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "weitereAnzeigen": {
+    "message": "More listings ($P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "weitereAnzeigenOhneZahl": {
+    "message": "More listings"
+  },
+  "verkaeuferKnopf": {
+    "message": "Check the seller’s other listings"
+  },
+  "verkaeuferLaeuft": {
+    "message": "Loading listings …"
+  },
+  "verkaeuferAutoStart": {
+    "message": "Warning sign found – the seller’s listings are being checked."
+  },
+  "verkaeuferAutomatisch": {
+    "message": "Checked automatically because of a warning sign."
+  },
+  "verkaeuferZusammenfassung": {
+    "message": "$P1$ listings checked on $P2$, $P3$ of them from the last 3 days ($P4$ from $P5$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      },
+      "p4": {
+        "content": "$4"
+      },
+      "p5": {
+        "content": "$5"
+      }
+    }
+  },
+  "verkaeuferPreise": {
+    "message": "Prices from $P1$ to $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "verkaeuferNeuwareZahl": {
+    "message": "New items over $P2$: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "verkaeuferUnvollstaendig": {
+    "message": "Only the first $P1$ listings were checked; further pages are not loaded.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerVerkaeuferAbgelehnt": {
+    "message": "Kleinanzeigen rejected loading the seller page (HTTP $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerVerkaeuferUnlesbar": {
+    "message": "The seller page could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the seller page there yourself once."
+  },
   "fehlerServerNichtErreichbar": {
     "message": "Server not reachable. Use “Test connection” in the settings."
   },
@@ -549,10 +647,10 @@
     "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos and texts themselves are never transmitted."
   },
   "autosucheLabel": {
-    "message": "Automatically search for similar listings when there are warning signs"
+    "message": "Automatically search for similar listings and the seller’s other listings when there are warning signs"
   },
   "autosucheHilfe": {
-    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story or suspicious phrases. The search then runs on Kleinanzeigen without a click, with your cookies there, at most once per listing. When off, it only searches when you click."
+    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
   },
   "speichern": {
     "message": "Save"

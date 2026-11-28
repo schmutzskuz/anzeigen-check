@@ -158,6 +158,14 @@
 #ac-panel .ac-merkmale { display: block; color: var(--ac-leise); font-size: 12px; }
 #ac-panel .ac-merkmale strong { color: var(--ac-text); font-weight: 600; }
 
+/* Weitere Anzeigen: einklappbar, Überschrift wie die anderen Abschnitte */
+#ac-panel .ac-verkaeufer summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; }
+#ac-panel .ac-verkaeufer summary::-webkit-details-marker { display: none; }
+#ac-panel .ac-verkaeufer summary::after { content: "▾"; margin-bottom: 8px; color: var(--ac-grau); font-size: 10px; }
+#ac-panel .ac-verkaeufer[open] summary::after { content: "▴"; }
+#ac-panel .ac-verkaeufer summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
+#ac-panel .ac-verkaeufer-inhalt p + p { margin-top: 4px; }
+
 #ac-panel .ac-abgleich p { color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
 #ac-panel .ac-link { background: none; border: 0; font-size: 12px; cursor: pointer; }
 #ac-panel .ac-hinweis { margin-top: 16px; color: var(--ac-grau); font-size: 11px; }
