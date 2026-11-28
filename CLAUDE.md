@@ -98,6 +98,12 @@ mindestens 10 Sekunden zwischen zwei Suchen. Nur auf Klick, nie automatisch.
 - Firefox nutzt `background.scripts` statt `service_worker` → Build-Skript (`build.mjs`, Node,
   ohne Abhängigkeiten) erzeugt `dist/chrome/` und `dist/firefox/` + ZIPs für die Stores.
 - `docs/DATENSCHUTZ.md` für Chrome Web Store, Firefox Add-ons und Edge Add-ons.
+- Vorgemerkt für die **Store-Version** (erst in Phase 4 umsetzen):
+  - Backend-URL fest einbauen.
+  - Block „Kennung dieser Erweiterung“ aus den Optionen entfernen.
+  - Entwickleroptionen hinter „Erweitert“ verstecken.
+  - Dabei beachten: Die Store-Kennungen müssen auf dem Server in `allowed_origins` stehen,
+    und `docs/INSTALL.md` sowie `docs/DATENSCHUTZ.md` an die neuen Optionen anpassen.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
