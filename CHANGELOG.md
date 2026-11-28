@@ -2,6 +2,17 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.18.0 – 28.11.2026
+
+- Ähnlichkeitssuche nur noch in der Kategorie der Anzeige (Konsolen statt Spiele).
+- Plausibilität: Ist die Anzeige mehr als 3-mal so teuer wie der Such-Median (ohne Kategorie auch
+  unter einem Drittel), wird der Vergleich nicht gewertet („Vergleich unsicher – andere Produkte
+  gefunden“).
+- Neue Regel −10 „Nur ein Herstellerfoto bei einem Artikel über 300 €“: einziges Foto mit
+  einfarbigem Rand.
+- Junges Konto (unter 3 Monaten) ohne Abzeichen bei Preis über 300 € zählt als starkes Signal für
+  den Kombi-Deckel.
+
 ## Erweiterung 0.17.0 – 28.11.2026
 
 - Preisalarm gestaffelt: unter 70 % des Medians −10, unter 60 % −20, unter 45 % −30. Als starkes

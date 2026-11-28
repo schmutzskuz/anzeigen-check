@@ -65,6 +65,60 @@
     }
   }
 
+  // Produktbild: Der Rand (je Seite 5 % der Bildgröße) ist fast überall gleichfarbig,
+  // typisch für Herstellerfotos auf weißem oder einfarbigem Hintergrund.
+  const RAND_ANTEIL = 0.05;
+  const RAND_TOLERANZ = 24;   // Farbabstand (RGB) zum mittleren Randton
+  const RAND_GLEICH_AB = 0.92; // Anteil der Randpixel, die so nah am Mittel liegen
+
+  /** Anteil der Randpixel nahe am mittleren Randton (0 … 1). */
+  function randGleichheit(pixel, breite, hoehe) {
+    const rx = Math.max(1, Math.round(breite * RAND_ANTEIL));
+    const ry = Math.max(1, Math.round(hoehe * RAND_ANTEIL));
+    const imRand = (x, y) => x < rx || x >= breite - rx || y < ry || y >= hoehe - ry;
+    // In großen Bildern genügt jeder zweite Pixel
+    const schritt = breite * hoehe > 400000 ? 2 : 1;
+    let n = 0;
+    const summe = [0, 0, 0];
+    for (let y = 0; y < hoehe; y += schritt) {
+      for (let x = 0; x < breite; x += schritt) {
+        if (!imRand(x, y)) continue;
+        const i = (y * breite + x) * 4;
+        summe[0] += pixel[i]; summe[1] += pixel[i + 1]; summe[2] += pixel[i + 2];
+        n++;
+      }
+    }
+    if (!n) return 0;
+    const mittel = summe.map((s) => s / n);
+    let nah = 0;
+    for (let y = 0; y < hoehe; y += schritt) {
+      for (let x = 0; x < breite; x += schritt) {
+        if (!imRand(x, y)) continue;
+        const i = (y * breite + x) * 4;
+        const d = Math.hypot(pixel[i] - mittel[0], pixel[i + 1] - mittel[1], pixel[i + 2] - mittel[2]);
+        if (d <= RAND_TOLERANZ) nah++;
+      }
+    }
+    return nah / n;
+  }
+
+  const istProduktbildPixel = (pixel, breite, hoehe) => randGleichheit(pixel, breite, hoehe) >= RAND_GLEICH_AB;
+
+  /** @param {Blob} blob Bilddatei */
+  async function istProduktbild(blob) {
+    const bild = await createImageBitmap(blob);
+    try {
+      const leinwand = new OffscreenCanvas(bild.width, bild.height);
+      const kontext = leinwand.getContext('2d', { willReadFrequently: true });
+      kontext.fillStyle = '#fff';
+      kontext.fillRect(0, 0, bild.width, bild.height);
+      kontext.drawImage(bild, 0, 0);
+      return istProduktbildPixel(kontext.getImageData(0, 0, bild.width, bild.height).data, bild.width, bild.height);
+    } finally {
+      bild.close();
+    }
+  }
+
   /** false bei Hashes ohne Aussagekraft, die sonst überall Treffer erzeugen würden. */
   function istAussagekraeftig(hex) {
     const einsen = BigInt(`0x${hex}`).toString(2).replace(/0/g, '').length;
@@ -74,5 +128,5 @@
   /** Hamming-Distanz zweier Hashes (Anzahl unterschiedlicher Bits). */
   const distanz = (a, b) => (BigInt(`0x${a}`) ^ BigInt(`0x${b}`)).toString(2).replace(/0/g, '').length;
 
-  AC.bildHash = { dHashAusBlob, dHashAusPixeln, istAussagekraeftig, distanz };
+  AC.bildHash = { dHashAusBlob, dHashAusPixeln, istAussagekraeftig, distanz, istProduktbild, istProduktbildPixel, randGleichheit };
 })();

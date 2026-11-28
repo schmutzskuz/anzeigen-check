@@ -25,7 +25,9 @@ Nutzernummer des Verkäufers, Art des Anbieters, „Aktiv seit“-Datum, Anzahl 
 Versand und „Sicher bezahlen“. Die Bewertung findet in deinem Browser statt.
 
 Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kleinanzeigen.de`
-(ohne Cookies) und berechnet daraus in deinem Browser eine Prüfsumme (Hash).
+(ohne Cookies) und berechnet daraus in deinem Browser eine Prüfsumme (Hash). Hat eine Anzeige über
+300 € nur ein Foto, prüft sie außerdem in deinem Browser, ob es ein Produktbild mit einfarbigem
+Hintergrund ist. Das Ergebnis wird nicht übertragen.
 
 Lokal im Speicher der Erweiterung liegen:
 

@@ -286,7 +286,9 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    bezahlen“ oder einen langjährigen Verkäufer entfallen. Je billiger, desto mehr Abzug (ab
    unter 70 % des üblichen Preises). Gibt es Zubehör dazu („Konsole + Spiel“, „mit Pro
    Controller und Tasche“) und ist es trotzdem billiger als die Konsole allein, zieht TagCheck
-   mehr ab. **Klicke deshalb bei teuren Käufen immer auf
+   mehr ab. Gesucht wird nur in der Kategorie der Anzeige. Passen die gefundenen Preise gar
+   nicht (viel billiger, weil z. B. nur Spiele gefunden wurden), steht im Panel „Vergleich
+   unsicher“ und der Preis zählt nicht. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,

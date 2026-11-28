@@ -243,6 +243,17 @@
       }
     }
   },
+  "preisUnsicher": {
+    "message": "Comparison uncertain – other products found"
+  },
+  "nurHerstellerfoto": {
+    "message": "Only a manufacturer/product photo for an item over $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "allgemeinerName": {
     "message": "Generic seller name “$P1$”",
     "placeholders": {

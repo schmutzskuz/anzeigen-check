@@ -400,7 +400,7 @@
       return;
     }
 
-    const ergebnis = AC.rules.bewerte(daten, { treffer: alleTreffer(zustand) });
+    const ergebnis = AC.rules.bewerte(daten, { treffer: alleTreffer(zustand), produktbild: zustand.produktbild });
     const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel]);
     const bilderSignatur = JSON.stringify(daten.bilder);
     const panelGeaendert = signatur !== zustand.signatur;
@@ -411,6 +411,12 @@
     if (panelGeaendert || !document.getElementById(PANEL_ID)) zeigePanel(ergebnis, zustand.abgleich, zustand.suche);
     if (bilderGeaendert || !document.getElementById(LEISTE_ID)) zeigeBilderleiste(daten.bilder);
 
+    // Nur ein Foto bei teurem Artikel: prüfen, ob es ein Produktbild ist
+    if (zustand.produktbild === undefined && daten.bilder?.length === 1 && daten.preisCent > AC.rules.GRENZEN.teuerAbCent) {
+      zustand.produktbild = null;
+      pruefeProduktbild(zustand, daten.bilder[0]);
+    }
+
     if (!zustand.abgleichGeplant) {
       zustand.abgleichGeplant = true;
       const ziel = zustand;
@@ -418,6 +424,14 @@
       setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS);
     }
+  }
+
+  /** Fragt den Hintergrunddienst, ob das (einzige) Foto ein Produktbild ist. */
+  async function pruefeProduktbild(ziel, url) {
+    const antwort = await sende({ typ: 'ac:produktbild', url: AC.parser.bildUrlMitRegel(url, AC.selectors.bild.hashRegel) });
+    if (beendet || ziel !== zustand || !antwort?.ok) return;
+    ziel.produktbild = antwort.produktbild === true;
+    plane();
   }
 
   /** Treffer aus Datenbank-Abgleich und Suche für die Bewertung zusammenführen. */

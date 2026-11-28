@@ -62,7 +62,8 @@
     // Suche nach ähnlichen Anzeigen (abgeleitet aus einer gespeicherten Ergebnisseite)
     suche: {
       // Adresse des Suchformulars; Kleinanzeigen leitet auf die Ergebnisseite weiter
-      url: (suchbegriff) => `https://www.kleinanzeigen.de/s-suchanfrage.html?keywords=${encodeURIComponent(suchbegriff)}`,
+      // categoryId ist ein Feld des Suchformulars; damit bleibt die Suche in der Kategorie der Anzeige
+      url: (suchbegriff, kategorieId) => `https://www.kleinanzeigen.de/s-suchanfrage.html?${kategorieId ? `categoryId=${encodeURIComponent(kategorieId)}&` : ''}keywords=${encodeURIComponent(suchbegriff)}`,
       basisUrl: 'https://www.kleinanzeigen.de',
       // props-Attribut der Insel mit den Ergebnisdaten (roher HTML-Text, daher mit &quot;)
       jsonAttribut: /\sprops="([^"]*&quot;resultAds&quot;[^"]*)"/,

@@ -180,11 +180,34 @@ if (typeof importScripts === 'function') {
     return ergebnis;
   }
 
+  /** Kategorie-Nummer der Anzeige oder null. */
+  const kategorieVon = (anzeige) => (/^\d{1,6}$/.test(String(anzeige.kategorieId ?? '')) ? String(anzeige.kategorieId) : null);
+
+  /* ---------- Produktbild (nur ein Foto, teurer Artikel) ---------- */
+
+  const produktbilder = new Map();
+
+  /** Hat das Foto einen einfarbigen Rand wie ein Produktbild? Ergebnis je Adresse gemerkt. */
+  async function pruefeProduktbild(url) {
+    if (!produktbilder.has(url)) {
+      produktbilder.set(url, (async () => {
+        if (!url.startsWith(BILD_PRAEFIX)) throw new Error('Unerwartete Bildadresse');
+        const antwort = await fetch(url, { credentials: 'omit', cache: 'force-cache', signal: AbortSignal.timeout(BILD_TIMEOUT_MS) });
+        if (!antwort.ok) throw new Error(`Bild: HTTP ${antwort.status}`);
+        return AC.bildHash.istProduktbild(await antwort.blob());
+      })().catch((fehler) => {
+        produktbilder.delete(url);
+        throw fehler;
+      }));
+    }
+    return produktbilder.get(url);
+  }
+
   /** Ruft die erste Ergebnisseite auf, im Browser des Nutzers mit seinen Cookies. */
-  async function holeSuchergebnisse(begriff) {
+  async function holeSuchergebnisse(begriff, kategorieId) {
     let antwort;
     try {
-      antwort = await fetch(AC.selectors.suche.url(begriff), {
+      antwort = await fetch(AC.selectors.suche.url(begriff, kategorieId), {
         credentials: 'include',
         signal: AbortSignal.timeout(SUCHE_TIMEOUT_MS),
       });
@@ -238,7 +261,8 @@ if (typeof importScripts === 'function') {
     return {
       geprueft: andere.length,
       treffer,
-      preisvergleich: AC.suche.preisVergleich(anzeige, andere),
+      // kategorie: Die Suche lief nur in der Kategorie der Anzeige (wichtig für die Plausibilität)
+      preisvergleich: { ...AC.suche.preisVergleich(anzeige, andere), kategorie: kategorieVon(anzeige) },
       verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
       // ohne eigene Fotos war kein Fotovergleich möglich
       fotosVerglichen: eigene.hashes.length > 0,
@@ -269,7 +293,7 @@ if (typeof importScripts === 'function') {
     // Vor dem Aufruf merken, damit eine abgelehnte Suche nicht bei jedem Besuch wiederholt wird
     if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
 
-    const ergebnisse = await holeSuchergebnisse(woerter.join(' '));
+    const ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorieVon(anzeige));
     const daten = { zeit: Date.now(), woerter, automatisch, ...(await vergleiche(anzeige, ergebnisse)) };
     await api.storage.local.set({ [schluessel]: daten });
     await raeumeCacheAuf();
@@ -480,6 +504,11 @@ if (typeof importScripts === 'function') {
         nurGespeichert: nachricht.nurGespeichert === true,
         automatisch: nachricht.automatisch === true,
       }).then(antworte);
+      return true;
+    }
+    if (nachricht?.typ === 'ac:produktbild' && typeof nachricht.url === 'string') {
+      pruefeProduktbild(nachricht.url).then((produktbild) => antworte({ ok: true, produktbild }),
+        () => antworte({ ok: false }));
       return true;
     }
     // Status-Icon in der Werkzeugleiste, nur für den Tab, aus dem die Meldung kommt

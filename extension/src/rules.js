@@ -30,6 +30,7 @@
     formulierungJe: 5,
     formulierungMax: 20,
     nurEinFoto: 5,
+    nurHerstellerfoto: 10,     // einziges Foto ist ein Produktbild, teurer Artikel
     // Preisalarm gestaffelt nach Anteil am Median (härteste Stufe zuerst). Mit zusätzlichem
     // Zubehör eine Stufe härter. Erst ab preisStarkAb zählt er als starkes Signal.
     preisStufen: [{ anteil: 0.45, punkte: 30 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
@@ -75,6 +76,13 @@
     neuwareMinAnzahl: 3,
     // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
     maxVertrauenFreundeFamilie: 69,
+    // "Teuer": Produktbild-Regel und "junges Konto ohne Abzeichen" ab diesem Preis
+    teuerAbCent: 30000,
+    // Junges Konto ohne Abzeichen bei teurem Artikel zählt als starkes Signal (Kombi-Deckel)
+    jungesKontoMonate: 3,
+    // Preisvergleich aus der Suche unplausibel: Anzeige teurer als das 3-Fache des Medians
+    // oder (Suche ohne Kategorie) billiger als ein Drittel – dann wurden andere Produkte gefunden
+    preisUnsicherFaktor: 3,
     // Mindestens zwei starke Signale zusammen: höchstens dieser Vertrauens-Score (also rot)
     maxVertrauenKombi: 35,
     kombiMinSignale: 2,
@@ -371,7 +379,8 @@
   /** Ist das Konto älter als die für "etabliert" nötige Zahl von Jahren? */
   function kontoEtabliert(aktivSeit, jetzt, jahre = GRENZEN.etabliertJahre) {
     const [jahr, monat, tag] = aktivSeit.split('-').map(Number);
-    const grenze = Date.UTC(jetzt.getFullYear() - jahre, jetzt.getMonth(), jetzt.getDate());
+    const monate = Math.round(jahre * 12);
+    const grenze = Date.UTC(jetzt.getFullYear(), jetzt.getMonth() - monate, jetzt.getDate());
     return Date.UTC(jahr, monat - 1, tag) < grenze;
   }
 
@@ -397,7 +406,10 @@
    *   gruende:object[], fehlend:string[], warnsignal:boolean}} Die Punkte in gruende sind
    *   Risikopunkte; warnsignal rechtfertigt eine automatische Suche nach ähnlichen Anzeigen.
    */
-  function bewerte(ad, { jetzt = new Date(), treffer = null } = {}) {
+  /**
+   * @param {boolean|null} [optionen.produktbild] Das einzige Foto ist ein Produktbild (einfarbiger Rand)
+   */
+  function bewerte(ad, { jetzt = new Date(), treffer = null, produktbild = null } = {}) {
     const gruende = [];
     const regel = (id, punkte, text) => gruende.push({ id, punkte, text });
     const verkaeufer = ad.verkaeufer || {};
@@ -434,6 +446,15 @@
 
     // Fotos
     if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, t('einFoto'));
+    const teuer = ad.preisCent > GRENZEN.teuerAbCent && ad.preisTyp !== 'zu_verschenken';
+    if (produktbild === true && ad.bilder?.length === 1 && teuer) {
+      regel('nur-herstellerfoto', PUNKTE.nurHerstellerfoto, t('nurHerstellerfoto', AC.i18n.euro(GRENZEN.teuerAbCent)));
+    }
+    // Junges Konto ohne Abzeichen und teurer Artikel: kein eigener Abzug (die gibt es schon),
+    // aber ein starkes Signal für den Kombi-Deckel
+    const ohneAbzeichen = Array.isArray(ad.abzeichen) && ad.abzeichen.length === 0 && !(verkaeufer.bewertungen > 0);
+    const jungOhneAbzeichen = teuer && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
+      && !kontoEtabliert(verkaeufer.aktivSeit, jetzt, GRENZEN.jungesKontoMonate / 12);
 
     const allgemeinerName = istAllgemeinerName(verkaeufer.name);
     if (allgemeinerName) regel('allgemeiner-name', PUNKTE.allgemeinerName, t('allgemeinerName', verkaeufer.name.trim()));
@@ -503,7 +524,7 @@
     // Der Preisalarm zählt erst ab der 60-%-Stufe als starkes Signal
     const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)
       && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
-    if (starke.size >= GRENZEN.kombiMinSignale) {
+    if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
     }
@@ -670,8 +691,14 @@
 
     // Preisvergleich aus Suche und Datenbank; zählt höchstens einmal (die niedrigere Quote)
     if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
-      const quellen = [treffer.suchPreis, { median: treffer.priceMedian, anzahl: treffer.priceCount }]
-        .filter((q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0);
+      const genug = (q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0;
+      // Plausibilität der Suche: viel teurer (oder ohne Kategorie viel billiger) als der Median
+      // heißt, die Suche hat andere Produkte gefunden (z. B. das Spiel statt der Konsole)
+      const s = treffer.suchPreis;
+      const faktor = GRENZEN.preisUnsicherFaktor;
+      const unsicher = genug(s) && (ad.preisCent > s.median * faktor || (!s.kategorie && ad.preisCent * faktor < s.median));
+      if (unsicher) regel('preis-unsicher', 0, t('preisUnsicher'));
+      const quellen = [unsicher ? null : s, { median: treffer.priceMedian, anzahl: treffer.priceCount }].filter(genug);
       const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
       const stufen = PUNKTE.preisStufen;
       const stufe = vergleich ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
