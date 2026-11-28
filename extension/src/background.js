@@ -3,8 +3,9 @@
  * lädt die Fotos der geöffneten Anzeige, bildet die Hashes und fragt das Backend.
  * Fotos und Texte verlassen den Browser nicht, nur ihre Hashes.
  * Auf Klick – oder bei einem Warnsignal einmal von selbst – sucht es außerdem auf
- * Kleinanzeigen nach ähnlichen Anzeigen und ruft die weiteren Anzeigen des Verkäufers ab;
- * diese Ergebnisse bleiben im Browser.
+ * Kleinanzeigen nach ähnlichen Anzeigen und ruft die weiteren Anzeigen des Verkäufers ab.
+ * Die Suchergebnisse bleiben im Browser; von den weiteren Anzeigen gehen nur die Nummern
+ * und die Hashes der Vorschaubilder in einer Sammelabfrage an das Backend.
  */
 'use strict';
 
@@ -43,6 +44,7 @@ if (typeof importScripts === 'function') {
   const VERKAEUFER_PRAEFIX = 'verkaeufer:';
   const AUTO_VERKAEUFER_PRAEFIX = 'autoverkaeufer:';
   const VERKAEUFER_MERKEN_MS = 24 * 60 * 60 * 1000;
+  const MAX_SAMMEL = 50; // Hashes bzw. Anzeigen-IDs je Sammelabfrage, wie im Backend
 
   /**
    * Fehler, die im Panel übersetzt angezeigt werden: { schluessel, werte } für eigene Texte,
@@ -60,6 +62,7 @@ if (typeof importScripts === 'function') {
   const laufend = new Map();
   const laufendeSuchen = new Map();
   const laufendeVerkaeufer = new Map();
+  const laufendeAbgleiche = new Map();
   // Reiht die Prüfung des Mindestabstands auf, damit zwei Klicks nicht gleichzeitig durchrutschen
   let suchSperre = Promise.resolve();
 
@@ -104,9 +107,11 @@ if (typeof importScripts === 'function') {
     return { jeHash, hashes: jeHash.filter(Boolean), fehlgeschlagen };
   }
 
-  /** Baut den Anfrage-Inhalt. Der Verkäufer wird nur als Hash übertragen. */
+  /** Der Verkäufer wird nur als Hash übertragen. */
+  const verkaeuferHash = ({ name, aktivSeit }) => sha256Hex(`${PLATTFORM}:${name}:${aktivSeit}`);
+
+  /** Baut den Anfrage-Inhalt von action=check. */
   async function baueAnfrage(anzeige, teilen) {
-    const { name, aktivSeit } = anzeige.verkaeufer;
     const { hashes, fehlgeschlagen } = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
     const kategorie = anzeige.kategorie?.join(' > ').replace(/\p{C}/gu, '') || null;
     return {
@@ -114,7 +119,7 @@ if (typeof importScripts === 'function') {
       inhalt: {
         platform: PLATTFORM,
         adId: anzeige.anzeigenId,
-        sellerHash: await sha256Hex(`${PLATTFORM}:${name}:${aktivSeit}`),
+        sellerHash: await verkaeuferHash(anzeige.verkaeufer),
         titleHash: AC.textHash.titelHash(anzeige.titel),
         descHash: AC.textHash.beschreibungsHash(anzeige.beschreibung),
         priceCents: anzeige.preisTyp === 'zu_verschenken' ? null : anzeige.preisCent,
@@ -126,10 +131,10 @@ if (typeof importScripts === 'function') {
     };
   }
 
-  async function frageBackend(backendUrl, inhalt) {
+  async function frageBackend(backendUrl, aktion, inhalt) {
     let antwort;
     try {
-      antwort = await fetch(`${backendUrl}/api.php?action=check`, {
+      antwort = await fetch(`${backendUrl}/api.php?action=${aktion}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(inhalt),
@@ -285,15 +290,81 @@ if (typeof importScripts === 'function') {
 
   /* ---------- Weitere Anzeigen des Verkäufers ---------- */
 
+  /** Eingestellte Server-Adresse; '' = Abgleich aus, null = ungültig. */
+  const backendAdresse = async () => AC.einstellungen.normalisiereUrl((await AC.einstellungen.lade()).backendUrl);
+
+  /**
+   * Ersetzt die Adressen der Vorschaubilder durch deren Hashes (nur wenn der
+   * Datenbank-Abgleich eingeschaltet ist, sonst werden keine Bilder geladen).
+   */
+  async function hasheVorschaubilder(anzeigen) {
+    const urls = (await backendAdresse()) ? anzeigen.map((a) => a.bildUrl) : [];
+    const { jeHash, fehlgeschlagen } = await bildHashes(urls);
+    return {
+      fehlendeBilder: fehlgeschlagen,
+      anzeigen: anzeigen.map(({ bildUrl, ...rest }, i) => (jeHash[i] ? { ...rest, fotoHash: jeHash[i] } : rest)),
+    };
+  }
+
+  /**
+   * Gleicht alle Vorschau-Hashes eines Verkäufers in einer einzigen Anfrage mit der Datenbank
+   * ab und merkt das Ergebnis beim Listeneintrag. Ein Fehlschlag wird nicht gemerkt, beim
+   * nächsten Aufruf wird erneut gefragt (ohne Kleinanzeigen noch einmal abzurufen).
+   * @returns den Eintrag mit fotoAbgleich { status, verglichen?, treffer?, fehler? }
+   */
+  async function gleicheListeAb(eintrag, anzeige) {
+    const { abgleich, ...liste } = eintrag;
+    const mit = (fotoAbgleich) => ({ ...liste, fotoAbgleich });
+    const backendUrl = await backendAdresse();
+    if (!backendUrl) return mit({ status: 'aus' });
+    const hashes = [...new Set(liste.anzeigen.map((a) => a.fotoHash).filter(Boolean))].slice(0, MAX_SAMMEL);
+    if (!hashes.length) return mit({ status: 'ohneFotos' });
+    if (abgleich?.backendUrl === backendUrl) {
+      return mit({ status: 'fertig', verglichen: abgleich.verglichen, treffer: abgleich.treffer });
+    }
+    // Ohne den eigenen Verkäufer-Hash sähen eigene ältere Anzeigen wie fremde aus
+    const { name, aktivSeit } = anzeige.verkaeufer;
+    if (!name || !aktivSeit) return mit({ status: 'ohneVerkaeufer' });
+
+    const userId = anzeige.verkaeufer.id;
+    const daten = await frageBackend(backendUrl, 'checkImages', {
+      platform: PLATTFORM,
+      adId: anzeige.anzeigenId,
+      sellerHash: await verkaeuferHash(anzeige.verkaeufer),
+      imageHashes: hashes,
+      excludeAdIds: liste.anzeigen.map((a) => a.adId).slice(0, MAX_SAMMEL),
+    });
+    const neu = { backendUrl, verglichen: hashes.length, treffer: daten.imageMatches };
+    await api.storage.local.set({ [VERKAEUFER_PRAEFIX + userId]: { ...liste, abgleich: neu } });
+    return mit({ status: 'fertig', verglichen: neu.verglichen, treffer: neu.treffer });
+  }
+
+  /** Höchstens eine Sammelabfrage je Verkäufer gleichzeitig; Fehler betreffen nur den Abgleich. */
+  function abgleichEinmal(eintrag, anzeige) {
+    const userId = anzeige.verkaeufer.id;
+    if (!laufendeAbgleiche.has(userId)) {
+      laufendeAbgleiche.set(userId, gleicheListeAb(eintrag, anzeige)
+        .catch((fehler) => {
+          const { abgleich, ...liste } = eintrag;
+          return { ...liste, fotoAbgleich: { status: 'fehler', fehler: alsMeldung(fehler) } };
+        })
+        .finally(() => laufendeAbgleiche.delete(userId)));
+    }
+    return laufendeAbgleiche.get(userId);
+  }
+
   /**
    * Ruft die erste Seite der Bestandsliste ab (mit den Cookies des Nutzers) und liefert nur
    * wenige Merkmale je Anzeige. Gleiche Regeln wie bei der Suche: automatisch nur einmal,
    * Mindestabstand, Ergebnis wird gemerkt.
    */
-  async function pruefeVerkaeufer(userId, { nurGespeichert, automatisch }) {
+  async function pruefeVerkaeufer(anzeige, { nurGespeichert, automatisch }) {
+    const userId = anzeige.verkaeufer.id;
     const schluessel = VERKAEUFER_PRAEFIX + userId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
-    if (eintrag && Date.now() - eintrag.zeit < VERKAEUFER_MERKEN_MS) return { ok: true, daten: eintrag };
+    if (eintrag && Date.now() - eintrag.zeit < VERKAEUFER_MERKEN_MS) {
+      return { ok: true, daten: await abgleichEinmal(eintrag, anzeige) };
+    }
     if (nurGespeichert) return { ok: false, keine: true };
 
     const merker = AUTO_VERKAEUFER_PRAEFIX + userId;
@@ -319,15 +390,16 @@ if (typeof importScripts === 'function') {
     const liste = AC.verkaeuferListe.lese(await antwort.text(), Date.now());
     if (!liste) throw new Meldung('fehlerVerkaeuferUnlesbar');
 
-    const daten = { ...liste, automatisch };
-    await api.storage.local.set({ [schluessel]: daten });
+    const neu = { ...liste, ...(await hasheVorschaubilder(liste.anzeigen)), automatisch };
+    await api.storage.local.set({ [schluessel]: neu });
     await raeumeCacheAuf();
-    return { ok: true, daten };
+    return { ok: true, daten: await abgleichEinmal(neu, anzeige) };
   }
 
-  function verkaeuferEinmal(userId, art) {
+  function verkaeuferEinmal(anzeige, art) {
+    const userId = anzeige.verkaeufer.id;
     if (laufendeVerkaeufer.has(userId)) return laufendeVerkaeufer.get(userId);
-    const lauf = pruefeVerkaeufer(userId, art).catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }));
+    const lauf = pruefeVerkaeufer(anzeige, art).catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }));
     if (!art.nurGespeichert) {
       laufendeVerkaeufer.set(userId, lauf);
       lauf.finally(() => laufendeVerkaeufer.delete(userId));
@@ -354,7 +426,7 @@ if (typeof importScripts === 'function') {
     }
 
     const { inhalt, fehlgeschlagen } = await baueAnfrage(anzeige, teilen);
-    const daten = await frageBackend(backendUrl, inhalt);
+    const daten = await frageBackend(backendUrl, 'check', inhalt);
     // Unvollständige Prüfungen nicht merken, damit beim nächsten Aufruf neu versucht wird
     if (!fehlgeschlagen) {
       await api.storage.local.set({ [schluessel]: { zeit: Date.now(), backendUrl, teilen, daten } });
@@ -402,10 +474,9 @@ if (typeof importScripts === 'function') {
       }).then(antworte);
       return true;
     }
-    if (nachricht?.typ === 'ac:verkaeufer') {
-      const userId = String(nachricht.userId ?? '');
-      if (!/^\d{1,15}$/.test(userId)) return false;
-      verkaeuferEinmal(userId, {
+    if (nachricht?.typ === 'ac:verkaeufer' && gueltig) {
+      if (!/^\d{1,15}$/.test(nachricht.anzeige.verkaeufer?.id)) return false;
+      verkaeuferEinmal(nachricht.anzeige, {
         nurGespeichert: nachricht.nurGespeichert === true,
         automatisch: nachricht.automatisch === true,
       }).then(antworte);

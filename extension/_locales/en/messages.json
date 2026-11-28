@@ -559,6 +559,110 @@
   "fehlerVerkaeuferUnlesbar": {
     "message": "The seller page could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the seller page there yourself once."
   },
+  "listenFotoFremd": {
+    "message": "Photo from the seller’s listing $P1$ is also used by another seller (listing $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoOriginal": {
+    "message": "Photo from the seller’s listing $P1$ appears in a newer offer (listing $P2$) – this seller may have had it first",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoHersteller": {
+    "message": "Photo from the seller’s listing $P1$: manufacturer photo used by several sellers (e.g. listing $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileFremd": {
+    "message": "Listing $P1$: same photo at another seller (listing $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileOriginal": {
+    "message": "Listing $P1$: same photo in a newer offer (listing $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileHersteller": {
+    "message": "Listing $P1$: manufacturer photo at several sellers (listing $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoGeprueft": {
+    "message": "Preview photos compared with the database: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoKeine": {
+    "message": "Preview photos compared with the database: $P1$, no matches at other sellers.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoAus": {
+    "message": "Preview photos not compared: the database comparison is off."
+  },
+  "listenFotoOhne": {
+    "message": "No preview photos were compared."
+  },
+  "listenFotoFehler": {
+    "message": "Comparing the preview photos failed: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoFehlend": {
+    "message": "Preview photos that could not be loaded: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "fehlerServerNichtErreichbar": {
     "message": "Server not reachable. Use “Test connection” in the settings."
   },

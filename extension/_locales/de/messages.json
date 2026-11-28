@@ -559,6 +559,110 @@
   "fehlerVerkaeuferUnlesbar": {
     "message": "Die Verkäuferseite war nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Verkäuferseite."
   },
+  "listenFotoFremd": {
+    "message": "Foto aus Anzeige $P1$ dieses Verkäufers nutzt auch ein anderer Verkäufer (Anzeige $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoOriginal": {
+    "message": "Foto aus Anzeige $P1$ dieses Verkäufers taucht bei einem neueren Angebot auf (Anzeige $P2$) – evtl. ist es hier das Original",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoHersteller": {
+    "message": "Foto aus Anzeige $P1$ dieses Verkäufers: Herstellerfoto, wird von mehreren Anbietern genutzt (z. B. Anzeige $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileFremd": {
+    "message": "Anzeige $P1$: gleiches Foto bei einem anderen Verkäufer (Anzeige $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileOriginal": {
+    "message": "Anzeige $P1$: gleiches Foto in einem neueren Angebot (Anzeige $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenZeileHersteller": {
+    "message": "Anzeige $P1$: Herstellerfoto bei mehreren Anbietern (Anzeige $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "listenFotoGeprueft": {
+    "message": "Mit der Datenbank verglichene Vorschaubilder: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoKeine": {
+    "message": "Mit der Datenbank verglichene Vorschaubilder: $P1$, keine Treffer bei anderen Verkäufern.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoAus": {
+    "message": "Vorschaubilder nicht verglichen: Der Datenbank-Abgleich ist ausgeschaltet."
+  },
+  "listenFotoOhne": {
+    "message": "Es wurden keine Vorschaubilder verglichen."
+  },
+  "listenFotoFehler": {
+    "message": "Vergleich der Vorschaubilder fehlgeschlagen: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "listenFotoFehlend": {
+    "message": "Nicht ladbare Vorschaubilder: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "fehlerServerNichtErreichbar": {
     "message": "Server nicht erreichbar. In den Einstellungen „Verbindung testen“."
   },

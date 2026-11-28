@@ -351,7 +351,8 @@
    * @param {Date} [optionen.jetzt]
    * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
    *   { imageMatches, textMatches, priceMedian, priceCount, suchPreis?: { median, anzahl },
-   *   verkaeuferListe?: Ergebnis von AnzeigenCheck.verkaeuferListe.lese() },
+   *   verkaeuferListe?: Ergebnis von AnzeigenCheck.verkaeuferListe.lese(), je Anzeige mit
+   *   fotoHash? und mit fotoAbgleich?: { treffer: Foto-Treffer der Datenbank } },
    *   ohne Vergleich null.
    *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[], selfFirst? };
    *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
@@ -542,6 +543,46 @@
     return ploetzlich;
   }
 
+  // Reihenfolge nach Schwere
+  const FOTO_ARTEN = ['fremd', 'original', 'hersteller'];
+
+  /**
+   * Foto-Treffer zu den Vorschaubildern der weiteren Anzeigen des Verkäufers, bewertet wie
+   * beim Hauptfoto. Für "Original hier" zählt die älteste eigene Anzeige mit diesem Foto.
+   * Fotos, die nur die geöffnete Anzeige zeigt, bewertet schon der Abgleich ihrer Fotos.
+   * @returns {{adId:string, preisCent:?number, art:string, andere:string[]}[]} je Foto ein
+   *   Eintrag, schwerste zuerst; andere = Anzeigen anderer Verkäufer
+   */
+  function listenFotos(ad, liste) {
+    const treffer = liste?.fotoAbgleich?.treffer;
+    if (!treffer?.length) return [];
+    const offen = String(ad.anzeigenId);
+    const eigene = new Set([offen, ...liste.anzeigen.map((a) => String(a.adId))]);
+    const fremde = treffer.filter((x) => !x.sameSeller && !eigene.has(String(x.adId)));
+
+    const gruppen = new Map(); // Foto-Hash → eigene Anzeigen mit diesem Vorschaubild
+    for (const a of liste.anzeigen) {
+      if (a.fotoHash) gruppen.set(a.fotoHash, [...(gruppen.get(a.fotoHash) || []), a]);
+    }
+
+    const ergebnis = [];
+    for (const [hash, anzeigen] of gruppen) {
+      const andere = fremde.filter((x) => x.photos?.includes(hash));
+      const sichtbar = anzeigen.find((a) => String(a.adId) !== offen);
+      if (!andere.length || !sichtbar) continue;
+      const aelteste = anzeigen.map((a) => String(a.adId))
+        .reduce((min, id) => (alsAnzeigenId(id) < alsAnzeigenId(min) ? id : min));
+      const { fremd, original } = werteFotos(andere.map((x) => ({ ...x, quelle: 'db', photos: [hash] })), aelteste);
+      ergebnis.push({
+        adId: String(sichtbar.adId),
+        preisCent: sichtbar.preisCent,
+        art: fremd.length ? 'fremd' : original.length ? 'original' : 'hersteller',
+        andere: [...new Set(andere.map((x) => String(x.adId)))],
+      });
+    }
+    return ergebnis.sort((a, b) => FOTO_ARTEN.indexOf(a.art) - FOTO_ARTEN.indexOf(b.art));
+  }
+
   /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */
   function bewerteTreffer(ad, treffer, regel) {
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
@@ -562,20 +603,24 @@
     }
 
     const fotos = andereAnzeigen(treffer.imageMatches);
-    const fremdeFotos = fotos.filter((t) => !t.sameSeller);
-    if (fremdeFotos.length) {
-      const { fremd, original, hersteller } = werteFotos(fremdeFotos, ad.anzeigenId);
-      // Es zählt nur die schwerste Einstufung: Nutzt auch nur eines der Fotos genau ein
-      // anderer Verkäufer, ohne dass diese Anzeige zuerst da war, zählt das voll
-      if (fremd.length) {
-        regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto,
-          t('fotoFremd', ids(fremd)));
-      } else if (original.length) {
-        regel('foto-original', PUNKTE.fotoOriginal,
-          t('fotoOriginal'));
-      } else if (hersteller) {
-        regel('herstellerfoto', PUNKTE.herstellerfoto, t('herstellerfoto'));
-      }
+    const { fremd, original, hersteller } = werteFotos(fotos.filter((t) => !t.sameSeller), ad.anzeigenId);
+    const weitere = listenFotos(ad, treffer.verkaeuferListe);
+    const weiteres = (art) => weitere.find((w) => w.art === art);
+    const weiterText = (schluessel, w) => t(schluessel, [w.adId, w.andere.slice(0, 3).join(', ')]);
+    // Je Anzeige zählt nur eine Foto-Regel, die schwerste – über die eigenen Fotos und die
+    // Vorschaubilder der weiteren Anzeigen hinweg; bei Gleichstand gilt das eigene Foto
+    if (fremd.length) {
+      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, t('fotoFremd', ids(fremd)));
+    } else if (weiteres('fremd')) {
+      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, weiterText('listenFotoFremd', weiteres('fremd')));
+    } else if (original.length) {
+      regel('foto-original', PUNKTE.fotoOriginal, t('fotoOriginal'));
+    } else if (weiteres('original')) {
+      regel('foto-original', PUNKTE.fotoOriginal, weiterText('listenFotoOriginal', weiteres('original')));
+    } else if (hersteller) {
+      regel('herstellerfoto', PUNKTE.herstellerfoto, t('herstellerfoto'));
+    } else if (weiteres('hersteller')) {
+      regel('herstellerfoto', PUNKTE.herstellerfoto, weiterText('listenFotoHersteller', weiteres('hersteller')));
     }
 
     const texte = andereAnzeigen(treffer.textMatches);
@@ -593,5 +638,5 @@
     }
   }
 
-  AC.rules = { bewerte, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, listenFotos, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
 })();

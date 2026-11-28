@@ -126,8 +126,15 @@ Umgesetzt so:
   Selektoren in `selectors.js` → `verkaeuferListe`, Parser `src/verkaeufer.js`.
 - Gleiche Sperren wie die Suche (gemeinsamer Mindestabstand 10 s), max. 1 Abruf je Verkäufer,
   Ergebnis 24 h lokal (`verkaeufer:<userId>`), automatischer Versuch nur einmal
-  (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein.
-- Panel: einklappbarer Abschnitt „Weitere Anzeigen (X)“ mit kurzer Zusammenfassung.
+  (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein
+  und der Hash des Vorschaubilds – keine Titel, Texte oder Bildadressen.
+- **Foto-Abgleich der Vorschaubilder** (nur mit eingetragenem Server): dHash des ersten Fotos
+  jeder Anzeige (Größe `$_59`, geladen von `img.kleinanzeigen.de`; keine weiteren Abrufe von
+  Seiten) und **eine einzige** Anfrage `checkImages` für alle Hashes. Das Ergebnis liegt beim
+  Listeneintrag; ein Fehlschlag wird nicht gemerkt und beim nächsten Aufruf aus den gemerkten
+  Hashes wiederholt. Wurde die Liste ohne Server abgerufen, hat sie 24 h lang keine Hashes.
+- Panel: einklappbarer Abschnitt „Weitere Anzeigen (X)“ mit kurzer Zusammenfassung und den
+  Foto-Treffern bei fremden Verkäufern.
 - Beispielseite: `docs/samples/verkaeufer1.html` (Kellerräumung, 11 günstige Artikel an einem
   Tag – darf nicht anschlagen).
 
@@ -200,6 +207,12 @@ Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehr
 nur, wenn eine der beiden Quellen allein mindestens 2 Verkäufer kennt. Als Original (+15) gilt ein
 Foto nur, wenn **jede** bekannte Anzeige damit (Datenbank und Suche) jünger ist als diese.
 
+**Weitere Anzeigen des Verkäufers:** Treffer zu deren Vorschaubildern zählen wie beim
+Hauptfoto (+35 genau ein fremder Verkäufer, +15 eigene Anzeige älter, +5 Herstellerfoto; für
+„älter“ gilt die älteste eigene Anzeige mit diesem Foto). Je geöffneter Anzeige zählt nur
+**eine** Foto-Regel, die schwerste aus eigenen Fotos und weiteren Anzeigen; die +35 streicht auch
+dann die Entlastungen. Logik: `listenFotos` in `rules.js`.
+
 **Alter einer Anzeige = Anzeigen-ID** (niedriger = älter). Geprüft am 28.11.2026: Bei Stichproben
 von 12.09.2025 bis 28.11.2026 stieg die ID mit dem Erstellungsdatum. Hochgeschobene Anzeigen
 behalten ihre ID und bekommen nur ein neues Sortierdatum – deshalb nie nach dem Datum in den
@@ -208,7 +221,8 @@ IDs vergleichen lassen.
 
 ### Bekannte Schwächen
 - **Weitere Anzeigen:** Das Datum in der Bestandsliste ist das Sortierdatum; hochgeschobene alte
-  Anzeigen wirken neu. Bei mehr als 25 Anzeigen wird nur die erste Seite gelesen.
+  Anzeigen wirken neu. Bei mehr als 25 Anzeigen wird nur die erste Seite gelesen. Verglichen wird
+  je Anzeige nur das erste Foto, und nur gegen Anzeigen, die schon in der Datenbank stehen.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
   Konten, sieht es wie ein Herstellerfoto aus und zählt nur +5.
 - **Neu eingestellte Anzeigen:** Wer seine Anzeige löscht und neu einstellt, bekommt eine neue,
@@ -234,7 +248,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 - `config.php` (nicht im Git, `config.example.php` als Vorlage): DB-Zugang, Salt, erlaubte Origins.
 - CORS: nur `chrome-extension://<id>` und `moz-extension://*` erlauben, sonst 403.
 - Rate-Limit: 60 Anfragen/Minute pro `SHA-256(IP + Salt)`, Tabelle `rate_limit`. IPs nie im Klartext speichern.
-- Eingaben streng validieren (Hex-Strings genau 16 Zeichen, max. 20 Bilder, Längenlimits).
+- Eingaben streng validieren (Hex-Strings genau 16 Zeichen, max. 20 Bilder bzw. 50 bei
+  `checkImages`, Längenlimits).
 - Antworten immer JSON: `{ ok: true, data: … }` bzw. `{ ok: false, error: "…" }`.
 
 ### Endpunkte
@@ -247,6 +262,10 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt, `selfFirst`
   true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer (nur Rückfall,
   das Alter bestimmt die Erweiterung über die Anzeigen-ID).
+- `POST api.php?action=checkImages` – Sammelabfrage für die Vorschaubilder weiterer Anzeigen
+  Body: `{ platform, adId, sellerHash, imageHashes[] (1–50), excludeAdIds[] (max. 50) }`
+  → **speichert nichts** und liefert `{ imageMatches: [{ adId, sameSeller, distance, sellerRef,
+  photos[] }] }`; `adId` und `excludeAdIds` sind nie ein Treffer, je Foto höchstens 10 Treffer.
 
 ### Abgleich
 - Hamming-Distanz in MySQL: `BIT_COUNT(hash ^ :hash)` auf `BIGINT UNSIGNED`.

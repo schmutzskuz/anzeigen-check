@@ -165,6 +165,7 @@
 #ac-panel .ac-verkaeufer[open] summary::after { content: "▴"; }
 #ac-panel .ac-verkaeufer summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
 #ac-panel .ac-verkaeufer-inhalt p + p { margin-top: 4px; }
+#ac-panel .ac-listenfotos { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; list-style: none; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 #ac-panel .ac-abgleich p { color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
 #ac-panel .ac-link { background: none; border: 0; font-size: 12px; cursor: pointer; }

@@ -10,7 +10,8 @@ Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check
 
 - Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast. Zusätzlich wird eine Seite
   mit Suchergebnissen gelesen, wenn du auf **Ähnliche Anzeigen suchen** klickst oder wenn die
-  Anzeige ein **Warnsignal** zeigt. Die automatische Suche kannst du abschalten (siehe unten).
+  Anzeige ein **Warnsignal** zeigt. Dasselbe gilt für die Seite mit den **weiteren Anzeigen des
+  Verkäufers**. Die automatischen Abrufe kannst du abschalten (siehe unten).
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen.
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
@@ -38,8 +39,9 @@ Lokal im Speicher der Erweiterung liegen:
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten,
 - je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage),
 - zu den weiteren Anzeigen eines Verkäufers je Nutzernummer: Nummer, Preis und Datum jeder
-  Anzeige und ob sie als Neuware angeboten wird – keine Titel oder Texte (24 Stunden), dazu ein
-  Vermerk über einen automatischen Abruf (24 Stunden).
+  Anzeige, ob sie als Neuware angeboten wird, die Prüfsumme ihres Vorschaubilds und die dazu vom
+  Server gemeldeten Treffer – keine Titel, Texte oder Bildadressen (24 Stunden), dazu ein Vermerk
+  über einen automatischen Abruf (24 Stunden).
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
 Ergebnisse in den Einstellungen mit **Zwischenspeicher leeren** sofort löschen. Beim Entfernen der
@@ -72,9 +74,19 @@ Suchen liegen mindestens 10 Sekunden.
 Auf Klick auf **Weitere Anzeigen des Verkäufers prüfen** – oder bei einem Warnsignal einmal
 automatisch, mit demselben Haken abschaltbar – ruft die Erweiterung in deinem Browser die
 öffentliche Seite „Alle Anzeigen“ des Verkäufers auf (erste Seite, mit deinen Cookies von
-Kleinanzeigen). Ausgewertet werden nur Anzahl, Preise, Datum und ob Artikel als Neuware
-angeboten werden. **Nichts davon wird an den Server übertragen.** Je Verkäufer wird höchstens
-einmal in 24 Stunden abgerufen; es gilt derselbe Mindestabstand wie bei der Suche.
+Kleinanzeigen). Ausgewertet werden Anzahl, Preise, Datum und ob Artikel als Neuware angeboten
+werden – in deinem Browser. Je Verkäufer wird höchstens einmal in 24 Stunden abgerufen; es gilt
+derselbe Mindestabstand wie bei der Suche.
+
+Ist eine Server-Adresse eingetragen, lädt die Erweiterung zusätzlich das Vorschaubild jeder dieser
+Anzeigen von `img.kleinanzeigen.de` (ohne Cookies), berechnet daraus in deinem Browser eine
+Prüfsumme und fragt den Server **in einer einzigen Anfrage**, ob diese Fotos bei anderen
+Verkäufern vorkommen. Gesendet werden dabei nur: Plattform, Nummer der geöffneten Anzeige,
+Verkäufer-Hash (siehe unten), bis zu 50 Foto-Prüfsummen und die Nummern der aufgelisteten
+Anzeigen, damit diese nicht als Treffer zählen. **Der Server speichert nichts davon**, auch wenn
+„Anonyme Hashes teilen“ eingeschaltet ist. Preise, Daten und Texte der Liste werden nicht
+übertragen. Schlägt die Anfrage fehl, wird sie beim nächsten Öffnen einer Anzeige dieses
+Verkäufers wiederholt.
 
 ## Was an den Server übertragen wird
 
@@ -109,6 +121,9 @@ noch für die Suche nach ähnlichen Anzeigen, also nach deinem Klick oder bei ei
 genannten Angaben zur Anzeige sowie den Zeitpunkt der ersten und der letzten Prüfung.
 
 **Ausgeschaltet:** Der Server verwendet die Angaben nur für den Vergleich und speichert sie nicht.
+
+Die Anfrage zu den weiteren Anzeigen eines Verkäufers (siehe oben) wird in keinem Fall
+gespeichert.
 
 Wer eine Anzeige prüft, erhält vom Server die Nummern anderer Anzeigen mit ähnlichen Fotos oder
 Texten, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer

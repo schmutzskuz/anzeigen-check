@@ -4,10 +4,13 @@
  *
  *   GET  api.php?action=health  → { ok: true, version }
  *   POST api.php?action=check   → { ok: true, data: { imageMatches, textMatches, priceMedian, priceCount } }
+ *   POST api.php?action=checkImages → { ok: true, data: { imageMatches } }
+ *        Sammelabfrage für die Vorschaubilder der weiteren Anzeigen eines Verkäufers,
+ *        höchstens 50 Foto-Hashes; speichert nichts.
  */
 declare(strict_types=1);
 
-const VERSION = '0.4.0';
+const VERSION = '0.5.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
@@ -78,7 +81,7 @@ try {
         exit;
     }
 
-    $routen = ['health' => 'GET', 'check' => 'POST'];
+    $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
         fehler(404, 'Unbekannte Aktion');
     }
@@ -114,7 +117,7 @@ try {
         antworte(200, ['ok' => true, 'version' => VERSION]);
     }
 
-    // action=check
+    // action=check und action=checkImages
     if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
         fehler(415, 'Content-Type muss application/json sein');
     }
@@ -124,12 +127,16 @@ try {
     }
 
     try {
-        $anzeige = Validator::check(json_decode($inhalt, true, 8));
+        $eingabe = json_decode($inhalt, true, 8);
+        $anzeige = $aktion === 'checkImages' ? Validator::checkImages($eingabe) : Validator::check($eingabe);
     } catch (ValidierungsFehler $e) {
         fehler(400, $e->getMessage());
     }
 
     $matcher = new Matcher($pdo);
+    if ($aktion === 'checkImages') {
+        antworte(200, ['ok' => true, 'data' => ['imageMatches' => $matcher->sammelTreffer($anzeige)]]);
+    }
     $daten = [
         'imageMatches' => $matcher->bildTreffer($anzeige),
         'textMatches' => $matcher->textTreffer($anzeige),

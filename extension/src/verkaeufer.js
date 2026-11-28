@@ -1,7 +1,8 @@
 /**
  * "Weitere Anzeigen des Verkäufers": liest die Bestandsliste (alle Anzeigen eines Verkäufers)
  * ohne DOM, weil der Service Worker keinen DOMParser hat. Gespeichert und weitergegeben werden
- * nur wenige Merkmale je Anzeige (ID, Preis, Datum, Neuware ja/nein) – keine Titel oder Texte.
+ * nur wenige Merkmale je Anzeige (ID, Preis, Datum, Neuware ja/nein, Hash des Vorschaubilds) –
+ * keine Titel, Texte oder Bildadressen.
  */
 (() => {
   'use strict';
@@ -71,11 +72,14 @@
     const anzeigen = [...text.matchAll(s.anzeige)].map(([block, adId]) => {
       const titel = sauber((block.match(s.titel) || [])[1]);
       const beschreibung = sauber((block.match(s.beschreibung) || [])[1]);
+      const bild = (block.match(s.bild) || [])[1];
       return {
         adId,
         preisCent: preisAus((block.match(s.preis) || [])[1]),
         datum: datumAus((block.match(s.datum) || [])[1], jetzt),
         neuware: istNeuware(`${titel}\n${beschreibung}`),
+        // nur zum Hashen, in derselben Größe wie bei den eigenen Fotos; wird nicht gespeichert
+        bildUrl: bild ? AC.parser?.bildUrlMitRegel(sauber(bild), AC.selectors.bild.hashRegel) ?? null : null,
       };
     });
     return {

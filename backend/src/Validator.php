@@ -6,16 +6,20 @@ final class ValidierungsFehler extends InvalidArgumentException
 {
 }
 
-/** Strenge Prüfung des Anfrage-Inhalts von action=check. */
+/** Strenge Prüfung der Anfrage-Inhalte von action=check und action=checkImages. */
 final class Validator
 {
     public const PLATTFORMEN = ['kleinanzeigen'];
     public const MAX_BILDER = 20;
+    /** Sammelabfrage: Foto-Hashes bzw. auszuschließende Anzeigen je Anfrage */
+    public const MAX_SAMMEL_BILDER = 50;
+    public const MAX_AUSSCHLUSS = 50;
     private const MAX_KATEGORIE = 100;
     private const MAX_PREIS_CENT = 2_000_000_000;
 
     private const HEX16 = '/\A[0-9a-f]{16}\z/';
     private const HEX64 = '/\A[0-9a-f]{64}\z/';
+    private const ANZEIGEN_ID = '/\A\d{6,20}\z/';
 
     /**
      * @return array{platform:string, adId:string, sellerHash:string, titleHash:?string,
@@ -24,22 +28,9 @@ final class Validator
      */
     public static function check(mixed $eingabe): array
     {
-        if (!is_array($eingabe) || array_is_list($eingabe)) {
-            throw new ValidierungsFehler('Der Inhalt muss ein JSON-Objekt sein');
-        }
-
-        $platform = $eingabe['platform'] ?? null;
-        if (!in_array($platform, self::PLATTFORMEN, true)) {
-            throw new ValidierungsFehler('platform ist unbekannt');
-        }
-
-        $bilder = $eingabe['imageHashes'] ?? null;
-        if (!is_array($bilder) || !array_is_list($bilder) || count($bilder) > self::MAX_BILDER) {
-            throw new ValidierungsFehler('imageHashes muss eine Liste mit höchstens ' . self::MAX_BILDER . ' Einträgen sein');
-        }
-        foreach ($bilder as $hash) {
-            self::muster($hash, self::HEX16, 'imageHashes');
-        }
+        $eingabe = self::objekt($eingabe);
+        $platform = self::plattform($eingabe['platform'] ?? null);
+        $bilder = self::liste($eingabe['imageHashes'] ?? null, self::HEX16, self::MAX_BILDER, 'imageHashes');
 
         $preis = $eingabe['priceCents'] ?? null;
         if ($preis !== null && (!is_int($preis) || $preis < 0 || $preis > self::MAX_PREIS_CENT)) {
@@ -60,7 +51,7 @@ final class Validator
 
         return [
             'platform' => $platform,
-            'adId' => self::muster($eingabe['adId'] ?? null, '/\A\d{6,20}\z/', 'adId'),
+            'adId' => self::muster($eingabe['adId'] ?? null, self::ANZEIGEN_ID, 'adId'),
             'sellerHash' => self::muster($eingabe['sellerHash'] ?? null, self::HEX64, 'sellerHash'),
             'titleHash' => self::optional($eingabe['titleHash'] ?? null, self::HEX16, 'titleHash'),
             'descHash' => self::optional($eingabe['descHash'] ?? null, self::HEX16, 'descHash'),
@@ -70,6 +61,58 @@ final class Validator
             'imageHashes' => $bilder,
             'share' => $share,
         ];
+    }
+
+    /**
+     * Inhalt von action=checkImages: adId und sellerHash gehören zur geöffneten Anzeige,
+     * excludeAdIds sind die übrigen Anzeigen des Verkäufers (nie ein Treffer).
+     *
+     * @return array{platform:string, adId:string, sellerHash:string,
+     *     imageHashes:list<string>, excludeAdIds:list<string>}
+     */
+    public static function checkImages(mixed $eingabe): array
+    {
+        $eingabe = self::objekt($eingabe);
+        $platform = self::plattform($eingabe['platform'] ?? null);
+        $bilder = self::liste($eingabe['imageHashes'] ?? null, self::HEX16, self::MAX_SAMMEL_BILDER, 'imageHashes');
+        if ($bilder === []) {
+            throw new ValidierungsFehler('imageHashes darf nicht leer sein');
+        }
+        return [
+            'platform' => $platform,
+            'adId' => self::muster($eingabe['adId'] ?? null, self::ANZEIGEN_ID, 'adId'),
+            'sellerHash' => self::muster($eingabe['sellerHash'] ?? null, self::HEX64, 'sellerHash'),
+            'imageHashes' => $bilder,
+            'excludeAdIds' => self::liste($eingabe['excludeAdIds'] ?? [], self::ANZEIGEN_ID, self::MAX_AUSSCHLUSS, 'excludeAdIds'),
+        ];
+    }
+
+    private static function objekt(mixed $eingabe): array
+    {
+        if (!is_array($eingabe) || array_is_list($eingabe)) {
+            throw new ValidierungsFehler('Der Inhalt muss ein JSON-Objekt sein');
+        }
+        return $eingabe;
+    }
+
+    private static function plattform(mixed $wert): string
+    {
+        if (!in_array($wert, self::PLATTFORMEN, true)) {
+            throw new ValidierungsFehler('platform ist unbekannt');
+        }
+        return $wert;
+    }
+
+    /** @return list<string> */
+    private static function liste(mixed $werte, string $muster, int $maximum, string $feld): array
+    {
+        if (!is_array($werte) || !array_is_list($werte) || count($werte) > $maximum) {
+            throw new ValidierungsFehler($feld . ' muss eine Liste mit höchstens ' . $maximum . ' Einträgen sein');
+        }
+        foreach ($werte as $wert) {
+            self::muster($wert, $muster, $feld);
+        }
+        return $werte;
     }
 
     private static function muster(mixed $wert, string $muster, string $feld): string

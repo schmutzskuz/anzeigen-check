@@ -85,6 +85,8 @@
       preis: /class="aditem-main--middle--price-shipping--price"[^>]*>([^<]*)</,
       datum: /icon-calendar-open[^>]*>\s*<\/i>([^<]*)</,
       beschreibung: /class="aditem-main--middle--description"[^>]*>([^<]*)</,
+      // Vorschaubild (erstes Foto der Anzeige); Anzeigen ohne Foto haben keines
+      bild: /class="imagebox[^"]*"[^>]*>\s*<img\b[^>]*?\ssrc="(https:\/\/img\.kleinanzeigen\.de\/[^"]+)"/,
       privat: /userprofile-details-text"[^>]*>\s*Privater\s+Nutzer/i,
       gewerblich: /userprofile-details-text"[^>]*>\s*Gewerblicher\s+Nutzer/i,
       weitereSeiten: /class="[^"]*pagination-next/,

@@ -24,6 +24,11 @@ final class Matcher
     /** Ein Verkäufer mit vielen Kopien soll andere nicht aus der Trefferliste verdrängen */
     private const MAX_JE_VERKAEUFER_UND_BILD = 3;
     private const MAX_PREISE = 500;
+    /**
+     * Sammelabfrage: Treffer je Foto-Hash. Genug, um "ein oder mehrere fremde Verkäufer"
+     * zu unterscheiden (je Verkäufer höchstens 3 Zeilen), ohne die Antwort aufzublähen.
+     */
+    private const MAX_SAMMEL_JE_BILD = 10;
 
     /**
      * SQL-Ausdruck: Hex-Parameter als BIGINT UNSIGNED.
@@ -87,8 +92,13 @@ final class Matcher
      *
      * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, selfFirst:bool}>
      */
-    public function bildTreffer(array $a): array
+    public function bildTreffer(array $a, array $ohne = [], int $jeBild = self::MAX_TREFFER_JE_BILD,
+        int $maximum = self::MAX_FOTO_TREFFER): array
     {
+        // Die angefragte Anzeige selbst und ausgeschlossene Anzeigen sind nie ein Treffer
+        $ausschluss = array_values(array_unique([$a['adId'], ...$ohne]));
+        $platzhalter = implode(', ', array_fill(0, count($ausschluss), '?'));
+
         $bekannt = $this->pdo->prepare('SELECT first_seen FROM ads WHERE platform = ? AND ad_id = ?');
         $bekannt->execute([$a['platform'], $a['adId']]);
         // false, wenn die Anzeige noch nie gespeichert wurde
@@ -104,16 +114,17 @@ final class Matcher
                                           ORDER BY ' . $abstand . ', a.last_seen DESC) AS nr
                 FROM ad_images i
                 JOIN ads a ON a.id = i.ad_ref
-                WHERE a.platform = ? AND a.ad_id <> ? AND ' . $abstand . ' <= ' . self::MAX_DISTANZ_BILD . '
+                WHERE a.platform = ? AND a.ad_id NOT IN (' . $platzhalter . ')
+                  AND ' . $abstand . ' <= ' . self::MAX_DISTANZ_BILD . '
              ) AS kandidaten
              WHERE nr <= ' . self::MAX_JE_VERKAEUFER_UND_BILD . '
              ORDER BY same_seller, distance, last_seen DESC
-             LIMIT ' . self::MAX_TREFFER_JE_BILD
+             LIMIT ' . $jeBild
         );
         $treffer = [];
         $verkaeufer = []; // Verkäufer-Hash → laufende Nummer
         foreach (array_unique($a['imageHashes']) as $hash) {
-            $abfrage->execute([$a['sellerHash'], $hash, $hash, $a['platform'], $a['adId'], $hash]);
+            $abfrage->execute([$a['sellerHash'], $hash, $hash, $a['platform'], ...$ausschluss, $hash]);
             foreach ($abfrage->fetchAll() as $zeile) {
                 $id = (string) $zeile['ad_id'];
                 $nummer = $verkaeufer[$zeile['seller_hash']] ??= count($verkaeufer) + 1;
@@ -152,7 +163,28 @@ final class Matcher
                 $weitere[] = $t;
             }
         }
-        return array_slice([...$vertreter, ...$weitere], 0, self::MAX_FOTO_TREFFER);
+        return array_slice([...$vertreter, ...$weitere], 0, $maximum);
+    }
+
+    /**
+     * Sammelabfrage für viele Fotos auf einmal (weitere Anzeigen eines Verkäufers).
+     * Nur Abfrage, es wird nichts gespeichert. selfFirst entfällt: Die Treffer gehören
+     * nicht zu einer einzelnen Anzeige, das Alter bestimmt die Erweiterung über die ID.
+     *
+     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>}>
+     */
+    public function sammelTreffer(array $a): array
+    {
+        $treffer = $this->bildTreffer(
+            $a,
+            $a['excludeAdIds'],
+            self::MAX_SAMMEL_JE_BILD,
+            self::MAX_SAMMEL_JE_BILD * Validator::MAX_SAMMEL_BILDER,
+        );
+        return array_map(static function (array $t): array {
+            unset($t['selfFirst']);
+            return $t;
+        }, $treffer);
     }
 
     /** Andere Anzeigen mit fast gleichem Beschreibungstext. */

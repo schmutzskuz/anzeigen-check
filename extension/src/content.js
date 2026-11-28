@@ -253,6 +253,27 @@
       ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
   }
 
+  /** Stand und Treffer des Foto-Abgleichs zu den weiteren Anzeigen. */
+  function listenFotoZeilen(daten, liste) {
+    const abgleich = liste.fotoAbgleich;
+    if (!abgleich) return [];
+    const zeile = (klasse, text) => h('p', { class: klasse }, text);
+    const fehlend = liste.fehlendeBilder ? zeile('ac-meldung', t('listenFotoFehlend', liste.fehlendeBilder)) : null;
+    if (abgleich.status === 'aus') return [zeile('ac-eckdaten', t('listenFotoAus'))];
+    if (abgleich.status === 'ohneVerkaeufer') return [zeile('ac-meldung', t('fehlerVerkaeufer'))];
+    if (abgleich.status === 'ohneFotos') return [zeile('ac-eckdaten', t('listenFotoOhne')), fehlend];
+    if (abgleich.status === 'fehler') return [zeile('ac-meldung', t('listenFotoFehler', meldungText(abgleich.fehler)))];
+
+    const treffer = AC.rules.listenFotos(daten, liste);
+    const text = { fremd: 'listenZeileFremd', original: 'listenZeileOriginal', hersteller: 'listenZeileHersteller' };
+    return [
+      zeile('ac-eckdaten', t(treffer.length ? 'listenFotoGeprueft' : 'listenFotoKeine', abgleich.verglichen)),
+      treffer.length ? h('ul', { class: 'ac-listenfotos' }, ...treffer.map((x) => h('li', {},
+        t(text[x.art], [x.preisCent > 0 ? `${x.adId} (${AC.i18n.euro(x.preisCent)})` : x.adId, x.andere.slice(0, 3).join(', ')])))) : null,
+      fehlend,
+    ];
+  }
+
   /** Einklappbarer Abschnitt "Weitere Anzeigen (X)" mit kurzer Zusammenfassung. */
   function verkaeuferAbschnitt(daten, verkaeufer) {
     if (!daten.verkaeufer?.id) return null;
@@ -284,6 +305,7 @@
         kz.preisMin !== null ? h('p', { class: 'ac-eckdaten' }, t('verkaeuferPreise', [AC.i18n.euro(kz.preisMin), AC.i18n.euro(kz.preisMax)])) : null,
         h('p', { class: 'ac-eckdaten' }, t('verkaeuferNeuwareZahl', [kz.neuwareTeuer, AC.i18n.euro(g.neuwareAbCent)])),
         liste.unvollstaendig ? h('p', { class: 'ac-eckdaten' }, t('verkaeuferUnvollstaendig', kz.anzahl)) : null,
+        ...listenFotoZeilen(daten, liste),
       ];
     }
 
@@ -493,8 +515,7 @@
    * oder nur, um ein gespeichertes Ergebnis zu holen. Sperren und Cache liegen im Hintergrunddienst.
    */
   async function pruefeVerkaeufer(ziel, { nurGespeichert = false, automatisch = false } = {}) {
-    const userId = ziel.daten?.verkaeufer?.id;
-    if (beendet || ziel !== zustand || !userId) return null;
+    if (beendet || ziel !== zustand || !ziel.daten?.verkaeufer?.id) return null;
     // Ein wartender automatischer Abruf darf erneut starten, sonst nie zwei gleichzeitig
     if (ziel.verkaeufer?.status === 'laeuft' && !ziel.verkaeuferWartet) return null;
     ziel.verkaeuferWartet = false;
@@ -502,7 +523,9 @@
       ziel.verkaeufer = { status: 'laeuft', automatisch };
       plane();
     }
-    const antwort = await sende({ typ: 'ac:verkaeufer', userId, nurGespeichert, automatisch });
+    // Nummer und Verkäufer der offenen Anzeige braucht der Foto-Abgleich der Vorschaubilder
+    const { anzeigenId, verkaeufer } = ziel.daten;
+    const antwort = await sende({ typ: 'ac:verkaeufer', anzeige: { anzeigenId, verkaeufer }, nurGespeichert, automatisch });
     if (beendet || ziel !== zustand) return null;
     if (antwort?.ok) ziel.verkaeufer = { status: 'fertig', daten: antwort.daten };
     else if (nurGespeichert) return antwort;

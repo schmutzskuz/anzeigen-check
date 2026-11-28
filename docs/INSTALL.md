@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.4.0"}
+{"ok":true,"version":"0.5.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -227,7 +227,8 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.4.0).*
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.5.0).* Steht dort eine ältere Version,
+   aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
 späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.
@@ -247,6 +248,9 @@ Der Haken ist standardmäßig gesetzt.
   und Texte, einen Hash des Verkäufers, Anzeigen-ID, Preis, Kategorie und die ersten zwei Ziffern
   der Postleitzahl.
 - **Ausgeschaltet:** Der Server vergleicht dieselben Daten nur und speichert sie nicht.
+
+Beim Prüfen der weiteren Anzeigen eines Verkäufers (Teil D) wird immer nur verglichen, nie
+gespeichert.
 
 Fotos, Texte und Verkäufernamen werden nie übertragen. Zum Schutz vor Missbrauch speichert der
 Server für kurze Zeit einen Hash deiner IP-Adresse.
@@ -290,6 +294,11 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    welchen Preisen und ob es teure Neuwaren sind. Ein altes Konto, das plötzlich mehrere teure
    Artikel einstellt, kann gehackt sein. Viele günstige Gebrauchtsachen (Kellerräumung) gelten als
    normal. Bei einem Warnsignal geschieht das von selbst, höchstens einmal je Verkäufer und Tag.
+   Ist ein Server eingetragen, vergleicht TagCheck außerdem das erste Foto jeder dieser Anzeigen
+   mit der Datenbank. Nutzt ein anderer Verkäufer eines davon, steht das im Abschnitt und senkt
+   den Score: um 35 Punkte bei genau einem anderen Verkäufer, um 5 bei einem Herstellerfoto, das
+   mehrere nutzen, und um 15, wenn die Anzeige dieses Verkäufers älter ist. Auch bei vielen
+   Treffern wird nur einmal abgezogen.
    Der Abschnitt lässt sich mit einem Klick auf die Überschrift einklappen.
 7. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem
