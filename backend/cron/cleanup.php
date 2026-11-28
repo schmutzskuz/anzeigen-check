@@ -1,6 +1,6 @@
 <?php
 /**
- * Aufräumen: löscht Anzeigen, die seit 90 Tagen nicht mehr gesehen wurden
+ * Aufräumen: löscht Anzeigen, die seit 365 Tagen nicht mehr gesehen wurden
  * (die Bild-Hashes verschwinden per ON DELETE CASCADE mit), und alte
  * Rate-Limit-Zeilen. Einmal täglich als Cronjob ausführen.
  */
@@ -11,7 +11,8 @@ if (PHP_SAPI !== 'cli') {
     exit;
 }
 
-const AUFBEWAHRUNG_TAGE = 90;
+// Bei Änderungen auch docs/DATENSCHUTZ.md und docs/INSTALL.md anpassen
+const AUFBEWAHRUNG_TAGE = 365;
 const RATE_LIMIT_SEKUNDEN = 3600;
 
 require __DIR__ . '/../src/Db.php';

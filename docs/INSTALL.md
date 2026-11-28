@@ -137,7 +137,7 @@ Richtig ist diese Antwort:
 
 ### 10. Täglichen Cronjob einrichten
 
-Er löscht Anzeigen, die seit 90 Tagen niemand mehr geöffnet hat.
+Er löscht Anzeigen, die seit 365 Tagen niemand mehr geöffnet hat.
 
 1. Bei `check.qrwa.de` auf **Geplante Aufgaben** → **Aufgabe hinzufügen**.
 2. Aufgabentyp: **PHP-Skript ausführen**.

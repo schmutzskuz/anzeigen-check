@@ -37,7 +37,7 @@ anzeigen-check/
 │   ├── src/                     # Db.php, Matcher.php, RateLimit.php, Validator.php
 │   ├── config.example.php
 │   ├── schema.sql
-│   └── cron/cleanup.php         # löscht Einträge älter als 90 Tage
+│   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
 └── docs/
     ├── INSTALL.md               # einsteigerfreundlich
     └── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
@@ -159,7 +159,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   first_seen, last_seen
 - `ad_images`: id, ad_ref (FK → ads, ON DELETE CASCADE), position TINYINT, dhash BIGINT UNSIGNED, Index auf dhash
 - `rate_limit`: ip_hash, window_start, count
-- `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 90 Tage und alte `rate_limit`-Zeilen.
+- `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage und alte `rate_limit`-Zeilen.
+  Die Frist steht auch in `docs/DATENSCHUTZ.md` und `docs/INSTALL.md`.
 
 ---
 
