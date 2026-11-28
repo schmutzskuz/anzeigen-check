@@ -1,8 +1,8 @@
-# Datenschutzerklärung – Anzeigen-Check
+# Datenschutzerklärung – TagCheck
 
 Stand: 28.11.2026
 
-Anzeigen-Check ist eine Browser-Erweiterung, die eine geöffnete Anzeige auf kleinanzeigen.de auf
+TagCheck ist eine Browser-Erweiterung, die eine geöffnete Anzeige auf kleinanzeigen.de auf
 typische Betrugsmerkmale prüft. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
 Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check.qrwa.de`.
 
@@ -131,6 +131,10 @@ Nutzer der Erweiterung weiter.
 **Fotos rückwärts suchen:** Erst wenn du auf **Lens**, **TinEye** oder **Bing** klickst, öffnet
 sich ein neuer Tab beim jeweiligen Anbieter (Google, TinEye bzw. Microsoft) und die Adresse des
 Fotos wird dorthin übermittelt. Dann gelten deren Datenschutzbestimmungen.
+
+**Projekt unterstützen:** Der Link in den Einstellungen und im Popup öffnet erst beim Klick die
+Seite https://ko-fi.com/tagcheck. Dabei werden keine Daten der Erweiterung übertragen; es gelten
+die Datenschutzbestimmungen von Ko-fi.
 
 ## Berechtigungen der Erweiterung
 

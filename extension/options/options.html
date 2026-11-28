@@ -3,43 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="optionenTitel">Anzeigen-Check</title>
+  <title data-i18n="optionenTitel">TagCheck</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main>
-    <h1 data-i18n="optionenTitel"></h1>
+    <header class="marke">
+      <img src="../icons/icon-48.png" width="40" height="40" alt="">
+      <div>
+        <h1 data-i18n="optionenTitel"></h1>
+        <p class="untertitel" data-i18n="appUntertitel"></p>
+      </div>
+    </header>
 
-    <section id="bildrecht" class="warnung" hidden>
+    <section id="bildrecht" class="abschnitt" hidden>
       <p data-i18n="bildrechtText"></p>
       <button type="button" id="bildrecht-erlauben" data-i18n="bildrechtKnopf"></button>
     </section>
 
     <form id="formular">
-      <label for="sprache" data-i18n="spracheLabel"></label>
-      <select id="sprache">
-        <option value="auto" data-i18n="spracheAuto"></option>
-        <!-- Sprachnamen stehen immer in der eigenen Sprache -->
-        <option value="en">English</option>
-        <option value="de">Deutsch</option>
-      </select>
-      <p class="erklaerung" data-i18n="spracheHilfe"></p>
+      <section class="abschnitt">
+        <h2 data-i18n="abschnittAllgemein"></h2>
+        <label for="sprache" data-i18n="spracheLabel"></label>
+        <select id="sprache">
+          <option value="auto" data-i18n="spracheAuto"></option>
+          <!-- Sprachnamen stehen immer in der eigenen Sprache -->
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <p class="erklaerung" data-i18n="spracheHilfe"></p>
 
-      <label for="backend" class="abstand" data-i18n="backendLabel"></label>
-      <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
-      <p class="erklaerung" data-i18n="backendHilfe"></p>
+        <label class="haken">
+          <input type="checkbox" id="autosuche">
+          <span data-i18n="autosucheLabel"></span>
+        </label>
+        <p class="erklaerung" data-i18n="autosucheHilfe"></p>
+      </section>
 
-      <label class="haken">
-        <input type="checkbox" id="teilen">
-        <span data-i18n="teilenLabel"></span>
-      </label>
-      <p class="erklaerung" data-i18n="teilenHilfe"></p>
+      <section class="abschnitt">
+        <h2 data-i18n="abschnittServer"></h2>
+        <label for="backend" data-i18n="backendLabel"></label>
+        <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
+        <p class="erklaerung" data-i18n="backendHilfe"></p>
 
-      <label class="haken">
-        <input type="checkbox" id="autosuche">
-        <span data-i18n="autosucheLabel"></span>
-      </label>
-      <p class="erklaerung" data-i18n="autosucheHilfe"></p>
+        <label class="haken">
+          <input type="checkbox" id="teilen">
+          <span data-i18n="teilenLabel"></span>
+        </label>
+        <p class="erklaerung" data-i18n="teilenHilfe"></p>
+      </section>
 
       <div class="knoepfe">
         <button type="submit" class="haupt" data-i18n="speichern"></button>
@@ -49,12 +61,18 @@
       <p id="status" role="status"></p>
     </form>
 
-    <section class="kennung">
-      <h2 data-i18n="kennungTitel"></h2>
+    <section class="abschnitt kennung">
+      <h2 data-i18n="abschnittKennung"></h2>
       <p class="erklaerung" data-i18n="kennungHilfe"></p>
-      <code id="origin"></code>
-      <button type="button" id="kopieren" data-i18n="kopieren"></button>
+      <div class="kennungzeile">
+        <code id="origin"></code>
+        <button type="button" id="kopieren" data-i18n="kopieren"></button>
+      </div>
     </section>
+
+    <footer>
+      <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer" data-i18n="unterstuetzen"></a>
+    </footer>
   </main>
 
   <script src="../src/i18n.js"></script>

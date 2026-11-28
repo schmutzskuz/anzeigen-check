@@ -90,7 +90,7 @@ try {
     try {
         $pdo = Db::verbinde($config['db']);
     } catch (PDOException $e) {
-        error_log('Anzeigen-Check: ' . $e->getMessage());
+        error_log('TagCheck: ' . $e->getMessage());
         fehler(500, 'Datenbank nicht erreichbar – Zugangsdaten in config.php prüfen');
     }
 
@@ -102,7 +102,7 @@ try {
             $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id LIMIT 1');
         }
     } catch (PDOException $e) {
-        error_log('Anzeigen-Check: ' . $e->getMessage());
+        error_log('TagCheck: ' . $e->getMessage());
         fehler(500, 'Datenbankfehler – wurde schema.sql importiert?');
     }
     if (!$imLimit) {
@@ -141,6 +141,6 @@ try {
 
     antworte(200, ['ok' => true, 'data' => $daten]);
 } catch (Throwable $e) {
-    error_log('Anzeigen-Check: ' . $e);
+    error_log('TagCheck: ' . $e);
     fehler(500, 'Interner Fehler');
 }

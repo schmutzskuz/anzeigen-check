@@ -87,7 +87,7 @@ if (typeof importScripts === 'function') {
           if (AC.bildHash.istAussagekraeftig(hash)) jeHash[i] = hash;
         } catch (fehler) {
           fehlgeschlagen++;
-          console.warn('[Anzeigen-Check]', urls[i], fehler.message);
+          console.warn('[TagCheck]', urls[i], fehler.message);
         }
       }
     }

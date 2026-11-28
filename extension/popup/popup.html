@@ -2,28 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title data-i18n="appName">Anzeigen-Check</title>
+  <title data-i18n="appName">TagCheck</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header>
-    <img id="statusbild" src="../icons/neutral-32.png" width="16" height="16" alt="">
-    <h1 data-i18n="appName">Anzeigen-Check</h1>
-  </header>
+  <main>
+    <header class="marke">
+      <span class="name" data-i18n="appName">TagCheck</span>
+      <span class="untertitel" data-i18n="appUntertitel"></span>
+    </header>
 
-  <p id="meldung" data-i18n="popupLaden"></p>
+    <p id="meldung" data-i18n="popupLaden"></p>
 
-  <section id="ergebnis" hidden>
-    <div class="urteil">
-      <strong id="ampeltext"></strong>
-      <span id="score" data-i18n-title="popupScoreTitel"></span>
-    </div>
-    <p id="titel"></p>
-    <ul id="gruende"></ul>
-    <p class="hinweis" data-i18n="hinweisKeinBeweis"></p>
-  </section>
+    <section id="ergebnis" hidden>
+      <div class="kopf">
+        <img id="statusbild" src="../icons/neutral-32.png" width="32" height="32" alt="">
+        <div class="wert">
+          <span class="zahlzeile"><span id="zahl"></span><span class="von">/100</span></span>
+          <span id="ampeltext"></span>
+        </div>
+      </div>
+      <p id="titel"></p>
+      <h2 data-i18n="abschnittGruende"></h2>
+      <ul id="gruende"></ul>
+      <p class="hinweis" data-i18n="hinweisKeinBeweis"></p>
+    </section>
 
-  <button type="button" id="einstellungen" data-i18n="einstellungen"></button>
+    <footer>
+      <button type="button" id="einstellungen" data-i18n="einstellungen"></button>
+      <a id="unterstuetzen" href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer" data-i18n="unterstuetzen"></a>
+    </footer>
+  </main>
 
   <script src="../src/i18n.js"></script>
   <script src="popup.js"></script>

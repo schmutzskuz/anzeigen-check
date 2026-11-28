@@ -1,9 +1,30 @@
 {
   "appName": {
-    "message": "Anzeigen-Check"
+    "message": "TagCheck"
+  },
+  "appUntertitel": {
+    "message": "Scam alerts for classified ads"
   },
   "appDescription": {
-    "message": "Checks the open Kleinanzeigen listing for typical signs of fraud and shows a traffic light with reasons."
+    "message": "Scam alerts for classified ads: checks the open Kleinanzeigen listing for typical signs of fraud and shows a traffic light with reasons."
+  },
+  "unterstuetzen": {
+    "message": "☕ Support this project"
+  },
+  "abschnittGruende": {
+    "message": "Reasons"
+  },
+  "abschnittDatenbank": {
+    "message": "Database"
+  },
+  "abschnittAllgemein": {
+    "message": "General"
+  },
+  "abschnittServer": {
+    "message": "Server"
+  },
+  "abschnittKennung": {
+    "message": "Extension ID"
   },
   "ampelGruen": {
     "message": "Inconspicuous"
@@ -498,7 +519,7 @@
     }
   },
   "optionenTitel": {
-    "message": "Anzeigen-Check – Settings"
+    "message": "TagCheck – Settings"
   },
   "bildrechtText": {
     "message": "To compare photos and search for similar listings, the extension needs access to Kleinanzeigen and its images."
@@ -541,9 +562,6 @@
   },
   "cacheLeeren": {
     "message": "Clear cache"
-  },
-  "kennungTitel": {
-    "message": "ID of this extension"
   },
   "kennungHilfe": {
     "message": "This line belongs in the file config.php on the server, under allowed_origins (for Firefox, moz-extension://* is enough)."

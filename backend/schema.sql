@@ -1,4 +1,4 @@
--- Datenbankschema für Anzeigen-Check (MySQL 8 / MariaDB 10.4+)
+-- Datenbankschema für TagCheck (MySQL 8 / MariaDB 10.4+)
 -- Gespeichert werden nur Hashes und wenige Metadaten, keine Fotos und keine Volltexte.
 
 CREATE TABLE IF NOT EXISTS ads (

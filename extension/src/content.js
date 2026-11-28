@@ -2,6 +2,11 @@
  * Content Script: liest die geöffnete Anzeige, blendet das Panel und die Buttons
  * zur Rückwärts-Bildersuche ein, meldet den Status für das Symbol in der Werkzeugleiste
  * und reagiert auf SPA-Navigation. Alle Texte kommen über AnzeigenCheck.i18n.
+ *
+ * Wird die Erweiterung neu geladen oder aktualisiert, bleibt dieses Skript in offenen Tabs
+ * ohne Verbindung zur Erweiterung zurück ("verwaister Kontext"): chrome.runtime.id fehlt
+ * und chrome.storage ist undefined. Vor jedem chrome.*-Aufruf wird das geprüft; dann
+ * beendet sich das Skript still und entfernt Panel und Bildersuche.
  */
 (() => {
   'use strict';
@@ -25,10 +30,12 @@
 
   // Ampel → Dateiname der Status-Icons in extension/icons
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
-  const statusBild = (ampel, groesse) => api.runtime.getURL(`icons/${STATUS[ampel] || 'neutral'}-${groesse}.png`);
 
   let eingeklappt = false;
   let geplant = false;
+  let beendet = false;
+  let beobachter = null;
+  let intervall = null;
   let letzteUrl = location.href;
   let letzterStatus = null;
   let zustand = leererZustand(null);
@@ -39,6 +46,56 @@
       abgleichGeplant: false, abgleich: null, suche: null, autoOffen: false,
     };
   }
+
+  /* ---------- Verbindung zur Erweiterung ---------- */
+
+  /** Besteht die Verbindung zur Erweiterung noch? */
+  function kontextGueltig() {
+    try {
+      return Boolean(api?.runtime?.id);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Verwaister Kontext: alles abbauen, ohne Fehler zu werfen. */
+  function beende() {
+    if (beendet) return;
+    beendet = true;
+    beobachter?.disconnect();
+    clearInterval(intervall);
+    window.removeEventListener('popstate', plane);
+    document.removeEventListener('visibilitychange', beiSichtbarkeit);
+    entferneAlles();
+  }
+
+  /** Führt einen chrome.*-Aufruf nur bei gültigem Kontext aus; sonst Ersatzwert und Ende. */
+  function mitApi(aufruf, ersatz = null) {
+    if (beendet || !kontextGueltig()) {
+      beende();
+      return ersatz;
+    }
+    try {
+      return aufruf();
+    } catch {
+      if (!kontextGueltig()) beende();
+      return ersatz;
+    }
+  }
+
+  /** Nachricht an den Hintergrunddienst; null bei Fehlern oder verwaistem Kontext. */
+  async function sende(nachricht) {
+    try {
+      return (await mitApi(() => api.runtime.sendMessage(nachricht))) ?? null;
+    } catch {
+      if (!kontextGueltig()) beende();
+      return null;
+    }
+  }
+
+  const statusBild = (ampel, groesse) => mitApi(() => api.runtime.getURL(`icons/${STATUS[ampel] || 'neutral'}-${groesse}.png`), '');
+
+  /* ---------- DOM ---------- */
 
   /** Kleiner DOM-Helfer. Texte landen immer als Textknoten im DOM, nie als HTML. */
   function h(tag, attribute = {}, ...kinder) {
@@ -63,20 +120,32 @@
     const status = STATUS[ampel] || 'neutral';
     if (status === letzterStatus) return;
     letzterStatus = status;
-    api.runtime.sendMessage({ typ: 'ac:status-icon', status }).catch(() => {});
+    sende({ typ: 'ac:status-icon', status });
   }
 
   /* ---------- Panel ---------- */
 
-  function panelGeruest(ampel, kurzText, inhalt) {
+  /**
+   * Gerüst: Kopf mit großem Status-Icon, Score und Urteil (zugleich Ein-/Ausklappen),
+   * darunter der Inhalt in Abschnitten.
+   */
+  function panelGeruest({ ampel, zahl, urteil, scoreText, titel }, inhalt) {
     const pfeil = h('span', { class: 'ac-pfeil', 'aria-hidden': 'true' });
     const kopf = h('button', { type: 'button', class: 'ac-kopf' },
-      h('img', { class: 'ac-status', src: statusBild(ampel, 32), width: '16', height: '16', alt: '' }),
-      h('span', { class: 'ac-name' }, t('appName')),
-      h('span', { class: 'ac-kurz' }, kurzText),
+      h('img', { class: 'ac-status', src: statusBild(ampel, 32), width: '32', height: '32', alt: '' }),
+      h('span', { class: 'ac-wert' },
+        h('span', { class: 'ac-zahlzeile' },
+          h('span', { class: 'ac-zahl' }, zahl),
+          zahl !== '?' ? h('span', { class: 'ac-von' }, '/100') : null),
+        urteil ? h('span', { class: 'ac-urteil' }, urteil) : null,
+        // Für Screenreader: "Vertrauens-Score: 40 von 100"
+        scoreText ? h('span', { class: 'ac-sr' }, scoreText) : null),
       pfeil);
     const panel = h('aside', { id: PANEL_ID, class: `ac-${ampel}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
-      kopf, h('div', { class: 'ac-inhalt' }, ...inhalt));
+      kopf,
+      h('div', { class: 'ac-inhalt' },
+        titel ? h('p', { class: 'ac-titel' }, titel) : null,
+        ...inhalt));
 
     const anwenden = () => {
       panel.classList.toggle('ac-eingeklappt', eingeklappt);
@@ -87,23 +156,25 @@
     kopf.addEventListener('click', () => {
       eingeklappt = !eingeklappt;
       anwenden();
-      api.storage.local.set({ [SPEICHER_EINGEKLAPPT]: eingeklappt }).catch(() => {});
+      mitApi(() => api.storage.local.set({ [SPEICHER_EINGEKLAPPT]: eingeklappt }).catch(() => {}));
     });
     anwenden();
     return panel;
   }
 
+  /** Abschnitt mit kleiner grauer Überschrift. */
+  const abschnitt = (klasse, ueberschrift, ...inhalt) =>
+    h('section', { class: `ac-abschnitt ${klasse}` }, h('h3', {}, ueberschrift), ...inhalt);
+
   // Angezeigt wird aus Sicht des Vertrauens-Scores: Risikopunkte ziehen ab
   const punkteText = (risiko) => (risiko > 0 ? `−${risiko}` : risiko < 0 ? `+${-risiko}` : t('info'));
   const grundArt = (risiko) => (risiko > 0 ? 'ac-risiko' : risiko < 0 ? 'ac-entlastung' : 'ac-info');
 
-  /** Zeile zum Stand des Datenbank-Abgleichs. */
-  function abgleichZeile(abgleich) {
+  /** Abschnitt zum Stand des Datenbank-Abgleichs. */
+  function abgleichAbschnitt(abgleich) {
     if (!abgleich) return null;
     const einstellungen = h('button', { type: 'button', class: 'ac-link' }, t('einstellungen'));
-    einstellungen.addEventListener('click', () => {
-      api.runtime.sendMessage({ typ: 'ac:einstellungen' }).catch(() => {});
-    });
+    einstellungen.addEventListener('click', () => sende({ typ: 'ac:einstellungen' }));
 
     let text;
     if (abgleich.status === 'laeuft') text = t('abgleichLaeuft');
@@ -116,7 +187,8 @@
       text = t('abgleichErgebnis', [beschreibung, priceCount]);
       if (abgleich.fehlendeFotos) text += ` ${t('nichtVerglicheneFotos', abgleich.fehlendeFotos)}`;
     }
-    return h('p', { class: `ac-abgleich ac-abgleich-${abgleich.status}` }, text, ' ', einstellungen);
+    return abschnitt(`ac-abgleich ac-abgleich-${abgleich.status}`, t('abschnittDatenbank'),
+      h('p', {}, text, ' ', einstellungen));
   }
 
   /** Ein Eintrag der Liste "Ähnliche Anzeigen". */
@@ -150,16 +222,16 @@
       element.addEventListener('click', () => sucheAehnliche(zustand));
       return element;
     };
-    const abschnitt = (...inhalt) => h('div', { class: 'ac-suche' }, ...inhalt);
+    const teil = (...inhalt) => abschnitt('ac-suche', t('sucheUeberschrift'), ...inhalt);
 
-    if (!suche) return abschnitt(knopf(t('sucheKnopf')));
+    if (!suche) return teil(knopf(t('sucheKnopf')));
     if (suche.status === 'laeuft') {
-      return abschnitt(
+      return teil(
         suche.automatisch ? h('p', { class: 'ac-meldung' }, t('sucheAutoStart')) : null,
         knopf(t('sucheLaeuft'), true));
     }
     if (suche.status === 'meldung') {
-      return abschnitt(h('p', { class: 'ac-meldung' }, meldungText(suche.meldung)), knopf(t('sucheKnopf')));
+      return teil(h('p', { class: 'ac-meldung' }, meldungText(suche.meldung)), knopf(t('sucheKnopf')));
     }
 
     const d = suche.daten;
@@ -169,8 +241,7 @@
       !d.verkaeuferBekannt && t('verkaeuferUnbekannt'),
       d.treffer.some((x) => x.aehnlicherTitel && !x.gleichesFoto) && t('titelHinweis'),
     ].filter(Boolean);
-    return abschnitt(
-      h('h3', {}, t('sucheUeberschrift')),
+    return teil(
       d.automatisch ? h('p', { class: 'ac-eckdaten' }, t('sucheAutomatisch')) : null,
       h('p', { class: 'ac-eckdaten' }, t('sucheZusammenfassung', [d.woerter.join(' '), AC.i18n.datum(d.zeit), d.geprueft])),
       d.treffer.length
@@ -185,19 +256,23 @@
     const liste = ergebnis.gruende.length
       ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
         h('li', { class: grundArt(g.punkte) },
-          h('span', { class: 'ac-punkte' }, punkteText(g.punkte)),
-          h('span', {}, g.text))))
+          h('span', { class: 'ac-grund' }, g.text),
+          h('span', { class: 'ac-punkte' }, punkteText(g.punkte)))))
       : h('p', { class: 'ac-leer' }, t('keineAuffaelligkeiten'));
 
-    const panel = panelGeruest(ergebnis.ampel, `${ergebnis.vertrauen}/100`, [
-      h('p', { class: 'ac-urteil' },
-        h('strong', {}, ergebnis.ampelText),
-        h('span', { class: 'ac-score' }, t('vertrauensScore', ergebnis.vertrauen))),
-      liste,
-      ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null,
+    const panel = panelGeruest({
+      ampel: ergebnis.ampel,
+      zahl: String(ergebnis.vertrauen),
+      urteil: ergebnis.ampelText,
+      scoreText: t('vertrauensScore', ergebnis.vertrauen),
+      titel: zustand.titel,
+    }, [
+      abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
+        liste,
+        ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
       suchAbschnitt(suche),
-      abgleichZeile(abgleich),
-      h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
+      abgleichAbschnitt(abgleich),
+      h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
     ]);
     // Beim Neuzeichnen nicht nach oben springen
     const gescrollt = document.querySelector(`#${PANEL_ID} .ac-inhalt`)?.scrollTop ?? 0;
@@ -209,7 +284,7 @@
 
   function zeigeLesefehler() {
     if (document.getElementById(PANEL_ID)) return;
-    document.body.append(panelGeruest('unbekannt', '?', [h('p', { class: 'ac-leer' }, t('lesefehler'))]));
+    document.body.append(panelGeruest({ ampel: 'unbekannt', zahl: '?' }, [h('p', { class: 'ac-leer' }, t('lesefehler'))]));
     meldeStatus(null);
   }
 
@@ -260,7 +335,7 @@
     }
 
     const ergebnis = AC.rules.bewerte(daten, { treffer: alleTreffer(zustand) });
-    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche]);
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, daten.titel]);
     const bilderSignatur = JSON.stringify(daten.bilder);
     const panelGeaendert = signatur !== zustand.signatur;
     const bilderGeaendert = bilderSignatur !== zustand.bilderSignatur;
@@ -310,21 +385,14 @@
    * @returns die Antwort des Hintergrunddienstes
    */
   async function sucheAehnliche(ziel, { nurGespeichert = false, automatisch = false } = {}) {
-    if (ziel !== zustand || !ziel.daten || ziel.suche?.status === 'laeuft') return null;
+    if (beendet || ziel !== zustand || !ziel.daten || ziel.suche?.status === 'laeuft') return null;
     if (!nurGespeichert) {
       ziel.suche = { status: 'laeuft', automatisch };
       plane();
     }
 
-    let antwort;
-    try {
-      antwort = await api.runtime.sendMessage({
-        typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert, automatisch,
-      });
-    } catch {
-      antwort = null;
-    }
-    if (ziel !== zustand) return null;
+    const antwort = await sende({ typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert, automatisch });
+    if (beendet || ziel !== zustand) return null;
     if (antwort?.ok) ziel.suche = { status: 'fertig', daten: antwort.daten };
     // Die Nachfrage nach Gespeichertem darf eine inzwischen geklickte Suche nicht überschreiben
     else if (nurGespeichert) return antwort;
@@ -341,7 +409,7 @@
   /** Beim Öffnen: Gespeichertes anzeigen, sonst bei einem Warnsignal einmal selbst suchen. */
   async function ladeSuche(ziel) {
     const antwort = await sucheAehnliche(ziel, { nurGespeichert: true });
-    if (ziel !== zustand || !antwort?.keine) return;
+    if (beendet || ziel !== zustand || !antwort?.keine) return;
     ziel.autoOffen = AC.rules.bewerte(ziel.daten).warnsignal;
     starteAutoSuche(ziel);
   }
@@ -349,7 +417,8 @@
   /** Ist die automatische Suche in den Einstellungen eingeschaltet (Standard: ja)? */
   async function autoSucheErlaubt() {
     try {
-      return (await api.storage.local.get('autoSuche')).autoSuche !== false;
+      const werte = await mitApi(() => api.storage.local.get('autoSuche'));
+      return Boolean(werte) && werte.autoSuche !== false;
     } catch {
       return false;
     }
@@ -358,7 +427,7 @@
   async function starteAutoSuche(ziel) {
     const erlaubt = await autoSucheErlaubt();
     // Nur für die Anzeige, die gerade sichtbar ist: Tabs im Hintergrund warten
-    if (!erlaubt || ziel !== zustand || !ziel.autoOffen || document.visibilityState !== 'visible') return;
+    if (!erlaubt || beendet || ziel !== zustand || !ziel.autoOffen || document.visibilityState !== 'visible') return;
     // Läuft schon eine Suche oder liegt ein Ergebnis vor, ist nichts mehr zu tun
     if (ziel.suche?.status === 'laeuft' || ziel.suche?.status === 'fertig') return;
     ziel.autoOffen = false;
@@ -370,20 +439,17 @@
     }
   }
 
+  const beiSichtbarkeit = () => starteAutoSuche(zustand);
+
   /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
   async function gleicheAb(ziel) {
     // Inzwischen eine andere Anzeige geöffnet?
-    if (ziel !== zustand) return;
+    if (beendet || ziel !== zustand) return;
     ziel.abgleich = { status: 'laeuft' };
     plane();
 
-    let antwort;
-    try {
-      antwort = await api.runtime.sendMessage({ typ: 'ac:pruefen', anzeige: fuerHintergrund(ziel.daten) });
-    } catch {
-      antwort = null;
-    }
-    if (ziel !== zustand) return;
+    const antwort = await sende({ typ: 'ac:pruefen', anzeige: fuerHintergrund(ziel.daten) });
+    if (beendet || ziel !== zustand) return;
     if (antwort?.ok) ziel.abgleich = { status: 'fertig', treffer: antwort.daten, fehlendeFotos: antwort.fehlendeFotos };
     else if (antwort?.aus) ziel.abgleich = { status: 'aus' };
     else ziel.abgleich = { status: 'fehler', fehler: antwort?.fehler ?? null };
@@ -392,14 +458,18 @@
 
   /** Fasst viele DOM-Änderungen zu höchstens einem Durchlauf pro Intervall zusammen. */
   function plane() {
-    if (geplant) return;
+    if (geplant || beendet) return;
     geplant = true;
     setTimeout(() => {
       geplant = false;
+      if (!kontextGueltig()) {
+        beende();
+        return;
+      }
       try {
         aktualisiere();
       } catch (fehler) {
-        console.warn('[Anzeigen-Check]', fehler);
+        console.warn('[TagCheck]', fehler);
       }
     }, DROSSELUNG_MS);
   }
@@ -412,14 +482,8 @@
     plane();
   }
 
-  // Für das Popup in der Werkzeugleiste
-  api.runtime.onMessage.addListener((nachricht, _absender, antworte) => {
-    if (nachricht?.typ !== 'ac:status') return false;
-    antworte({ anzeigenId: zustand.anzeigenId, titel: zustand.titel, ergebnis: zustand.ergebnis });
-    return false;
-  });
-
   async function start() {
+    if (!kontextGueltig()) return;
     try {
       const gespeichert = await api.storage.local.get(SPEICHER_EINGEKLAPPT);
       eingeklappt = gespeichert[SPEICHER_EINGEKLAPPT] === true;
@@ -427,18 +491,31 @@
       eingeklappt = false;
     }
     await AC.i18n.laden();
+    if (!kontextGueltig()) return;
+
+    // Für das Popup in der Werkzeugleiste
+    api.runtime.onMessage.addListener((nachricht, _absender, antworte) => {
+      if (nachricht?.typ !== 'ac:status') return false;
+      antworte({ anzeigenId: zustand.anzeigenId, titel: zustand.titel, ergebnis: zustand.ergebnis });
+      return false;
+    });
 
     // Sprachwechsel in den Einstellungen sofort übernehmen
     api.storage.onChanged.addListener((aenderungen, bereich) => {
-      if (bereich !== 'local' || !('sprache' in aenderungen)) return;
+      if (beendet || bereich !== 'local' || !('sprache' in aenderungen)) return;
       AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
     });
 
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich
-    new MutationObserver(plane).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+    beobachter = new MutationObserver(plane);
+    beobachter.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     window.addEventListener('popstate', plane);
-    document.addEventListener('visibilitychange', () => starteAutoSuche(zustand));
-    setInterval(() => {
+    document.addEventListener('visibilitychange', beiSichtbarkeit);
+    intervall = setInterval(() => {
+      if (!kontextGueltig()) {
+        beende();
+        return;
+      }
       const urlGewechselt = location.href !== letzteUrl;
       letzteUrl = location.href;
       // Nach einem Seitenwechsel das Symbol in der Werkzeugleiste in jedem Fall neu setzen

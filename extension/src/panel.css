@@ -1,7 +1,8 @@
 /*
- * Panel und Bildersuche. Ruhig und kompakt wie ein Werkzeug: Systemschrift, 13 px,
- * dünne Trennlinien statt Karten, eine Akzentfarbe. Der Status steckt im Icon,
- * Ampelfarben sonst nur in den Punkte-Zahlen.
+ * Panel und Bildersuche. Ruhig und aufgeräumt: Systemschrift, 13 px, viel Luft (16 px),
+ * Abschnitte durch Abstand und kleine graue Überschriften statt Linien, weiche Schatten,
+ * runde Ecken (Panel 12 px, Bedienelemente 8 px), eine Akzentfarbe. Ampelfarben nur für
+ * das Urteil im Kopf und die Punkte-Zahlen. Keine Verläufe, keine Emojis, keine bunten Kästen.
  * Alle Regeln sind auf die eigenen IDs begrenzt, damit die Seite unberührt bleibt.
  */
 
@@ -10,10 +11,11 @@
   --ac-akzent: #1e2b3c;
   --ac-akzent-hover: #2d3f56;
   --ac-text: #1c1f23;
-  --ac-leise: #63676c;
-  --ac-linie: #e4e4e1;
-  --ac-rand: #d6d6d2;
+  --ac-leise: #6b7076;
+  --ac-flaeche: #f4f4f2;
+  --ac-rand: #dcdcd8;
   --ac-rot: #c0392b;
+  --ac-gelb: #a87500;
   --ac-gruen: #2e7d4f;
   --ac-grau: #8a8f94;
 }
@@ -37,91 +39,111 @@
 
 #ac-panel {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: 16px;
+  right: 16px;
   z-index: 2147483000;
   display: flex;
   flex-direction: column;
-  width: 320px;
-  max-width: calc(100vw - 24px);
-  max-height: calc(100vh - 24px);
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
   overflow: hidden;
   background: #fff;
   color: var(--ac-text);
-  border: 1px solid var(--ac-rand);
-  border-radius: 4px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.06);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
   font-size: 13px;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.45;
 }
+
+#ac-panel.ac-gruen { --ac-ampel: var(--ac-gruen); }
+#ac-panel.ac-gelb { --ac-ampel: var(--ac-gelb); }
+#ac-panel.ac-rot { --ac-ampel: var(--ac-rot); }
+#ac-panel.ac-unbekannt { --ac-ampel: var(--ac-grau); }
 
 #ac-panel.ac-eingeklappt { width: auto; }
 #ac-panel.ac-eingeklappt .ac-inhalt { display: none; }
 
+/* Kopf: großes Status-Icon, Score als große Zahl, darunter das Urteil */
 #ac-panel .ac-kopf {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  padding: 7px 10px;
+  padding: 16px 16px 12px;
   background: none;
   border: 0;
-  color: var(--ac-akzent);
+  color: inherit;
   cursor: pointer;
 }
+#ac-panel .ac-kopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: -4px; border-radius: 12px; }
+#ac-panel .ac-status { flex: none; display: block; width: 32px; height: 32px; border-radius: 8px; }
+#ac-panel .ac-wert { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+#ac-panel .ac-zahlzeile { display: flex; align-items: baseline; gap: 2px; }
+#ac-panel .ac-zahl { font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#ac-panel .ac-von { color: var(--ac-leise); font-size: 13px; font-variant-numeric: tabular-nums; }
+#ac-panel .ac-urteil { color: var(--ac-ampel); font-weight: 600; }
+#ac-panel .ac-pfeil { align-self: flex-start; color: var(--ac-grau); font-size: 11px; }
 
-#ac-panel .ac-kopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: -2px; }
-#ac-panel .ac-status { flex: none; display: block; width: 16px; height: 16px; border-radius: 3px; }
-#ac-panel .ac-name { flex: 1; font-weight: 600; white-space: nowrap; }
-#ac-panel .ac-kurz { font-weight: 600; font-variant-numeric: tabular-nums; }
-#ac-panel .ac-pfeil { color: var(--ac-leise); font-size: 11px; }
-
-#ac-panel .ac-inhalt { overflow-y: auto; padding: 0 10px 8px; border-top: 1px solid var(--ac-linie); }
-
-#ac-panel .ac-urteil { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 7px 0; }
-#ac-panel .ac-urteil strong { font-weight: 600; }
-#ac-panel .ac-score { color: var(--ac-leise); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-/* Gründe: Zahlenspalte rechtsbündig, Text daneben */
-#ac-panel .ac-gruende { list-style: none; }
-#ac-panel .ac-gruende li {
-  display: grid;
-  grid-template-columns: 30px 1fr;
-  gap: 8px;
-  padding: 5px 0;
-  border-top: 1px solid var(--ac-linie);
+/* Nur für Screenreader sichtbar */
+#ac-panel .ac-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-#ac-panel .ac-punkte { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+#ac-panel .ac-inhalt { overflow-y: auto; padding: 0 16px 16px; }
+#ac-panel .ac-titel { margin-top: -4px; color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
+
+/* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
+#ac-panel .ac-abschnitt { margin-top: 16px; }
+#ac-panel .ac-abschnitt h3 {
+  margin-bottom: 8px;
+  color: var(--ac-leise);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Gründe: Text links, kleine Zahl rechts */
+#ac-panel .ac-gruende { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+#ac-panel .ac-gruende li { display: flex; align-items: baseline; gap: 12px; }
+#ac-panel .ac-grund { flex: 1; min-width: 0; }
+#ac-panel .ac-punkte { flex: none; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 #ac-panel .ac-risiko .ac-punkte { color: var(--ac-rot); }
 #ac-panel .ac-entlastung .ac-punkte { color: var(--ac-gruen); }
-#ac-panel .ac-info .ac-punkte { color: var(--ac-grau); font-weight: 400; font-size: 12px; }
+#ac-panel .ac-info .ac-punkte { color: var(--ac-grau); font-weight: 400; }
 
-#ac-panel .ac-leer { padding: 5px 0; border-top: 1px solid var(--ac-linie); }
-#ac-panel .ac-fehlend { padding: 5px 0; border-top: 1px solid var(--ac-linie); color: var(--ac-leise); }
+#ac-panel .ac-leer { color: var(--ac-text); }
+#ac-panel .ac-fehlend { margin-top: 8px; color: var(--ac-leise); font-size: 12px; }
 
 /* ---------- Ähnliche Anzeigen ---------- */
 
-#ac-panel .ac-suche { padding: 7px 0; border-top: 1px solid var(--ac-linie); }
-#ac-panel .ac-suche h3 { margin-bottom: 2px; font-weight: 600; }
 #ac-panel .ac-suchen {
-  padding: 4px 10px;
+  padding: 7px 14px;
   background: var(--ac-akzent);
   border: 1px solid var(--ac-akzent);
-  border-radius: 3px;
+  border-radius: 8px;
   color: #fff;
   font-weight: 500;
   cursor: pointer;
 }
 #ac-panel .ac-suchen:hover { background: var(--ac-akzent-hover); }
 #ac-panel .ac-suchen:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
-#ac-panel .ac-suchen:disabled { background: #fff; border-color: var(--ac-rand); color: var(--ac-leise); cursor: wait; }
-#ac-panel .ac-meldung { margin: 3px 0 6px; color: var(--ac-text); overflow-wrap: anywhere; }
+#ac-panel .ac-suchen:disabled { background: var(--ac-flaeche); border-color: var(--ac-flaeche); color: var(--ac-leise); cursor: wait; }
+#ac-panel .ac-meldung { margin: 0 0 8px; overflow-wrap: anywhere; }
 #ac-panel .ac-eckdaten { display: block; color: var(--ac-leise); font-size: 12px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-#ac-panel .ac-treffer { margin-top: 4px; list-style: none; }
-#ac-panel .ac-treffer li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--ac-linie); }
+#ac-panel .ac-suche p + p { margin-top: 4px; }
+#ac-panel .ac-treffer { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 8px; list-style: none; }
+#ac-panel .ac-treffer li { display: flex; gap: 10px; }
 #ac-panel .ac-treffer li > div { min-width: 0; }
-#ac-panel .ac-treffer img { flex: none; width: 40px; height: 40px; object-fit: cover; background: #f2f2ef; border-radius: 2px; }
+#ac-panel .ac-treffer img { flex: none; width: 44px; height: 44px; object-fit: cover; background: var(--ac-flaeche); border-radius: 8px; }
 #ac-panel .ac-treffer a,
 #ac-panel .ac-link {
   color: var(--ac-akzent);
@@ -136,27 +158,34 @@
 #ac-panel .ac-merkmale { display: block; color: var(--ac-leise); font-size: 12px; }
 #ac-panel .ac-merkmale strong { color: var(--ac-text); font-weight: 600; }
 
-#ac-panel .ac-abgleich { padding: 6px 0; border-top: 1px solid var(--ac-linie); color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
+#ac-panel .ac-abgleich p { color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
 #ac-panel .ac-link { background: none; border: 0; font-size: 12px; cursor: pointer; }
-#ac-panel .ac-hinweis { padding-top: 6px; border-top: 1px solid var(--ac-linie); color: var(--ac-leise); font-size: 11px; }
+#ac-panel .ac-hinweis { margin-top: 16px; color: var(--ac-grau); font-size: 11px; }
 
 /* ---------- Bildersuche unter der Galerie ---------- */
 
 #ac-bildersuche {
-  margin: 8px 0;
-  padding: 8px 0;
-  border-top: 1px solid var(--ac-linie);
-  border-bottom: 1px solid var(--ac-linie);
+  margin: 16px 0;
+  padding: 16px;
   background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
   color: var(--ac-text);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
-#ac-bildersuche h2 { margin-bottom: 6px; padding: 0 8px; color: var(--ac-akzent); font-weight: 600; }
-#ac-bildersuche .ac-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; padding: 0 8px; }
-#ac-bildersuche .ac-karte { display: flex; flex-direction: column; gap: 3px; }
-#ac-bildersuche img { width: 100%; height: 72px; object-fit: contain; background: #f2f2ef; border-radius: 2px; }
+#ac-bildersuche h2 {
+  margin-bottom: 10px;
+  color: var(--ac-leise);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#ac-bildersuche .ac-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 16px; }
+#ac-bildersuche .ac-karte { display: flex; flex-direction: column; gap: 4px; }
+#ac-bildersuche img { width: 100%; height: 76px; object-fit: contain; background: var(--ac-flaeche); border-radius: 8px; }
 #ac-bildersuche figcaption { color: var(--ac-leise); font-size: 12px; }
 #ac-bildersuche .ac-knoepfe { display: flex; gap: 10px; font-size: 12px; }
 #ac-bildersuche .ac-knoepfe a {

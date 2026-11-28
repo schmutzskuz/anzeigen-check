@@ -1,10 +1,11 @@
-/* Gleiche Gestaltung wie das Panel: eine Akzentfarbe, Status im Icon, Ampelfarben sonst nur für Zahlen. */
+/* Gleiche Gestaltung wie das Panel: 16 px Luft, Abstände statt Linien, runde Ecken, eine Akzentfarbe. */
 :root {
   --akzent: #1e2b3c;
   --text: #1c1f23;
-  --leise: #63676c;
-  --linie: #e4e4e1;
+  --leise: #6b7076;
+  --rand: #dcdcd8;
   --rot: #c0392b;
+  --gelb: #a87500;
   --gruen: #2e7d4f;
   --grau: #8a8f94;
 }
@@ -12,43 +13,58 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  width: 300px;
-  padding: 8px 10px 10px;
+  width: 320px;
   background: #fff;
   color: var(--text);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-header { display: flex; align-items: center; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid var(--linie); }
-h1 { color: var(--akzent); font-size: 13px; font-weight: 600; }
+/* Das Popup-Fenster selbst formt der Browser; die Ecken gelten für den Inhalt */
+main { padding: 16px; border-radius: 12px; }
 
-#meldung { padding-top: 6px; }
+.marke { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+.name { color: var(--akzent); font-weight: 700; }
+.untertitel { color: var(--leise); font-size: 12px; }
 
-#statusbild { border-radius: 3px; }
-.urteil { display: flex; align-items: center; gap: 7px; padding: 7px 0 2px; }
-#ampeltext { flex: 1; font-weight: 600; }
-#score { font-weight: 600; font-variant-numeric: tabular-nums; }
+.kopf { display: flex; align-items: center; gap: 12px; }
+#statusbild { flex: none; border-radius: 8px; }
+.wert { display: flex; flex-direction: column; }
+.zahlzeile { display: flex; align-items: baseline; gap: 2px; }
+#zahl { font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.von { color: var(--leise); font-variant-numeric: tabular-nums; }
+#ampeltext { font-weight: 600; }
+#ampeltext.gruen { color: var(--gruen); }
+#ampeltext.gelb { color: var(--gelb); }
+#ampeltext.rot { color: var(--rot); }
 
-#titel { padding-bottom: 6px; overflow: hidden; color: var(--leise); text-overflow: ellipsis; white-space: nowrap; }
+#titel { margin-top: 6px; overflow: hidden; color: var(--leise); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 
-ul { list-style: none; }
-li { display: grid; grid-template-columns: 30px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linie); }
-.punkte { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+h2 { margin: 16px 0 8px; color: var(--leise); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+ul { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+li { display: flex; align-items: baseline; gap: 12px; }
+li > span:first-child { flex: 1; min-width: 0; }
+.punkte { flex: none; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .risiko .punkte { color: var(--rot); }
 .entlastung .punkte { color: var(--gruen); }
-.info .punkte { color: var(--grau); font-weight: 400; font-size: 12px; }
+.info .punkte { color: var(--grau); font-weight: 400; }
 
-.hinweis { padding-top: 6px; border-top: 1px solid var(--linie); color: var(--leise); font-size: 11px; }
+.hinweis { margin-top: 16px; color: var(--grau); font-size: 11px; }
 
-#einstellungen {
-  margin-top: 8px;
+footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+
+#einstellungen,
+#unterstuetzen {
   background: none;
   border: 0;
   color: var(--akzent);
   font: inherit;
+  font-size: 12px;
   text-decoration: underline;
-  text-decoration-color: #d6d6d2;
+  text-decoration-color: var(--rand);
   text-underline-offset: 2px;
   cursor: pointer;
 }
-#einstellungen:hover { text-decoration-color: currentColor; }
+#unterstuetzen { color: var(--leise); }
+#einstellungen:hover,
+#unterstuetzen:hover { text-decoration-color: currentColor; }

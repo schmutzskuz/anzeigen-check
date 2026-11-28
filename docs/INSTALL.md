@@ -1,6 +1,6 @@
-# Anzeigen-Check installieren
+# TagCheck installieren
 
-Anzeigen-Check besteht aus zwei Teilen:
+**TagCheck – Betrugswarnung für Kleinanzeigen.** TagCheck besteht aus zwei Teilen:
 
 1. der **Erweiterung** für den Browser. Wenn du eine Anzeige auf kleinanzeigen.de öffnest, zeigt
    sie oben rechts eine Ampel mit Gründen, warum die Anzeige verdächtig sein könnte (oder warum
@@ -169,7 +169,7 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 3. Klicke auf **Entpackte Erweiterung laden** (in Edge: **Entpackte laden**).
 4. Wähle den Ordner `extension` aus.
 5. Optional: Klicke auf das Puzzleteil-Symbol neben der Adresszeile und hefte
-   „Anzeigen-Check“ an, damit das Symbol immer sichtbar ist.
+   „TagCheck“ an, damit das Symbol immer sichtbar ist.
 
 ### Firefox (ab Version 128)
 
@@ -179,20 +179,20 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 
 Firefox entfernt temporäre Add-ons beim Beenden. Nach einem Neustart wiederholst du die Schritte.
 
-Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „Anzeigen-Check“ →
+Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagCheck“ →
 **Berechtigungen** und erlaube den Zugriff auf die Kleinanzeigen-Adressen.
 
 ### Nach einer Aktualisierung
 
 Wenn sich Dateien im Ordner `extension` geändert haben, klicke auf der Erweiterungsseite beim
-Anzeigen-Check auf **Neu laden** (Chrome: Pfeil-Symbol, Firefox: „Neu laden“). Lade danach die
+TagCheck auf **Neu laden** (Chrome: Pfeil-Symbol, Firefox: „Neu laden“). Lade danach die
 geöffnete Anzeige neu.
 
 ---
 
 ## Teil C: Erweiterung und Server verbinden
 
-1. Klicke auf das Anzeigen-Check-Symbol (Etikett) in der Werkzeugleiste und dann auf **Einstellungen**.
+1. Klicke auf das TagCheck-Symbol (Etikett) in der Werkzeugleiste und dann auf **Einstellungen**.
 2. Unten steht die **Kennung dieser Erweiterung**, in Chrome etwa
    `chrome-extension://abcdefgh…`. Klicke auf **Kopieren**.
 3. Trage sie auf dem Server in `config.php` unter `allowed_origins` ein:

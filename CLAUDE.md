@@ -1,4 +1,4 @@
-# Anzeigen-Check – Betrugsprüfung für Kleinanzeigen
+# TagCheck – Betrugswarnung für Kleinanzeigen
 
 Browser-Erweiterung (Chrome + Firefox) mit eigenem PHP/MySQL-Backend, die eine geöffnete
 Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Begründungen anzeigt.
@@ -249,10 +249,22 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
 ## Gestaltung
 
-Ruhig und kompakt wie ein Werkzeug, kein „KI-Look“: Systemschrift, 13 px Grundschrift,
-Zahlen tabellarisch (`tabular-nums`), linksbündig, dünne Trennlinien statt Karten.
-Eine Akzentfarbe `#1E2B3C` (Kopfzeile, Buttons, Links). Der Status steckt im Status-Icon,
-Ampelfarben sonst nur in den Punkte-Zahlen. Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis.
+Name: **TagCheck**, Untertitel „Betrugswarnung für Kleinanzeigen“ / „Scam alerts for classified
+ads“. (Intern heißen Namensraum `AnzeigenCheck`, Repo und Ordner weiter `anzeigen-check`.)
+
+Ruhig und aufgeräumt, kein „KI-Look“, Panel, Popup und Einstellungen einheitlich:
+- Systemschrift, 13 px Grundschrift, Zahlen tabellarisch (`tabular-nums`), linksbündig.
+- Runde Ecken: Panel/Popup/Karten 12 px, Buttons und Eingabefelder 8 px.
+- Weicher Schatten (`0 4px 20px rgba(0,0,0,.08)`) statt harter Rahmen; 16 px Innenabstand.
+- Kopf: Status-Icon 32 px, daneben der Score groß (24 px, fett), darunter das Urteil in
+  Ampelfarbe, darunter der Anzeigentitel klein und grau.
+- Gründe ohne Trennlinien, 8 px Abstand, Punkte als kleine dezente Zahl rechts.
+- Abschnitte (Gründe, Ähnliche Anzeigen, Datenbank) durch Abstand und kleine graue
+  Überschriften trennen, nie durch Linien.
+- Eine Akzentfarbe `#1E2B3C` (Buttons, Links). Ampelfarben nur für Urteil und Punkte-Zahlen.
+- Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis – einzige Ausnahme ☕ beim Link
+  „Projekt unterstützen“ (https://ko-fi.com/tagcheck), der nur in Einstellungen und Popup
+  steht, nie im Panel auf der Anzeigenseite.
 Icons in `extension/icons/`: `icon-*` (Erweiterung), Status-Icons `gruen-*`, `gelb-*`, `rot-*`,
 `neutral-*` (je 16/32/48/128 + SVG). Das Status-Icon steht im Panel-Kopf und – per
 `action.setIcon` je Tab – in der Werkzeugleiste; Standard und andere Seiten: neutral.
@@ -269,3 +281,6 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 - Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `selectors.js` soll angepasst werden müssen.
 - Git-Commits nach jedem abgeschlossenen Schritt mit aussagekräftiger Nachricht.
 - Nie Dateien oder Ordner löschen, ohne vorher zu fragen.
+- Content Script: vor jedem `chrome.*`-Aufruf prüfen, ob `chrome.runtime?.id` existiert. Nach
+  dem Neuladen der Erweiterung ist der Kontext verwaist; dann still beenden und Panel entfernen
+  (keine Fehler wie „Extension context invalidated“).

@@ -1,11 +1,11 @@
-/* Gleiche Gestaltung wie Panel und Popup: Systemschrift, dünne Linien, eine Akzentfarbe. */
+/* Gleiche Gestaltung wie Panel und Popup: Abstände statt Linien, runde Ecken, eine Akzentfarbe. */
 :root {
   --akzent: #1e2b3c;
   --akzent-hover: #2d3f56;
   --text: #1c1f23;
-  --leise: #63676c;
-  --linie: #e4e4e1;
-  --rand: #c9c9c4;
+  --leise: #6b7076;
+  --flaeche: #f4f4f2;
+  --rand: #d4d4cf;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -13,51 +13,54 @@
 [hidden] { display: none !important; }
 
 body {
-  padding: 24px 16px;
-  background: #fff;
+  padding: 40px 16px;
+  background: var(--flaeche);
   color: var(--text);
-  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-main { max-width: 560px; margin: 0 auto; }
-h1 { padding-bottom: 10px; border-bottom: 1px solid var(--linie); color: var(--akzent); font-size: 16px; font-weight: 600; }
-h2 { margin-bottom: 2px; color: var(--akzent); font-size: 13px; font-weight: 600; }
-
-form, .kennung, .warnung { padding: 14px 0; border-bottom: 1px solid var(--linie); }
-
-label { display: block; margin-bottom: 4px; font-weight: 600; }
-
-label.abstand { margin-top: 14px; }
-
-select {
-  padding: 4px 6px;
-  border: 1px solid var(--rand);
-  border-radius: 3px;
+main {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 24px;
   background: #fff;
-  color: var(--text);
-  font: inherit;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
+.marke { display: flex; align-items: center; gap: 12px; }
+.marke img { border-radius: 10px; }
+h1 { color: var(--akzent); font-size: 18px; font-weight: 700; line-height: 1.25; }
+.untertitel { color: var(--leise); }
+
+/* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
+.abschnitt { margin-top: 28px; }
+h2 { margin-bottom: 10px; color: var(--leise); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+label { display: block; margin-bottom: 6px; font-weight: 600; }
+
+select,
 input[type="url"] {
-  width: 100%;
-  padding: 5px 8px;
+  padding: 8px 10px;
   border: 1px solid var(--rand);
-  border-radius: 3px;
+  border-radius: 8px;
+  background: #fff;
   color: var(--text);
   font: inherit;
 }
+input[type="url"] { width: 100%; }
 
-.haken { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
-.haken input { width: 14px; height: 14px; accent-color: var(--akzent); }
+.haken { display: flex; align-items: center; gap: 8px; margin-top: 18px; margin-bottom: 0; }
+.haken input { width: 15px; height: 15px; accent-color: var(--akzent); }
 
-.erklaerung { margin-top: 3px; color: var(--leise); }
+.erklaerung { margin-top: 4px; color: var(--leise); }
 
-.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
 
 button {
-  padding: 4px 10px;
+  padding: 8px 14px;
   border: 1px solid var(--rand);
-  border-radius: 3px;
+  border-radius: 8px;
   background: #fff;
   color: var(--akzent);
   font: inherit;
@@ -70,11 +73,24 @@ button.haupt:hover { background: var(--akzent-hover); }
 button:disabled { opacity: 0.6; cursor: wait; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
-#status { min-height: 1.45em; margin-top: 8px; color: var(--leise); overflow-wrap: anywhere; }
+#status { min-height: 1.5em; margin-top: 10px; color: var(--leise); overflow-wrap: anywhere; }
 #status.gut { color: var(--text); }
 #status.schlecht { color: var(--text); font-weight: 600; }
 
-.warnung button { margin-top: 8px; }
+#bildrecht button { margin-top: 10px; }
 
 code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
-.kennung > code { display: block; margin: 8px 0; padding: 4px 0; border-bottom: 1px dashed var(--rand); overflow-wrap: anywhere; user-select: all; }
+.kennungzeile { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.kennungzeile code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--flaeche);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+footer { margin-top: 28px; }
+footer a { color: var(--leise); text-decoration: underline; text-decoration-color: var(--rand); text-underline-offset: 2px; }
+footer a:hover { color: var(--akzent); text-decoration-color: currentColor; }
