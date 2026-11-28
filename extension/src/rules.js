@@ -73,6 +73,9 @@
     neuwareMinAnzahl: 3,
     // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
     maxVertrauenFreundeFamilie: 69,
+    // Mindestens zwei starke Signale zusammen: höchstens dieser Vertrauens-Score (also rot)
+    maxVertrauenKombi: 35,
+    kombiMinSignale: 2,
     herstellerfotoAbVerkaeufern: 2,
     etabliertJahre: 2,
     etabliertAbzeichen: 2,
@@ -229,16 +232,18 @@
   const KONTAKT_TEXT = { Telefonnummer: 'kontaktTelefon', 'E-Mail-Adresse': 'kontaktEmail' };
 
   // Verkäufernamen ohne Person dahinter. "Familie Müller" ist ein Name, "Familie" allein nicht.
+  // Initialen ("S.N") zählen nicht: Viele ehrliche Verkäufer zeigen nur ihre Initialen.
   const ALLGEMEINE_NAMEN = /^(?:privat(?:e[rn]?)?(?:\s?(?:anbieter(?:in)?|verkauf|verkäufer(?:in)?|person|nutzer(?:in)?))?|familie|fam\.?|verkäufer(?:in)?|anbieter(?:in)?|verkauf)$/iu;
-  // Nur Initialen: "MK", "M.K", "M. K.", "m.k."
-  const INITIALEN = /^(?:\p{Lu}[.\s]*){1,3}$|^(?:\p{L}\.\s*){1,3}$/u;
+
+  // Starke Signale: Zwei davon zusammen deckeln den Vertrauens-Score (siehe GRENZEN.maxVertrauenKombi)
+  const STARKE_SIGNALE = ['preis-auffaellig', 'gehacktes-konto', 'foto-fremder-verkaeufer', 'freunde-familie'];
 
   /* ---------- Hilfsfunktionen ---------- */
 
-  /** Ist der Verkäufername nur eine allgemeine Bezeichnung oder bestehen aus Initialen? */
+  /** Ist der Verkäufername nur eine allgemeine Bezeichnung wie "Privat" oder "Anbieter"? */
   function istAllgemeinerName(name) {
     const sauber = String(name ?? '').replace(/[-_]+/g, ' ').replace(/[„“"'!]+/g, '').replace(/\s+/g, ' ').trim();
-    return Boolean(sauber) && (ALLGEMEINE_NAMEN.test(sauber) || INITIALEN.test(sauber));
+    return Boolean(sauber) && ALLGEMEINE_NAMEN.test(sauber);
   }
 
   const passt = (text, eintrag) => eintrag.muster.some((muster) => muster.test(text));
@@ -437,7 +442,10 @@
     const altesKonto = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt);
     const gehacktPreis = preisAlarm && altesKonto
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
-    const gehacktNeu = !gehacktPreis && altesKonto && !ploetzlich && liste?.alleNeu > 0;
+    // Nur neue Anzeigen allein sind bei alten Konten häufig harmlos (Gelegenheitsverkäufer):
+    // Das zählt erst zusammen mit einem Preisalarm oder einem allgemeinen Verkäufernamen.
+    const gehacktNeu = !gehacktPreis && altesKonto && !ploetzlich && liste?.alleNeu > 0
+      && (preisAlarm || allgemeinerName);
     if (gehacktPreis) {
       regel('gehacktes-konto', PUNKTE.gehacktesKonto,
         verkaeufer.anzeigenOnline === 1 ? t('gehacktEins', GRENZEN.etabliertJahre)
@@ -477,6 +485,11 @@
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
     let risiko = Math.max(0, Math.min(100, summe));
+    const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)).map((g) => g.id));
+    if (starke.size >= GRENZEN.kombiMinSignale) {
+      risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
+      regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
+    }
     const mindestRisiko = 100 - GRENZEN.maxVertrauenFreundeFamilie;
     if (freundeFamilie && risiko < mindestRisiko) {
       risiko = mindestRisiko;

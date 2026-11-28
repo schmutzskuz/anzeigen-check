@@ -211,6 +211,14 @@
   "abholungSicherBezahlen": {
     "message": "Pickup possible and “Secure payment” offered."
   },
+  "deckelKombi": {
+    "message": "Several strong warning signs together – score capped at $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "deckelFreundeFamilie": {
     "message": "Because of “Friends and Family” the score is capped at $P1$.",
     "placeholders": {
@@ -787,7 +795,7 @@
     "message": "Automatically search for similar listings and the seller’s other listings when there are warning signs"
   },
   "autosucheHilfe": {
-    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name such as “Private” or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
+    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name such as “Private” (initials do not count) or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
   },
   "speichern": {
     "message": "Save"

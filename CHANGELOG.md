@@ -2,6 +2,16 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.16.0 – 28.11.2026
+
+- Kombi-Deckel: Zwei oder mehr starke Signale (Preisalarm, gehacktes Konto, fremdes Foto,
+  „Freunde und Familie“) begrenzen den Vertrauens-Score auf 35 (rot).
+- „Allgemeiner Verkäufername“ ohne Initialen: Namen wie „S.N“ zählen nicht mehr.
+- „Gehacktes Konto über neue Anzeigen“ nur noch zusammen mit Preisalarm oder allgemeinem
+  Verkäufernamen.
+- Preisvergleich: Spiele und Zubehör „für“ eine Plattform („Zelda für Switch 2“) zählen nicht
+  als Konsolenangebot – und umgekehrt.
+
 ## Erweiterung 0.15.0 – 28.11.2026
 
 - Preisvergleich: Als vergleichbar zählen alle Suchergebnisse anderer Verkäufer, deren Titel alle

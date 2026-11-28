@@ -272,6 +272,8 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
 
    Darunter stehen die Gründe: Ein **Minus** senkt den Score, ein **Plus** spricht für die Anzeige.
    Verlangt der Text „Freunde und Familie“, gibt es höchstens 69 Punkte, also nie Grün.
+   Treffen mehrere starke Warnsignale zusammen (zum Beispiel ein viel zu niedriger Preis und ein
+   möglicherweise gehacktes Konto), gibt es höchstens 35 Punkte, also Rot.
 3. Unten im Panel steht, was der **Datenbank-Abgleich** ergeben hat. Er braucht ein paar
    Sekunden. Das Ergebnis wird 24 Stunden gemerkt; **Zwischenspeicher leeren** in den
    Einstellungen erzwingt eine neue Prüfung.
@@ -286,7 +288,7 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
-   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder „Anbieter“ oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
+   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder „Anbieter“ (Initialen zählen nicht) oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
    nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
    Anzeigen und weiteren Anzeigen des Verkäufers suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je

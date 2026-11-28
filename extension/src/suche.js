@@ -148,6 +148,24 @@
   const andereArten = (titel) => normal(titel).match(ANDERES_ANGEBOT) || [];
 
   /** Ist das Ergebnis Zubehör, ein Gesuch, defekt …, die geprüfte Anzeige aber nicht? */
+  // "Zelda für Switch 2", "Hülle passend zu iPhone 13": Spiel oder Zubehör für die Plattform
+  const FUER = new Set(['fuer', 'for', 'zu', 'zum', 'zur', 'passend']);
+
+  /**
+   * Passen die Angebote nicht zusammen, weil nur einer der beiden Titel ein Kernwort erst hinter
+   * "für"/"for"/"zu" nennt? Dann ist das eine ein Spiel/Zubehör, das andere die Plattform selbst –
+   * in beide Richtungen: Konsolen zählen nicht für Spiele und Spiele nicht für Konsolen.
+   */
+  function istFuerPlattform(titel, eigenerTitel) {
+    const kern = new Set(kernwoerter(eigenerTitel));
+    const fuer = (text) => {
+      const woerter = normal(text).split(' ');
+      const ab = woerter.findIndex((wort) => FUER.has(wort));
+      return ab >= 0 && woerter.slice(ab + 1).some((wort) => kern.has(wort));
+    };
+    return fuer(titel) !== fuer(eigenerTitel);
+  }
+
   function istUnvergleichbar(titel, eigenerTitel) {
     // Zubehör, das nur zum eigenen Angebot dazukommt ("mit Hülle"), macht Hüllen nicht vergleichbar
     const eigeneZubehoer = new Set(zubehoerArten(String(eigenerTitel).split(DAZU)[0]));
@@ -193,7 +211,7 @@
     const preise = ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
         && (titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
-        && !istUnvergleichbar(e.titel, anzeige.titel))
+        && !istUnvergleichbar(e.titel, anzeige.titel) && !istFuerPlattform(e.titel, anzeige.titel))
       .map((e) => (e.preis ? AC.parser.euroTextZuCent(e.preis) : null))
       .filter((cent) => cent > 0);
     if (!preise.length) return { median: null, anzahl: 0 };
@@ -250,5 +268,5 @@
     return s.ergebnisSeite.test(html) && !s.ergebnisEintrag.test(html) ? [] : null;
   }
 
-  AC.suche = { suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istBundle };
+  AC.suche = { suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform, istBundle };
 })();

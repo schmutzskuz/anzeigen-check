@@ -190,8 +190,8 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
 | Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
-| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen; zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
-| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, nur Initialen („MK“, „M. K.“); „Familie Müller“ zählt nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
+| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm oder allgemeiner Verkäufername (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
+| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
 | Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
@@ -203,16 +203,17 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“) → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“ und bei einem Preisalarm) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
 Vergleichsangebote um 630 €, Name „privater Anbieter“, Konto seit 2012, 2 Anzeigen online, beide
 aus den letzten 3 Tagen → vorher 100 (grün), der Name startet Suche und Verkäuferliste, danach
-**45/100, gelb** (ohne Abzeichen 35, rot).
+**35/100, rot** (Kombi-Deckel: Preisalarm + gehacktes Konto). Das ist der „Borkum-Testfall“.
 
 **Testfall:** 320 € bei Vergleichsangeboten um 625 €, „Freunde und Familie“ im Text, Konto seit
 2013 mit Top-Abzeichen, 1 Anzeige online → vor der Suche 69 (gelb), die Suche startet
-automatisch, danach **40/100, rot**.
+automatisch, danach **35/100, rot** (Kombi-Deckel).
 
 Fotos werden einzeln gewertet, es zählt nur die schwerste Einstufung (+35 vor +15 vor +5).
 Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehrere“ zählt ein Foto
@@ -248,10 +249,11 @@ IDs vergleichen lassen.
   gehacktes Konto mit unauffälligem Text bleibt dann grün.
 - **Wenige vergleichbare Titel:** Titel mit unter 2 Kernwörtern oder stark abweichender
   Schreibweise erreichen die 5 Vergleichspreise oft nicht.
-- **Kernwörter-Vergleich:** Ein reines Spiel/Zubehör, dessen Titel alle Kernwörter nennt
-  („Zelda 40th Anniversary für Switch 2“), zählt als vergleichbar und drückt den Median.
-- **Gehacktes Konto über neue Anzeigen:** Ein ehrlicher Gelegenheitsverkäufer mit altem Konto
-  und 2 neuen Anzeigen bekommt ebenfalls −20 (bleibt ohne weitere Signale aber grün).
+- **Kernwörter-Vergleich:** Spiele und Zubehör erkennt der Preisvergleich nur, wenn die
+  Plattform hinter „für“/„for“/„zu“/„passend“ steht („Zelda für Switch 2“; gilt in beide
+  Richtungen). „Zelda 40th Anniversary Switch 2 Spiel“ zählt weiter als Konsole.
+- **Kombi-Deckel:** Ein ehrlicher „Privat“-Verkäufer mit altem Konto, nur neuen Anzeigen und einem
+  wirklich günstigen Preis (Preisalarm) landet bei 35. Das ist gewollt, aber möglich.
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 

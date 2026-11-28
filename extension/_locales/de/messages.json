@@ -211,6 +211,14 @@
   "abholungSicherBezahlen": {
     "message": "Abholung möglich und „Sicher bezahlen“ wird angeboten."
   },
+  "deckelKombi": {
+    "message": "Mehrere starke Warnsignale zusammen – Score höchstens $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
   "deckelFreundeFamilie": {
     "message": "Wegen „Freunde und Familie“ ist der Score auf höchstens $P1$ begrenzt.",
     "placeholders": {
@@ -787,7 +795,7 @@
     "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen und weiteren Anzeigen des Verkäufers suchen"
   },
   "autosucheHilfe": {
-    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
+    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ (Initialen zählen nicht) oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
   },
   "speichern": {
     "message": "Speichern"
