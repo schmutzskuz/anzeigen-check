@@ -163,7 +163,9 @@
     }
     const abholungAusgeschlossen = formulierungen.includes('nur Versand') || formulierungen.includes('keine Abholung');
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
-    if (abholungMoeglich && ad.sicherBezahlen === true) {
+    // Ein fremdes Foto wiegt schwerer: Dann entlasten Abholung und "Sicher bezahlen" nicht
+    const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
+    if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, 'Abholung möglich und „Sicher bezahlen“ wird angeboten.');
     }
 

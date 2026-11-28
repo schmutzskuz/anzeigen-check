@@ -140,7 +140,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum | −10 |
-| Abholung möglich und „Sicher bezahlen“ angeboten | −10 |
+| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei gleichem Foto bei anderem Verkäufer) | −10 |
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
@@ -191,3 +191,4 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 - Nach jeder Phase kurz zusammenfassen, was ich testen soll, und auf mein OK warten.
 - Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `selectors.js` soll angepasst werden müssen.
 - Git-Commits nach jedem abgeschlossenen Schritt mit aussagekräftiger Nachricht.
+- Nie Dateien oder Ordner löschen, ohne vorher zu fragen.
