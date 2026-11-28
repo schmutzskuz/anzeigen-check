@@ -14,6 +14,10 @@ final class Validator
     /** Sammelabfrage: Foto-Hashes bzw. auszuschließende Anzeigen je Anfrage */
     public const MAX_SAMMEL_BILDER = 50;
     public const MAX_AUSSCHLUSS = 50;
+    /** Wort-Hashes: eigener Titel, Variante (alle müssen vorkommen), Ausschlusswörter */
+    public const MAX_TITELWOERTER = 20;
+    public const MAX_VARIANTENWOERTER = 8;
+    public const MAX_AUSSCHLUSSWOERTER = 80;
     private const MAX_KATEGORIE = 100;
     private const MAX_PREIS_CENT = 2_000_000_000;
 
@@ -24,7 +28,8 @@ final class Validator
     /**
      * @return array{platform:string, adId:string, sellerHash:string, titleHash:?string,
      *     descHash:?string, priceCents:?int, category:?string, plz2:?string,
-     *     imageHashes:list<string>, share:bool}
+     *     imageHashes:list<string>, share:bool, titleWords:list<string>,
+     *     variantWords:list<string>, excludeWords:list<string>}
      */
     public static function check(mixed $eingabe): array
     {
@@ -60,6 +65,10 @@ final class Validator
             'plz2' => self::optional($eingabe['plz2'] ?? null, '/\A\d{2}\z/', 'plz2'),
             'imageHashes' => $bilder,
             'share' => $share,
+            // Optional (ältere Erweiterungen schicken sie nicht)
+            'titleWords' => array_values(array_unique(self::liste($eingabe['titleWords'] ?? [], self::HEX16, self::MAX_TITELWOERTER, 'titleWords'))),
+            'variantWords' => array_values(array_unique(self::liste($eingabe['variantWords'] ?? [], self::HEX16, self::MAX_VARIANTENWOERTER, 'variantWords'))),
+            'excludeWords' => array_values(array_unique(self::liste($eingabe['excludeWords'] ?? [], self::HEX16, self::MAX_AUSSCHLUSSWOERTER, 'excludeWords'))),
         ];
     }
 

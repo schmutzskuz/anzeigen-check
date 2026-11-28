@@ -101,6 +101,8 @@ Folgendes gesendet:
 | Plattform und Anzeigen-ID | z. B. „kleinanzeigen“ und die Nummer der Anzeige |
 | Verkäufer-Hash | SHA-256 aus Plattform, Verkäufername und „Aktiv seit“-Datum |
 | Titel-Hash und Beschreibungs-Hash | Prüfsummen, aus denen sich der Text nicht zurücklesen lässt |
+| Titelwort-Hashes | eine Prüfsumme je Wort des Anzeigentitels (höchstens 20), ohne Reihenfolge |
+| Varianten- und Ausschlusswörter | nur bei einer in der Beschreibung erkannten Variante: Prüfsummen der Suchwörter (z. B. „switch 2 zelda edition“) und von Wörtern wie „Tausch“ oder „Hülle“; werden nicht gespeichert |
 | Foto-Hashes | eine kurze Prüfsumme je Foto (höchstens 20) |
 | Preis | in Cent |
 | Kategorie | z. B. „Elektronik > Videospiele“ |
@@ -109,7 +111,9 @@ Folgendes gesendet:
 
 Die Hashes sind **Pseudonyme**, keine vollständige Anonymisierung: Wer Name und „Aktiv
 seit“-Datum eines Verkäufers bereits kennt, kann den zugehörigen Hash nachrechnen. Ebenso lässt
-sich prüfen, ob ein bereits bekanntes Foto zu einem gespeicherten Hash passt.
+sich prüfen, ob ein bereits bekanntes Foto zu einem gespeicherten Hash passt. Die
+Titelwort-Hashes lassen sich mit einer Wortliste zurückrechnen; sie verraten also, welche Wörter
+der (ohnehin öffentliche) Anzeigentitel enthält, nicht aber deren Reihenfolge.
 
 Die Schaltfläche **Verbindung testen** in den Einstellungen sendet nur eine Probeanfrage ohne
 Anzeigendaten.
@@ -130,7 +134,9 @@ gespeichert.
 Wer eine Anzeige prüft, erhält vom Server die Nummern anderer Anzeigen mit ähnlichen Fotos oder
 Texten, bei ähnlichen Fotos auch deren gespeicherten Preis, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer
 stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), ob die geprüfte
-Anzeige schon länger bekannt ist als diese, und einen Vergleichspreis.
+Anzeige schon länger bekannt ist als diese, und einen Vergleichspreis. Bei einer erkannten
+Variante liefert er außerdem Nummer und Preis von bis zu 50 Anzeigen derselben Kategorie, deren
+Titel alle Wörter der Variante enthält.
 
 ### IP-Adresse
 

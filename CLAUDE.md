@@ -126,6 +126,19 @@ Umgesetzt so:
   hinter „mit“/„inkl.“/„+“), Gesuche und Tausch („suche“, „Gesuch“, „tausche“, „Tausch gegen“,
   „gegen“), Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
   5 Preisen. Mit zusätzlichem Zubehör heißt der Grund „… – trotz zusätzlichem Zubehör“.
+- **Variante aus der Beschreibung** (`varianteAusBeschreibung` in `suche.js`): „<Wort> Edition“
+  (bis zu zwei Wörter davor), ein Variantenwort direkt hinter einem Kernwort des Titels („PS5 Pro“,
+  nicht vor „Controller“/„Version“) und Speichergröße („256 GB“, nur wenn der Titel keine nennt).
+  Nicht bei Verneinung oder Bezug davor („keine Limited Edition“, „passt auch zur Pro-Version“,
+  „für die Zelda Edition“). Die Variante kommt in die Suchanfrage (Titel bis zum letzten Wort, das
+  sie schon nennt: „Switch 2 Zelda“ + „Zelda Edition“ → „Switch 2 Zelda Edition“), Vergleichsanzeigen
+  müssen ihren Pflichtteil enthalten („Digital“ bzw. „Edition“); innerhalb einer Edition sind
+  Zusätze wie „Limited“, „40“, „Anniversary“ erlaubt; eine andere Speichergröße passt nicht.
+  Panel: „Variante aus Beschreibung erkannt: …“.
+- Mit Variante zusätzlich Preise aus der Datenbank: Anzeigen derselben Kategorie, deren
+  Titelwort-Hashes alle Kernwörter der Variantensuche enthalten und keins der Ausschlusswörter
+  (Tausch, Gesuch, Zubehör, andere Varianten); zusammengeführt mit den Suchpreisen ohne doppelte
+  Anzeigen („davon N aus der Datenbank“), auch schon vor der Suche.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`, mit Versionsstand – nach einem Update gilt es
   nicht mehr und die Suche ist von Hand wieder möglich); fehlgeschlagene Suchen zählen nicht.
 - In der Liste „ähnlicher Titel“ erscheinen keine Tausch-, Such-, Zubehör- oder Defekt-Anzeigen.
@@ -273,6 +286,9 @@ IDs vergleichen lassen.
 - **Bearbeitete Fotos:** Ein verkleinertes, verschobenes oder verzerrtes Herstellerfoto (z. B.
   auf eine weiße Fläche gesetzt) hat einen anderen dHash und zählt weder als gleiches Foto noch
   für die Foto-Preisgruppe. Eine lockerere Grenze würde echte, verschiedene Fotos verwechseln.
+- **Variante nur in der Beschreibung:** Erkannt werden nur „… Edition“, Variantenwörter direkt
+  hinter dem Produktnamen und Speichergrößen. Datenbank-Preise gibt es nur von Anzeigen, die seit
+  Backend 0.7.0 mit Teilen geprüft wurden (ältere Einträge haben keine Titelwörter).
 - **Zwei Seitenlayouts:** Kleinanzeigen liefert neben dem Astro-Layout (JSON-Daten) noch ein
   älteres Layout ohne diese Daten aus; dort kommen die Werte aus dem DOM (Kategorie-Nummer aus
   dem Breadcrumb bzw. der Adresse).
@@ -317,6 +333,10 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   → speichert (wenn `share`) und liefert:
   `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], priceCents, selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
   (`priceCents` = gespeicherter Preis des Treffers, für den Preisvergleich über gleiche Fotos; nicht bei `checkImages`)
+  Optional im Body: `titleWords[]` (≤ 20, FNV-1a-64 je normalisiertem Titelwort mit Vorsilbe „w:“,
+  gespeichert in `ad_words`), `variantWords[]` (≤ 8) und `excludeWords[]` (≤ 80) → Antwort
+  `variantPrices: [{ adId, priceCents }]` (≤ 50, andere Verkäufer, gleiche Kategorie, alle
+  Variantenwörter im Titel, keins der Ausschlusswörter; ohne `variantWords` leer).
   `sellerRef` ist eine je Antwort laufende Nummer (gleiche Nummer = gleicher Verkäufer, nie der
   Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt, `selfFirst`
   true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer (nur Rückfall,
@@ -337,6 +357,7 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   desc_hash BIGINT UNSIGNED NULL, price_cents INT NULL, category VARCHAR(100), plz2 CHAR(2),
   first_seen, last_seen
 - `ad_images`: id, ad_ref (FK → ads, ON DELETE CASCADE), position TINYINT, dhash BIGINT UNSIGNED, Index auf dhash
+- `ad_words`: ad_ref (FK → ads, ON DELETE CASCADE), word_hash BIGINT UNSIGNED, Index auf word_hash
 - `rate_limit`: ip_hash, window_start, count
 - `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage und alte `rate_limit`-Zeilen.
   Die Frist steht auch in `docs/DATENSCHUTZ.md` und `docs/INSTALL.md`.

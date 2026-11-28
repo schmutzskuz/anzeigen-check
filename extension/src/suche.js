@@ -104,7 +104,7 @@
   }
 
   /** Die bis zu 6 markantesten Wörter in der Reihenfolge des Titels (bei Bundles des Hauptartikels). */
-  function suchwoerter(titel) {
+  function titelSuchwoerter(titel) {
     return titelWoerter(hauptartikel(titel))
       .map((eintrag, position) => ({ ...eintrag, position, gewicht: gewicht(eintrag) }))
       .sort((a, b) => b.gewicht - a.gewicht || a.position - b.position)
@@ -112,6 +112,119 @@
       .sort((a, b) => a.position - b.position)
       .map((eintrag) => eintrag.wort);
   }
+
+  /**
+   * Suchwörter; mit einer Variante aus der Beschreibung wird die Variante Teil der Suche:
+   * Der Titel endet beim letzten Wort, das die Variante schon nennt ("Switch 2 Zelda" +
+   * "Zelda Edition" → "Switch 2 Zelda Edition"), sonst wird sie angehängt ("PS5 Digital Edition").
+   */
+  function suchwoerter(titel, variante = null) {
+    const basis = titelSuchwoerter(titel);
+    if (!variante?.woerter?.length) return basis;
+    const form = (wort) => normal(wort);
+    const letzte = basis.reduce((ende, wort, i) => (variante.woerter.includes(form(wort)) ? i : ende), -1);
+    const vorne = letzte >= 0 ? basis.slice(0, letzte + 1) : basis;
+    const vorhanden = new Set(vorne.flatMap((wort) => form(wort).split(' ')));
+    const dazu = variante.anzeige.filter((wort) => !vorhanden.has(form(wort)));
+    return [...vorne.slice(0, Math.max(1, MAX_SUCHWOERTER - dazu.length)), ...dazu].slice(0, MAX_SUCHWOERTER);
+  }
+
+  /* ---------- Variante aus der Beschreibung ---------- */
+
+  // Wörter, die eine Edition näher beschreiben; innerhalb derselben Edition kein anderes Produkt
+  const EDITIONS_ZUSATZ = new Set(('limited special collectors collector anniversary deluxe premium '
+    + 'jubilaeum jubilaeums jahre th').split(' '));
+  // Davor stehend heben sie die Variante auf: "keine Limited Edition", "passt auch zur Pro-Version"
+  const VERNEINUNG = new Set('kein keine keinen keiner keinem nicht ohne no not non statt anstatt'.split(' '));
+  const BEZUG = new Set('fuer for zu zum zur passt passend passende kompatibel auch wie oder bzw'.split(' '));
+  // Danach stehend ist das Variantenwort Teil eines Zubehörs oder Hinweises ("Pro Controller")
+  const KEINE_VARIANTE_DANACH = new Set('controller version versionen modell joycon joy con'.split(' '));
+  const SPEICHER = /^(\d{2,4})(gb|tb)$/;
+
+  /** Wörter der Beschreibung als { wort (Original), form (normalisiert, mit Zahlen) }. */
+  function beschreibungsWoerter(text) {
+    return [...String(text ?? '').matchAll(/[\p{L}\p{N}]+/gu)]
+      .map(([wort]) => ({ wort, form: normal(wort) }))
+      .filter((w) => w.form && !w.form.includes(' '));
+  }
+
+  /** Steht kurz vor Position i eine Verneinung oder ein Bezug ("für", "passt zu")? */
+  function aufgehoben(woerter, i) {
+    return woerter.slice(Math.max(0, i - 3), i).some((w) => VERNEINUNG.has(w.form) || BEZUG.has(w.form));
+  }
+
+  /**
+   * Variante, die nur die Beschreibung nennt: "Zelda Edition", "Digital Edition", "Pro",
+   * Speichergröße "256 GB". Nicht bei Verneinung oder Bezug ("keine Limited Edition",
+   * "passt auch zur Pro-Version").
+   * @returns {{text:string, anzeige:string[], woerter:string[], pflicht:string[], edition:boolean, speicher:string|null}|null}
+   *   anzeige: Wörter für Suche und Panel, woerter: normalisiert (zählen wie Titelwörter),
+   *   pflicht: müssen Vergleichsanzeigen enthalten, speicher: z. B. "256gb"
+   */
+  function varianteAusBeschreibung(titel, beschreibung) {
+    const eigene = teileVon(titel);
+    const kern = new Set(kernwoerter(titel));
+    const woerter = beschreibungsWoerter(beschreibung);
+    let gefunden = null;
+    let speicher = null;
+    const titelSpeicher = speicherVon(titel).length > 0;
+
+    for (let i = 0; i < woerter.length; i++) {
+      const { form } = woerter[i];
+      // Edition mit bis zu zwei beschreibenden Wörtern davor
+      if (!gefunden && (form === 'edition' || form === 'sonderedition')) {
+        let start = i;
+        while (start > i - 2 && start > 0) {
+          const davor = woerter[start - 1].form;
+          if (FUELLWOERTER.has(davor) || VERNEINUNG.has(davor) || BEZUG.has(davor)) break;
+          start--;
+        }
+        const zusatz = woerter.slice(start, i);
+        if (zusatz.length && !aufgehoben(woerter, start)) {
+          const neu = zusatz.filter((w) => !eigene.has(w.form));
+          if (neu.length || !eigene.has(form)) {
+            const anzeige = [...zusatz, woerter[i]].map((w) => w.wort);
+            gefunden = {
+              anzeige, edition: true,
+              woerter: [...zusatz, woerter[i]].map((w) => w.form),
+              // Neue Beschreibung (z. B. "digital") genügt; nennt der Titel sie schon ("Zelda"),
+              // muss die Vergleichsanzeige das Wort "Edition" enthalten
+              pflicht: neu.length ? [neu[neu.length - 1].form] : [form],
+            };
+          }
+        }
+        continue;
+      }
+      // Einzelnes Variantenwort direkt hinter einem Kernwort des Titels ("PS5 Pro")
+      if (!gefunden && VARIANTEN.has(form) && i > 0 && kern.has(woerter[i - 1].form) && !eigene.has(form)
+        // "Pro Hülle" ist Zubehör, "Pro Akku 90 %" beschreibt das Gerät
+        && !KEINE_VARIANTE_DANACH.has(woerter[i + 1]?.form)
+        && !(ZUBEHOER.test(woerter[i + 1]?.form || '') && woerter[i + 1]?.form !== 'akku')
+        && woerter[i + 1]?.form !== 'edition' && !aufgehoben(woerter, i - 1)) {
+        gefunden = { anzeige: [woerter[i].wort], woerter: [form], pflicht: [form], edition: false };
+        continue;
+      }
+      // Speichergröße ("256 GB", "1TB"), nur wenn der Titel keine nennt
+      if (!speicher && !titelSpeicher) {
+        const zusammen = form.match(SPEICHER);
+        const getrennt = /^\d{2,4}$/.test(form) && /^(gb|tb)$/.test(woerter[i + 1]?.form || '');
+        if ((zusammen || getrennt) && !aufgehoben(woerter, i)) {
+          speicher = zusammen ? form : form + woerter[i + 1].form;
+        }
+      }
+    }
+    if (!gefunden && !speicher) return null;
+    const ergebnis = gefunden || { anzeige: [], woerter: [], pflicht: [], edition: false };
+    const speicherText = speicher ? speicher.replace(/(\d+)(gb|tb)/, (_, z, e) => `${z} ${e.toUpperCase()}`) : null;
+    return {
+      ...ergebnis,
+      speicher,
+      text: [ergebnis.anzeige.join(' '), speicherText].filter(Boolean).join(', '),
+    };
+  }
+
+  /** Speichergrößen in einem Titel ("256gb", auch "256 GB"). */
+  const speicherVon = (titel) => [...normal(titel).matchAll(/(\d{2,4})\s?(gb|tb)\b/g)].map((m) => m[1] + m[2]);
 
   /** Sehr ähnlich: fast dieselben Wörter und exakt dieselben Zahlen. */
   function titelAehnlich(titelA, titelB) {
@@ -187,20 +300,39 @@
 
   const teileVon = (titel) => new Set(titelWoerter(titel).flatMap((w) => w.form.split(' ')));
 
-  /** Normalisierte Wörter der Suchanfrage ohne Füllwörter. */
-  const kernwoerter = (titel) => [...new Set(suchwoerter(titel)
-    .flatMap((wort) => normal(wort).split(' ')).filter((teil) => teil && !FUELLWOERTER.has(teil)))];
+  /** Normalisierte Wörter der Suchanfrage ohne Füllwörter (mit Variante aus der Beschreibung). */
+  // Von der Variante muss nur der Pflichtteil in der Vergleichsanzeige stehen
+  // ("Digital", nicht zusätzlich "Edition": "PS5 Digital" ist dasselbe Produkt)
+  const kernwoerter = (titel, variante = null) => {
+    const titelTeile = variante ? new Set(normal(titel).split(' ')) : null;
+    return [...new Set(suchwoerter(titel, variante)
+      .flatMap((wort) => normal(wort).split(' '))
+      .filter((teil) => teil && !FUELLWOERTER.has(teil))
+      .filter((teil) => !variante || titelTeile.has(teil) || variante.pflicht.includes(teil)
+        || !variante.woerter.includes(teil)))];
+  };
+
+  // Innerhalb einer Edition ("Zelda Edition") beschreiben diese Angaben dieselbe Edition genauer
+  const istEditionsZusatz = (teil) => EDITIONS_ZUSATZ.has(teil) || /^\d{1,2}(th|st|nd|rd)?$/.test(teil);
 
   /**
    * Gleiches Produkt: Der Titel enthält alle Kernwörter der Suchanfrage und nennt im
    * Hauptteil keine andere Variante ("Pro", "Max" …) und keine andere kurze Modellnummer.
+   * Eine Variante aus der Beschreibung zählt wie ein Teil des eigenen Titels und muss in
+   * der Vergleichsanzeige stehen; eine andere Speichergröße passt nicht.
    */
-  function gleichesProdukt(eigenerTitel, titel) {
-    const kern = kernwoerter(eigenerTitel);
+  function gleichesProdukt(eigenerTitel, titel, variante = null) {
+    const kern = kernwoerter(eigenerTitel, variante);
     if (kern.length < MIN_KERNWOERTER) return false;
     const teile = teileVon(titel);
     if (!kern.every((teil) => teile.has(teil))) return false;
-    const eigene = teileVon(eigenerTitel);
+    if (variante?.pflicht?.some((teil) => !teile.has(teil))) return false;
+    if (variante?.speicher) {
+      const andere = speicherVon(titel);
+      if (andere.length && !andere.includes(variante.speicher)) return false;
+    }
+    const eigene = new Set([...teileVon(eigenerTitel), ...(variante?.woerter ?? [])]);
+    const erlaubt = (teil) => eigene.has(teil) || (variante?.edition && istEditionsZusatz(teil));
     const haupt = titelWoerter(String(titel).split(DAZU)[0]).flatMap((w) => w.form.split(' '));
     const andereEdition = haupt.some((teil, i) => {
       if (!EDITIONEN.has(teil) || eigene.has(teil)) return false;
@@ -209,26 +341,50 @@
       return davor < 0 || !eigene.has(haupt[davor]);
     });
     return !andereEdition && !haupt
-      .some((teil) => !eigene.has(teil) && (VARIANTEN.has(teil) || /^\d{1,2}$/.test(teil)));
+      .some((teil) => !erlaubt(teil) && (VARIANTEN.has(teil) || /^\d{1,2}$/.test(teil)));
   }
 
   /**
    * Median der Preise vergleichbarer Ergebnisse anderer Verkäufer (alle Kernwörter oder
    * sehr ähnlicher Titel, kein Zubehör, keine Gesuche, ohne Ausreißer nach unten).
-   * @returns {{median:number|null, anzahl:number}} Preise in Cent
+   * Nennt die Beschreibung eine Variante, zählen nur Ergebnisse mit dieser Variante.
+   * @returns {{median:number|null, anzahl:number, preise:{adId:string, cent:number}[], variante:string|null}}
+   *   Preise in Cent (preise vor dem Ausreißer-Filter, zum Zusammenführen mit der Datenbank)
    */
   function preisVergleich(anzeige, ergebnisse) {
     const eigeneId = anzeige.verkaeufer?.id;
+    const variante = varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
     const preise = ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
-        && (titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
+        && (variante ? gleichesProdukt(anzeige.titel, e.titel, variante)
+          : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
         && !istUnvergleichbar(e.titel, anzeige.titel) && !istFuerPlattform(e.titel, anzeige.titel))
-      .map((e) => (e.preis ? AC.parser.euroTextZuCent(e.preis) : null))
-      .filter((cent) => cent > 0);
-    if (!preise.length) return { median: null, anzahl: 0 };
-    const untergrenze = median(preise) * AUSREISSER_ANTEIL;
-    const bereinigt = preise.filter((cent) => cent >= untergrenze);
+      .map((e) => ({ adId: e.adId, cent: e.preis ? AC.parser.euroTextZuCent(e.preis) : null }))
+      .filter((p) => p.cent > 0);
+    return { ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null };
+  }
+
+  /** Median ohne Ausreißer nach unten (unter 10 % des Medians). */
+  function medianOhneAusreisser(werte) {
+    if (!werte.length) return { median: null, anzahl: 0 };
+    const untergrenze = median(werte) * AUSREISSER_ANTEIL;
+    const bereinigt = werte.filter((cent) => cent >= untergrenze);
     return { median: median(bereinigt), anzahl: bereinigt.length };
+  }
+
+  /**
+   * Wörter, deren Vorkommen eine Anzeige aus dem Datenbank-Preisvergleich nimmt
+   * (Gesuche, Tausch, Defektes, Zubehör, andere Varianten), soweit der eigene Titel sie nicht nennt.
+   */
+  function ausschlussWoerter(titel, variante) {
+    const eigene = new Set([...normal(titel).split(' '), ...(variante?.woerter ?? [])]);
+    const liste = ['suche', 'gesucht', 'gesuch', 'tausch', 'tausche', 'gegen', 'miete', 'vermiete', 'defekt', 'defekte',
+      'defekter', 'kaputt', 'bastler', 'ersatzteil', 'ersatzteile', 'leerkarton', 'leerverpackung', 'fuer', 'for', 'passend',
+      'tasche', 'huelle', 'case', 'cover', 'folie', 'panzerglas', 'kabel', 'ladegeraet', 'netzteil', 'adapter', 'halterung',
+      'zubehoer', 'controller', 'skin', 'sticker', 'poster', 'dock', 'dockingstation', 'attrappe', 'dummy',
+      ...VARIANTEN, ...(variante?.edition ? [] : [...EDITIONEN])];
+    return [...new Set(liste)].filter((wort) => !eigene.has(wort)
+      && !(variante?.edition && istEditionsZusatz(wort)));
   }
 
   const ZEICHEN = { quot: '"', amp: '&', lt: '<', gt: '>', apos: "'" };
@@ -279,5 +435,8 @@
     return s.ergebnisSeite.test(html) && !s.ergebnisEintrag.test(html) ? [] : null;
   }
 
-  AC.suche = { suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform, istBundle };
+  AC.suche = {
+    suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform,
+    istBundle, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, kernwoerter,
+  };
 })();

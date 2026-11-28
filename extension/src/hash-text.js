@@ -140,10 +140,23 @@
     return ergebnis.toString(16).padStart(16, '0');
   }
 
+  // Titelwörter einzeln: für den Preisvergleich über eine Variante ("alle Wörter von
+  // 'switch 2 zelda edition' im Titel"). Vorsilbe, damit die Werte nicht mit anderen Hashes übereinstimmen.
+  const MAX_TITELWOERTER = 20;
+  const wortHash = (wort) => fnv1a64(`w:${wort}`).toString(16).padStart(16, '0');
+
+  /** Hashes der normalisierten Wörter (mit Zahlen), ohne Doppelte, höchstens 20. */
+  function wortHashes(text) {
+    const woerter = normalisiere(text, { zahlenBehalten: true }).split(' ').filter(Boolean);
+    return [...new Set(woerter)].slice(0, MAX_TITELWOERTER).map(wortHash);
+  }
+
   AC.textHash = {
     normalisiere,
     fnv1a64,
     simHash,
+    wortHash: (wort) => wortHash(normalisiere(wort, { zahlenBehalten: true })),
+    wortHashes,
     titelHash: (titel) => simHash(titel, { zahlenBehalten: true }),
     ohneFloskeln,
     // Verglichen wird nur, wenn nach dem Filtern noch genug Text übrig ist

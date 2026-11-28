@@ -37,3 +37,13 @@ CREATE TABLE IF NOT EXISTS rate_limit (
     PRIMARY KEY (ip_hash, window_start),
     KEY idx_rate_limit_window (window_start)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Hashes der einzelnen Titelwörter (FNV-1a-64, keine Klartexte), für den Preisvergleich über
+-- eine Variante: Anzeigen, deren Titel alle Wörter von z. B. "switch 2 zelda edition" enthält.
+CREATE TABLE IF NOT EXISTS ad_words (
+    ad_ref     BIGINT UNSIGNED NOT NULL,
+    word_hash  BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (ad_ref, word_hash),
+    KEY idx_ad_words_hash (word_hash),
+    CONSTRAINT fk_ad_words_ad FOREIGN KEY (ad_ref) REFERENCES ads (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

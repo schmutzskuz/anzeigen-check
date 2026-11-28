@@ -24,6 +24,8 @@ final class Matcher
     /** Ein Verkäufer mit vielen Kopien soll andere nicht aus der Trefferliste verdrängen */
     private const MAX_JE_VERKAEUFER_UND_BILD = 3;
     private const MAX_PREISE = 500;
+    /** Preise je Variante; mehr braucht der Median nicht */
+    private const MAX_VARIANTEN_PREISE = 50;
     /**
      * Sammelabfrage: Treffer je Foto-Hash. Genug, um "ein oder mehrere fremde Verkäufer"
      * zu unterscheiden (je Verkäufer höchstens 3 Zeilen), ohne die Antwort aufzublähen.
@@ -72,6 +74,15 @@ final class Matcher
                 );
                 foreach ($a['imageHashes'] as $position => $hash) {
                     $einfuegen->execute([$ref, $position, $hash]);
+                }
+            }
+            if ($a['titleWords'] !== []) {
+                $this->pdo->prepare('DELETE FROM ad_words WHERE ad_ref = ?')->execute([$ref]);
+                $einfuegen = $this->pdo->prepare(
+                    'INSERT IGNORE INTO ad_words (ad_ref, word_hash) VALUES (?, ' . self::HEX . ')'
+                );
+                foreach ($a['titleWords'] as $hash) {
+                    $einfuegen->execute([$ref, $hash]);
                 }
             }
             $this->pdo->commit();
@@ -230,6 +241,40 @@ final class Matcher
         $abfrage->execute([$a['platform'], $a['category'], $a['adId'], $a['sellerHash'], $a['titleHash']]);
         $preise = array_map('intval', $abfrage->fetchAll(PDO::FETCH_COLUMN));
         return ['priceMedian' => self::median($preise), 'priceCount' => count($preise)];
+    }
+
+    /**
+     * Preise anderer Verkäufer derselben Kategorie, deren Titel alle Variantenwörter enthält
+     * (z. B. "switch 2 zelda edition") und keines der Ausschlusswörter (Tausch, Zubehör,
+     * andere Varianten …). Die Erweiterung führt sie mit den Suchergebnissen zusammen.
+     *
+     * @return list<array{adId:string, priceCents:int}>
+     */
+    public function variantenPreise(array $a): array
+    {
+        $woerter = $a['variantWords'];
+        if ($woerter === [] || $a['category'] === null) {
+            return [];
+        }
+        $liste = static fn (array $werte): string => implode(', ', array_fill(0, count($werte), self::HEX));
+        $ohne = $a['excludeWords'] === [] ? '' :
+            'AND NOT EXISTS (SELECT 1 FROM ad_words x WHERE x.ad_ref = a.id AND x.word_hash IN (' . $liste($a['excludeWords']) . '))';
+        $abfrage = $this->pdo->prepare(
+            'SELECT a.ad_id, a.price_cents
+             FROM ads a
+             JOIN ad_words w ON w.ad_ref = a.id AND w.word_hash IN (' . $liste($woerter) . ')
+             WHERE a.platform = ? AND a.category = ? AND a.ad_id <> ? AND a.seller_hash <> ? AND a.price_cents > 0
+               ' . $ohne . '
+             GROUP BY a.id, a.ad_id, a.price_cents, a.last_seen
+             HAVING COUNT(DISTINCT w.word_hash) = ' . count($woerter) . '
+             ORDER BY a.last_seen DESC
+             LIMIT ' . self::MAX_VARIANTEN_PREISE
+        );
+        $abfrage->execute([...$woerter, $a['platform'], $a['category'], $a['adId'], $a['sellerHash'], ...$a['excludeWords']]);
+        return array_map(static fn (array $zeile): array => [
+            'adId' => (string) $zeile['ad_id'],
+            'priceCents' => (int) $zeile['price_cents'],
+        ], $abfrage->fetchAll());
     }
 
     /** @param list<int> $werte */

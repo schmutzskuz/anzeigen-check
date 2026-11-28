@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.6.0"}
+{"ok":true,"version":"0.7.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -198,6 +198,10 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 
 ### Nach einer Aktualisierung
 
+Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
+0.7.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+kommen nur neue Tabellen dazu.
+
 Wenn sich Dateien im Ordner `extension` geändert haben:
 
 - **Chrome/Edge:** Auf der Erweiterungsseite beim TagCheck auf **Neu laden** (Pfeil-Symbol)
@@ -227,7 +231,7 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.6.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.7.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
@@ -290,7 +294,10 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    nicht (viel billiger, weil z. B. nur Spiele gefunden wurden), steht im Panel „Vergleich
    unsicher“ und der Preis zählt nicht. Gibt es mindestens drei Anzeigen anderer Verkäufer mit
    **demselben Foto**, vergleicht TagCheck den Preis mit diesen – das trifft Sondereditionen
-   genauer als der Titel. **Klicke deshalb bei teuren Käufen immer auf
+   genauer als der Titel. Nennt nur die **Beschreibung** die genaue Variante („Switch 2 in der
+   Zelda Edition“, „Digital Edition“, „256 GB“), sucht TagCheck nach dieser Variante, vergleicht
+   nur mit Anzeigen, die sie ebenfalls nennen, und zeigt „Variante aus Beschreibung erkannt: …“.
+   Mit Server kommen Preise solcher Anzeigen aus der Datenbank dazu. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,

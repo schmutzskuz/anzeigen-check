@@ -116,6 +116,11 @@ if (typeof importScripts === 'function') {
   async function baueAnfrage(anzeige, teilen) {
     const { hashes, fehlgeschlagen } = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
     const kategorie = anzeige.kategorie?.join(' > ').replace(/\p{C}/gu, '') || null;
+    // Variante aus der Beschreibung: Der Server liefert Preise von Anzeigen, deren Titel
+    // alle Wörter der Variante enthält ("switch 2 zelda edition"), ohne Tausch, Zubehör …
+    const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
+    const mitVariante = variante?.woerter.length > 0;
+    const wortListe = (woerter) => [...new Set(woerter.map(AC.textHash.wortHash))];
     return {
       fehlgeschlagen,
       inhalt: {
@@ -129,6 +134,9 @@ if (typeof importScripts === 'function') {
         plz2: /^\d{5}$/.test(anzeige.plz) ? anzeige.plz.slice(0, 2) : null,
         imageHashes: hashes,
         share: teilen,
+        titleWords: AC.textHash.wortHashes(anzeige.titel || ''),
+        variantWords: mitVariante ? wortListe(AC.suche.kernwoerter(anzeige.titel, variante)).slice(0, 8) : [],
+        excludeWords: mitVariante ? wortListe(AC.suche.ausschlussWoerter(anzeige.titel, variante)).slice(0, 80) : [],
       },
     };
   }
@@ -288,7 +296,8 @@ if (typeof importScripts === 'function') {
     }
     if (nurGespeichert) return { ok: false, keine: true };
 
-    const woerter = AC.suche.suchwoerter(anzeige.titel);
+    // Eine Variante aus der Beschreibung ("Zelda Edition") wird Teil der Suchanfrage
+    const woerter = AC.suche.suchwoerter(anzeige.titel, AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung));
     if (!woerter.length) return { ok: false, fehler: { schluessel: 'fehlerKeineSuchwoerter', werte: [] } };
     const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
     if (automatisch) {
@@ -451,9 +460,10 @@ if (typeof importScripts === 'function') {
 
     const schluessel = CACHE_PRAEFIX + anzeige.anzeigenId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
-    // Neu anfragen, wenn das Teilen inzwischen eingeschaltet wurde oder der Server ein anderer ist
+    // Neu anfragen, wenn das Teilen inzwischen eingeschaltet wurde, der Server ein anderer ist
+    // oder die Erweiterung eine andere Version hat (neue Felder in Anfrage und Antwort)
     if (eintrag && Date.now() - eintrag.zeit < CACHE_DAUER_MS
-      && eintrag.backendUrl === backendUrl && (eintrag.teilen || !teilen)) {
+      && eintrag.backendUrl === backendUrl && (eintrag.teilen || !teilen) && eintrag.stand === STAND) {
       return { ok: true, daten: eintrag.daten, fehlendeFotos: 0 };
     }
 
@@ -461,7 +471,7 @@ if (typeof importScripts === 'function') {
     const daten = await frageBackend(backendUrl, 'check', inhalt);
     // Unvollständige Prüfungen nicht merken, damit beim nächsten Aufruf neu versucht wird
     if (!fehlgeschlagen) {
-      await api.storage.local.set({ [schluessel]: { zeit: Date.now(), backendUrl, teilen, daten } });
+      await api.storage.local.set({ [schluessel]: { zeit: Date.now(), stand: STAND, backendUrl, teilen, daten } });
       await raeumeCacheAuf();
     }
     return { ok: true, daten, fehlendeFotos: fehlgeschlagen };

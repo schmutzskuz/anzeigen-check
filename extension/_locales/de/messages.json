@@ -902,5 +902,27 @@
   },
   "kennungKopiert": {
     "message": "Kennung kopiert."
+  },
+  "varianteErkannt": {
+    "message": "Variante aus Beschreibung erkannt: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "preisMedianMitDatenbank": {
+    "message": "Preisvergleich: Median $P1$ aus $P2$ vergleichbaren Angeboten (davon $P3$ aus der Datenbank).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
   }
 }

@@ -2,6 +2,17 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.20.0, Backend 0.7.0 – 28.11.2026
+
+- Variante aus der Beschreibung („Zelda Edition“, „Digital Edition“, „Pro“, „256 GB“) wird
+  erkannt, nicht bei Verneinung oder Bezug („keine Limited Edition“, „passt zur Pro-Version“).
+  Sie kommt in die Suchanfrage, und der Preisvergleich nimmt nur Anzeigen mit dieser Variante.
+  Panel: „Variante aus Beschreibung erkannt: …“.
+- Backend: Titelwort-Hashes (neue Tabelle `ad_words`, **schema.sql neu importieren**) und
+  Vergleichspreise von Anzeigen mit derselben Variante im Titel (`variantPrices`); die
+  Erweiterung zählt sie zu den Suchpreisen dazu.
+- Datenbank-Ergebnisse gelten nur für dieselbe Version der Erweiterung.
+
 ## Erweiterung 0.19.1 – 28.11.2026
 
 - Kategorie-Nummer auch im älteren Seitenlayout ohne JSON-Daten (aus Breadcrumb bzw. Adresse);

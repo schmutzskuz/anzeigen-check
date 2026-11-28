@@ -3,14 +3,14 @@
  * Einziger Einstiegspunkt der Schnittstelle.
  *
  *   GET  api.php?action=health  → { ok: true, version }
- *   POST api.php?action=check   → { ok: true, data: { imageMatches, textMatches, priceMedian, priceCount } }
+ *   POST api.php?action=check   → { ok: true, data: { imageMatches, textMatches, priceMedian, priceCount, variantPrices } }
  *   POST api.php?action=checkImages → { ok: true, data: { imageMatches } }
  *        Sammelabfrage für die Vorschaubilder der weiteren Anzeigen eines Verkäufers,
  *        höchstens 50 Foto-Hashes; speichert nichts.
  */
 declare(strict_types=1);
 
-const VERSION = '0.6.0';
+const VERSION = '0.7.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
@@ -102,7 +102,8 @@ try {
         $imLimit = $limit->erlaubt($_SERVER['REMOTE_ADDR'] ?? '');
         if ($aktion === 'health') {
             // Prüft, ob schema.sql vollständig importiert wurde
-            $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id LIMIT 1');
+            $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
+                         LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
@@ -141,6 +142,7 @@ try {
         'imageMatches' => $matcher->bildTreffer($anzeige),
         'textMatches' => $matcher->textTreffer($anzeige),
         ...$matcher->preisVergleich($anzeige),
+        'variantPrices' => $matcher->variantenPreise($anzeige),
     ];
     if ($anzeige['share']) {
         $matcher->speichere($anzeige);
