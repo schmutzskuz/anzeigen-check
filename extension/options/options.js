@@ -1,4 +1,4 @@
-/** Einstellungsseite: Server-Adresse, Datenteilung, Verbindungstest. */
+/** Einstellungsseite: Server-Adresse, Datenteilung, automatische Suche, Verbindungstest. */
 (() => {
   'use strict';
   const { einstellungen } = globalThis.AnzeigenCheck;
@@ -26,7 +26,9 @@
     ereignis.preventDefault();
     const backendUrl = eingegebeneUrl();
     if (backendUrl === null) return;
-    await einstellungen.speichere({ backendUrl, teilen: element('teilen').checked });
+    await einstellungen.speichere({
+      backendUrl, teilen: element('teilen').checked, autoSuche: element('autosuche').checked,
+    });
     element('backend').value = backendUrl;
     status('Gespeichert. Gilt für Anzeigen, die du ab jetzt öffnest oder neu lädst.', 'gut');
   }
@@ -98,6 +100,7 @@
     const werte = await einstellungen.lade();
     element('backend').value = werte.backendUrl;
     element('teilen').checked = werte.teilen !== false;
+    element('autosuche').checked = werte.autoSuche !== false;
     await pruefeBildRecht();
   }
 

@@ -251,8 +251,10 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text
-   oder verdächtige Formulierungen. Es bleibt bei höchstens einer Suche je Anzeige und
-   mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
+   oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
+   nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
+   Anzeigen suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
+   und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
 6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem

@@ -7,6 +7,7 @@
   const STANDARD = Object.freeze({
     backendUrl: 'https://check.qrwa.de', // leer = kein Datenbank-Abgleich
     teilen: true, // anonyme Hashes in der Datenbank speichern
+    autoSuche: true, // bei Warnsignalen von selbst nach ähnlichen Anzeigen suchen
   });
 
   /**

@@ -233,6 +233,7 @@ if (typeof importScripts === 'function') {
     if (!woerter.length) return { ok: false, fehler: 'Der Titel enthält keine Wörter, nach denen sich suchen lässt.' };
     const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
     if (automatisch) {
+      if ((await AC.einstellungen.lade()).autoSuche === false) return { ok: false, abgeschaltet: true };
       const frueher = (await api.storage.local.get(merker))[merker];
       if (frueher && Date.now() - frueher.zeit < SUCHE_MERKEN_MS) return { ok: false, schonVersucht: true };
     }

@@ -322,7 +322,7 @@
     if (antwort?.ok) ziel.suche = { status: 'fertig', daten: antwort.daten };
     // Die Nachfrage nach Gespeichertem darf eine inzwischen geklickte Suche nicht überschreiben
     else if (nurGespeichert) return antwort;
-    else if (antwort?.schonVersucht) ziel.suche = null;
+    else if (antwort?.schonVersucht || antwort?.abgeschaltet) ziel.suche = null;
     else if (antwort?.wartenSekunden) {
       const text = automatisch
         ? `Warnsignal gefunden – die Suche startet in ${antwort.wartenSekunden} Sekunden.`
@@ -339,13 +339,23 @@
   async function ladeSuche(ziel) {
     const antwort = await sucheAehnliche(ziel, { nurGespeichert: true });
     if (ziel !== zustand || !antwort?.keine) return;
-    ziel.autoOffen = AC.rules.hatWarnsignal(AC.rules.bewerte(ziel.daten));
+    ziel.autoOffen = AC.rules.bewerte(ziel.daten).warnsignal;
     starteAutoSuche(ziel);
   }
 
+  /** Ist die automatische Suche in den Einstellungen eingeschaltet (Standard: ja)? */
+  async function autoSucheErlaubt() {
+    try {
+      return (await api.storage.local.get('autoSuche')).autoSuche !== false;
+    } catch {
+      return false;
+    }
+  }
+
   async function starteAutoSuche(ziel) {
+    const erlaubt = await autoSucheErlaubt();
     // Nur für die Anzeige, die gerade sichtbar ist: Tabs im Hintergrund warten
-    if (ziel !== zustand || !ziel.autoOffen || document.visibilityState !== 'visible') return;
+    if (!erlaubt || ziel !== zustand || !ziel.autoOffen || document.visibilityState !== 'visible') return;
     // Läuft schon eine Suche oder liegt ein Ergebnis vor, ist nichts mehr zu tun
     if (ziel.suche?.status === 'laeuft' || ziel.suche?.status === 'fertig') return;
     ziel.autoOffen = false;

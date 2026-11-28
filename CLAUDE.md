@@ -31,7 +31,7 @@ anzeigen-check/
 │   │   ├── background.js        # Service Worker: Bilder laden, Hashes, API-Calls
 │   │   └── panel.css
 │   ├── popup/                   # Kurzanzeige im Toolbar-Popup
-│   ├── options/                 # Backend-URL, Datenteilung an/aus
+│   ├── options/                 # Backend-URL, Datenteilung und automatische Suche an/aus
 │   └── icons/
 ├── backend/
 │   ├── public/
@@ -97,7 +97,12 @@ mindestens 10 Sekunden zwischen zwei Suchen. Auf Klick – und **automatisch gen
 schon ohne Suche ein Warnsignal vorliegt: „Freunde und Familie“, Konto jünger als 30 Tage,
 Kontaktdaten im Text oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
 auch ein fehlgeschlagener Versuch zählt (`autosuche:<ID>`, 60 Tage), von Hand geht es weiter.
-Sonst nie automatisch.
+„Spedition“ und „Zoll“ allein lösen keine automatische Suche aus (zählen aber als Formulierung).
+Abschaltbar in den Optionen: „Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen“
+(Standard: an). Sonst nie automatisch.
+
+**Bestätigt (28.11.2026):** Die Suche aus der Erweiterung funktioniert auf dem echten
+Kleinanzeigen (Test an einer Zelda-Anzeige, 24 Ergebnisse).
 
 Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,

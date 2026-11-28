@@ -10,7 +10,7 @@ Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check
 
 - Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast. Zusätzlich wird eine Seite
   mit Suchergebnissen gelesen, wenn du auf **Ähnliche Anzeigen suchen** klickst oder wenn die
-  Anzeige ein **Warnsignal** zeigt (siehe unten).
+  Anzeige ein **Warnsignal** zeigt. Die automatische Suche kannst du abschalten (siehe unten).
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen.
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
@@ -28,7 +28,8 @@ Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kle
 
 Lokal im Speicher der Erweiterung liegen:
 
-- deine Einstellungen (Server-Adresse, „Anonyme Hashes teilen“, Panel ein- oder ausgeklappt),
+- deine Einstellungen (Server-Adresse, „Anonyme Hashes teilen“, automatische Suche an oder aus,
+  Panel ein- oder ausgeklappt),
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden,
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer, die passenden Foto-Hashes und eine
@@ -49,8 +50,10 @@ Titel auf, und zwar
 - wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst, oder
 - **automatisch, ohne Klick,** wenn die geöffnete und sichtbare Anzeige ein Warnsignal zeigt:
   „Freunde und Familie“ im Text, ein Konto, das jünger als 30 Tage ist, Kontaktdaten im Text oder
-  verdächtige Formulierungen. Das geschieht je Anzeige höchstens einmal, auch wenn der Versuch
-  scheitert.
+  verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Das geschieht je
+  Anzeige höchstens einmal, auch wenn der Versuch scheitert. **Abschalten** kannst du das in den
+  Einstellungen mit dem Haken **Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen**
+  (voreingestellt: an).
 
 Der Aufruf läuft wie eine eigene Suche: mit deinen Cookies von Kleinanzeigen, also auch mit deiner
 dortigen Anmeldung. Kleinanzeigen kann ihn deshalb dir zuordnen; es gelten die

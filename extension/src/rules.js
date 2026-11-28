@@ -54,7 +54,10 @@
   const NEGATIVES_ABZEICHEN = /\bna\s?ja\b/i;
 
   // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
-  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'formulierungen'];
+  // (zusätzlich verdächtige Formulierungen, siehe unten)
+  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text'];
+  // Diese Formulierungen sind oft harmlos: Sie zählen im Score, lösen aber keine Suche aus
+  const FORMULIERUNGEN_OHNE_SUCHE = ['Spedition', 'Zoll'];
 
   /* ---------- Textmuster ---------- */
 
@@ -172,7 +175,8 @@
    *   selfFirst (Datenbank kennt die geprüfte Anzeige länger) zählt nur, wenn sich die
    *   Anzeigen-IDs nicht vergleichen lassen.
    * @returns {{risiko:number, vertrauen:number, ampel:string, ampelText:string,
-   *   gruende:object[], fehlend:string[]}} Die Punkte in gruende sind Risikopunkte.
+   *   gruende:object[], fehlend:string[], warnsignal:boolean}} Die Punkte in gruende sind
+   *   Risikopunkte; warnsignal rechtfertigt eine automatische Suche nach ähnlichen Anzeigen.
    */
   function bewerte(ad, { jetzt = new Date(), treffer = null } = {}) {
     const gruende = [];
@@ -277,7 +281,10 @@
       ad.bilder == null && 'Fotos',
     ].filter(Boolean);
 
-    return { risiko, vertrauen, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend };
+    const warnsignal = gruende.some((g) => WARNSIGNALE.includes(g.id))
+      || formulierungen.some((f) => !FORMULIERUNGEN_OHNE_SUCHE.includes(f));
+
+    return { risiko, vertrauen, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend, warnsignal };
   }
 
   const alsAnzeigenId = (wert) => (/^\d+$/.test(String(wert ?? '')) ? BigInt(wert) : null);
@@ -378,8 +385,5 @@
     }
   }
 
-  /** Liegt ein Grund vor, der eine automatische Suche rechtfertigt? */
-  const hatWarnsignal = (ergebnis) => ergebnis.gruende.some((g) => WARNSIGNALE.includes(g.id));
-
-  AC.rules = { bewerte, hatWarnsignal, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
 })();
