@@ -321,3 +321,12 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 - Content Script: vor jedem `chrome.*`-Aufruf prüfen, ob `chrome.runtime?.id` existiert. Nach
   dem Neuladen der Erweiterung ist der Kontext verwaist; dann still beenden und Panel entfernen
   (keine Fehler wie „Extension context invalidated“).
+- Antworte immer auf Deutsch, auch nach dem Komprimieren der Sitzung.
+- Chrome-Tests nur einmal vor dem Push und nur, wenn sich Panel, Popup, Einstellungen, Content
+  Script oder Background geändert haben. Bei reinen Regel-, Text- oder Backend-Änderungen reichen
+  die Node- und API-Tests.
+- Vor jedem Push die Version erhöhen: Erweiterung in `manifest.json`, Backend in der
+  Health-Antwort, jeweils nur wenn sich dieser Teil geändert hat. Schema: dritte Stelle bei
+  Fehlerbehebungen (0.11.0 → 0.11.1), zweite Stelle bei neuen Funktionen oder Regeln
+  (0.11.1 → 0.12.0). Dazu einen Eintrag in `CHANGELOG.md` mit Datum und kurzer Beschreibung auf
+  Deutsch.
