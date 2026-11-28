@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anzeigen-Check – Einstellungen</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <h1>Anzeigen-Check – Einstellungen</h1>
+
+    <section id="bildrecht" class="warnung" hidden>
+      <p>Für den Foto-Vergleich braucht die Erweiterung Zugriff auf die Bilder von Kleinanzeigen.</p>
+      <button type="button" id="bildrecht-erlauben">Zugriff erlauben</button>
+    </section>
+
+    <form id="formular">
+      <label for="backend">Server-Adresse (Backend-URL)</label>
+      <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
+      <p class="erklaerung">Leer lassen, um ohne Datenbank-Abgleich zu prüfen.</p>
+
+      <label class="haken">
+        <input type="checkbox" id="teilen">
+        <span>Anonyme Hashes teilen</span>
+      </label>
+      <p class="erklaerung">
+        Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte,
+        ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert.
+        Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon.
+        Fotos und Texte selbst werden nie übertragen.
+      </p>
+
+      <div class="knoepfe">
+        <button type="submit">Speichern</button>
+        <button type="button" id="testen">Verbindung testen</button>
+        <button type="button" id="leeren">Zwischenspeicher leeren</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+
+    <section class="kennung">
+      <h2>Kennung dieser Erweiterung</h2>
+      <p class="erklaerung">Diese Zeile gehört auf dem Server in die Datei <code>config.php</code> unter
+        <code>allowed_origins</code> (bei Firefox genügt <code>moz-extension://*</code>).</p>
+      <code id="origin"></code>
+      <button type="button" id="kopieren">Kopieren</button>
+    </section>
+  </main>
+
+  <script src="../src/einstellungen.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

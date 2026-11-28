@@ -1,19 +1,167 @@
 # Anzeigen-Check installieren
 
-Anzeigen-Check ist eine Erweiterung für den Browser. Wenn du eine Anzeige auf kleinanzeigen.de
-öffnest, zeigt sie oben rechts eine Ampel mit Gründen, warum die Anzeige verdächtig sein könnte
-(oder warum nicht).
+Anzeigen-Check besteht aus zwei Teilen:
 
-In der aktuellen Version läuft alles in deinem Browser. Es wird kein eigener Server gebraucht, und
-die Erweiterung verschickt von sich aus keine Daten.
+1. der **Erweiterung** für den Browser. Wenn du eine Anzeige auf kleinanzeigen.de öffnest, zeigt
+   sie oben rechts eine Ampel mit Gründen, warum die Anzeige verdächtig sein könnte (oder warum
+   nicht).
+2. dem **Server (Backend)**. Er merkt sich Prüfsummen von Fotos und Texten und erkennt so, wenn
+   dieselben Fotos bei einem anderen Verkäufer auftauchen.
 
-## Vorbereitung
+Die Erweiterung funktioniert auch ohne Server, dann entfällt nur der Datenbank-Vergleich.
+
+- [Teil A: Server in Plesk einrichten](#teil-a-server-in-plesk-einrichten) (einmalig)
+- [Teil B: Erweiterung installieren](#teil-b-erweiterung-installieren)
+- [Teil C: Erweiterung und Server verbinden](#teil-c-erweiterung-und-server-verbinden)
+- [Teil D: Benutzen](#teil-d-benutzen)
+
+---
+
+## Teil A: Server in Plesk einrichten
+
+Die Anleitung benutzt die Adresse `check.qrwa.de`. Je nach Plesk-Version heißen einzelne
+Menüpunkte etwas anders.
+
+**Voraussetzungen:** Der aktuelle Stand des Projekts ist zu GitHub hochgeladen (Branch `main`),
+und in Plesk gibt es PHP 8.2 oder neuer, MySQL oder MariaDB und die Erweiterung „Git“.
+
+### 1. Subdomain anlegen
+
+1. Öffne in Plesk **Websites & Domains** → **Subdomain hinzufügen**.
+2. Name: `check`, übergeordnete Domain: `qrwa.de`.
+3. Den vorgeschlagenen Ordner (`check.qrwa.de`) lässt du so und bestätigst mit **OK**.
+
+Wird deine Domain bei einem anderen Anbieter verwaltet, muss dort zusätzlich ein DNS-Eintrag für
+`check` auf die IP-Adresse deines Servers zeigen.
+
+### 2. HTTPS einschalten
+
+1. Bei `check.qrwa.de` auf **SSL/TLS-Zertifikate** klicken.
+2. Ein kostenloses Zertifikat von **Let's Encrypt** ausstellen.
+3. **Von HTTP auf HTTPS weiterleiten** einschalten.
+
+Ohne gültiges Zertifikat verbindet sich die Erweiterung nicht.
+
+### 3. PHP-Version wählen
+
+Bei `check.qrwa.de` auf **PHP** (bzw. **PHP-Einstellungen**) klicken, **8.2 oder neuer** wählen
+und speichern. Die PHP-Erweiterung `pdo_mysql` ist normalerweise schon aktiv.
+
+### 4. Programm per Git auf den Server holen
+
+1. Bei `check.qrwa.de` auf **Git** → **Repository hinzufügen** klicken.
+2. Wähle **Remote-Repository** und trage die Adresse ein:
+   - **Öffentliches** GitHub-Repository: `https://github.com/schmutzskuz/anzeigen-check.git`
+   - **Privates** Repository: `git@github.com:schmutzskuz/anzeigen-check.git`.
+     Plesk zeigt dann einen **öffentlichen SSH-Schlüssel**. Kopiere ihn auf GitHub in das
+     Repository unter **Settings → Deploy keys → Add deploy key** (Schreibzugriff **nicht**
+     ankreuzen).
+3. Branch: `main`.
+4. Zielordner (Bereitstellungspfad): der Ordner der Subdomain, also `check.qrwa.de`.
+5. Bestätigen. Falls Plesk nicht sofort bereitstellt, klicke auf **Jetzt abrufen** und
+   **Bereitstellen**.
+
+Im **Dateimanager** müssen jetzt im Ordner `check.qrwa.de` die Ordner `backend`, `docs` und
+`extension` liegen.
+
+### 5. Document Root setzen
+
+1. Bei `check.qrwa.de` auf **Hosting-Einstellungen** (bzw. **Hosting**) klicken.
+2. Als **Dokumentenstamm** eintragen: `check.qrwa.de/backend/public`
+3. Speichern.
+
+Das ist wichtig: Von außen darf nur der Ordner `public` erreichbar sein. Die Datei mit deinem
+Datenbank-Passwort liegt eine Ebene darüber.
+
+### 6. Datenbank anlegen
+
+1. **Websites & Domains** → **Datenbanken** → **Datenbank hinzufügen**.
+2. Datenbankname z. B. `anzeigencheck`, zugehörige Website: `check.qrwa.de`.
+3. Einen Datenbankbenutzer anlegen und ein starkes Passwort erzeugen lassen.
+   Notiere **Datenbankname, Benutzername und Passwort**.
+4. **OK**.
+
+### 7. Tabellen importieren
+
+1. Bei der neuen Datenbank auf **phpMyAdmin** klicken.
+2. Links die Datenbank anklicken, oben den Reiter **Importieren** wählen.
+3. Die Datei `backend/schema.sql` **von deinem Computer** auswählen und den Import starten.
+4. Links erscheinen drei Tabellen: `ads`, `ad_images`, `rate_limit`.
+
+### 8. config.php anlegen
+
+1. Öffne im **Dateimanager** den Ordner `check.qrwa.de/backend`.
+2. Kopiere `config.example.php` und nenne die Kopie `config.php`.
+3. Öffne `config.php` zum Bearbeiten und trage ein:
+
+   | Eintrag | Wert |
+   |---|---|
+   | `host` | `localhost` (oder was Plesk bei der Datenbank anzeigt) |
+   | `port` | `3306` |
+   | `name` | dein Datenbankname |
+   | `user` | dein Datenbankbenutzer |
+   | `password` | das Passwort (enthält es `'` oder `\`, setze je ein `\` davor) |
+   | `salt` | eine lange Zufallszeichenfolge, siehe unten |
+   | `allowed_origins` | die Kennung deiner Erweiterung, siehe Teil C |
+
+   Eine Zufallszeichenfolge für `salt` erzeugst du auf deinem Windows-Rechner in der PowerShell:
+
+   ```powershell
+   $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') })
+   ```
+
+4. Speichern.
+
+`config.php` ist nicht Teil von Git. Sie bleibt bei Aktualisierungen auf dem Server erhalten.
+
+### 9. Prüfen
+
+Öffne im Browser: <https://check.qrwa.de/api.php?action=health>
+
+Richtig ist diese Antwort:
+
+```json
+{"ok":true,"version":"0.2.0"}
+```
+
+| Du siehst | Ursache und Lösung |
+|---|---|
+| `config.php fehlt` | Datei liegt nicht in `backend/` oder heißt anders (Schritt 8). |
+| `Datenbank-Zugangsdaten fehlen` | `name` oder `user` in `config.php` ist leer. |
+| `salt fehlt oder ist kürzer …` | `salt` mit mindestens 32 Zeichen eintragen. |
+| `Datenbank nicht erreichbar` | Name, Benutzer, Passwort oder Host stimmen nicht. |
+| `wurde schema.sql importiert?` | Schritt 7 wiederholen. |
+| Fehler 404 | Dokumentenstamm prüfen (Schritt 5). |
+| Quelltext statt Antwort oder Download | PHP ist für die Subdomain nicht aktiv (Schritt 3). |
+| Leere Seite oder Fehler 500 | In Plesk unter **Protokolle** nachsehen; meist ein Tippfehler in `config.php`. |
+
+### 10. Täglichen Cronjob einrichten
+
+Er löscht Anzeigen, die seit 90 Tagen niemand mehr geöffnet hat.
+
+1. Bei `check.qrwa.de` auf **Geplante Aufgaben** → **Aufgabe hinzufügen**.
+2. Aufgabentyp: **PHP-Skript ausführen**.
+3. Skriptpfad: `check.qrwa.de/backend/cron/cleanup.php` (am besten über das Ordner-Symbol
+   auswählen).
+4. PHP-Version: dieselbe wie in Schritt 3.
+5. Ausführen: **täglich**, zum Beispiel um 03:15 Uhr.
+6. Speichern und einmal **Jetzt ausführen** anklicken. Die Ausgabe lautet etwa:
+   `Aufgeräumt: 0 Anzeigen, 1 Rate-Limit-Zeilen gelöscht.`
+
+### Später aktualisieren
+
+Neuen Stand zu GitHub hochladen, dann in Plesk bei **Git** auf **Jetzt abrufen** und
+**Bereitstellen** klicken. Danach Schritt 9 wiederholen.
+
+---
+
+## Teil B: Erweiterung installieren
 
 Du brauchst den Projektordner `anzeigen-check` auf deinem Computer. Wichtig ist der
 Unterordner **`extension`** – nur den wählst du gleich aus. Verschiebe oder lösche ihn danach
 nicht, der Browser lädt die Erweiterung direkt von dort.
 
-## Chrome (und Edge)
+### Chrome (und Edge)
 
 1. Gib oben in die Adresszeile `chrome://extensions` ein und drücke Enter
    (in Edge: `edge://extensions`).
@@ -23,7 +171,7 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 5. Optional: Klicke auf das Puzzleteil-Symbol neben der Adresszeile und hefte
    „Anzeigen-Check“ an, damit das Ampel-Symbol immer sichtbar ist.
 
-## Firefox (ab Version 128)
+### Firefox (ab Version 128)
 
 1. Gib in die Adresszeile `about:debugging#/runtime/this-firefox` ein und drücke Enter.
 2. Klicke auf **Temporäres Add-on laden …**.
@@ -32,9 +180,54 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 Firefox entfernt temporäre Add-ons beim Beenden. Nach einem Neustart wiederholst du die Schritte.
 
 Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „Anzeigen-Check“ →
-**Berechtigungen** und erlaube den Zugriff auf `www.kleinanzeigen.de`.
+**Berechtigungen** und erlaube den Zugriff auf die Kleinanzeigen-Adressen.
 
-## Benutzen
+### Nach einer Aktualisierung
+
+Wenn sich Dateien im Ordner `extension` geändert haben, klicke auf der Erweiterungsseite beim
+Anzeigen-Check auf **Neu laden** (Chrome: Pfeil-Symbol, Firefox: „Neu laden“). Lade danach die
+geöffnete Anzeige neu.
+
+---
+
+## Teil C: Erweiterung und Server verbinden
+
+1. Klicke auf das Ampel-Symbol in der Werkzeugleiste und dann auf **Einstellungen**.
+2. Unten steht die **Kennung dieser Erweiterung**, in Chrome etwa
+   `chrome-extension://abcdefgh…`. Klicke auf **Kopieren**.
+3. Trage sie auf dem Server in `config.php` unter `allowed_origins` ein:
+
+   ```php
+   'allowed_origins' => [
+       'chrome-extension://deine-kopierte-kennung',
+       'moz-extension://*',
+   ],
+   ```
+
+   Die Zeile `moz-extension://*` ist für Firefox, dort musst du nichts kopieren. Für Edge oder
+   einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
+4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
+   vorausgefüllt. Klicke auf **Verbindung testen**.
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.2.0).*
+
+Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
+späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.
+
+### Anonyme Hashes teilen
+
+Der Haken ist standardmäßig gesetzt.
+
+- **Eingeschaltet:** Zu jeder Anzeige, die du öffnest, speichert der Server Prüfsummen der Fotos
+  und Texte, einen Hash des Verkäufers, Anzeigen-ID, Preis, Kategorie und die ersten zwei Ziffern
+  der Postleitzahl.
+- **Ausgeschaltet:** Der Server vergleicht dieselben Daten nur und speichert sie nicht.
+
+Fotos, Texte und Verkäufernamen werden nie übertragen. Zum Schutz vor Missbrauch speichert der
+Server für kurze Zeit einen Hash deiner IP-Adresse.
+
+---
+
+## Teil D: Benutzen
 
 1. Öffne eine beliebige Anzeige auf [kleinanzeigen.de](https://www.kleinanzeigen.de).
    War der Tab schon vor der Installation offen, lade die Seite einmal neu.
@@ -42,16 +235,16 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „Anzeig
    - **Grün** (unter 30 Punkte): unauffällig
    - **Gelb** (30 bis 59 Punkte): Vorsicht
    - **Rot** (ab 60 Punkte): hohes Risiko
-3. Ein Klick auf die Kopfzeile klappt das Panel ein und wieder aus.
-4. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
+3. Unten im Panel steht, was der **Datenbank-Abgleich** ergeben hat. Er braucht ein paar
+   Sekunden. Das Ergebnis wird 24 Stunden gemerkt; **Zwischenspeicher leeren** in den
+   Einstellungen erzwingt eine neue Prüfung.
+4. Ein Klick auf die Kopfzeile klappt das Panel ein und wieder aus.
+5. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem
    Klick wird die Adresse des Fotos an den jeweiligen Suchdienst geschickt.
 
+Am Anfang ist die Datenbank leer. Treffer und Preisvergleiche gibt es erst, wenn schon ähnliche
+Anzeigen geprüft wurden (für den Preisvergleich mindestens fünf).
+
 **Wichtig:** Die Einschätzung ist automatisch und kein Beweis. Auch eine grüne Anzeige kann
 Betrug sein. Bezahle nie per „Freunde und Familie“ und bleib beim Schreiben auf der Plattform.
-
-## Nach einer Aktualisierung
-
-Wenn sich Dateien im Ordner `extension` geändert haben, klicke auf der Erweiterungsseite beim
-Anzeigen-Check auf **Neu laden** (Chrome: Pfeil-Symbol, Firefox: „Neu laden“). Lade danach die
-geöffnete Anzeige neu.

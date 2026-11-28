@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anzeigen-Check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Prüft die geöffnete Kleinanzeigen-Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit Begründungen.",
   "icons": {
     "16": "icons/icon16.png",
@@ -18,6 +18,15 @@
     }
   },
   "permissions": ["storage"],
+  "host_permissions": ["https://img.kleinanzeigen.de/*"],
+  "background": {
+    "service_worker": "src/background.js",
+    "scripts": ["src/einstellungen.js", "src/hash-image.js", "src/hash-text.js", "src/background.js"]
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": ["https://www.kleinanzeigen.de/*"],

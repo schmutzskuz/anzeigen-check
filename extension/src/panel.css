@@ -93,6 +93,9 @@
 
 #ac-panel .ac-leer { padding: 8px 0; border-top: 1px solid #eceef0; }
 #ac-panel .ac-fehlend { margin-top: 6px; color: #8a5a00; font-size: 12px; }
+#ac-panel .ac-abgleich { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #5a6066; font-size: 12px; overflow-wrap: anywhere; }
+#ac-panel .ac-abgleich-fehler { color: #8a5a00; }
+#ac-panel .ac-link { background: none; border: 0; color: #1a73e8; font-size: 12px; text-decoration: underline; cursor: pointer; }
 #ac-panel .ac-hinweis { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #6b7177; font-size: 11px; }
 
 /* ---------- Bildersuche unter der Galerie ---------- */

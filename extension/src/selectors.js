@@ -69,6 +69,8 @@
       groessteRegel: '$_57',
       // kleine Variante für die Vorschaubilder in unserer Leiste
       vorschauRegel: '$_2',
+      // Variante für den Bild-Hash: die zeigt auch die Galerie, sie liegt also schon im Browser-Cache
+      hashRegel: '$_59',
     },
   };
 })();

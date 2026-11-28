@@ -53,5 +53,10 @@
     }
   }
 
+  element('einstellungen').addEventListener('click', () => {
+    api.runtime.openOptionsPage();
+    window.close();
+  });
+
   lade();
 })();

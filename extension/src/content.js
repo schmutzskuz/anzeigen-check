@@ -12,6 +12,8 @@
   const SPEICHER_EINGEKLAPPT = 'panelEingeklappt';
   const DROSSELUNG_MS = 400;
   const LESE_TIMEOUT_MS = 6000;
+  // Kurz warten, bis die Seite vollständig gelesen ist, bevor der Server gefragt wird
+  const ABGLEICH_VERZOEGERUNG_MS = 1500;
 
   const BILDSUCHEN = [
     { name: 'Lens', titel: 'Mit Google Lens suchen', url: (b) => `https://lens.google.com/uploadbyurl?url=${b}` },
@@ -25,7 +27,10 @@
   let zustand = leererZustand(null);
 
   function leererZustand(anzeigenId) {
-    return { anzeigenId, titel: null, ergebnis: null, signatur: null, wartetSeit: Date.now() };
+    return {
+      anzeigenId, titel: null, daten: null, ergebnis: null, signatur: null, wartetSeit: Date.now(),
+      abgleichGeplant: false, abgleich: null,
+    };
   }
 
   /** Kleiner DOM-Helfer. Texte landen immer als Textknoten im DOM, nie als HTML. */
@@ -72,7 +77,30 @@
 
   const punkteText = (punkte) => (punkte > 0 ? `+${punkte}` : punkte < 0 ? `−${-punkte}` : 'Info');
 
-  function zeigePanel(ergebnis) {
+  /** Zeile zum Stand des Datenbank-Abgleichs. */
+  function abgleichZeile(abgleich) {
+    if (!abgleich) return null;
+    const einstellungen = h('button', { type: 'button', class: 'ac-link' }, 'Einstellungen');
+    einstellungen.addEventListener('click', () => {
+      api.runtime.sendMessage({ typ: 'ac:einstellungen' }).catch(() => {});
+    });
+
+    let text;
+    if (abgleich.status === 'laeuft') text = 'Datenbank-Abgleich läuft …';
+    else if (abgleich.status === 'aus') text = 'Datenbank-Abgleich ist ausgeschaltet.';
+    else if (abgleich.status === 'fehler') text = `Datenbank-Abgleich nicht möglich: ${abgleich.fehler}`;
+    else {
+      const { imageMatches, textMatches, priceCount } = abgleich.treffer;
+      const treffer = new Set([...imageMatches, ...textMatches].map((t) => t.adId)).size;
+      const anzahl = treffer === 0 ? 'keine Anzeige mit gleichem Foto oder Text bekannt'
+        : treffer === 1 ? '1 Anzeige mit gleichem Foto oder Text' : `${treffer} Anzeigen mit gleichem Foto oder Text`;
+      text = `Datenbank-Abgleich: ${anzahl}, ${priceCount} Vergleichspreise.`;
+      if (abgleich.fehlendeFotos) text += ` Nicht verglichene Fotos: ${abgleich.fehlendeFotos}.`;
+    }
+    return h('p', { class: `ac-abgleich ac-abgleich-${abgleich.status}` }, text, ' ', einstellungen);
+  }
+
+  function zeigePanel(ergebnis, abgleich) {
     const lampen = ['rot', 'gelb', 'gruen'].map((farbe) =>
       h('span', { class: `ac-lampe ac-lampe-${farbe}${farbe === ergebnis.ampel ? ' ac-an' : ''}` }));
 
@@ -93,6 +121,7 @@
       ergebnis.fehlend.length
         ? h('p', { class: 'ac-fehlend' }, `Nicht gefunden, daher nicht bewertet: ${ergebnis.fehlend.join(', ')}.`)
         : null,
+      abgleichZeile(abgleich),
       h('p', { class: 'ac-hinweis' }, 'Automatische Einschätzung – kein Beweis.'),
     ]);
     entferne(PANEL_ID);
@@ -153,14 +182,43 @@
       return;
     }
 
-    const ergebnis = AC.rules.bewerte(daten);
-    const signatur = JSON.stringify([ergebnis, daten.bilder]);
-    const geaendert = signatur !== zustand.signatur;
-    zustand = { ...zustand, titel: daten.titel, ergebnis, signatur };
+    const ergebnis = AC.rules.bewerte(daten, { treffer: zustand.abgleich?.treffer ?? null });
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich]);
+    const bilderSignatur = JSON.stringify(daten.bilder);
+    const panelGeaendert = signatur !== zustand.signatur;
+    const bilderGeaendert = bilderSignatur !== zustand.bilderSignatur;
+    Object.assign(zustand, { titel: daten.titel, daten, ergebnis, signatur, bilderSignatur });
 
     // Neu zeichnen nur bei Änderungen oder wenn die Seite unsere Elemente entfernt hat
-    if (geaendert || !document.getElementById(PANEL_ID)) zeigePanel(ergebnis);
-    if (geaendert || !document.getElementById(LEISTE_ID)) zeigeBilderleiste(daten.bilder);
+    if (panelGeaendert || !document.getElementById(PANEL_ID)) zeigePanel(ergebnis, zustand.abgleich);
+    if (bilderGeaendert || !document.getElementById(LEISTE_ID)) zeigeBilderleiste(daten.bilder);
+
+    if (!zustand.abgleichGeplant) {
+      zustand.abgleichGeplant = true;
+      const ziel = zustand;
+      setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
+    }
+  }
+
+  /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
+  async function gleicheAb(ziel) {
+    // Inzwischen eine andere Anzeige geöffnet?
+    if (ziel !== zustand) return;
+    ziel.abgleich = { status: 'laeuft' };
+    plane();
+
+    let antwort;
+    try {
+      const bilder = ziel.daten.bilder?.map((url) => AC.parser.bildUrlMitRegel(url, AC.selectors.bild.hashRegel)) ?? null;
+      antwort = await api.runtime.sendMessage({ typ: 'ac:pruefen', anzeige: { ...ziel.daten, bilder } });
+    } catch {
+      antwort = null;
+    }
+    if (ziel !== zustand) return;
+    if (antwort?.ok) ziel.abgleich = { status: 'fertig', treffer: antwort.daten, fehlendeFotos: antwort.fehlendeFotos };
+    else if (antwort?.aus) ziel.abgleich = { status: 'aus' };
+    else ziel.abgleich = { status: 'fehler', fehler: antwort?.fehler || 'Erweiterung wurde neu geladen – bitte Seite neu laden.' };
+    plane();
   }
 
   /** Fasst viele DOM-Änderungen zu höchstens einem Durchlauf pro Intervall zusammen. */

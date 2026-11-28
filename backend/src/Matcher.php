@@ -1,0 +1,167 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Speichert Anzeigen-Hashes und sucht ähnliche Anzeigen.
+ *
+ * Hashes kommen als 16-stellige Hex-Strings an. PHP-Integer sind vorzeichenbehaftet,
+ * deshalb wandelt erst die Datenbank sie in BIGINT UNSIGNED um.
+ * Die Suche ist ein Full Scan, was für den Anfang reicht.
+ */
+final class Matcher
+{
+    public const MAX_DISTANZ_BILD = 10;
+    public const MAX_DISTANZ_TEXT = 3;
+    /** Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie) */
+    public const MAX_DISTANZ_TITEL = 10;
+
+    private const MAX_TREFFER = 20;
+    private const MAX_TREFFER_JE_BILD = 50;
+    private const MAX_PREISE = 500;
+
+    /**
+     * SQL-Ausdruck: Hex-Parameter als BIGINT UNSIGNED.
+     * Das innere CAST ist nötig: Ohne es liest MySQL Hashes wie "3e18…" oder "…0e10"
+     * als Zahl in Exponentialschreibweise und verfälscht sie.
+     */
+    private const HEX = 'CAST(CONV(CAST(? AS CHAR(16)), 16, 10) AS UNSIGNED)';
+
+    public function __construct(private readonly PDO $pdo)
+    {
+    }
+
+    /** Legt die Anzeige an oder aktualisiert sie. */
+    public function speichere(array $a): void
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare(
+                'INSERT INTO ads (platform, ad_id, seller_hash, title_hash, desc_hash, price_cents, category, plz2)
+                 VALUES (?, ?, ?, ' . self::HEX . ', ' . self::HEX . ', ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                    id = LAST_INSERT_ID(id),
+                    seller_hash = VALUES(seller_hash),
+                    title_hash = VALUES(title_hash),
+                    desc_hash = VALUES(desc_hash),
+                    price_cents = VALUES(price_cents),
+                    category = VALUES(category),
+                    plz2 = VALUES(plz2),
+                    last_seen = CURRENT_TIMESTAMP'
+            )->execute([
+                $a['platform'], $a['adId'], $a['sellerHash'], $a['titleHash'], $a['descHash'],
+                $a['priceCents'], $a['category'], $a['plz2'],
+            ]);
+            $ref = (int) $this->pdo->lastInsertId();
+
+            // Ohne Bild-Hashes (z. B. Bilder nicht ladbar) bleiben die alten erhalten
+            if ($a['imageHashes'] !== []) {
+                $this->pdo->prepare('DELETE FROM ad_images WHERE ad_ref = ?')->execute([$ref]);
+                $einfuegen = $this->pdo->prepare(
+                    'INSERT INTO ad_images (ad_ref, position, dhash) VALUES (?, ?, ' . self::HEX . ')'
+                );
+                foreach ($a['imageHashes'] as $position => $hash) {
+                    $einfuegen->execute([$ref, $position, $hash]);
+                }
+            }
+            $this->pdo->commit();
+        } catch (Throwable $fehler) {
+            $this->pdo->rollBack();
+            throw $fehler;
+        }
+    }
+
+    /** Andere Anzeigen mit mindestens einem gleichen Foto. */
+    public function bildTreffer(array $a): array
+    {
+        $abfrage = $this->pdo->prepare(
+            'SELECT a.ad_id, (a.seller_hash = ?) AS same_seller,
+                    BIT_COUNT(i.dhash ^ ' . self::HEX . ') AS distance
+             FROM ad_images i
+             JOIN ads a ON a.id = i.ad_ref
+             WHERE a.platform = ? AND a.ad_id <> ? AND BIT_COUNT(i.dhash ^ ' . self::HEX . ') <= ' . self::MAX_DISTANZ_BILD . '
+             ORDER BY same_seller, distance, a.last_seen DESC
+             LIMIT ' . self::MAX_TREFFER_JE_BILD
+        );
+        $treffer = [];
+        foreach (array_unique($a['imageHashes']) as $hash) {
+            $abfrage->execute([$a['sellerHash'], $hash, $a['platform'], $a['adId'], $hash]);
+            foreach ($abfrage->fetchAll() as $zeile) {
+                $id = (string) $zeile['ad_id'];
+                if (!isset($treffer[$id]) || $zeile['distance'] < $treffer[$id]['distance']) {
+                    $treffer[$id] = self::treffer($zeile);
+                }
+            }
+        }
+        $treffer = array_values($treffer);
+        // Fremde Verkäufer zuerst, dann nach Ähnlichkeit
+        usort($treffer, static fn (array $x, array $y): int
+            => [$x['sameSeller'], $x['distance']] <=> [$y['sameSeller'], $y['distance']]);
+        return array_slice($treffer, 0, self::MAX_TREFFER);
+    }
+
+    /** Andere Anzeigen mit fast gleichem Beschreibungstext. */
+    public function textTreffer(array $a): array
+    {
+        if ($a['descHash'] === null) {
+            return [];
+        }
+        $abfrage = $this->pdo->prepare(
+            'SELECT ad_id, (seller_hash = ?) AS same_seller,
+                    BIT_COUNT(desc_hash ^ ' . self::HEX . ') AS distance
+             FROM ads
+             WHERE platform = ? AND ad_id <> ? AND desc_hash IS NOT NULL
+               AND BIT_COUNT(desc_hash ^ ' . self::HEX . ') <= ' . self::MAX_DISTANZ_TEXT . '
+             ORDER BY same_seller, distance, last_seen DESC
+             LIMIT ' . self::MAX_TREFFER
+        );
+        $abfrage->execute([$a['sellerHash'], $a['descHash'], $a['platform'], $a['adId'], $a['descHash']]);
+        return array_map(self::treffer(...), $abfrage->fetchAll());
+    }
+
+    /**
+     * Median der Preise ähnlicher Anzeigen anderer Verkäufer
+     * (gleiche Kategorie, ähnlicher Titel).
+     *
+     * @return array{priceMedian:?int, priceCount:int}
+     */
+    public function preisVergleich(array $a): array
+    {
+        if ($a['category'] === null || $a['titleHash'] === null) {
+            return ['priceMedian' => null, 'priceCount' => 0];
+        }
+        $abfrage = $this->pdo->prepare(
+            'SELECT price_cents FROM ads
+             WHERE platform = ? AND category = ? AND ad_id <> ? AND seller_hash <> ?
+               AND price_cents > 0 AND title_hash IS NOT NULL
+               AND BIT_COUNT(title_hash ^ ' . self::HEX . ') <= ' . self::MAX_DISTANZ_TITEL . '
+             ORDER BY last_seen DESC
+             LIMIT ' . self::MAX_PREISE
+        );
+        $abfrage->execute([$a['platform'], $a['category'], $a['adId'], $a['sellerHash'], $a['titleHash']]);
+        $preise = array_map('intval', $abfrage->fetchAll(PDO::FETCH_COLUMN));
+        return ['priceMedian' => self::median($preise), 'priceCount' => count($preise)];
+    }
+
+    /** @param list<int> $werte */
+    private static function median(array $werte): ?int
+    {
+        if ($werte === []) {
+            return null;
+        }
+        sort($werte);
+        $mitte = intdiv(count($werte), 2);
+        return count($werte) % 2 === 1
+            ? $werte[$mitte]
+            : (int) round(($werte[$mitte - 1] + $werte[$mitte]) / 2);
+    }
+
+    /** @return array{adId:string, sameSeller:bool, distance:int} */
+    private static function treffer(array $zeile): array
+    {
+        return [
+            'adId' => (string) $zeile['ad_id'],
+            'sameSeller' => (bool) $zeile['same_seller'],
+            'distance' => (int) $zeile['distance'],
+        ];
+    }
+}

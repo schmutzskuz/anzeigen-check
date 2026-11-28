@@ -1,0 +1,37 @@
+/** Einstellungen der Erweiterung, gemeinsam genutzt von Service Worker und Optionsseite. */
+(() => {
+  'use strict';
+  const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+  const api = globalThis.browser ?? globalThis.chrome;
+
+  const STANDARD = Object.freeze({
+    backendUrl: 'https://check.qrwa.de', // leer = kein Datenbank-Abgleich
+    teilen: true, // anonyme Hashes in der Datenbank speichern
+  });
+
+  /**
+   * "https://example.de/api.php/" → "https://example.de"
+   * @returns {string|null} '' = abgeschaltet, null = ungültig (nur https, http nur lokal)
+   */
+  function normalisiereUrl(eingabe) {
+    const text = String(eingabe ?? '').trim();
+    if (!text) return '';
+    try {
+      const url = new URL(text);
+      const lokal = ['localhost', '127.0.0.1'].includes(url.hostname);
+      if (url.protocol !== 'https:' && !(url.protocol === 'http:' && lokal)) return null;
+      return url.origin + url.pathname.replace(/\/api\.php\/*$/i, '').replace(/\/+$/, '');
+    } catch {
+      return null;
+    }
+  }
+
+  async function lade() {
+    const gespeichert = await api.storage.local.get(Object.keys(STANDARD));
+    return { ...STANDARD, ...gespeichert };
+  }
+
+  const speichere = (werte) => api.storage.local.set(werte);
+
+  AC.einstellungen = { STANDARD, normalisiereUrl, lade, speichere };
+})();

@@ -1,0 +1,146 @@
+<?php
+/**
+ * Einziger Einstiegspunkt der Schnittstelle.
+ *
+ *   GET  api.php?action=health  → { ok: true, version }
+ *   POST api.php?action=check   → { ok: true, data: { imageMatches, textMatches, priceMedian, priceCount } }
+ */
+declare(strict_types=1);
+
+const VERSION = '0.2.0';
+const MAX_INHALT_BYTES = 16384;
+
+ini_set('display_errors', '0');
+header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
+header('Cache-Control: no-store');
+
+require __DIR__ . '/../src/Db.php';
+require __DIR__ . '/../src/RateLimit.php';
+require __DIR__ . '/../src/Validator.php';
+require __DIR__ . '/../src/Matcher.php';
+
+function antworte(int $status, array $inhalt): never
+{
+    http_response_code($status);
+    echo json_encode($inhalt, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function fehler(int $status, string $meldung): never
+{
+    antworte($status, ['ok' => false, 'error' => $meldung]);
+}
+
+/** Erlaubt sind exakte Einträge; "moz-extension://*" steht für jede Firefox-Kennung. */
+function originErlaubt(string $origin, array $erlaubt): bool
+{
+    foreach ($erlaubt as $eintrag) {
+        if ($eintrag === $origin) {
+            return true;
+        }
+        if ($eintrag === 'moz-extension://*'
+            && preg_match('#\Amoz-extension://[0-9a-zA-Z.-]+\z#', $origin) === 1) {
+            return true;
+        }
+    }
+    return false;
+}
+
+try {
+    try {
+        $config = Db::config();
+    } catch (RuntimeException $e) {
+        fehler(500, $e->getMessage());
+    }
+
+    $methode = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    $aktion = $_GET['action'] ?? '';
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    $erlaubt = $origin !== '' && originErlaubt($origin, (array) ($config['allowed_origins'] ?? []));
+
+    header('Vary: Origin');
+    if ($erlaubt) {
+        header('Access-Control-Allow-Origin: ' . $origin);
+    }
+
+    // Fremde Webseiten werden immer abgewiesen. Ohne Origin (Aufruf direkt im Browser)
+    // ist nur der Funktionstest erlaubt.
+    if (!$erlaubt && ($origin !== '' || $aktion !== 'health')) {
+        fehler(403, 'Herkunft nicht erlaubt');
+    }
+
+    if ($methode === 'OPTIONS') {
+        header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+        header('Access-Control-Allow-Headers: Content-Type');
+        header('Access-Control-Max-Age: 600');
+        http_response_code(204);
+        exit;
+    }
+
+    $routen = ['health' => 'GET', 'check' => 'POST'];
+    if (!is_string($aktion) || !isset($routen[$aktion])) {
+        fehler(404, 'Unbekannte Aktion');
+    }
+    if ($methode !== $routen[$aktion]) {
+        header('Allow: ' . $routen[$aktion] . ', OPTIONS');
+        fehler(405, 'Methode nicht erlaubt');
+    }
+
+    try {
+        $pdo = Db::verbinde($config['db']);
+    } catch (PDOException $e) {
+        error_log('Anzeigen-Check: ' . $e->getMessage());
+        fehler(500, 'Datenbank nicht erreichbar – Zugangsdaten in config.php prüfen');
+    }
+
+    try {
+        $limit = new RateLimit($pdo, (string) $config['salt'], (int) ($config['rate_limit'] ?? 60));
+        $imLimit = $limit->erlaubt($_SERVER['REMOTE_ADDR'] ?? '');
+        if ($aktion === 'health') {
+            // Prüft, ob schema.sql vollständig importiert wurde
+            $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id LIMIT 1');
+        }
+    } catch (PDOException $e) {
+        error_log('Anzeigen-Check: ' . $e->getMessage());
+        fehler(500, 'Datenbankfehler – wurde schema.sql importiert?');
+    }
+    if (!$imLimit) {
+        header('Retry-After: ' . RateLimit::FENSTER_SEKUNDEN);
+        fehler(429, 'Zu viele Anfragen, bitte kurz warten');
+    }
+
+    if ($aktion === 'health') {
+        antworte(200, ['ok' => true, 'version' => VERSION]);
+    }
+
+    // action=check
+    if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
+        fehler(415, 'Content-Type muss application/json sein');
+    }
+    $inhalt = (string) file_get_contents('php://input', false, null, 0, MAX_INHALT_BYTES + 1);
+    if (strlen($inhalt) > MAX_INHALT_BYTES) {
+        fehler(413, 'Anfrage zu groß');
+    }
+
+    try {
+        $anzeige = Validator::check(json_decode($inhalt, true, 8));
+    } catch (ValidierungsFehler $e) {
+        fehler(400, $e->getMessage());
+    }
+
+    $matcher = new Matcher($pdo);
+    $daten = [
+        'imageMatches' => $matcher->bildTreffer($anzeige),
+        'textMatches' => $matcher->textTreffer($anzeige),
+        ...$matcher->preisVergleich($anzeige),
+    ];
+    if ($anzeige['share']) {
+        $matcher->speichere($anzeige);
+    }
+
+    antworte(200, ['ok' => true, 'data' => $daten]);
+} catch (Throwable $e) {
+    error_log('Anzeigen-Check: ' . $e);
+    fehler(500, 'Interner Fehler');
+}

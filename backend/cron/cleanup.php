@@ -1,0 +1,32 @@
+<?php
+/**
+ * Aufräumen: löscht Anzeigen, die seit 90 Tagen nicht mehr gesehen wurden
+ * (die Bild-Hashes verschwinden per ON DELETE CASCADE mit), und alte
+ * Rate-Limit-Zeilen. Einmal täglich als Cronjob ausführen.
+ */
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
+
+const AUFBEWAHRUNG_TAGE = 90;
+const RATE_LIMIT_SEKUNDEN = 3600;
+
+require __DIR__ . '/../src/Db.php';
+
+try {
+    $pdo = Db::verbinde(Db::config()['db']);
+
+    $anzeigen = $pdo->exec(
+        'DELETE FROM ads WHERE last_seen < (CURRENT_TIMESTAMP - INTERVAL ' . AUFBEWAHRUNG_TAGE . ' DAY)'
+    );
+    $abfrage = $pdo->prepare('DELETE FROM rate_limit WHERE window_start < ?');
+    $abfrage->execute([time() - RATE_LIMIT_SEKUNDEN]);
+
+    echo sprintf("Aufgeräumt: %d Anzeigen, %d Rate-Limit-Zeilen gelöscht.\n", $anzeigen, $abfrage->rowCount());
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Aufräumen fehlgeschlagen: ' . $e->getMessage() . "\n");
+    exit(1);
+}
