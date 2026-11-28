@@ -70,7 +70,8 @@
   function gewicht({ form }) {
     const ziffer = /\d/.test(form);
     if (ziffer && /\p{L}/u.test(form)) return 4;
-    if (ziffer) return 3;
+    // Modellzusätze ("Pro Max", "Plus", "Ultra") bezeichnen ein anderes Gerät und dürfen nicht wegfallen
+    if (ziffer || VARIANTEN.has(form)) return 3;
     return form.length >= 5 ? 2 : 1;
   }
 

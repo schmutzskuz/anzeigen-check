@@ -110,6 +110,8 @@ Kleinanzeigen (Test an einer Zelda-Anzeige, 24 Ergebnisse).
 Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
   Garantie usw.) fliegen aus Suchanfrage und Titelvergleich; Liste oben in `suche.js`.
+  Modellzusätze (Pro, Max, Plus, Ultra, Mini …) wiegen wie Zahlen und fallen nicht weg
+  („Apple iPhone 18 Pro Max 256GB“).
 - **Gerät in untypischer Kategorie:** Nennt der Titel ein Gerät (`geraeteTyp` in `suche.js`, Wortliste:
   Konsolen, Handys, Tablets, Notebooks, PCs mit Hardware-Hinweis, Grafikkarten; nicht bei Zubehör oder
   Spiel im Hauptteil oder „für …“), wird in der passenden Kategorie gesucht (Nummern in
@@ -229,7 +231,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Nur ein Herstellerfoto bei teurem Artikel: genau ein Foto, Preis über 300 €, Foto ist ein Produktbild (Rand je Seite 5 % fast überall gleichfarbig, `istProduktbild` in `hash-image.js`; geprüft im Hintergrund nur in diesem Fall) | +10 |
 | Preisvergleich unsicher: Anzeige teurer als das 3-Fache des Such-Medians oder – nur bei Suche ohne Kategorie – billiger als ein Drittel: Info „Vergleich unsicher – andere Produkte gefunden“, der Such-Median wird nicht gewertet (Datenbank-Median schon) | 0 |
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
-| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +30**. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +30 |
+| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +30**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +30**. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +30 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm, allgemeiner Verkäufername oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
 | Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, ich; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
 | Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
@@ -244,7 +246,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
-| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe – **oder** Konto jünger als 30 Tage ohne Abzeichen + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
@@ -257,6 +259,11 @@ Das ist der „Borkum-Testfall“ (Testfall A).
 laut Beschreibung mit Pro Controller und Tasche, F&F im Text, Name „Privater Nutzer“, Konto seit
 2022, 1 Anzeige online → vorher 69 (gelb), danach **25/100, rot** (Preis +10 → mit Zubehör +20,
 Kombi-Deckel aus Preis und F&F).
+
+**Testfall iPhone:** „NEU & VERSIEGELT Apple iPhone 18 Pro Max 256GB Burgunder“, 1.000 €, Median
+1.399 € (71,5 %), Konto seit 08.11.2026 ohne Abzeichen, Name „Privat“ → vorher 60 (gelb), jetzt
+**35 (rot)**: Neuware unter 75 % → +20, Kombi aus jungem Konto und Preisalarm. Fehlalarme: altes
+Konto mit Abzeichen, versiegelt für 90 % (grün); gebraucht mit Kratzern für 72 % (grün).
 
 **Testfall C:** „Switch 2 Zelda ocarina of time“, 390 €, Kategorie Konsolen, einziges Foto ist das
 offizielle Produktbild, Verkäufer „ChrisS97“ seit 29.10.2026 ohne Abzeichen, 2 Anzeigen online →

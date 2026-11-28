@@ -34,6 +34,8 @@
     // Preisalarm gestaffelt nach Anteil am Median (härteste Stufe zuerst). Mit zusätzlichem
     // Zubehör eine Stufe härter. Erst ab preisStarkAb zählt er als starkes Signal.
     preisStufen: [{ anteil: 0.45, punkte: 30 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
+    // Neuware (neu, versiegelt, OVP …) wird selten weit unter Marktpreis verkauft: strengere Stufen
+    preisStufenNeuware: [{ anteil: 0.6, punkte: 30 }, { anteil: 0.75, punkte: 20 }, { anteil: 0.85, punkte: 10 }],
     preisStarkAb: 20,
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
     gehacktesKonto: 20,        // altes Konto und sehr niedriger Preis oder nur ganz neue Anzeigen
@@ -546,7 +548,10 @@
       && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
     // Zusätzlich: junges Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm (jede Stufe)
     const fakeShop = jungOhneAbzeichen && preisAlarm && gruende.some((g) => g.id === 'nur-herstellerfoto');
-    if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop) {
+    // … und Konto jünger als 30 Tage ohne Abzeichen + Preisalarm (jede Stufe)
+    const sehrNeuMitPreis = preisAlarm && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
+      && kontoAlter(verkaeufer.aktivSeit, jetzt) === 'sehrNeu';
+    if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop || sehrNeuMitPreis) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
     }
@@ -720,6 +725,15 @@
     return ergebnis.sort((a, b) => FOTO_ARTEN.indexOf(a.art) - FOTO_ARTEN.indexOf(b.art));
   }
 
+  /**
+   * Preisstufen: strenger bei Neuware (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel
+   * oder Beschreibung; nicht bei "wie neu", "gebraucht" … – Erkennung aus verkaeufer.js).
+   */
+  function preisStufenFuer(ad) {
+    const text = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
+    return AC.verkaeuferListe?.istNeuware?.(text) ? PUNKTE.preisStufenNeuware : PUNKTE.preisStufen;
+  }
+
   /** Bietet die Anzeige mehr als den Hauptartikel an (Bundle im Titel oder Zubehör im Text)? */
   function hatZusatzZubehoer(ad) {
     if (AC.suche?.istBundle?.(ad.titel) === true) return true;
@@ -766,7 +780,7 @@
     const fotoGruppe = fotoPreise(ad, treffer);
     if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken' && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
       preisBasis = { art: 'foto', ...fotoGruppe };
-      const stufen = PUNKTE.preisStufen;
+      const stufen = preisStufenFuer(ad);
       const stufe = stufen.findIndex((s) => ad.preisCent < fotoGruppe.median * s.anteil);
       if (stufe >= 0) {
         const zubehoer = hatZusatzZubehoer(ad);
@@ -784,7 +798,7 @@
       const quellen = [unsicher ? null : s, { median: treffer.priceMedian, anzahl: treffer.priceCount }].filter(genug);
       const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
       if (vergleich) preisBasis = { art: vergleich === s ? 'suche' : 'datenbank', median: vergleich.median, anzahl: vergleich.anzahl };
-      const stufen = PUNKTE.preisStufen;
+      const stufen = preisStufenFuer(ad);
       const stufe = vergleich ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
       if (stufe >= 0) {
         // Mehr Zubehör als die Grundausstattung und trotzdem billiger: eine Stufe härter

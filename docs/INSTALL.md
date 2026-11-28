@@ -288,7 +288,8 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    ihn nur wenig). Außerdem vergleicht die Suche den **Preis**: Liegt er deutlich unter
    vergleichbaren Angeboten, senkt das den Score, und Pluspunkte für Abholung mit „Sicher
    bezahlen“ oder einen langjährigen Verkäufer entfallen. Je billiger, desto mehr Abzug (ab
-   unter 70 % des üblichen Preises). Gibt es Zubehör dazu („Konsole + Spiel“, „mit Pro
+   unter 70 % des üblichen Preises, bei Neuware wie „neu“, „versiegelt“ oder „OVP“ schon ab
+   unter 85 %). Gibt es Zubehör dazu („Konsole + Spiel“, „mit Pro
    Controller und Tasche“) und ist es trotzdem billiger als die Konsole allein, zieht TagCheck
    mehr ab. Gesucht wird in der Kategorie der Anzeige – steht ein Gerät in einer unpassenden
    Kategorie (z. B. eine Konsole unter „Videospiele“), in der passenden („Konsolen“). Zubehör wie

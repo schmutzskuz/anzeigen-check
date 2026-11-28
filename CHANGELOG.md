@@ -2,6 +2,13 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.23.0 – 28.11.2026
+
+- Strengere Preisstufen für Neuware (neu, versiegelt, OVP, originalverpackt, ungeöffnet): unter
+  85 % −10, unter 75 % −20, unter 60 % −30; Gebrauchtware wie bisher.
+- Kombi-Deckel 35 auch bei Konto jünger als 30 Tage ohne Abzeichen und Preisalarm jeder Stufe.
+- Suchanfrage: Modellzusätze wie Max, Plus, Ultra, Mini, Pro fallen nicht mehr weg.
+
 ## Erweiterung 0.22.0 – 28.11.2026
 
 - Gerätetyp aus dem Titel (Konsolen, Handys, Tablets, Notebooks, PCs, Grafikkarten): Steht ein
