@@ -43,7 +43,9 @@ Lokal im Speicher der Erweiterung liegen:
 - zu den weiteren Anzeigen eines Verkäufers je Nutzernummer: Nummer, Preis und Datum jeder
   Anzeige, ob sie als Neuware angeboten wird, ob der Titel ein Gerät nennt (Konsole, Handy …), die Prüfsumme ihres Vorschaubilds und die dazu vom
   Server gemeldeten Treffer – keine Titel, Texte oder Bildadressen (24 Stunden), dazu ein Vermerk
-  über einen automatischen Abruf (24 Stunden).
+  über einen automatischen Abruf (24 Stunden),
+- je Anzeigen-ID das Ergebnis des Satz-Abgleichs (Prüfsummen und Trefferzahlen, 24 Stunden); die
+  Sätze der Beschreibung selbst werden nur für die Anzeige im Panel neu aus der Seite gelesen.
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
 Ergebnisse in den Einstellungen mit **Zwischenspeicher leeren** sofort löschen. Beim Entfernen der
@@ -102,6 +104,7 @@ Folgendes gesendet:
 | Verkäufer-Hash | SHA-256 aus Plattform, Verkäufername und „Aktiv seit“-Datum |
 | Titel-Hash und Beschreibungs-Hash | Prüfsummen, aus denen sich der Text nicht zurücklesen lässt |
 | Titelwort-Hashes | eine Prüfsumme je Wort des Anzeigentitels (höchstens 20), ohne Reihenfolge |
+| Satz-Prüfsummen | eine Prüfsumme je längerem Satz der Beschreibung (ab 8 Wörtern, ohne Zahlen und übliche Floskeln, höchstens 30), dazu eine Prüfsumme der Nutzernummer des Verkäufers (SHA-256). Mit „Anonyme Hashes teilen“ außerdem dieselben Prüfsummen aus den Textauszügen der gefundenen ähnlichen Anzeigen und der weiteren Anzeigen des Verkäufers (je Anzeige höchstens 8 Sätze) – ohne zusätzliche Abrufe. Der Text selbst wird nicht übertragen |
 | Varianten- und Ausschlusswörter | nur bei einer in der Beschreibung erkannten Variante: Prüfsummen der Suchwörter (z. B. „switch 2 zelda edition“) und von Wörtern wie „Tausch“ oder „Hülle“; werden nicht gespeichert |
 | Foto-Hashes | eine kurze Prüfsumme je Foto (höchstens 20) |
 | Preis | in Cent |
@@ -111,7 +114,9 @@ Folgendes gesendet:
 
 Die Hashes sind **Pseudonyme**, keine vollständige Anonymisierung: Wer Name und „Aktiv
 seit“-Datum eines Verkäufers bereits kennt, kann den zugehörigen Hash nachrechnen. Ebenso lässt
-sich prüfen, ob ein bereits bekanntes Foto zu einem gespeicherten Hash passt. Die
+sich prüfen, ob ein bereits bekanntes Foto zu einem gespeicherten Hash passt. Ebenso lässt sich zu
+einem bekannten Satz prüfen, ob er gespeichert ist; aus den Prüfsummen allein lässt sich ein Satz
+nicht zurückgewinnen. Die
 Titelwort-Hashes lassen sich mit einer Wortliste zurückrechnen; sie verraten also, welche Wörter
 der (ohnehin öffentliche) Anzeigentitel enthält, nicht aber deren Reihenfolge.
 
@@ -136,7 +141,8 @@ Texten, bei ähnlichen Fotos auch deren gespeicherten Preis, zu welchen der eige
 stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), ob die geprüfte
 Anzeige schon länger bekannt ist als diese, und einen Vergleichspreis. Bei einer erkannten
 Variante liefert er außerdem Nummer und Preis von bis zu 50 Anzeigen derselben Kategorie, deren
-Titel alle Wörter der Variante enthält.
+Titel alle Wörter der Variante enthält. Zu den Satz-Prüfsummen erhält man, bei wie vielen
+anderen Verkäufern derselbe Satz vorkommt, und bis zu drei Anzeigennummern.
 
 ### IP-Adresse
 
@@ -154,6 +160,7 @@ enthalten. Sie dienen dem sicheren Betrieb.
 | Daten | Löschung |
 |---|---|
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
+| Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
 | IP-Hash | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
 | Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
 | Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |

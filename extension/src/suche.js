@@ -530,6 +530,8 @@
       // dieselbe Bildgröße wie beim Hashen der geöffneten Anzeige
       bildUrl: AC.parser.bildUrlMitRegel(bild?.xLargeUrl || bild?.adTableThumbnailUrl, AC.selectors.bild.hashRegel),
       vorschauUrl: AC.parser.bildUrlMitRegel(bild?.adTableThumbnailUrl || bild?.xLargeUrl, AC.selectors.bild.vorschauRegel),
+      // Textauszug: nur für Satz-Hashes, wird nicht gespeichert
+      beschreibung: typeof roh.description === 'string' ? roh.description : null,
     };
   }
 

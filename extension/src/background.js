@@ -47,6 +47,11 @@ if (typeof importScripts === 'function') {
   const AUTO_VERKAEUFER_PRAEFIX = 'autoverkaeufer:';
   const VERKAEUFER_MERKEN_MS = 24 * 60 * 60 * 1000;
   const MAX_SAMMEL = 50; // Hashes bzw. Anzeigen-IDs je Sammelabfrage, wie im Backend
+  // Satz-Fingerabdrücke: Ergebnis 24 h je Anzeige; Textauszüge anderer Anzeigen (Suche,
+  // Verkäuferliste) gehen nur mit "Anonyme Hashes teilen" mit, je Anfrage höchstens 40
+  const SAETZE_PRAEFIX = 'saetze:';
+  const MAX_ANDERE_AUSZUEGE = 40;
+  const MAX_SAETZE_JE_AUSZUG = 8;
 
   /**
    * Fehler, die im Panel übersetzt angezeigt werden: { schluessel, werte } für eigene Texte,
@@ -65,6 +70,7 @@ if (typeof importScripts === 'function') {
   const laufendeSuchen = new Map();
   const laufendeVerkaeufer = new Map();
   const laufendeAbgleiche = new Map();
+  const laufendeSaetze = new Map();
   // Reiht die Prüfung des Mindestabstands auf, damit zwei Klicks nicht gleichzeitig durchrutschen
   let suchSperre = Promise.resolve();
 
@@ -108,6 +114,9 @@ if (typeof importScripts === 'function') {
     await Promise.all(Array.from({ length: Math.min(GLEICHZEITIGE_BILDER, urls.length) }, arbeiter));
     return { jeHash, hashes: jeHash.filter(Boolean), fehlgeschlagen };
   }
+
+  /** Schlüssel eines Verkäufers für die Satz-Hashes: aus der Nutzernummer (für fremde Anzeigen nur die bekannt). */
+  const nutzerSchluessel = (userId) => sha256Hex(`${PLATTFORM}:uid:${userId}`);
 
   /** Der Verkäufer wird nur als Hash übertragen. */
   const verkaeuferHash = ({ name, aktivSeit }) => sha256Hex(`${PLATTFORM}:${name}:${aktivSeit}`);
@@ -165,7 +174,7 @@ if (typeof importScripts === 'function') {
   /** Entfernt abgelaufene Einträge aus dem Zwischenspeicher. */
   async function raeumeCacheAuf() {
     const alles = await api.storage.local.get(null);
-    const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) ? CACHE_DAUER_MS
+    const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) || schluessel.startsWith(SAETZE_PRAEFIX) ? CACHE_DAUER_MS
       : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS
         : schluessel.startsWith(VERKAEUFER_PRAEFIX) || schluessel.startsWith(AUTO_VERKAEUFER_PRAEFIX) ? VERKAEUFER_MERKEN_MS
           : null);
@@ -271,9 +280,20 @@ if (typeof importScripts === 'function') {
     });
     treffer.sort((a, b) => a.gleicherVerkaeufer - b.gleicherVerkaeufer || b.gleichesFoto - a.gleichesFoto);
 
+    // Satz-Hashes der Textauszüge (nur Hashes und Verkäufer-Schlüssel, keine Texte)
+    const satzQuellen = [];
+    for (const ergebnis of andere) {
+      if (!ergebnis.verkaeuferId || satzQuellen.length >= MAX_ANDERE_AUSZUEGE) continue;
+      const saetze = AC.textHash.saetze(ergebnis.beschreibung, { abgeschnitten: true }).map((s) => s.hash);
+      if (saetze.length) {
+        satzQuellen.push({ adId: ergebnis.adId, sellerKey: await nutzerSchluessel(ergebnis.verkaeuferId), sentences: saetze.slice(0, MAX_SAETZE_JE_AUSZUG) });
+      }
+    }
+
     return {
       geprueft: andere.length,
       treffer,
+      satzQuellen,
       // kategorie: Die Suche lief nur in der Kategorie der Anzeige (wichtig für die Plausibilität)
       preisvergleich: { ...AC.suche.preisVergleich(anzeige, andere), kategorie: kategorieVon(anzeige) },
       verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
@@ -456,6 +476,58 @@ if (typeof importScripts === 'function') {
     return lauf;
   }
 
+  /** Textauszüge anderer Anzeigen aus gemerkter Suche und Verkäuferliste (zum Speichern). */
+  async function andereAuszuege(anzeige, eigenerSchluessel) {
+    const id = String(anzeige.anzeigenId);
+    const suche = (await api.storage.local.get(SUCHE_PRAEFIX + id))[SUCHE_PRAEFIX + id];
+    const liste = anzeige.verkaeufer?.id
+      ? (await api.storage.local.get(VERKAEUFER_PRAEFIX + anzeige.verkaeufer.id))[VERKAEUFER_PRAEFIX + anzeige.verkaeufer.id]
+      : null;
+    const ausListe = (liste?.anzeigen ?? []).filter((a) => a.saetze?.length)
+      .map((a) => ({ adId: String(a.adId), sellerKey: eigenerSchluessel, sentences: a.saetze.slice(0, MAX_SAETZE_JE_AUSZUG) }));
+    const alle = [...(suche?.stand === STAND ? suche.satzQuellen ?? [] : []), ...ausListe];
+    return alle.filter((a) => a.adId !== id).slice(0, MAX_ANDERE_AUSZUEGE);
+  }
+
+  /**
+   * Satz-Fingerabdrücke der Anzeige mit der Datenbank abgleichen (mit Teilen auch speichern,
+   * dazu die Textauszüge aus Suche und Verkäuferliste). Neu gefragt wird, wenn sich Sätze,
+   * Auszüge, Server, Teilen oder Version ändern; sonst 24 h aus dem Zwischenspeicher.
+   */
+  async function pruefeSaetze(anzeige) {
+    const einstellungen = await AC.einstellungen.lade();
+    const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
+    if (!backendUrl) return { ok: false, aus: true };
+    if (!/^\d{1,15}$/.test(String(anzeige.verkaeufer?.id ?? ''))) return { ok: false, ohneVerkaeufer: true };
+    const teilen = einstellungen.teilen !== false;
+    const eigene = AC.textHash.saetze(anzeige.beschreibung).map((s) => s.hash);
+    const sellerKey = await nutzerSchluessel(anzeige.verkaeufer.id);
+    const andere = teilen ? await andereAuszuege(anzeige, sellerKey) : [];
+    if (!eigene.length && !andere.length) return { ok: true, daten: { sentenceMatches: [] } };
+
+    const schluessel = SAETZE_PRAEFIX + anzeige.anzeigenId;
+    const signatur = [STAND, backendUrl, teilen, eigene.join(), andere.map((a) => a.adId).join()].join('|');
+    const eintrag = (await api.storage.local.get(schluessel))[schluessel];
+    if (eintrag && Date.now() - eintrag.zeit < CACHE_DAUER_MS && eintrag.signatur === signatur) {
+      return { ok: true, daten: eintrag.daten };
+    }
+    const daten = await frageBackend(backendUrl, 'sentences', {
+      platform: PLATTFORM, adId: anzeige.anzeigenId, sellerKey, sentences: eigene, share: teilen, others: andere,
+    });
+    await api.storage.local.set({ [schluessel]: { zeit: Date.now(), signatur, daten } });
+    return { ok: true, daten };
+  }
+
+  function saetzeEinmal(anzeige) {
+    const id = anzeige.anzeigenId;
+    if (!laufendeSaetze.has(id)) {
+      laufendeSaetze.set(id, pruefeSaetze(anzeige)
+        .catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }))
+        .finally(() => laufendeSaetze.delete(id)));
+    }
+    return laufendeSaetze.get(id);
+  }
+
   async function pruefe(anzeige) {
     const einstellungen = await AC.einstellungen.lade();
     const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
@@ -516,6 +588,10 @@ if (typeof importScripts === 'function') {
     if (nachricht?.typ === 'ac:pruefen' && gueltig) {
       pruefeEinmal(nachricht.anzeige).then(antworte);
       return true; // Antwort folgt asynchron
+    }
+    if (nachricht?.typ === 'ac:saetze' && gueltig) {
+      saetzeEinmal(nachricht.anzeige).then(antworte);
+      return true;
     }
     if (nachricht?.typ === 'ac:suchen' && gueltig) {
       sucheEinmal(nachricht.anzeige, {

@@ -18,6 +18,10 @@ final class Validator
     public const MAX_TITELWOERTER = 20;
     public const MAX_VARIANTENWOERTER = 8;
     public const MAX_AUSSCHLUSSWOERTER = 80;
+    /** Satz-Hashes: eigene Anzeige, dazu Textauszüge anderer Anzeigen (Suche, Verkäuferliste) */
+    public const MAX_SAETZE = 30;
+    public const MAX_ANDERE_ANZEIGEN = 40;
+    public const MAX_SAETZE_JE_AUSZUG = 8;
     private const MAX_KATEGORIE = 100;
     private const MAX_PREIS_CENT = 2_000_000_000;
 
@@ -93,6 +97,43 @@ final class Validator
             'sellerHash' => self::muster($eingabe['sellerHash'] ?? null, self::HEX64, 'sellerHash'),
             'imageHashes' => $bilder,
             'excludeAdIds' => self::liste($eingabe['excludeAdIds'] ?? [], self::ANZEIGEN_ID, self::MAX_AUSSCHLUSS, 'excludeAdIds'),
+        ];
+    }
+
+    /**
+     * Inhalt von action=sentences: Satz-Hashes der geöffneten Anzeige, ihr Verkäufer-Schlüssel
+     * und (zum Speichern) Satz-Hashes aus Textauszügen anderer Anzeigen.
+     *
+     * @return array{platform:string, adId:string, sellerKey:string, sentences:list<string>,
+     *     share:bool, others:list<array{adId:string, sellerKey:string, sentences:list<string>}>}
+     */
+    public static function sentences(mixed $eingabe): array
+    {
+        $eingabe = self::objekt($eingabe);
+        $share = $eingabe['share'] ?? null;
+        if (!is_bool($share)) {
+            throw new ValidierungsFehler('share muss true oder false sein');
+        }
+        $andere = $eingabe['others'] ?? [];
+        if (!is_array($andere) || !array_is_list($andere) || count($andere) > self::MAX_ANDERE_ANZEIGEN) {
+            throw new ValidierungsFehler('others muss eine Liste mit höchstens ' . self::MAX_ANDERE_ANZEIGEN . ' Einträgen sein');
+        }
+        return [
+            'platform' => self::plattform($eingabe['platform'] ?? null),
+            'adId' => self::muster($eingabe['adId'] ?? null, self::ANZEIGEN_ID, 'adId'),
+            'sellerKey' => self::muster($eingabe['sellerKey'] ?? null, self::HEX64, 'sellerKey'),
+            'sentences' => array_values(array_unique(self::liste($eingabe['sentences'] ?? [], self::HEX16, self::MAX_SAETZE, 'sentences'))),
+            'share' => $share,
+            'others' => array_map(static function (mixed $eintrag): array {
+                if (!is_array($eintrag) || array_is_list($eintrag)) {
+                    throw new ValidierungsFehler('others enthält einen ungültigen Eintrag');
+                }
+                return [
+                    'adId' => self::muster($eintrag['adId'] ?? null, self::ANZEIGEN_ID, 'others.adId'),
+                    'sellerKey' => self::muster($eintrag['sellerKey'] ?? null, self::HEX64, 'others.sellerKey'),
+                    'sentences' => array_values(array_unique(self::liste($eintrag['sentences'] ?? null, self::HEX16, self::MAX_SAETZE_JE_AUSZUG, 'others.sentences'))),
+                ];
+            }, $andere),
         ];
     }
 

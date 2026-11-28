@@ -277,6 +277,59 @@ final class Matcher
         ], $abfrage->fetchAll());
     }
 
+    /**
+     * Speichert Satz-Hashes (eigene Anzeige und Textauszüge anderer). Nichts wird gelöscht:
+     * Ein Auszug aus der Suche enthält nur die ersten Sätze einer Anzeige.
+     */
+    public function speichereSaetze(array $a): void
+    {
+        $einfuegen = $this->pdo->prepare(
+            'INSERT INTO ad_sentences (platform, ad_id, sentence_hash, seller_key)
+             VALUES (?, ?, ' . self::HEX . ', ?)
+             ON DUPLICATE KEY UPDATE seller_key = VALUES(seller_key), last_seen = CURRENT_TIMESTAMP'
+        );
+        $this->pdo->beginTransaction();
+        try {
+            foreach ([['adId' => $a['adId'], 'sellerKey' => $a['sellerKey'], 'sentences' => $a['sentences']], ...$a['others']] as $anzeige) {
+                foreach ($anzeige['sentences'] as $hash) {
+                    $einfuegen->execute([$a['platform'], $anzeige['adId'], $hash, $anzeige['sellerKey']]);
+                }
+            }
+            $this->pdo->commit();
+        } catch (Throwable $fehler) {
+            $this->pdo->rollBack();
+            throw $fehler;
+        }
+    }
+
+    /**
+     * Sätze der Anzeige, die auch bei anderen Verkäufern vorkommen: je Satz die Zahl der anderen
+     * Verkäufer (die Erweiterung ignoriert Sätze bei mehr als 10 als Floskel) und bis zu 3 Anzeigen.
+     *
+     * @return list<array{hash:string, sellers:int, adIds:list<string>}>
+     */
+    public function satzTreffer(array $a): array
+    {
+        if ($a['sentences'] === []) {
+            return [];
+        }
+        $liste = implode(', ', array_fill(0, count($a['sentences']), self::HEX));
+        $abfrage = $this->pdo->prepare(
+            'SELECT LOWER(LPAD(CONV(sentence_hash, 10, 16), 16, \'0\')) AS hash,
+                    COUNT(DISTINCT seller_key) AS sellers,
+                    SUBSTRING_INDEX(GROUP_CONCAT(DISTINCT ad_id ORDER BY last_seen DESC), \',\', 3) AS ads
+             FROM ad_sentences
+             WHERE platform = ? AND seller_key <> ? AND ad_id <> ? AND sentence_hash IN (' . $liste . ')
+             GROUP BY sentence_hash'
+        );
+        $abfrage->execute([$a['platform'], $a['sellerKey'], $a['adId'], ...$a['sentences']]);
+        return array_map(static fn (array $zeile): array => [
+            'hash' => (string) $zeile['hash'],
+            'sellers' => (int) $zeile['sellers'],
+            'adIds' => array_values(array_filter(explode(',', (string) $zeile['ads']))),
+        ], $abfrage->fetchAll());
+    }
+
     /** @param list<int> $werte */
     private static function median(array $werte): ?int
     {

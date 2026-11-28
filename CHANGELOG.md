@@ -2,6 +2,18 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.25.0, Backend 0.8.0 – 28.11.2026
+
+- Satz-Fingerabdrücke: Jeder längere Satz der Beschreibung (ab 8 Wörtern, ohne Floskeln) wird
+  gehasht und mit der Datenbank abgeglichen. Derselbe Satz bei einem anderen Verkäufer: −15
+  („Textbaustein identisch …“, mit dem Satz im Panel), ab 2 Sätzen −25 (starkes Signal). Sätze
+  bei mehr als 10 Verkäufern gelten als Floskel. Die Textauszüge aus Suche und Verkäuferliste
+  werden mit gespeichert.
+- Backend: neue Tabelle `ad_sentences` und Aktion `sentences`; **schema.sql neu importieren**.
+  Der Cronjob löscht Satz-Hashes nach 365 Tagen.
+- Neue Regel „Abhol-Versand-Muster“ (−10): Abholung, aber Adresse erst im Chat, und Versand als
+  Alternative; dazu Zeitdruck (−5). Löst Suche und Verkäuferliste aus.
+
 ## Erweiterung 0.24.0 – 28.11.2026
 
 - Neue Entlastungen: Anzeige seit über 30 Tagen online (+10), Preis gesenkt (+5), ab 5 eigenen

@@ -229,6 +229,8 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | – Link im Text (außer kleinanzeigen.de, wa.me, t.me) | +10 |
 | – Maschinenübersetzung: Genusfehler („meine Auto“), „ich bin verkaufen“; Wendungen wie „Lieber Käufer“, „für mehr Informationen“, Leerzeichen vor ?/! zählen erst zu zweit | +10 |
 | – Auffällig viele Großbuchstaben (≥ 8 Wörter, über die Hälfte) oder Ausrufezeichen (≥ 6 oder 3× „!!“) | +5 |
+| **Abhol-Versand-Muster** (nicht im Textanalyse-Deckel): Abholung angeboten, aber genaue Adresse zurückgehalten („Hausnummer im Chat“, „Adresse nach Absprache“) **und** Versand als Alternative (im Text, nicht verneint, oder Angabe „Versand möglich“); Warnsignal für Suche und Verkäuferliste | +10 |
+| – dazu Zeitdruck („solange das Inserat aktiv ist“, „ohne (lange) Reservierung“, „zeitnah“), nur mit dem Muster und nicht zusätzlich zur Zeitdruck-Regel | +5 |
 | „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“); deckelt den Vertrauens-Score zusätzlich bei **69** (nie grün); streicht alle Boni (Etabliert, Gewerbe, Abholung/„Sicher bezahlen“) | +20 |
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
@@ -247,6 +249,8 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
+| **Textbaustein:** ein Satz (normalisiert, ohne Floskeln, ab 8 Wörtern) identisch mit Anzeige eines anderen Verkäufers (Satz-Fingerabdrücke, Backend `sentences`); im Panel der eigene Satz. Sätze bei mehr als 10 anderen Verkäufern gelten als Floskel. Nicht zusätzlich zum fast gleichen Gesamttext | +15 |
+| – ab 2 solchen Sätzen; **starkes Signal** für den Kombi-Deckel | +25 |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
@@ -299,6 +303,13 @@ mit Zubehör +30). Ohne Suche und Liste: B und C höchstens 60 (gelb).
 Regencover“, 25 € (vorher 50 €), nur Abholung, online seit 26.08.2026, 11 Fotos, Konto seit 2024 mit
 3 Abzeichen → vorher 70 mit −30 Preisalarm, jetzt **100 (grün)**, Preisalarm nur als Hinweis.
 
+**Fall D (live, 28.11.2026):** „Playstation 5 slim 1tb , Top Zustand, OVP“, 480 €, „genaue Hausnummer
+teile ich dann gerne im Chat mit“, „auch ein Versand machbar“, „solange das Inserat aktiv ist“ →
+−10 und −5 (90, grün, solange kein anderer Verkäufer dieselben Sätze nutzt); mit 2 gleichen Sätzen
+bei einem fremden Verkäufer −25 → 65 (gelb). Fehlalarme: „Privatverkauf, keine Garantie oder
+Rücknahme“ ergibt nie einen Satz-Hash; „Abholung in Celle, Versand gegen Aufpreis möglich“ und
+„Adresse gebe ich bei Abholung bekannt“ ohne Versand → kein Abzug.
+
 **Fehlalarme, die grün bzw. gelb bleiben müssen:** neues Konto mit gebrauchtem Fahrrad für 200 €
 (60, gelb); Händler mit mehreren Konsolen, altem Konto und Abzeichen (grün); normale Switch 2 für 450 € wird nicht mit der
 Zelda-Edition verglichen (grün); Händler mit Produktfoto und Abzeichen (grün);
@@ -334,6 +345,9 @@ IDs vergleichen lassen.
 - **Bearbeitete Fotos:** Ein verkleinertes, verschobenes oder verzerrtes Herstellerfoto (z. B.
   auf eine weiße Fläche gesetzt) hat einen anderen dHash und zählt weder als gleiches Foto noch
   für die Foto-Preisgruppe. Eine lockerere Grenze würde echte, verschiedene Fotos verwechseln.
+- **Textbausteine:** Auszüge aus Suche und Verkäuferliste enthalten nur die ersten 1–2 Sätze;
+  eine Kopie wird also meist erst erkannt, wenn jemand die andere Anzeige selbst geöffnet hat.
+  Leicht umformulierte Sätze haben einen anderen Hash.
 - **Variante nur in der Beschreibung:** Erkannt werden nur „… Edition“, Variantenwörter direkt
   hinter dem Produktnamen und Speichergrößen. Datenbank-Preise gibt es nur von Anzeigen, die seit
   Backend 0.7.0 mit Teilen geprüft wurden (ältere Einträge haben keine Titelwörter).
@@ -389,6 +403,14 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt, `selfFirst`
   true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer (nur Rückfall,
   das Alter bestimmt die Erweiterung über die Anzeigen-ID).
+- `POST api.php?action=sentences` – Satz-Fingerabdrücke
+  Body: `{ platform, adId, sellerKey, sentences[] (≤ 30), share, others[] (≤ 40: { adId, sellerKey,
+  sentences[] (≤ 8) }) }` → speichert mit `share` (eigene Sätze und Textauszüge aus Suche/Verkäuferliste,
+  nichts wird gelöscht) und liefert `{ sentenceMatches: [{ hash, sellers, adIds[] (≤ 3) }] }` –
+  andere Verkäufer (`seller_key` ≠ eigener), nie die eigene Anzeige. `sellerKey` =
+  SHA-256(„kleinanzeigen:uid:“ + Nutzernummer); Satz-Hash = FNV-1a-64 von „s:“ + normalisiertem Satz
+  (`saetze` in `hash-text.js`). Die Erweiterung fragt beim Öffnen und erneut nach Suche bzw.
+  Verkäuferliste (Ergebnis 24 h lokal, `saetze:<ID>`).
 - `POST api.php?action=checkImages` – Sammelabfrage für die Vorschaubilder weiterer Anzeigen
   Body: `{ platform, adId, sellerHash, imageHashes[] (1–50), excludeAdIds[] (max. 50) }`
   → **speichert nichts** und liefert `{ imageMatches: [{ adId, sameSeller, distance, sellerRef,
@@ -406,6 +428,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   first_seen, last_seen
 - `ad_images`: id, ad_ref (FK → ads, ON DELETE CASCADE), position TINYINT, dhash BIGINT UNSIGNED, Index auf dhash
 - `ad_words`: ad_ref (FK → ads, ON DELETE CASCADE), word_hash BIGINT UNSIGNED, Index auf word_hash
+- `ad_sentences`: platform, ad_id, sentence_hash BIGINT UNSIGNED, seller_key CHAR(64), last_seen;
+  eigenständig (auch fremde Anzeigen ohne Eintrag in `ads`), Cronjob löscht nach 365 Tagen
 - `rate_limit`: ip_hash, window_start, count
 - `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage und alte `rate_limit`-Zeilen.
   Die Frist steht auch in `docs/DATENSCHUTZ.md` und `docs/INSTALL.md`.

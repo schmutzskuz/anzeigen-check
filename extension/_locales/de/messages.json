@@ -1024,5 +1024,30 @@
         "content": "$1"
       }
     }
+  },
+  "textbaustein": {
+    "message": "Textbaustein identisch mit Anzeige eines anderen Verkäufers: „$P1$“",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textbausteine": {
+    "message": "$P1$ Textbausteine identisch mit Anzeigen anderer Verkäufer, z. B. „$P2$“",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "abholVersandMuster": {
+    "message": "Abholung angeboten, aber die genaue Adresse erst im Chat – und Versand als Alternative."
+  },
+  "abholVersandZeitdruck": {
+    "message": "Dazu Zeitdruck („solange das Inserat aktiv ist“, „zeitnah“, „ohne Reservierung“)."
   }
 }

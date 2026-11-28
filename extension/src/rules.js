@@ -50,6 +50,10 @@
     herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
     fotoOriginal: 15,          // ein anderer Verkäufer, aber diese Anzeige war zuerst da
     gleicherText: 25,
+    textbaustein: 15,          // ein Satz (ab 8 Wörtern) identisch mit Anzeige eines anderen Verkäufers
+    textbausteine: 25,         // ab 2 solchen Sätzen; starkes Signal
+    abholVersand: 10,          // Abholung, aber Adresse zurückgehalten, und Versand als Alternative
+    abholVersandZeitdruck: 5,  // dazu "solange das Inserat aktiv ist", "ohne Reservierung", "zeitnah"
     gewerblichMitImpressum: -10,
     abholungUndSicherBezahlen: -10,
     etablierterVerkaeufer: -10,
@@ -107,6 +111,9 @@
     etabliertJahre: 2,
     etabliertAbzeichen: 2,
     langeOnlineTage: 30,
+    textbausteineAb: 2,
+    // Ein Satz bei mehr als so vielen anderen Verkäufern ist eine Floskel und zählt nicht
+    textbausteinMaxVerkaeufer: 10,
     eigeneFotosAb: 5,
     // Preisalarm bei "Nur Abholung" nur als Hinweis: Konto älter als 1 Jahr, mindestens 2 Abzeichen
     abholungKontoJahre: 1,
@@ -122,7 +129,8 @@
   // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
   // (zusätzlich verdächtige Formulierungen, siehe unten)
   // ("mitleid" enthält "Umzug ins Ausland", das früher eine Formulierung war)
-  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid', 'allgemeiner-name'];
+  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid', 'allgemeiner-name',
+    'abhol-versand-muster'];
   // Diese Formulierungen sind oft harmlos: Sie zählen im Score, lösen aber keine Suche aus
   const FORMULIERUNGEN_OHNE_SUCHE = ['Spedition', 'Zoll'];
 
@@ -269,7 +277,7 @@
 
   // Starke Signale: Zwei davon zusammen deckeln den Vertrauens-Score (siehe GRENZEN.maxVertrauenKombi)
   const STARKE_SIGNALE = ['preis-auffaellig', 'gehacktes-konto', 'foto-fremder-verkaeufer', 'freunde-familie',
-    'neues-konto-geraete'];
+    'neues-konto-geraete', 'textbaustein'];
 
   // Zubehör, das über die Grundausstattung hinausgeht (Titel oder Beschreibung). Ein einzelner
   // "Controller" oder "Joy-Con" gehört meist zur Konsole und zählt nur mit "zweiter", "2" usw.
@@ -280,6 +288,26 @@
     /(?<!\p{L})(?:tasche|transporttasche|schutzhülle|hülle|case|amiibos?|ladestation|headset|kopfhörer|schutzfolie|panzerglas)(?!\p{L})/giu,
     /(?<!\p{L})(?:Spiele?|Games?)(?!\p{L})/gu,
   ];
+
+  // Abhol-Versand-Muster: Abholung angeboten …
+  const ABHOLUNG = /(?<!\p{L})(?:abholung|abholen|abzuholen|abholbar|vorbeikommen)(?!\p{L})/iu;
+  // … aber die genaue Adresse zurückgehalten ("Hausnummer im Chat", "Adresse nach Absprache") …
+  const ADRESSE_ZURUECK = /(?<!\p{L})(?:hausnummer|hausnr|genaue\s+adresse|adresse|anschrift|stra(?:ß|ss)e)(?!\p{L})[^.!?\n]{0,60}?(?<!\p{L})(?:im|per|über|ueber|via|in\s+der|nach)\s+(?:dem\s+)?(?:chat|nachricht|pn|privatnachricht|absprache|anfrage|kontakt(?:aufnahme)?)(?!\p{L})/iu;
+  // … und Versand als Alternative (im Text, nicht verneint, oder als Angabe "Versand möglich")
+  const VERSAND = /(?<!\p{L})(?:versand|versenden|verschicken|versende|verschicke|zuschicken|dhl|hermes|dpd|gls)(?!\p{L})/iu;
+  const KEIN_VERSAND = /(?<!\p{L})(?:kein(?:en)?\s+versand|versand\s+(?:ist\s+)?(?:nicht|ausgeschlossen)|nicht\s+(?:versenden|verschicken)|nur\s+abholung)(?!\p{L})/iu;
+  // Zeitdruck typisch für diese Masche
+  const ABHOL_ZEITDRUCK = /solange\s+(?:das|die)\s+(?:inserat|anzeige)\s+(?:aktiv|online|drin|da)|ohne\s+(?:lange\s+)?reservierung|keine\s+reservierung|(?<!\p{L})zeitnah(?!\p{L})/iu;
+
+  /** Abholung angeboten, genaue Adresse erst im Chat, und gleichzeitig Versand als Alternative? */
+  function istAbholVersandMuster(text, ad) {
+    if (!ABHOLUNG.test(text) || !ADRESSE_ZURUECK.test(text)) return false;
+    const versandImText = VERSAND.test(text) && !KEIN_VERSAND.test(text);
+    return versandImText || (ad.versandMoeglich === true && !KEIN_VERSAND.test(text));
+  }
+
+  /** Satz für den Grund im Panel kürzen. */
+  const kurzerSatz = (satz) => (satz.length > 140 ? `${satz.slice(0, 137).trimEnd()}…` : satz);
 
   /* ---------- Hilfsfunktionen ---------- */
 
@@ -474,6 +502,14 @@
         t('formulierungen', formulierungen.map((f) => t('zitat', f)).join(', ')));
     }
 
+    // Abholung angeboten, aber die genaue Adresse erst im Chat – und Versand als Alternative
+    if (istAbholVersandMuster(volltext, ad)) {
+      regel('abhol-versand-muster', PUNKTE.abholVersand, t('abholVersandMuster'));
+      if (ABHOL_ZEITDRUCK.test(volltext) && !gruende.some((g) => g.id === 'zeitdruck')) {
+        regel('abhol-versand-zeitdruck', PUNKTE.abholVersandZeitdruck, t('abholVersandZeitdruck'));
+      }
+    }
+
     // Fotos
     if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, t('einFoto'));
     const teuer = ad.preisCent > GRENZEN.teuerAbCent && ad.preisTyp !== 'zu_verschenken';
@@ -578,7 +614,8 @@
     let risiko = Math.max(0, Math.min(100, summe));
     // Der Preisalarm zählt erst ab der 60-%-Stufe als starkes Signal
     const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)
-      && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
+      && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)
+      && (g.id !== 'textbaustein' || g.punkte >= PUNKTE.textbausteine)).map((g) => g.id));
     // Zusätzlich: junges Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm (jede Stufe)
     const fakeShop = jungOhneAbzeichen && preisAlarm && gruende.some((g) => g.id === 'nur-herstellerfoto');
     // … und Konto jünger als 30 Tage ohne Abzeichen + starker Preisalarm (ab der +20-Stufe)
@@ -868,6 +905,17 @@
     if (fremdeTexte.length) {
       regel('text-fremder-verkaeufer', PUNKTE.gleicherText,
         t('textFremd', ids(fremdeTexte)));
+    }
+
+    // Einzelne Sätze identisch mit Anzeigen anderer Verkäufer (Satz-Fingerabdrücke). Sätze bei
+    // mehr als 10 Verkäufern sind Floskeln. Zählt nicht zusätzlich zum fast gleichen Gesamttext.
+    const bausteine = (treffer.satzTreffer || [])
+      .filter((s) => s.sellers >= 1 && s.sellers <= GRENZEN.textbausteinMaxVerkaeufer && s.satz);
+    if (bausteine.length && !fremdeTexte.length) {
+      const mehrere = bausteine.length >= GRENZEN.textbausteineAb;
+      regel('textbaustein', mehrere ? PUNKTE.textbausteine : PUNKTE.textbaustein,
+        mehrere ? t('textbausteine', [bausteine.length, kurzerSatz(bausteine[0].satz)])
+          : t('textbaustein', kurzerSatz(bausteine[0].satz)));
     }
 
     for (const [id, liste, textSchluessel] of [['foto', fotos, 'fotoGleicherVerkaeufer'], ['text', texte, 'textGleicherVerkaeufer']]) {

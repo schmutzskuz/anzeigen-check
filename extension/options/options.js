@@ -86,7 +86,7 @@
 
   async function leeren() {
     const alles = await api.storage.local.get(null);
-    const eintraege = Object.keys(alles).filter((k) => /^(check|suche|autosuche|verkaeufer|autoverkaeufer):/.test(k));
+    const eintraege = Object.keys(alles).filter((k) => /^(check|suche|autosuche|verkaeufer|autoverkaeufer|saetze):/.test(k));
     await api.storage.local.remove(eintraege);
     status(t('cacheGeleert', eintraege.length), 'gut');
   }

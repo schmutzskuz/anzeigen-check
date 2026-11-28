@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.7.0"}
+{"ok":true,"version":"0.8.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -199,7 +199,7 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 ### Nach einer Aktualisierung
 
 Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
-0.7.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+0.7.0 und 0.8.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
 Wenn sich Dateien im Ordner `extension` geändert haben:
@@ -231,7 +231,7 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.7.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.8.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer

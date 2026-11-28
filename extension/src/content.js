@@ -467,6 +467,7 @@
       zustand.abgleichGeplant = true;
       const ziel = zustand;
       setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
+      setTimeout(() => gleicheSaetzeAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS);
     }
@@ -507,7 +508,14 @@
     };
   }
 
-  function alleTreffer({ abgleich, suche, verkaeufer, anzeigenId }) {
+  /** Satz-Treffer mit dem Satz aus der eigenen Anzeige (für den Grund im Panel). */
+  function satzTreffer({ saetze, daten }) {
+    if (!saetze?.length || !daten) return [];
+    const eigene = new Map(AC.textHash.saetze(daten.beschreibung).map((s) => [s.hash, s.satz]));
+    return saetze.filter((s) => eigene.has(s.hash)).map((s) => ({ ...s, satz: eigene.get(s.hash) }));
+  }
+
+  function alleTreffer({ abgleich, suche, verkaeufer, anzeigenId, saetze, daten }) {
     const datenbank = abgleich?.treffer;
     // Ohne bekannten Verkäufer könnte ein Treffer von ihm selbst stammen, dann zählt er nicht
     const fotos = suche?.daten?.verkaeuferBekannt
@@ -521,8 +529,10 @@
       : [];
     const suchPreis = vereintePreise({ abgleich, suche, anzeigenId });
     const verkaeuferListe = verkaeufer?.status === 'fertig' ? verkaeufer.daten : null;
-    if (!datenbank && !fotos.length && !suchPreis && !verkaeuferListe) return null;
+    const saetzeGleich = satzTreffer({ saetze, daten });
+    if (!datenbank && !fotos.length && !suchPreis && !verkaeuferListe && !saetzeGleich.length) return null;
     return {
+      satzTreffer: saetzeGleich,
       textMatches: [], priceMedian: null, priceCount: 0, ...datenbank,
       imageMatches: [...(datenbank?.imageMatches ?? []), ...fotos],
       suchPreis,
@@ -550,7 +560,10 @@
 
     const antwort = await sende({ typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert, automatisch });
     if (beendet || ziel !== zustand) return null;
-    if (antwort?.ok) ziel.suche = { status: 'fertig', daten: antwort.daten };
+    if (antwort?.ok) {
+      ziel.suche = { status: 'fertig', daten: antwort.daten };
+      if (!nurGespeichert) gleicheSaetzeAb(ziel);
+    }
     // Die Nachfrage nach Gespeichertem darf eine inzwischen geklickte Suche nicht überschreiben
     else if (nurGespeichert) return antwort;
     else if (antwort?.schonVersucht || antwort?.abgeschaltet) ziel.suche = null;
@@ -615,7 +628,10 @@
     const { anzeigenId, verkaeufer } = ziel.daten;
     const antwort = await sende({ typ: 'ac:verkaeufer', anzeige: { anzeigenId, verkaeufer }, nurGespeichert, automatisch });
     if (beendet || ziel !== zustand) return null;
-    if (antwort?.ok) ziel.verkaeufer = { status: 'fertig', daten: antwort.daten };
+    if (antwort?.ok) {
+      ziel.verkaeufer = { status: 'fertig', daten: antwort.daten };
+      if (!nurGespeichert) gleicheSaetzeAb(ziel);
+    }
     else if (nurGespeichert) return antwort;
     else if (antwort?.schonVersucht || antwort?.abgeschaltet) ziel.verkaeufer = null;
     else if (antwort?.wartenSekunden) {
@@ -657,6 +673,18 @@
   };
 
   /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
+  /**
+   * Satz-Fingerabdrücke abgleichen: beim Öffnen und erneut nach Suche bzw. Verkäuferliste,
+   * deren Textauszüge dann mitgespeichert werden.
+   */
+  async function gleicheSaetzeAb(ziel) {
+    if (beendet || ziel !== zustand || !ziel.daten) return;
+    const antwort = await sende({ typ: 'ac:saetze', anzeige: fuerHintergrund(ziel.daten) });
+    if (beendet || ziel !== zustand || !antwort?.ok) return;
+    ziel.saetze = antwort.daten?.sentenceMatches ?? [];
+    plane();
+  }
+
   async function gleicheAb(ziel) {
     // Inzwischen eine andere Anzeige geöffnet?
     if (beendet || ziel !== zustand) return;

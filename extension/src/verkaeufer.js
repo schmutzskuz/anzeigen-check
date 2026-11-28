@@ -1,7 +1,8 @@
 /**
  * "Weitere Anzeigen des Verkäufers": liest die Bestandsliste (alle Anzeigen eines Verkäufers)
  * ohne DOM, weil der Service Worker keinen DOMParser hat. Gespeichert und weitergegeben werden
- * nur wenige Merkmale je Anzeige (ID, Preis, Datum, Neuware ja/nein, Gerät ja/nein, Hash des Vorschaubilds) –
+ * nur wenige Merkmale je Anzeige (ID, Preis, Datum, Neuware ja/nein, Gerät ja/nein, Hash des Vorschaubilds,
+ * Satz-Hashes des Textauszugs) –
  * keine Titel, Texte oder Bildadressen.
  */
 (() => {
@@ -82,6 +83,8 @@
         // Die Kategorie ist hier unbekannt: Konsolen brauchen wie in "Videospiele" einen Hinweis
         // auf die Hardware, damit Spiele ("Zelda … Nintendo Switch") nicht als Gerät zählen.
         geraet: Boolean(AC.suche?.geraeteTyp?.(titel, AC.selectors.kategorien?.videospiele)),
+        // Satz-Hashes aus dem Textauszug (abgeschnitten: der letzte Satz zählt nicht)
+        saetze: (AC.textHash?.saetze?.(entschluessele((block.match(s.beschreibung) || [])[1]), { abgeschnitten: true }) ?? []).map((x) => x.hash).slice(0, 8),
         // nur zum Hashen, in derselben Größe wie bei den eigenen Fotos; wird nicht gespeichert
         bildUrl: bild ? AC.parser?.bildUrlMitRegel(sauber(bild), AC.selectors.bild.hashRegel) ?? null : null,
       };

@@ -47,3 +47,18 @@ CREATE TABLE IF NOT EXISTS ad_words (
     KEY idx_ad_words_hash (word_hash),
     CONSTRAINT fk_ad_words_ad FOREIGN KEY (ad_ref) REFERENCES ads (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Satz-Fingerabdrücke (FNV-1a-64 je normalisiertem Satz ab 8 Wörtern, kein Klartext), auch aus
+-- den Textauszügen von Suchergebnissen und Verkäuferlisten. seller_key = SHA-256 aus Plattform und
+-- Nutzernummer (nicht der Verkäufer-Hash aus ads: Für fremde Anzeigen kennt die Erweiterung nur
+-- die Nutzernummer). Eigenständig, damit auch Anzeigen ohne Eintrag in ads Sätze haben können.
+CREATE TABLE IF NOT EXISTS ad_sentences (
+    platform       VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    ad_id          VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    sentence_hash  BIGINT UNSIGNED NOT NULL,
+    seller_key     CHAR(64) CHARACTER SET ascii NOT NULL,
+    last_seen      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (platform, ad_id, sentence_hash),
+    KEY idx_ad_sentences_hash (sentence_hash),
+    KEY idx_ad_sentences_last_seen (last_seen)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

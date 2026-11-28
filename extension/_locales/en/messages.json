@@ -1024,5 +1024,30 @@
         "content": "$1"
       }
     }
+  },
+  "textbaustein": {
+    "message": "Text passage identical to an ad by another seller: “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textbausteine": {
+    "message": "$P1$ text passages identical to ads by other sellers, e.g. “$P2$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "abholVersandMuster": {
+    "message": "Pickup offered, but the exact address only via chat – and shipping as an alternative."
+  },
+  "abholVersandZeitdruck": {
+    "message": "Plus time pressure (“as long as the ad is active”, “promptly”, “no reservations”)."
   }
 }

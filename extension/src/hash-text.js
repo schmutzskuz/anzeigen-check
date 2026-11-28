@@ -151,7 +151,46 @@
     return [...new Set(woerter)].slice(0, MAX_TITELWOERTER).map(wortHash);
   }
 
+  /* ---------- Satz-Fingerabdrücke ---------- */
+
+  // Kürzere Sätze ("Bei Fragen gerne melden") stehen in zu vielen Anzeigen
+  const MIN_SATZ_WOERTER = 8;
+  const MAX_SAETZE = 30;
+
+  /**
+   * Zerlegt einen Text in Sätze und bildet je Satz einen Hash (normalisiert, ohne Zahlen und
+   * Floskeln, mindestens 8 Wörter). Der Satz selbst bleibt im Browser (Anzeige im Panel).
+   * @param {boolean} [optionen.abgeschnitten] Auszug, der mitten im Satz endet ("…"): Der letzte,
+   *   unvollständige Satz zählt nicht
+   * @returns {{hash:string, satz:string}[]} ohne Doppelte, höchstens 30
+   */
+  function saetze(text, { abgeschnitten = false } = {}) {
+    let roh = String(text ?? '')
+      .replace(/<br\s*\/?>/gi, '\n')
+      // Der Punkt einer Abkürzung ("zzgl. Versand", "ca. 2 Jahre") beendet keinen Satz
+      .replace(/\b(zzgl|inkl|exkl|bzw|evtl|ggf|ca|z\.b|u\.a|usw|etc|bspw|ggü|nr|str)\./gi, '$1 ');
+    if (abgeschnitten) {
+      roh = roh.replace(/(?:\.{2,}|…)\s*$/, '');
+      const ende = Math.max(roh.lastIndexOf('.'), roh.lastIndexOf('!'), roh.lastIndexOf('?'), roh.lastIndexOf('\n'));
+      roh = ende >= 0 ? roh.slice(0, ende + 1) : '';
+    }
+    const gesehen = new Set();
+    const ergebnis = [];
+    for (const teil of roh.split(/(?<=[.!?])\s+|[\n\r•*|;]+/)) {
+      const satz = teil.replace(/\s+/g, ' ').trim();
+      const normal = ohneFloskelnImSatz(normalisiere(satz));
+      if (!normal || normal.split(' ').length < MIN_SATZ_WOERTER) continue;
+      const hash = fnv1a64(`s:${normal}`).toString(16).padStart(16, '0');
+      if (gesehen.has(hash)) continue;
+      gesehen.add(hash);
+      ergebnis.push({ hash, satz });
+      if (ergebnis.length >= MAX_SAETZE) break;
+    }
+    return ergebnis;
+  }
+
   AC.textHash = {
+    saetze,
     normalisiere,
     fnv1a64,
     simHash,

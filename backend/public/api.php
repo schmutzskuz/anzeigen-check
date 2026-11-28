@@ -7,10 +7,13 @@
  *   POST api.php?action=checkImages → { ok: true, data: { imageMatches } }
  *        Sammelabfrage für die Vorschaubilder der weiteren Anzeigen eines Verkäufers,
  *        höchstens 50 Foto-Hashes; speichert nichts.
+ *   POST api.php?action=sentences → { ok: true, data: { sentenceMatches } }
+ *        Satz-Hashes der Anzeige (und aus Textauszügen anderer Anzeigen) abgleichen, mit
+ *        share auch speichern.
  */
 declare(strict_types=1);
 
-const VERSION = '0.7.0';
+const VERSION = '0.8.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
@@ -81,7 +84,7 @@ try {
         exit;
     }
 
-    $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST'];
+    $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
         fehler(404, 'Unbekannte Aktion');
     }
@@ -104,6 +107,7 @@ try {
             // Prüft, ob schema.sql vollständig importiert wurde
             $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
                          LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
+            $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
@@ -129,7 +133,11 @@ try {
 
     try {
         $eingabe = json_decode($inhalt, true, 8);
-        $anzeige = $aktion === 'checkImages' ? Validator::checkImages($eingabe) : Validator::check($eingabe);
+        $anzeige = match ($aktion) {
+            'checkImages' => Validator::checkImages($eingabe),
+            'sentences' => Validator::sentences($eingabe),
+            default => Validator::check($eingabe),
+        };
     } catch (ValidierungsFehler $e) {
         fehler(400, $e->getMessage());
     }
@@ -137,6 +145,12 @@ try {
     $matcher = new Matcher($pdo);
     if ($aktion === 'checkImages') {
         antworte(200, ['ok' => true, 'data' => ['imageMatches' => $matcher->sammelTreffer($anzeige)]]);
+    }
+    if ($aktion === 'sentences') {
+        if ($anzeige['share']) {
+            $matcher->speichereSaetze($anzeige);
+        }
+        antworte(200, ['ok' => true, 'data' => ['sentenceMatches' => $matcher->satzTreffer($anzeige)]]);
     }
     $daten = [
         'imageMatches' => $matcher->bildTreffer($anzeige),

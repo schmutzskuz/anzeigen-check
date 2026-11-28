@@ -1,7 +1,8 @@
 <?php
 /**
  * Aufräumen: löscht Anzeigen, die seit 365 Tagen nicht mehr gesehen wurden
- * (die Bild-Hashes verschwinden per ON DELETE CASCADE mit), und alte
+ * (die Bild-Hashes verschwinden per ON DELETE CASCADE mit), Satz-Hashes, die seit 365 Tagen
+ * nicht mehr gesehen wurden, und alte
  * Rate-Limit-Zeilen. Einmal täglich als Cronjob ausführen.
  */
 declare(strict_types=1);
@@ -23,10 +24,14 @@ try {
     $anzeigen = $pdo->exec(
         'DELETE FROM ads WHERE last_seen < (CURRENT_TIMESTAMP - INTERVAL ' . AUFBEWAHRUNG_TAGE . ' DAY)'
     );
+    $saetze = $pdo->exec(
+        'DELETE FROM ad_sentences WHERE last_seen < (CURRENT_TIMESTAMP - INTERVAL ' . AUFBEWAHRUNG_TAGE . ' DAY)'
+    );
     $abfrage = $pdo->prepare('DELETE FROM rate_limit WHERE window_start < ?');
     $abfrage->execute([time() - RATE_LIMIT_SEKUNDEN]);
 
-    echo sprintf("Aufgeräumt: %d Anzeigen, %d Rate-Limit-Zeilen gelöscht.\n", $anzeigen, $abfrage->rowCount());
+    echo sprintf("Aufgeräumt: %d Anzeigen, %d Satz-Hashes, %d Rate-Limit-Zeilen gelöscht.\n",
+        $anzeigen, $saetze, $abfrage->rowCount());
 } catch (Throwable $e) {
     fwrite(STDERR, 'Aufräumen fehlgeschlagen: ' . $e->getMessage() . "\n");
     exit(1);
