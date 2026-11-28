@@ -1,0 +1,171 @@
+# Anzeigen-Check – Betrugsprüfung für Kleinanzeigen
+
+Browser-Erweiterung (Chrome + Firefox) mit eigenem PHP/MySQL-Backend, die eine geöffnete
+Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Begründungen anzeigt.
+
+**Grundsätze**
+- Keine laufenden Kosten: keine kostenpflichtigen APIs (keine SerpApi, keine TinEye-API).
+- Keine Fotos und keine Volltexte speichern – nur Hashes und wenige Metadaten.
+- Nur die Anzeige auslesen, die der Nutzer gerade selbst geöffnet hat. Kein Crawling.
+- Kompletter, lauffähiger Code ohne Platzhalter oder TODO-Stubs.
+- Kommentare und UI-Texte auf Deutsch.
+
+---
+
+## Projektstruktur
+
+```
+anzeigen-check/
+├── CLAUDE.md
+├── extension/
+│   ├── manifest.json            # Manifest V3, Chrome + Firefox
+│   ├── src/
+│   │   ├── selectors.js         # ALLE DOM-Selektoren zentral an einer Stelle
+│   │   ├── parser.js            # liest Anzeige aus dem DOM → AdData-Objekt
+│   │   ├── rules.js             # Bewertungsregeln → Punkte + Begründungen
+│   │   ├── hash-image.js        # dHash 64 Bit
+│   │   ├── hash-text.js         # SimHash 64 Bit
+│   │   ├── content.js           # Content Script, Panel einblenden
+│   │   ├── background.js        # Service Worker: Bilder laden, Hashes, API-Calls
+│   │   └── panel.css
+│   ├── popup/                   # Kurzanzeige im Toolbar-Popup
+│   ├── options/                 # Backend-URL, Datenteilung an/aus
+│   └── icons/
+├── backend/
+│   ├── public/
+│   │   └── api.php              # einziger Einstiegspunkt, Routing über ?action=
+│   ├── src/                     # Db.php, Matcher.php, RateLimit.php, Validator.php
+│   ├── config.example.php
+│   ├── schema.sql
+│   └── cron/cleanup.php         # löscht Einträge älter als 90 Tage
+└── docs/
+    ├── INSTALL.md               # einsteigerfreundlich
+    └── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
+```
+
+---
+
+## Phasen (in dieser Reihenfolge umsetzen)
+
+### Phase 1 – Erweiterung ohne Backend
+1. **Vorher eine echte Anzeige analysieren:** Ich speichere eine Anzeigenseite als HTML in
+   `docs/samples/`. Selektoren daraus ableiten, nicht raten. Wenn die Seite JSON-LD oder
+   eingebettete JSON-Daten enthält, diese bevorzugen – das ist stabiler als CSS-Klassen.
+2. `parser.js` liest aus (fehlende Felder = `null`, niemals Absturz):
+   - Anzeigen-ID, URL, Titel, Preis (in Cent) + Preistyp (Festpreis / VB / zu verschenken)
+   - Beschreibung (Text)
+   - Bild-URLs in größter verfügbarer Auflösung
+   - Kategorie (Breadcrumb), PLZ + Ort
+   - Verkäufername, Privat/Gewerblich, „Aktiv seit“-Datum, Anzahl weiterer Anzeigen
+   - Abzeichen wie „Freundlich“, „Zuverlässig“, „TOP Zufriedenheit“
+   - Versand möglich / nur Abholung, „Sicher bezahlen“ angeboten ja/nein
+3. `rules.js` berechnet den Score (siehe Regeln unten).
+4. Panel oben rechts auf der Anzeigenseite: Ampel, Score, Liste der Gründe, einklappbar.
+5. Unter jedem Anzeigenfoto Buttons zur Rückwärts-Bildersuche (öffnen neuen Tab):
+   - Google Lens: `https://lens.google.com/uploadbyurl?url=<encodeURIComponent(bildUrl)>`
+   - TinEye: `https://tineye.com/search?url=<encodeURIComponent(bildUrl)>`
+   - Bing: `https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:<encodeURIComponent(bildUrl)>`
+   - URLs beim Testen prüfen und anpassen, falls sich ein Format geändert hat.
+6. Funktioniert auch, wenn Kleinanzeigen per SPA navigiert (MutationObserver / URL-Wechsel).
+
+### Phase 2 – Hashes + Backend
+1. **Bild-Hash (dHash):** Im Service Worker Bild per `fetch` laden → `createImageBitmap` →
+   `OffscreenCanvas` 9×8 Graustufen → 64-Bit-Hash als 16-stelliger Hex-String.
+   Gleiches Bild = Hamming-Distanz ≤ 10.
+2. **Text-Hash (SimHash):** Text normalisieren (Kleinbuchstaben, Umlaute → ae/oe/ue/ss,
+   Zahlen/Satzzeichen raus, Mehrfach-Leerzeichen zusammenfassen), Wort-3-Gramme, 64-Bit-SimHash
+   mit FNV-1a-64 als Basis-Hash (BigInt). Separat für Titel und Beschreibung.
+   Fast gleicher Text = Hamming-Distanz ≤ 3. Beschreibungen < 15 Wörter nicht vergleichen.
+3. Verkäufer nie im Klartext senden: `SHA-256(plattform + ":" + verkäuferName + ":" + aktivSeit)`.
+4. Erweiterung schickt pro Anzeige einmal `POST api.php?action=check` und bekommt Treffer zurück.
+   Ergebnis 24 h lokal in `chrome.storage.local` cachen (Schlüssel: Anzeigen-ID).
+5. In den Optionen: „Anonyme Hashes teilen“ (Standard: an). Wenn aus, nur abfragen, nicht speichern.
+
+### Phase 3 – Doppel-Anzeigen-Suche auf Knopfdruck
+Button „Ähnliche Anzeigen suchen“ im Panel: Service Worker ruft die Kleinanzeigen-Suche mit
+den 4–6 markantesten Wörtern des Titels auf (im Browser des Nutzers, mit seinen Cookies),
+parst die erste Ergebnisseite, berechnet dHash der Vorschaubilder und zeigt Anzeigen mit
+gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche pro Anzeige,
+mindestens 10 Sekunden zwischen zwei Suchen. Nur auf Klick, nie automatisch.
+
+### Phase 4 – Firefox + Veröffentlichung
+- Ein gemeinsamer Code-Stand. `browser_specific_settings.gecko.id` im Manifest.
+- Firefox nutzt `background.scripts` statt `service_worker` → Build-Skript (`build.mjs`, Node,
+  ohne Abhängigkeiten) erzeugt `dist/chrome/` und `dist/firefox/` + ZIPs für die Stores.
+- `docs/DATENSCHUTZ.md` für Chrome Web Store, Firefox Add-ons und Edge Add-ons.
+
+### Phase 5 – Mobile Webseite (später)
+Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
+diese Anzeige weiß (Treffer gleicher Bilder/Texte). Kein Abruf der Kleinanzeigen-Seite vom Server.
+
+---
+
+## Bewertungsregeln
+
+Score 0–100 (gedeckelt). Ampel: **grün < 30**, **gelb 30–59**, **rot ≥ 60**.
+Jede Regel liefert `{ id, punkte, text }`, der Text erscheint im Panel.
+Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
+
+| Regel | Punkte |
+|---|---|
+| Konto jünger als 30 Tage | +20 |
+| Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
+| Keine Abzeichen / keine Bewertungen | +10 |
+| Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
+| Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „Freunde und Familie“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
+| Nur ein Foto | +5 |
+| Preis < 50 % vom Median ähnlicher Anzeigen (nur wenn Backend ≥ 5 Vergleichswerte hat) | +20 |
+| **Gleiches Foto in anderer Anzeige mit anderem Verkäufer** | **+35** |
+| **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
+| Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
+| Gewerblicher Anbieter mit Impressum | −10 |
+| Abholung möglich und „Sicher bezahlen“ angeboten | −10 |
+
+Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
+
+---
+
+## Backend
+
+- PHP 8.2+, MySQL/MariaDB, PDO mit Prepared Statements, keine Frameworks, kein Composer nötig.
+- Läuft auf meinem Plesk-Server, Deploy per Git. Document Root = `backend/public/`.
+- `config.php` (nicht im Git, `config.example.php` als Vorlage): DB-Zugang, Salt, erlaubte Origins.
+- CORS: nur `chrome-extension://<id>` und `moz-extension://*` erlauben, sonst 403.
+- Rate-Limit: 60 Anfragen/Minute pro `SHA-256(IP + Salt)`, Tabelle `rate_limit`. IPs nie im Klartext speichern.
+- Eingaben streng validieren (Hex-Strings genau 16 Zeichen, max. 20 Bilder, Längenlimits).
+- Antworten immer JSON: `{ ok: true, data: … }` bzw. `{ ok: false, error: "…" }`.
+
+### Endpunkte
+- `GET  api.php?action=health` → `{ ok: true, version }`
+- `POST api.php?action=check`
+  Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
+  → speichert (wenn `share`) und liefert:
+  `{ imageMatches: [{ adId, sameSeller, distance }], textMatches: [...], priceMedian, priceCount }`
+
+### Abgleich
+- Hamming-Distanz in MySQL: `BIT_COUNT(hash ^ :hash)` auf `BIGINT UNSIGNED`.
+- Für den Start reicht ein Full Scan. Wenn es langsam wird: Hash in 4 × 16-Bit-Bänder
+  aufteilen, indexieren und nur Kandidaten mit mindestens einem gleichen Band prüfen.
+- Hex ↔ BIGINT: in PHP über `CONV(:hex, 16, 10)` in SQL umwandeln (PHP-int ist signed).
+
+### Tabellen (`schema.sql`)
+- `ads`: id, platform, ad_id (unique mit platform), seller_hash CHAR(64), title_hash BIGINT UNSIGNED,
+  desc_hash BIGINT UNSIGNED NULL, price_cents INT NULL, category VARCHAR(100), plz2 CHAR(2),
+  first_seen, last_seen
+- `ad_images`: id, ad_ref (FK → ads, ON DELETE CASCADE), position TINYINT, dhash BIGINT UNSIGNED, Index auf dhash
+- `rate_limit`: ip_hash, window_start, count
+- `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 90 Tage und alte `rate_limit`-Zeilen.
+
+---
+
+## Dokumentation
+
+`docs/INSTALL.md` einsteigerfreundlich schreiben (für Leute ohne Programmiererfahrung):
+Erweiterung entpackt laden in Chrome und Firefox, Backend-URL in den Optionen eintragen,
+Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `config.php`, Cronjob).
+
+## Arbeitsweise
+
+- Nach jeder Phase kurz zusammenfassen, was ich testen soll, und auf mein OK warten.
+- Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `selectors.js` soll angepasst werden müssen.
+- Git-Commits nach jedem abgeschlossenen Schritt mit aussagekräftiger Nachricht.

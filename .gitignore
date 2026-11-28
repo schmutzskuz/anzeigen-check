@@ -1,0 +1,5 @@
+backend/config.php
+docs/samples/
+dist/
+node_modules/
+*.zip
