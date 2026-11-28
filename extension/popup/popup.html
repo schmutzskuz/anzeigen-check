@@ -1,31 +1,31 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Anzeigen-Check</title>
+  <title data-i18n="appName">Anzeigen-Check</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
-    <img src="../icons/icon-32.png" width="16" height="16" alt="">
-    <h1>Anzeigen-Check</h1>
+    <img id="statusbild" src="../icons/neutral-32.png" width="16" height="16" alt="">
+    <h1 data-i18n="appName">Anzeigen-Check</h1>
   </header>
 
-  <p id="meldung">Wird geladen …</p>
+  <p id="meldung" data-i18n="popupLaden"></p>
 
   <section id="ergebnis" hidden>
     <div class="urteil">
-      <span id="licht"></span>
       <strong id="ampeltext"></strong>
-      <span id="score"></span>
+      <span id="score" data-i18n-title="popupScoreTitel"></span>
     </div>
     <p id="titel"></p>
     <ul id="gruende"></ul>
-    <p class="hinweis">Automatische Einschätzung – kein Beweis.</p>
+    <p class="hinweis" data-i18n="hinweisKeinBeweis"></p>
   </section>
 
-  <button type="button" id="einstellungen">Einstellungen</button>
+  <button type="button" id="einstellungen" data-i18n="einstellungen"></button>
 
+  <script src="../src/i18n.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,11 +1,10 @@
-/* Gleiche Gestaltung wie das Panel: eine Akzentfarbe, Ampelfarben nur für Punkt und Zahlen. */
+/* Gleiche Gestaltung wie das Panel: eine Akzentfarbe, Status im Icon, Ampelfarben sonst nur für Zahlen. */
 :root {
   --akzent: #1e2b3c;
   --text: #1c1f23;
   --leise: #63676c;
   --linie: #e4e4e1;
   --rot: #c0392b;
-  --gelb: #c99700;
   --gruen: #2e7d4f;
   --grau: #8a8f94;
 }
@@ -25,11 +24,8 @@ h1 { color: var(--akzent); font-size: 13px; font-weight: 600; }
 
 #meldung { padding-top: 6px; }
 
+#statusbild { border-radius: 3px; }
 .urteil { display: flex; align-items: center; gap: 7px; padding: 7px 0 2px; }
-#licht { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--grau); }
-#licht.gruen { background: var(--gruen); }
-#licht.gelb { background: var(--gelb); }
-#licht.rot { background: var(--rot); }
 #ampeltext { flex: 1; font-weight: 600; }
 #score { font-weight: 600; font-variant-numeric: tabular-nums; }
 

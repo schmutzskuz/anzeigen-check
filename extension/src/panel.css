@@ -1,7 +1,7 @@
 /*
  * Panel und Bildersuche. Ruhig und kompakt wie ein Werkzeug: Systemschrift, 13 px,
- * dünne Trennlinien statt Karten, eine Akzentfarbe. Ampelfarben nur für den
- * Score-Punkt und die Punkte-Zahlen.
+ * dünne Trennlinien statt Karten, eine Akzentfarbe. Der Status steckt im Icon,
+ * Ampelfarben sonst nur in den Punkte-Zahlen.
  * Alle Regeln sind auf die eigenen IDs begrenzt, damit die Seite unberührt bleibt.
  */
 
@@ -14,7 +14,6 @@
   --ac-linie: #e4e4e1;
   --ac-rand: #d6d6d2;
   --ac-rot: #c0392b;
-  --ac-gelb: #c99700;
   --ac-gruen: #2e7d4f;
   --ac-grau: #8a8f94;
 }
@@ -57,11 +56,6 @@
   line-height: 1.4;
 }
 
-#ac-panel.ac-gruen { --ac-ampel: var(--ac-gruen); }
-#ac-panel.ac-gelb { --ac-ampel: var(--ac-gelb); }
-#ac-panel.ac-rot { --ac-ampel: var(--ac-rot); }
-#ac-panel.ac-unbekannt { --ac-ampel: var(--ac-grau); }
-
 #ac-panel.ac-eingeklappt { width: auto; }
 #ac-panel.ac-eingeklappt .ac-inhalt { display: none; }
 
@@ -78,7 +72,7 @@
 }
 
 #ac-panel .ac-kopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: -2px; }
-#ac-panel .ac-licht { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ac-ampel); }
+#ac-panel .ac-status { flex: none; display: block; width: 16px; height: 16px; border-radius: 3px; }
 #ac-panel .ac-name { flex: 1; font-weight: 600; white-space: nowrap; }
 #ac-panel .ac-kurz { font-weight: 600; font-variant-numeric: tabular-nums; }
 #ac-panel .ac-pfeil { color: var(--ac-leise); font-size: 11px; }

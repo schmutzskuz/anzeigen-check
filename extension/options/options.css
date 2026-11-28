@@ -27,6 +27,17 @@ form, .kennung, .warnung { padding: 14px 0; border-bottom: 1px solid var(--linie
 
 label { display: block; margin-bottom: 4px; font-weight: 600; }
 
+label.abstand { margin-top: 14px; }
+
+select {
+  padding: 4px 6px;
+  border: 1px solid var(--rand);
+  border-radius: 3px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+}
+
 input[type="url"] {
   width: 100%;
   padding: 5px 8px;
@@ -57,7 +68,7 @@ button:hover { border-color: var(--akzent); }
 button.haupt { border-color: var(--akzent); background: var(--akzent); color: #fff; }
 button.haupt:hover { background: var(--akzent-hover); }
 button:disabled { opacity: 0.6; cursor: wait; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
 #status { min-height: 1.45em; margin-top: 8px; color: var(--leise); overflow-wrap: anywhere; }
 #status.gut { color: var(--text); }

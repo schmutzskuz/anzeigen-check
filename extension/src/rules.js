@@ -1,6 +1,7 @@
 /**
  * Bewertungsregeln: AdData → Risikopunkte, Vertrauens-Score, Ampel und Begründungen.
- * Reine Funktionen ohne DOM- oder Browser-Zugriff.
+ * Reine Funktionen ohne DOM- oder Browser-Zugriff. Texte kommen über AnzeigenCheck.i18n
+ * (i18n.js muss vorher geladen sein).
  *
  * Gerechnet wird mit Risikopunkten (positiv = verdächtig, negativ = entlastend).
  * Angezeigt wird der Vertrauens-Score = 100 − Risiko (100 = unauffällig); Panel
@@ -9,6 +10,7 @@
 (() => {
   'use strict';
   const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+  const t = (schluessel, werte) => AC.i18n.t(schluessel, werte);
 
   /* ---------- Stellschrauben ---------- */
 
@@ -201,7 +203,9 @@
   const VERNEINUNG_DANACH = /^\s*(?:\p{L}+\s+){0,3}?(?:nicht|ausgeschlossen|unnötig)(?!\p{L})/iu;
   const SATZGRENZE = /[.,;!?\n]/;
 
-  const AMPEL_TEXT = { gruen: 'Unauffällig', gelb: 'Vorsicht', rot: 'Hohes Risiko' };
+  const AMPEL_TEXT = { gruen: 'ampelGruen', gelb: 'ampelGelb', rot: 'ampelRot' };
+  // Nur diese Kontaktarten haben eine Übersetzung, die anderen sind Eigennamen
+  const KONTAKT_TEXT = { Telefonnummer: 'kontaktTelefon', 'E-Mail-Adresse': 'kontaktEmail' };
 
   /* ---------- Hilfsfunktionen ---------- */
 
@@ -238,7 +242,7 @@
     return funde;
   }
 
-  const zitat = (funde) => funde.slice(0, 2).map((f) => `„${f.length > 40 ? `${f.slice(0, 39)}…` : f}“`).join(', ');
+  const zitat = (funde) => funde.slice(0, 2).map((f) => t('zitat', f.length > 40 ? `${f.slice(0, 39)}…` : f)).join(', ');
 
   /** Viele Wörter komplett in Großbuchstaben oder viele Ausrufezeichen? */
   function laut(text) {
@@ -257,7 +261,7 @@
     ];
     const wendungen = fundstellen(text, UEBERSETZUNGS_WENDUNGEN, { verneinbar: false });
     // Leerzeichen vor ? oder ! (französische Schreibweise)
-    const leerzeichen = (text.match(/\p{L} [?!]/gu) || []).length >= 2 ? ['Leerzeichen vor ? oder !'] : [];
+    const leerzeichen = (text.match(/\p{L} [?!]/gu) || []).length >= 2 ? [t('leerzeichenVorZeichen')] : [];
     const gewicht = genus.length * 2 + new Set(wendungen.map((w) => w.toLowerCase())).size + leerzeichen.length;
     return gewicht >= 2 ? [...genus, ...wendungen, ...leerzeichen] : [];
   }
@@ -271,27 +275,27 @@
     const signal = (id, punkte, text) => signale.push({ id, punkte, text });
 
     const kontakte = findeKontakte(volltext);
-    if (kontakte.length) signal('kontakt-im-text', PUNKTE.kontaktImText, `Kontakt außerhalb der Plattform im Text: ${kontakte.join(', ')}.`);
+    if (kontakte.length) signal('kontakt-im-text', PUNKTE.kontaktImText, t('kontaktImText', kontakte.map((k) => (KONTAKT_TEXT[k] ? t(KONTAKT_TEXT[k]) : k)).join(', ')));
 
     const vorkasse = fundstellen(volltext, VERMIETUNG.test(volltext) ? VORKASSE.filter((m) => !m.source.includes('kaution')) : VORKASSE);
-    if (vorkasse.length) signal('vorkasse', PUNKTE.vorkasse, `Vorkasse, Anzahlung oder Kaution verlangt: ${zitat(vorkasse)}.`);
+    if (vorkasse.length) signal('vorkasse', PUNKTE.vorkasse, t('vorkasse', zitat(vorkasse)));
 
     const zeitdruck = fundstellen(volltext, ZEITDRUCK);
-    if (zeitdruck.length) signal('zeitdruck', PUNKTE.zeitdruck, `Zeitdruck im Text: ${zitat(zeitdruck)}.`);
+    if (zeitdruck.length) signal('zeitdruck', PUNKTE.zeitdruck, t('zeitdruck', zitat(zeitdruck)));
 
     const mitleid = fundstellen(volltext, MITLEID);
-    if (mitleid.length) signal('mitleid', PUNKTE.mitleid, `Mitleidsgeschichte im Text: ${zitat(mitleid)}.`);
+    if (mitleid.length) signal('mitleid', PUNKTE.mitleid, t('mitleid', zitat(mitleid)));
 
     const links = [...volltext.matchAll(LINK)].map((m) => m[0].replace(/[.,;:!?)]+$/, ''))
       .filter((link) => !LINK_AUSNAHMEN.test(link.replace(/^https?:\/\//i, '/')));
-    if (links.length) signal('link-im-text', PUNKTE.linkImText, `Link im Text: ${[...new Set(links)].slice(0, 2).join(', ')}.`);
+    if (links.length) signal('link-im-text', PUNKTE.linkImText, t('linkImText', [...new Set(links)].slice(0, 2).join(', ')));
 
     const uebersetzung = uebersetzungsFehler(volltext);
     if (uebersetzung.length) {
-      signal('uebersetzung', PUNKTE.uebersetzung, `Typische Fehler maschineller Übersetzung: ${zitat(uebersetzung)}.`);
+      signal('uebersetzung', PUNKTE.uebersetzung, t('uebersetzung', zitat(uebersetzung)));
     }
 
-    if (laut(volltext)) signal('schreibweise', PUNKTE.schreibweise, 'Auffällig viele Großbuchstaben oder Ausrufezeichen.');
+    if (laut(volltext)) signal('schreibweise', PUNKTE.schreibweise, t('schreibweise'));
 
     // Deckeln: die schwersten zuerst, was über den Deckel geht, wird gekürzt
     let rest = PUNKTE.textMax;
@@ -299,15 +303,11 @@
       const punkte = Math.min(s.punkte, rest);
       rest -= punkte;
       if (punkte === s.punkte) return s;
-      return { ...s, punkte, text: `${s.text} (${punkte ? `zählt nur ${punkte}` : 'zählt nicht mehr'}, Text-Signale höchstens ${PUNKTE.textMax})` };
+      return { ...s, punkte, text: punkte ? t('textGekuerzt', [s.text, punkte, PUNKTE.textMax]) : t('textGestrichen', [s.text, PUNKTE.textMax]) };
     });
   }
 
-  const euro = (cent) => (cent / 100).toLocaleString('de-DE', {
-    style: 'currency', currency: 'EUR', minimumFractionDigits: cent % 100 ? 2 : 0,
-  });
 
-  const datumDeutsch = (iso) => iso.split('-').reverse().join('.');
 
   /** Prüft das Kontoalter. Liefert 'sehrNeu', 'neu' oder null. */
   function kontoAlter(aktivSeit, jetzt) {
@@ -355,14 +355,14 @@
     // Kontoalter
     if (verkaeufer.aktivSeit) {
       const alter = kontoAlter(verkaeufer.aktivSeit, jetzt);
-      const seit = datumDeutsch(verkaeufer.aktivSeit);
-      if (alter === 'sehrNeu') regel('konto-sehr-neu', PUNKTE.kontoSehrNeu, `Konto ist jünger als 30 Tage (aktiv seit ${seit}).`);
-      else if (alter === 'neu') regel('konto-neu', PUNKTE.kontoNeu, `Konto ist jünger als 6 Monate (aktiv seit ${seit}).`);
+      const seit = AC.i18n.isoDatum(verkaeufer.aktivSeit);
+      if (alter === 'sehrNeu') regel('konto-sehr-neu', PUNKTE.kontoSehrNeu, t('kontoSehrNeu', seit));
+      else if (alter === 'neu') regel('konto-neu', PUNKTE.kontoNeu, t('kontoNeu', seit));
     }
 
     // Abzeichen / Bewertungen
     if (Array.isArray(ad.abzeichen) && ad.abzeichen.length === 0 && !(verkaeufer.bewertungen > 0)) {
-      regel('keine-abzeichen', PUNKTE.keineAbzeichen, 'Der Anbieter hat keine Abzeichen und keine Bewertungen.');
+      regel('keine-abzeichen', PUNKTE.keineAbzeichen, t('keineAbzeichen'));
     }
 
     // Textanalyse (Kontaktdaten, Vorkasse, Zeitdruck, Mitleid, Links, Übersetzung, Schreibweise)
@@ -371,22 +371,22 @@
     const freundeFamilie = verlangtFreundeFamilie(volltext);
     if (freundeFamilie) {
       regel('freunde-familie', PUNKTE.freundeFamilie,
-        'Zahlung per „Freunde und Familie“ im Text – dabei gibt es keinen Käuferschutz.');
+        t('freundeFamilie'));
     }
 
     // Verdächtige Formulierungen
     const formulierungen = findeFormulierungen(volltext);
     if (formulierungen.length) {
       regel('formulierungen', Math.min(formulierungen.length * PUNKTE.formulierungJe, PUNKTE.formulierungMax),
-        `Verdächtige Formulierungen: ${formulierungen.map((f) => `„${f}“`).join(', ')}.`);
+        t('formulierungen', formulierungen.map((f) => t('zitat', f)).join(', ')));
     }
 
     // Fotos
-    if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, 'Die Anzeige hat nur ein Foto.');
+    if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, t('einFoto'));
 
     if (verkaeufer.gewerblich === false && verkaeufer.anzeigenOnline > GRENZEN.privatMaxAnzeigen) {
       regel('viele-anzeigen-privat', PUNKTE.vieleAnzeigenPrivat,
-        'Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler');
+        t('vieleAnzeigenPrivat'));
     }
 
     if (treffer) bewerteTreffer(ad, treffer, regel);
@@ -397,8 +397,8 @@
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
     if (gehackt) {
       regel('gehacktes-konto', PUNKTE.gehacktesKonto,
-        `Mögliches gehacktes Konto: älter als ${GRENZEN.etabliertJahre} Jahre, nur `
-        + `${verkaeufer.anzeigenOnline === 1 ? '1 Anzeige' : `${verkaeufer.anzeigenOnline} Anzeigen`} online und sehr niedriger Preis.`);
+        verkaeufer.anzeigenOnline === 1 ? t('gehacktEins', GRENZEN.etabliertJahre)
+          : t('gehacktMehr', [GRENZEN.etabliertJahre, verkaeufer.anzeigenOnline]));
     }
 
     // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
@@ -408,7 +408,7 @@
     // zählt nicht, wenn der Text "Freunde und Familie" verlangt.
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto) {
-      regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, 'Gewerblicher Anbieter mit Impressum.');
+      regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, t('gewerblichImpressum'));
     }
     const abholungAusgeschlossen = formulierungen.includes('nur Versand') || formulierungen.includes('keine Abholung');
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
@@ -416,10 +416,10 @@
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
       && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
-        `Etablierter Verkäufer: Konto älter als ${GRENZEN.etabliertJahre} Jahre und ${abzeichen.length} Abzeichen.`);
+        t('etabliert', [GRENZEN.etabliertJahre, abzeichen.length]));
     }
     if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto && !freundeFamilie) {
-      regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, 'Abholung möglich und „Sicher bezahlen“ wird angeboten.');
+      regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, t('abholungSicherBezahlen'));
     }
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
@@ -429,7 +429,7 @@
       risiko = mindestRisiko;
       // erklärt, warum der Score nicht zur Summe der Gründe passt
       regel('deckel-freunde-familie', 0,
-        `Wegen „Freunde und Familie“ ist der Score auf höchstens ${GRENZEN.maxVertrauenFreundeFamilie} begrenzt.`);
+        t('deckelFreundeFamilie', GRENZEN.maxVertrauenFreundeFamilie));
     }
     const vertrauen = 100 - risiko;
     const ampel = ampelFuer(vertrauen);
@@ -439,16 +439,16 @@
     gruende.sort((a, b) => rang(a) - rang(b) || b.punkte - a.punkte);
 
     const fehlend = [
-      !verkaeufer.aktivSeit && 'Kontoalter',
-      ad.abzeichen == null && 'Abzeichen',
-      ad.beschreibung == null && 'Beschreibung',
-      ad.bilder == null && 'Fotos',
-    ].filter(Boolean);
+      !verkaeufer.aktivSeit && 'fehltKontoalter',
+      ad.abzeichen == null && 'fehltAbzeichen',
+      ad.beschreibung == null && 'fehltBeschreibung',
+      ad.bilder == null && 'fehltFotos',
+    ].filter(Boolean).map((schluessel) => t(schluessel));
 
     const warnsignal = gruende.some((g) => WARNSIGNALE.includes(g.id))
       || formulierungen.some((f) => !FORMULIERUNGEN_OHNE_SUCHE.includes(f));
 
-    return { risiko, vertrauen, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend, warnsignal };
+    return { risiko, vertrauen, ampel, ampelText: t(AMPEL_TEXT[ampel]), gruende, fehlend, warnsignal };
   }
 
   const alsAnzeigenId = (wert) => (/^\d+$/.test(String(wert ?? '')) ? BigInt(wert) : null);
@@ -513,7 +513,7 @@
         && ad.preisCent < q.median * GRENZEN.preisAnteilVomMedian);
       if (zuNiedrig) {
         regel('preis-auffaellig', PUNKTE.preisAuffaellig,
-          `Preis deutlich unter vergleichbaren Angeboten (Median ${euro(zuNiedrig.median)})`);
+          t('preisAuffaellig', AC.i18n.euro(zuNiedrig.median)));
       }
     }
 
@@ -525,12 +525,12 @@
       // anderer Verkäufer, ohne dass diese Anzeige zuerst da war, zählt das voll
       if (fremd.length) {
         regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto,
-          `Gleiches Foto in Anzeige eines anderen Verkäufers (ID ${ids(fremd)}).`);
+          t('fotoFremd', ids(fremd)));
       } else if (original.length) {
         regel('foto-original', PUNKTE.fotoOriginal,
-          'Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original');
+          t('fotoOriginal'));
       } else if (hersteller) {
-        regel('herstellerfoto', PUNKTE.herstellerfoto, 'Herstellerfoto, wird von mehreren Anbietern genutzt');
+        regel('herstellerfoto', PUNKTE.herstellerfoto, t('herstellerfoto'));
       }
     }
 
@@ -538,16 +538,16 @@
     const fremdeTexte = texte.filter((t) => !t.sameSeller);
     if (fremdeTexte.length) {
       regel('text-fremder-verkaeufer', PUNKTE.gleicherText,
-        `Fast gleicher Beschreibungstext in Anzeige eines anderen Verkäufers (ID ${ids(fremdeTexte)}).`);
+        t('textFremd', ids(fremdeTexte)));
     }
 
-    for (const [id, liste, was] of [['foto', fotos, 'Gleiches Foto'], ['text', texte, 'Gleicher Text']]) {
+    for (const [id, liste, textSchluessel] of [['foto', fotos, 'fotoGleicherVerkaeufer'], ['text', texte, 'textGleicherVerkaeufer']]) {
       const eigene = liste.filter((t) => t.sameSeller);
       if (eigene.length) {
-        regel(`${id}-gleicher-verkaeufer`, 0, `Hinweis: ${was} in weiterer Anzeige desselben Verkäufers (ID ${ids(eigene)}).`);
+        regel(`${id}-gleicher-verkaeufer`, 0, t(textSchluessel, ids(eigene)));
       }
     }
   }
 
-  AC.rules = { bewerte, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
 })();

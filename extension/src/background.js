@@ -36,6 +36,18 @@ if (typeof importScripts === 'function') {
   const SUCHE_TIMEOUT_MS = 20000;
   const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
 
+  /**
+   * Fehler, die im Panel übersetzt angezeigt werden: { schluessel, werte } für eigene Texte,
+   * { text } für Meldungen des Servers (die sind deutsch).
+   */
+  class Meldung extends Error {
+    constructor(schluessel, werte = [], text = null) {
+      super(text || schluessel);
+      this.meldung = text ? { text } : { schluessel, werte: [].concat(werte) };
+    }
+  }
+  const alsMeldung = (fehler) => fehler?.meldung ?? { text: String(fehler?.message ?? fehler) };
+
   // Gleiche Anzeige in zwei Tabs → nur eine Anfrage
   const laufend = new Map();
   const laufendeSuchen = new Map();
@@ -117,10 +129,12 @@ if (typeof importScripts === 'function') {
       });
     } catch {
       // Auch eine nicht erlaubte Kennung sieht für den Browser so aus (CORS)
-      throw new Error('Server nicht erreichbar. In den Einstellungen „Verbindung testen“.');
+      throw new Meldung('fehlerServerNichtErreichbar');
     }
     const json = await antwort.json().catch(() => null);
-    if (!antwort.ok || !json?.ok) throw new Error(json?.error || `Server antwortet mit HTTP ${antwort.status}`);
+    if (!antwort.ok || !json?.ok) {
+      throw json?.error ? new Meldung(null, [], String(json.error)) : new Meldung('fehlerServerHttp', antwort.status);
+    }
     return json.data;
   }
 
@@ -159,14 +173,11 @@ if (typeof importScripts === 'function') {
         signal: AbortSignal.timeout(SUCHE_TIMEOUT_MS),
       });
     } catch {
-      throw new Error('Kleinanzeigen ist nicht erreichbar.');
+      throw new Meldung('fehlerKleinanzeigenNichtErreichbar');
     }
-    if (!antwort.ok) throw new Error(`Kleinanzeigen hat die Suche abgelehnt (HTTP ${antwort.status}).`);
+    if (!antwort.ok) throw new Meldung('fehlerSucheAbgelehnt', antwort.status);
     const ergebnisse = AC.suche.leseErgebnisse(await antwort.text());
-    if (!ergebnisse) {
-      throw new Error('Die Suchergebnisse waren nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau '
-        + 'geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Suche.');
-    }
+    if (!ergebnisse) throw new Meldung('fehlerSucheUnlesbar');
     return ergebnisse;
   }
 
@@ -230,7 +241,7 @@ if (typeof importScripts === 'function') {
     if (nurGespeichert) return { ok: false, keine: true };
 
     const woerter = AC.suche.suchwoerter(anzeige.titel);
-    if (!woerter.length) return { ok: false, fehler: 'Der Titel enthält keine Wörter, nach denen sich suchen lässt.' };
+    if (!woerter.length) return { ok: false, fehler: { schluessel: 'fehlerKeineSuchwoerter', werte: [] } };
     const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
     if (automatisch) {
       if ((await AC.einstellungen.lade()).autoSuche === false) return { ok: false, abgeschaltet: true };
@@ -253,7 +264,7 @@ if (typeof importScripts === 'function') {
     const id = anzeige.anzeigenId;
     if (laufendeSuchen.has(id)) return laufendeSuchen.get(id);
     const lauf = sucheAehnliche(anzeige, art)
-      .catch((fehler) => ({ ok: false, fehler: fehler.message }));
+      .catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }));
     if (!art.nurGespeichert) {
       laufendeSuchen.set(id, lauf);
       lauf.finally(() => laufendeSuchen.delete(id));
@@ -265,9 +276,9 @@ if (typeof importScripts === 'function') {
     const einstellungen = await AC.einstellungen.lade();
     const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
     if (backendUrl === '') return { ok: false, aus: true };
-    if (backendUrl === null) return { ok: false, fehler: 'Die Server-Adresse in den Einstellungen ist ungültig.' };
+    if (backendUrl === null) return { ok: false, fehler: { schluessel: 'fehlerServerAdresse', werte: [] } };
     if (!anzeige.verkaeufer?.name || !anzeige.verkaeufer?.aktivSeit) {
-      return { ok: false, fehler: 'Verkäuferdaten nicht lesbar.' };
+      return { ok: false, fehler: { schluessel: 'fehlerVerkaeufer', werte: [] } };
     }
     const teilen = einstellungen.teilen !== false;
 
@@ -293,11 +304,26 @@ if (typeof importScripts === 'function') {
     const id = anzeige.anzeigenId;
     if (!laufend.has(id)) {
       laufend.set(id, pruefe(anzeige)
-        .catch((fehler) => ({ ok: false, fehler: fehler.message }))
+        .catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }))
         .finally(() => laufend.delete(id)));
     }
     return laufend.get(id);
   }
+
+  /* ---------- Symbol in der Werkzeugleiste ---------- */
+
+  const STATUS_ICONS = ['gruen', 'gelb', 'rot', 'neutral'];
+  const iconPfade = (status) => Object.fromEntries([16, 32, 48, 128].map((g) => [g, `/icons/${status}-${g}.png`]));
+
+  function setzeStatusIcon(tabId, status) {
+    const sicher = STATUS_ICONS.includes(status) ? status : 'neutral';
+    api.action.setIcon({ tabId, path: iconPfade(sicher) }).catch(() => {});
+  }
+
+  // Bei jedem Seitenaufruf zurück auf neutral; auf Kleinanzeigen setzt das Content Script den Status
+  api.tabs.onUpdated.addListener((tabId, aenderung) => {
+    if (aenderung.status === 'loading') setzeStatusIcon(tabId, 'neutral');
+  });
 
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
     if (absender.id !== api.runtime.id) return false;
@@ -312,6 +338,11 @@ if (typeof importScripts === 'function') {
         automatisch: nachricht.automatisch === true,
       }).then(antworte);
       return true;
+    }
+    // Status-Icon in der Werkzeugleiste, nur für den Tab, aus dem die Meldung kommt
+    if (nachricht?.typ === 'ac:status-icon' && absender.tab?.id !== undefined) {
+      setzeStatusIcon(absender.tab.id, nachricht.status);
+      return false;
     }
     // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen
     if (nachricht?.typ === 'ac:einstellungen') api.runtime.openOptionsPage();

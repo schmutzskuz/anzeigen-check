@@ -169,7 +169,7 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 3. Klicke auf **Entpackte Erweiterung laden** (in Edge: **Entpackte laden**).
 4. Wähle den Ordner `extension` aus.
 5. Optional: Klicke auf das Puzzleteil-Symbol neben der Adresszeile und hefte
-   „Anzeigen-Check“ an, damit das Ampel-Symbol immer sichtbar ist.
+   „Anzeigen-Check“ an, damit das Symbol immer sichtbar ist.
 
 ### Firefox (ab Version 128)
 
@@ -192,7 +192,7 @@ geöffnete Anzeige neu.
 
 ## Teil C: Erweiterung und Server verbinden
 
-1. Klicke auf das Ampel-Symbol in der Werkzeugleiste und dann auf **Einstellungen**.
+1. Klicke auf das Anzeigen-Check-Symbol (Etikett) in der Werkzeugleiste und dann auf **Einstellungen**.
 2. Unten steht die **Kennung dieser Erweiterung**, in Chrome etwa
    `chrome-extension://abcdefgh…`. Klicke auf **Kopieren**.
 3. Trage sie auf dem Server in `config.php` unter `allowed_origins` ein:
@@ -212,6 +212,13 @@ geöffnete Anzeige neu.
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
 späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.
+
+### Sprache
+
+Die Erweiterung spricht Deutsch oder Englisch. Standard ist **Automatisch**: Sie folgt der
+Sprache deines Browsers (alles außer Deutsch ergibt Englisch). In den Einstellungen kannst du
+unter **Sprache** fest **English** oder **Deutsch** wählen; das gilt sofort, auch für schon
+geöffnete Anzeigen.
 
 ### Anonyme Hashes teilen
 
@@ -236,6 +243,9 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    - **Grün** (70 bis 100): unauffällig
    - **Gelb** (41 bis 69): Vorsicht
    - **Rot** (0 bis 40): hohes Risiko
+
+   Das Ergebnis siehst du auch am **Symbol in der Werkzeugleiste**: Häkchen (grün), Strich (gelb)
+   oder Kreuz (rot). Auf anderen Seiten zeigt es ein leeres Etikett.
 
    Darunter stehen die Gründe: Ein **Minus** senkt den Score, ein **Plus** spricht für die Anzeige.
    Verlangt der Text „Freunde und Familie“, gibt es höchstens 69 Punkte, also nie Grün.

@@ -1,64 +1,63 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Anzeigen-Check – Einstellungen</title>
+  <title data-i18n="optionenTitel">Anzeigen-Check</title>
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
   <main>
-    <h1>Anzeigen-Check – Einstellungen</h1>
+    <h1 data-i18n="optionenTitel"></h1>
 
     <section id="bildrecht" class="warnung" hidden>
-      <p>Für den Foto-Vergleich und die Suche nach ähnlichen Anzeigen braucht die Erweiterung Zugriff auf
-        Kleinanzeigen und die dortigen Bilder.</p>
-      <button type="button" id="bildrecht-erlauben">Zugriff erlauben</button>
+      <p data-i18n="bildrechtText"></p>
+      <button type="button" id="bildrecht-erlauben" data-i18n="bildrechtKnopf"></button>
     </section>
 
     <form id="formular">
-      <label for="backend">Server-Adresse (Backend-URL)</label>
+      <label for="sprache" data-i18n="spracheLabel"></label>
+      <select id="sprache">
+        <option value="auto" data-i18n="spracheAuto"></option>
+        <!-- Sprachnamen stehen immer in der eigenen Sprache -->
+        <option value="en">English</option>
+        <option value="de">Deutsch</option>
+      </select>
+      <p class="erklaerung" data-i18n="spracheHilfe"></p>
+
+      <label for="backend" class="abstand" data-i18n="backendLabel"></label>
       <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
-      <p class="erklaerung">Leer lassen, um ohne Datenbank-Abgleich zu prüfen.</p>
+      <p class="erklaerung" data-i18n="backendHilfe"></p>
 
       <label class="haken">
         <input type="checkbox" id="teilen">
-        <span>Anonyme Hashes teilen</span>
+        <span data-i18n="teilenLabel"></span>
       </label>
-      <p class="erklaerung">
-        Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte,
-        ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert.
-        Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon.
-        Fotos und Texte selbst werden nie übertragen.
-      </p>
+      <p class="erklaerung" data-i18n="teilenHilfe"></p>
 
       <label class="haken">
         <input type="checkbox" id="autosuche">
-        <span>Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen</span>
+        <span data-i18n="autosucheLabel"></span>
       </label>
-      <p class="erklaerung">
-        Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
-        eine Mitleidsgeschichte oder verdächtige Formulierungen. Die Suche läuft dann ohne Klick auf Kleinanzeigen, mit deinen
-        dortigen Cookies, höchstens einmal je Anzeige. Ausgeschaltet wird nur auf deinen Klick gesucht.
-      </p>
+      <p class="erklaerung" data-i18n="autosucheHilfe"></p>
 
       <div class="knoepfe">
-        <button type="submit" class="haupt">Speichern</button>
-        <button type="button" id="testen">Verbindung testen</button>
-        <button type="button" id="leeren">Zwischenspeicher leeren</button>
+        <button type="submit" class="haupt" data-i18n="speichern"></button>
+        <button type="button" id="testen" data-i18n="verbindungTesten"></button>
+        <button type="button" id="leeren" data-i18n="cacheLeeren"></button>
       </div>
       <p id="status" role="status"></p>
     </form>
 
     <section class="kennung">
-      <h2>Kennung dieser Erweiterung</h2>
-      <p class="erklaerung">Diese Zeile gehört auf dem Server in die Datei <code>config.php</code> unter
-        <code>allowed_origins</code> (bei Firefox genügt <code>moz-extension://*</code>).</p>
+      <h2 data-i18n="kennungTitel"></h2>
+      <p class="erklaerung" data-i18n="kennungHilfe"></p>
       <code id="origin"></code>
-      <button type="button" id="kopieren">Kopieren</button>
+      <button type="button" id="kopieren" data-i18n="kopieren"></button>
     </section>
   </main>
 
+  <script src="../src/i18n.js"></script>
   <script src="../src/einstellungen.js"></script>
   <script src="options.js"></script>
 </body>

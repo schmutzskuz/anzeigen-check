@@ -8,7 +8,10 @@ Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Beg
 - Keine Fotos und keine Volltexte speichern – nur Hashes und wenige Metadaten.
 - Nur die Anzeige auslesen, die der Nutzer gerade selbst geöffnet hat. Kein Crawling.
 - Kompletter, lauffähiger Code ohne Platzhalter oder TODO-Stubs.
-- Kommentare und UI-Texte auf Deutsch.
+- Kommentare auf Deutsch. UI-Texte zweisprachig über `extension/_locales` (Englisch = `default_locale`,
+  Deutsch); geladen von `src/i18n.js`, damit sich die Sprache in den Einstellungen wählen lässt
+  (Automatisch / English / Deutsch). Neue Texte immer in **beiden** `messages.json` anlegen.
+  Erkennungsregeln und Suchwörter bleiben deutsch.
 
 ---
 
@@ -248,9 +251,11 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
 Ruhig und kompakt wie ein Werkzeug, kein „KI-Look“: Systemschrift, 13 px Grundschrift,
 Zahlen tabellarisch (`tabular-nums`), linksbündig, dünne Trennlinien statt Karten.
-Eine Akzentfarbe `#1E2B3C` (Kopfzeile, Buttons, Links). Ampelfarben nur für den Score-Punkt
-und die Punkte-Zahlen. Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis.
-Icons: `extension/icons/icon-{16,32,48,128}.png` (Vorlage `icon.svg`).
+Eine Akzentfarbe `#1E2B3C` (Kopfzeile, Buttons, Links). Der Status steckt im Status-Icon,
+Ampelfarben sonst nur in den Punkte-Zahlen. Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis.
+Icons in `extension/icons/`: `icon-*` (Erweiterung), Status-Icons `gruen-*`, `gelb-*`, `rot-*`,
+`neutral-*` (je 16/32/48/128 + SVG). Das Status-Icon steht im Panel-Kopf und – per
+`action.setIcon` je Tab – in der Werkzeugleiste; Standard und andere Seiten: neutral.
 
 ## Dokumentation
 

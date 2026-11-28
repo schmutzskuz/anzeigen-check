@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Anzeigen-Check",
-  "version": "0.10.0",
-  "description": "Prüft die geöffnete Kleinanzeigen-Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit Begründungen.",
+  "name": "__MSG_appName__",
+  "version": "0.11.0",
+  "description": "__MSG_appDescription__",
+  "default_locale": "en",
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
@@ -10,11 +11,13 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Anzeigen-Check",
+    "default_title": "__MSG_appName__",
     "default_popup": "popup/popup.html",
     "default_icon": {
-      "16": "icons/icon-16.png",
-      "32": "icons/icon-32.png"
+      "16": "icons/neutral-16.png",
+      "32": "icons/neutral-32.png",
+      "48": "icons/neutral-48.png",
+      "128": "icons/neutral-128.png"
     }
   },
   "permissions": ["storage"],
@@ -33,9 +36,18 @@
   "content_scripts": [
     {
       "matches": ["https://www.kleinanzeigen.de/*"],
-      "js": ["src/selectors.js", "src/parser.js", "src/rules.js", "src/content.js"],
+      "js": ["src/i18n.js", "src/selectors.js", "src/parser.js", "src/rules.js", "src/content.js"],
       "css": ["src/panel.css"],
       "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "_locales/*/messages.json",
+        "icons/gruen-*.png", "icons/gelb-*.png", "icons/rot-*.png", "icons/neutral-*.png"
+      ],
+      "matches": ["https://www.kleinanzeigen.de/*"]
     }
   ],
   "browser_specific_settings": {

@@ -1,0 +1,601 @@
+{
+  "appName": {
+    "message": "Anzeigen-Check"
+  },
+  "appDescription": {
+    "message": "Checks the open Kleinanzeigen listing for typical signs of fraud and shows a traffic light with reasons."
+  },
+  "ampelGruen": {
+    "message": "Inconspicuous"
+  },
+  "ampelGelb": {
+    "message": "Caution"
+  },
+  "ampelRot": {
+    "message": "High risk"
+  },
+  "vertrauensScore": {
+    "message": "Trust score: $P1$ of 100",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "info": {
+    "message": "Info"
+  },
+  "zitat": {
+    "message": "“$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontoSehrNeu": {
+    "message": "Account is less than 30 days old (active since $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontoNeu": {
+    "message": "Account is less than 6 months old (active since $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keineAbzeichen": {
+    "message": "The seller has no badges and no ratings."
+  },
+  "kontaktImText": {
+    "message": "Contact outside the platform in the text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontaktTelefon": {
+    "message": "phone number"
+  },
+  "kontaktEmail": {
+    "message": "email address"
+  },
+  "vorkasse": {
+    "message": "Prepayment, down payment or deposit requested: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "zeitdruck": {
+    "message": "Time pressure in the text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "mitleid": {
+    "message": "Sob story in the text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkImText": {
+    "message": "Link in the text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "uebersetzung": {
+    "message": "Typical machine-translation errors: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "leerzeichenVorZeichen": {
+    "message": "space before ? or !"
+  },
+  "schreibweise": {
+    "message": "Conspicuously many capital letters or exclamation marks."
+  },
+  "textGekuerzt": {
+    "message": "$P1$ (counts only $P2$, text signals capped at $P3$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "textGestrichen": {
+    "message": "$P1$ (no longer counts, text signals capped at $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "freundeFamilie": {
+    "message": "Payment via “Friends and Family” requested in the text – there is no buyer protection."
+  },
+  "formulierungen": {
+    "message": "Suspicious phrases: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "einFoto": {
+    "message": "The listing has only one photo."
+  },
+  "vieleAnzeigenPrivat": {
+    "message": "Many listings for a private seller – possibly an unregistered dealer"
+  },
+  "gehacktEins": {
+    "message": "Possibly hacked account: older than $P1$ years, only 1 listing online and a very low price.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "gehacktMehr": {
+    "message": "Possibly hacked account: older than $P1$ years, only $P2$ listings online and a very low price.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "gewerblichImpressum": {
+    "message": "Commercial seller with legal notice."
+  },
+  "etabliert": {
+    "message": "Established seller: account older than $P1$ years and $P2$ badges.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "abholungSicherBezahlen": {
+    "message": "Pickup possible and “Secure payment” offered."
+  },
+  "deckelFreundeFamilie": {
+    "message": "Because of “Friends and Family” the score is capped at $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "preisAuffaellig": {
+    "message": "Price well below comparable offers (median $P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoFremd": {
+    "message": "Same photo in a listing by another seller (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoOriginal": {
+    "message": "Photo appears in a newer listing – this listing may be the original"
+  },
+  "herstellerfoto": {
+    "message": "Manufacturer photo, used by several sellers"
+  },
+  "textFremd": {
+    "message": "Almost identical description in a listing by another seller (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoGleicherVerkaeufer": {
+    "message": "Note: same photo in another listing by the same seller (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textGleicherVerkaeufer": {
+    "message": "Note: same text in another listing by the same seller (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehltKontoalter": {
+    "message": "account age"
+  },
+  "fehltAbzeichen": {
+    "message": "badges"
+  },
+  "fehltBeschreibung": {
+    "message": "description"
+  },
+  "fehltFotos": {
+    "message": "photos"
+  },
+  "einklappen": {
+    "message": "Collapse"
+  },
+  "ausklappen": {
+    "message": "Expand"
+  },
+  "keineAuffaelligkeiten": {
+    "message": "Nothing suspicious found."
+  },
+  "fehlendText": {
+    "message": "Not found, therefore not rated: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "hinweisKeinBeweis": {
+    "message": "Automatic assessment – not proof."
+  },
+  "lesefehler": {
+    "message": "The listing could not be read. Reload the page. If that does not help, Kleinanzeigen has probably changed its page layout."
+  },
+  "einstellungen": {
+    "message": "Settings"
+  },
+  "abgleichLaeuft": {
+    "message": "Database check running …"
+  },
+  "abgleichAus": {
+    "message": "Database check is turned off."
+  },
+  "abgleichFehler": {
+    "message": "Database check not possible: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abgleichKeine": {
+    "message": "no listing with the same photo or text known"
+  },
+  "abgleichEine": {
+    "message": "1 listing with the same photo or text"
+  },
+  "abgleichMehrere": {
+    "message": "$P1$ listings with the same photo or text",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abgleichErgebnis": {
+    "message": "Database check: $P1$, $P2$ comparison prices.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "nichtVerglicheneFotos": {
+    "message": "Photos not compared: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sucheKnopf": {
+    "message": "Search similar listings"
+  },
+  "sucheLaeuft": {
+    "message": "Searching …"
+  },
+  "sucheAutoStart": {
+    "message": "Warning sign found – the search starts automatically."
+  },
+  "sucheUeberschrift": {
+    "message": "Similar listings"
+  },
+  "sucheAutomatisch": {
+    "message": "Searched automatically because of a warning sign."
+  },
+  "sucheZusammenfassung": {
+    "message": "Searched for “$P1$” on $P2$, $P3$ results checked.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "sucheKeineTreffer": {
+    "message": "No listing with the same photo or a very similar title found."
+  },
+  "fotosNichtVerglichen": {
+    "message": "Photos could not be compared."
+  },
+  "verkaeuferUnbekannt": {
+    "message": "Seller not readable – matches may come from the seller themselves."
+  },
+  "titelHinweis": {
+    "message": "Similar titles are normal for common items. A matching photo is more meaningful."
+  },
+  "merkmalFoto": {
+    "message": "same photo"
+  },
+  "merkmalTitel": {
+    "message": "similar title"
+  },
+  "merkmalVerkaeufer": {
+    "message": "same seller"
+  },
+  "preisZuWenige": {
+    "message": "Price comparison: only $P1$ comparable prices, $P2$ needed.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisMedian": {
+    "message": "Price comparison: median $P1$ from $P2$ comparable offers.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wartenAuto": {
+    "message": "Warning sign found – the search starts in $P1$ seconds.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wartenHand": {
+    "message": "Please wait $P1$ more seconds, then click again.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "erweiterungNeu": {
+    "message": "The extension was reloaded – please reload the page."
+  },
+  "bildersucheUeberschrift": {
+    "message": "Reverse image search"
+  },
+  "fotoNr": {
+    "message": "Photo $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "bildsucheLens": {
+    "message": "Search with Google Lens"
+  },
+  "bildsucheTineye": {
+    "message": "Search with TinEye"
+  },
+  "bildsucheBing": {
+    "message": "Search with Bing Visual Search"
+  },
+  "fehlerServerNichtErreichbar": {
+    "message": "Server not reachable. Use “Test connection” in the settings."
+  },
+  "fehlerServerHttp": {
+    "message": "Server responds with HTTP $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerKleinanzeigenNichtErreichbar": {
+    "message": "Kleinanzeigen is not reachable."
+  },
+  "fehlerSucheAbgelehnt": {
+    "message": "Kleinanzeigen rejected the search (HTTP $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerSucheUnlesbar": {
+    "message": "The search results could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the search there yourself once."
+  },
+  "fehlerKeineSuchwoerter": {
+    "message": "The title contains no words that can be searched for."
+  },
+  "fehlerServerAdresse": {
+    "message": "The server address in the settings is invalid."
+  },
+  "fehlerVerkaeufer": {
+    "message": "Seller data not readable."
+  },
+  "popupLaden": {
+    "message": "Loading …"
+  },
+  "popupKeineAnzeige": {
+    "message": "Open a listing on kleinanzeigen.de to check it."
+  },
+  "popupWirdGelesen": {
+    "message": "The listing is still being read or could not be read."
+  },
+  "popupNeuLaden": {
+    "message": "Open a listing on kleinanzeigen.de. If one is already open, reload the page once."
+  },
+  "popupScoreTitel": {
+    "message": "Trust score (100 = inconspicuous)"
+  },
+  "popupWeitere": {
+    "message": "$P1$ more in the panel on the page.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionenTitel": {
+    "message": "Anzeigen-Check – Settings"
+  },
+  "bildrechtText": {
+    "message": "To compare photos and search for similar listings, the extension needs access to Kleinanzeigen and its images."
+  },
+  "bildrechtKnopf": {
+    "message": "Allow access"
+  },
+  "spracheLabel": {
+    "message": "Language"
+  },
+  "spracheAuto": {
+    "message": "Automatic (browser language)"
+  },
+  "spracheHilfe": {
+    "message": "Detection rules and search terms stay German because the listings are German."
+  },
+  "backendLabel": {
+    "message": "Server address (backend URL)"
+  },
+  "backendHilfe": {
+    "message": "Leave empty to check without the database comparison."
+  },
+  "teilenLabel": {
+    "message": "Share anonymous hashes"
+  },
+  "teilenHilfe": {
+    "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos and texts themselves are never transmitted."
+  },
+  "autosucheLabel": {
+    "message": "Automatically search for similar listings when there are warning signs"
+  },
+  "autosucheHilfe": {
+    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story or suspicious phrases. The search then runs on Kleinanzeigen without a click, with your cookies there, at most once per listing. When off, it only searches when you click."
+  },
+  "speichern": {
+    "message": "Save"
+  },
+  "verbindungTesten": {
+    "message": "Test connection"
+  },
+  "cacheLeeren": {
+    "message": "Clear cache"
+  },
+  "kennungTitel": {
+    "message": "ID of this extension"
+  },
+  "kennungHilfe": {
+    "message": "This line belongs in the file config.php on the server, under allowed_origins (for Firefox, moz-extension://* is enough)."
+  },
+  "kopieren": {
+    "message": "Copy"
+  },
+  "urlUngueltig": {
+    "message": "Invalid address. It must start with https://."
+  },
+  "gespeichert": {
+    "message": "Saved. Applies to listings you open or reload from now on."
+  },
+  "keineAdresse": {
+    "message": "No server address entered."
+  },
+  "testeVerbindung": {
+    "message": "Testing connection …"
+  },
+  "verbindungOk": {
+    "message": "Connection OK (server version $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keineVerbindung": {
+    "message": "No connection. Check the address and whether $P1$ is listed in config.php under allowed_origins.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "serverMeldet": {
+    "message": "Server reports: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "cacheGeleert": {
+    "message": "Cache cleared ($P1$ entries).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kennungKopiert": {
+    "message": "ID copied."
+  }
+}

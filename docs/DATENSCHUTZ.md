@@ -29,7 +29,7 @@ Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kle
 Lokal im Speicher der Erweiterung liegen:
 
 - deine Einstellungen (Server-Adresse, „Anonyme Hashes teilen“, automatische Suche an oder aus,
-  Panel ein- oder ausgeklappt),
+  Sprache, Panel ein- oder ausgeklappt),
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden,
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer, die passenden Foto-Hashes und eine

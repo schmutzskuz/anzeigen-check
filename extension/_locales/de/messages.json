@@ -1,0 +1,601 @@
+{
+  "appName": {
+    "message": "Anzeigen-Check"
+  },
+  "appDescription": {
+    "message": "Prüft die geöffnete Kleinanzeigen-Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit Begründungen."
+  },
+  "ampelGruen": {
+    "message": "Unauffällig"
+  },
+  "ampelGelb": {
+    "message": "Vorsicht"
+  },
+  "ampelRot": {
+    "message": "Hohes Risiko"
+  },
+  "vertrauensScore": {
+    "message": "Vertrauens-Score: $P1$ von 100",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "info": {
+    "message": "Info"
+  },
+  "zitat": {
+    "message": "„$P1$“",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontoSehrNeu": {
+    "message": "Konto ist jünger als 30 Tage (aktiv seit $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontoNeu": {
+    "message": "Konto ist jünger als 6 Monate (aktiv seit $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keineAbzeichen": {
+    "message": "Der Anbieter hat keine Abzeichen und keine Bewertungen."
+  },
+  "kontaktImText": {
+    "message": "Kontakt außerhalb der Plattform im Text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kontaktTelefon": {
+    "message": "Telefonnummer"
+  },
+  "kontaktEmail": {
+    "message": "E-Mail-Adresse"
+  },
+  "vorkasse": {
+    "message": "Vorkasse, Anzahlung oder Kaution verlangt: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "zeitdruck": {
+    "message": "Zeitdruck im Text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "mitleid": {
+    "message": "Mitleidsgeschichte im Text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkImText": {
+    "message": "Link im Text: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "uebersetzung": {
+    "message": "Typische Fehler maschineller Übersetzung: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "leerzeichenVorZeichen": {
+    "message": "Leerzeichen vor ? oder !"
+  },
+  "schreibweise": {
+    "message": "Auffällig viele Großbuchstaben oder Ausrufezeichen."
+  },
+  "textGekuerzt": {
+    "message": "$P1$ (zählt nur $P2$, Text-Signale höchstens $P3$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "textGestrichen": {
+    "message": "$P1$ (zählt nicht mehr, Text-Signale höchstens $P2$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "freundeFamilie": {
+    "message": "Zahlung per „Freunde und Familie“ im Text – dabei gibt es keinen Käuferschutz."
+  },
+  "formulierungen": {
+    "message": "Verdächtige Formulierungen: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "einFoto": {
+    "message": "Die Anzeige hat nur ein Foto."
+  },
+  "vieleAnzeigenPrivat": {
+    "message": "Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler"
+  },
+  "gehacktEins": {
+    "message": "Mögliches gehacktes Konto: älter als $P1$ Jahre, nur 1 Anzeige online und sehr niedriger Preis.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "gehacktMehr": {
+    "message": "Mögliches gehacktes Konto: älter als $P1$ Jahre, nur $P2$ Anzeigen online und sehr niedriger Preis.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "gewerblichImpressum": {
+    "message": "Gewerblicher Anbieter mit Impressum."
+  },
+  "etabliert": {
+    "message": "Etablierter Verkäufer: Konto älter als $P1$ Jahre und $P2$ Abzeichen.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "abholungSicherBezahlen": {
+    "message": "Abholung möglich und „Sicher bezahlen“ wird angeboten."
+  },
+  "deckelFreundeFamilie": {
+    "message": "Wegen „Freunde und Familie“ ist der Score auf höchstens $P1$ begrenzt.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "preisAuffaellig": {
+    "message": "Preis deutlich unter vergleichbaren Angeboten (Median $P1$)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoFremd": {
+    "message": "Gleiches Foto in Anzeige eines anderen Verkäufers (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoOriginal": {
+    "message": "Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original"
+  },
+  "herstellerfoto": {
+    "message": "Herstellerfoto, wird von mehreren Anbietern genutzt"
+  },
+  "textFremd": {
+    "message": "Fast gleicher Beschreibungstext in Anzeige eines anderen Verkäufers (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fotoGleicherVerkaeufer": {
+    "message": "Hinweis: Gleiches Foto in weiterer Anzeige desselben Verkäufers (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "textGleicherVerkaeufer": {
+    "message": "Hinweis: Gleicher Text in weiterer Anzeige desselben Verkäufers (ID $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehltKontoalter": {
+    "message": "Kontoalter"
+  },
+  "fehltAbzeichen": {
+    "message": "Abzeichen"
+  },
+  "fehltBeschreibung": {
+    "message": "Beschreibung"
+  },
+  "fehltFotos": {
+    "message": "Fotos"
+  },
+  "einklappen": {
+    "message": "Einklappen"
+  },
+  "ausklappen": {
+    "message": "Ausklappen"
+  },
+  "keineAuffaelligkeiten": {
+    "message": "Keine Auffälligkeiten gefunden."
+  },
+  "fehlendText": {
+    "message": "Nicht gefunden, daher nicht bewertet: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "hinweisKeinBeweis": {
+    "message": "Automatische Einschätzung – kein Beweis."
+  },
+  "lesefehler": {
+    "message": "Die Anzeige konnte nicht gelesen werden. Lade die Seite neu. Hilft das nicht, hat Kleinanzeigen vermutlich den Seitenaufbau geändert."
+  },
+  "einstellungen": {
+    "message": "Einstellungen"
+  },
+  "abgleichLaeuft": {
+    "message": "Datenbank-Abgleich läuft …"
+  },
+  "abgleichAus": {
+    "message": "Datenbank-Abgleich ist ausgeschaltet."
+  },
+  "abgleichFehler": {
+    "message": "Datenbank-Abgleich nicht möglich: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abgleichKeine": {
+    "message": "keine Anzeige mit gleichem Foto oder Text bekannt"
+  },
+  "abgleichEine": {
+    "message": "1 Anzeige mit gleichem Foto oder Text"
+  },
+  "abgleichMehrere": {
+    "message": "$P1$ Anzeigen mit gleichem Foto oder Text",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abgleichErgebnis": {
+    "message": "Datenbank-Abgleich: $P1$, $P2$ Vergleichspreise.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "nichtVerglicheneFotos": {
+    "message": "Nicht verglichene Fotos: $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "sucheKnopf": {
+    "message": "Ähnliche Anzeigen suchen"
+  },
+  "sucheLaeuft": {
+    "message": "Suche läuft …"
+  },
+  "sucheAutoStart": {
+    "message": "Warnsignal gefunden – die Suche startet von selbst."
+  },
+  "sucheUeberschrift": {
+    "message": "Ähnliche Anzeigen"
+  },
+  "sucheAutomatisch": {
+    "message": "Wegen eines Warnsignals automatisch gesucht."
+  },
+  "sucheZusammenfassung": {
+    "message": "Gesucht nach „$P1$“ am $P2$, $P3$ Ergebnisse geprüft.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
+  "sucheKeineTreffer": {
+    "message": "Keine Anzeige mit gleichem Foto oder sehr ähnlichem Titel gefunden."
+  },
+  "fotosNichtVerglichen": {
+    "message": "Fotos konnten nicht verglichen werden."
+  },
+  "verkaeuferUnbekannt": {
+    "message": "Verkäufer nicht lesbar – Treffer können von ihm selbst stammen."
+  },
+  "titelHinweis": {
+    "message": "Ähnliche Titel sind bei gängigen Artikeln normal. Aussagekräftiger ist ein gleiches Foto."
+  },
+  "merkmalFoto": {
+    "message": "gleiches Foto"
+  },
+  "merkmalTitel": {
+    "message": "ähnlicher Titel"
+  },
+  "merkmalVerkaeufer": {
+    "message": "selber Verkäufer"
+  },
+  "preisZuWenige": {
+    "message": "Preisvergleich: nur $P1$ vergleichbare Preise, nötig sind $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisMedian": {
+    "message": "Preisvergleich: Median $P1$ aus $P2$ vergleichbaren Angeboten.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wartenAuto": {
+    "message": "Warnsignal gefunden – die Suche startet in $P1$ Sekunden.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wartenHand": {
+    "message": "Bitte noch $P1$ Sekunden warten, dann erneut klicken.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "erweiterungNeu": {
+    "message": "Erweiterung wurde neu geladen – bitte Seite neu laden."
+  },
+  "bildersucheUeberschrift": {
+    "message": "Fotos rückwärts suchen"
+  },
+  "fotoNr": {
+    "message": "Foto $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "bildsucheLens": {
+    "message": "Mit Google Lens suchen"
+  },
+  "bildsucheTineye": {
+    "message": "Mit TinEye suchen"
+  },
+  "bildsucheBing": {
+    "message": "Mit der Bing-Bildersuche suchen"
+  },
+  "fehlerServerNichtErreichbar": {
+    "message": "Server nicht erreichbar. In den Einstellungen „Verbindung testen“."
+  },
+  "fehlerServerHttp": {
+    "message": "Server antwortet mit HTTP $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerKleinanzeigenNichtErreichbar": {
+    "message": "Kleinanzeigen ist nicht erreichbar."
+  },
+  "fehlerSucheAbgelehnt": {
+    "message": "Kleinanzeigen hat die Suche abgelehnt (HTTP $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "fehlerSucheUnlesbar": {
+    "message": "Die Suchergebnisse waren nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Suche."
+  },
+  "fehlerKeineSuchwoerter": {
+    "message": "Der Titel enthält keine Wörter, nach denen sich suchen lässt."
+  },
+  "fehlerServerAdresse": {
+    "message": "Die Server-Adresse in den Einstellungen ist ungültig."
+  },
+  "fehlerVerkaeufer": {
+    "message": "Verkäuferdaten nicht lesbar."
+  },
+  "popupLaden": {
+    "message": "Wird geladen …"
+  },
+  "popupKeineAnzeige": {
+    "message": "Öffne eine Anzeige auf kleinanzeigen.de, um sie zu prüfen."
+  },
+  "popupWirdGelesen": {
+    "message": "Die Anzeige wird noch gelesen oder konnte nicht gelesen werden."
+  },
+  "popupNeuLaden": {
+    "message": "Öffne eine Anzeige auf kleinanzeigen.de. Ist schon eine offen, lade die Seite einmal neu."
+  },
+  "popupScoreTitel": {
+    "message": "Vertrauens-Score (100 = unauffällig)"
+  },
+  "popupWeitere": {
+    "message": "$P1$ weitere im Panel auf der Seite.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "optionenTitel": {
+    "message": "Anzeigen-Check – Einstellungen"
+  },
+  "bildrechtText": {
+    "message": "Für den Foto-Vergleich und die Suche nach ähnlichen Anzeigen braucht die Erweiterung Zugriff auf Kleinanzeigen und die dortigen Bilder."
+  },
+  "bildrechtKnopf": {
+    "message": "Zugriff erlauben"
+  },
+  "spracheLabel": {
+    "message": "Sprache"
+  },
+  "spracheAuto": {
+    "message": "Automatisch (Browsersprache)"
+  },
+  "spracheHilfe": {
+    "message": "Erkennungsregeln und Suchwörter bleiben deutsch, weil die Anzeigen deutsch sind."
+  },
+  "backendLabel": {
+    "message": "Server-Adresse (Backend-URL)"
+  },
+  "backendHilfe": {
+    "message": "Leer lassen, um ohne Datenbank-Abgleich zu prüfen."
+  },
+  "teilenLabel": {
+    "message": "Anonyme Hashes teilen"
+  },
+  "teilenHilfe": {
+    "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos und Texte selbst werden nie übertragen."
+  },
+  "autosucheLabel": {
+    "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen"
+  },
+  "autosucheHilfe": {
+    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte oder verdächtige Formulierungen. Die Suche läuft dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige. Ausgeschaltet wird nur auf deinen Klick gesucht."
+  },
+  "speichern": {
+    "message": "Speichern"
+  },
+  "verbindungTesten": {
+    "message": "Verbindung testen"
+  },
+  "cacheLeeren": {
+    "message": "Zwischenspeicher leeren"
+  },
+  "kennungTitel": {
+    "message": "Kennung dieser Erweiterung"
+  },
+  "kennungHilfe": {
+    "message": "Diese Zeile gehört auf dem Server in die Datei config.php unter allowed_origins (bei Firefox genügt moz-extension://*)."
+  },
+  "kopieren": {
+    "message": "Kopieren"
+  },
+  "urlUngueltig": {
+    "message": "Ungültige Adresse. Sie muss mit https:// beginnen."
+  },
+  "gespeichert": {
+    "message": "Gespeichert. Gilt für Anzeigen, die du ab jetzt öffnest oder neu lädst."
+  },
+  "keineAdresse": {
+    "message": "Es ist keine Server-Adresse eingetragen."
+  },
+  "testeVerbindung": {
+    "message": "Teste Verbindung …"
+  },
+  "verbindungOk": {
+    "message": "Verbindung in Ordnung (Server-Version $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "keineVerbindung": {
+    "message": "Keine Verbindung. Prüfe die Adresse und ob $P1$ in der config.php unter allowed_origins steht.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "serverMeldet": {
+    "message": "Server meldet: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "cacheGeleert": {
+    "message": "Zwischenspeicher geleert ($P1$ Einträge).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kennungKopiert": {
+    "message": "Kennung kopiert."
+  }
+}

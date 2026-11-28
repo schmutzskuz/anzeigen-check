@@ -1,8 +1,9 @@
-/** Einstellungsseite: Server-Adresse, Datenteilung, automatische Suche, Verbindungstest. */
+/** Einstellungsseite: Sprache, Server-Adresse, Datenteilung, automatische Suche, Verbindungstest. */
 (() => {
   'use strict';
-  const { einstellungen } = globalThis.AnzeigenCheck;
+  const { einstellungen, i18n } = globalThis.AnzeigenCheck;
   const api = globalThis.browser ?? globalThis.chrome;
+  const t = (schluessel, werte) => i18n.t(schluessel, werte);
   const element = (id) => document.getElementById(id);
   const BILD_RECHT = { origins: ['https://www.kleinanzeigen.de/*', 'https://img.kleinanzeigen.de/*'] };
   const TIMEOUT_MS = 15000;
@@ -18,7 +19,7 @@
   /** Liest die eingegebene Adresse; meldet ungültige Eingaben und liefert dann null. */
   function eingegebeneUrl() {
     const url = einstellungen.normalisiereUrl(element('backend').value);
-    if (url === null) status('Ungültige Adresse. Sie muss mit https:// beginnen.', 'schlecht');
+    if (url === null) status(t('urlUngueltig'), 'schlecht');
     return url;
   }
 
@@ -27,10 +28,22 @@
     const backendUrl = eingegebeneUrl();
     if (backendUrl === null) return;
     await einstellungen.speichere({
-      backendUrl, teilen: element('teilen').checked, autoSuche: element('autosuche').checked,
+      backendUrl,
+      teilen: element('teilen').checked,
+      autoSuche: element('autosuche').checked,
+      sprache: element('sprache').value,
     });
     element('backend').value = backendUrl;
-    status('Gespeichert. Gilt für Anzeigen, die du ab jetzt öffnest oder neu lädst.', 'gut');
+    status(t('gespeichert'), 'gut');
+  }
+
+  /** Die Sprache gilt sofort, auch in geöffneten Anzeigen. */
+  async function spracheWechseln() {
+    const sprache = element('sprache').value;
+    await einstellungen.speichere({ sprache });
+    await i18n.laden(sprache);
+    i18n.uebersetzeSeite();
+    status('');
   }
 
   async function holeJson(url, optionen) {
@@ -44,11 +57,11 @@
     const url = eingegebeneUrl();
     if (url === null) return;
     if (!url) {
-      status('Es ist keine Server-Adresse eingetragen.', 'schlecht');
+      status(t('keineAdresse'), 'schlecht');
       return;
     }
     element('testen').disabled = true;
-    status('Teste Verbindung …');
+    status(t('testeVerbindung'));
     try {
       const health = await holeJson(`${url}/api.php?action=health`);
       // Probeanfrage, die nichts speichert: prüft auch den Weg, den die Anzeigenprüfung nimmt
@@ -61,11 +74,11 @@
           imageHashes: [], share: false,
         }),
       });
-      status(`Verbindung in Ordnung (Server-Version ${health.version}).`, 'gut');
+      status(t('verbindungOk', health.version), 'gut');
     } catch (fehler) {
       status(fehler instanceof TypeError || fehler.name === 'TimeoutError'
-        ? `Keine Verbindung. Prüfe die Adresse und ob ${eigeneOrigin} in der config.php unter allowed_origins steht.`
-        : `Server meldet: ${fehler.message}`, 'schlecht');
+        ? t('keineVerbindung', eigeneOrigin)
+        : t('serverMeldet', fehler.message), 'schlecht');
     } finally {
       element('testen').disabled = false;
     }
@@ -75,7 +88,7 @@
     const alles = await api.storage.local.get(null);
     const eintraege = Object.keys(alles).filter((k) => /^(check|suche|autosuche):/.test(k));
     await api.storage.local.remove(eintraege);
-    status(`Zwischenspeicher geleert (${eintraege.length} Einträge).`, 'gut');
+    status(t('cacheGeleert', eintraege.length), 'gut');
   }
 
   async function pruefeBildRecht() {
@@ -83,21 +96,26 @@
   }
 
   async function start() {
+    const werte = await einstellungen.lade();
+    await i18n.laden(werte.sprache);
+    i18n.uebersetzeSeite();
+
     element('origin').textContent = eigeneOrigin;
     element('formular').noValidate = true;
     element('formular').addEventListener('submit', speichern);
+    element('sprache').addEventListener('change', spracheWechseln);
     element('testen').addEventListener('click', testen);
     element('leeren').addEventListener('click', leeren);
     element('kopieren').addEventListener('click', async () => {
       await navigator.clipboard.writeText(eigeneOrigin);
-      status('Kennung kopiert.', 'gut');
+      status(t('kennungKopiert'), 'gut');
     });
     element('bildrecht-erlauben').addEventListener('click', async () => {
       await api.permissions.request(BILD_RECHT);
       await pruefeBildRecht();
     });
 
-    const werte = await einstellungen.lade();
+    element('sprache').value = i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
     element('backend').value = werte.backendUrl;
     element('teilen').checked = werte.teilen !== false;
     element('autosuche').checked = werte.autoSuche !== false;
