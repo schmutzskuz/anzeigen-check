@@ -1,0 +1,144 @@
+/* Alle Regeln sind auf die eigenen IDs begrenzt, damit die Seite unberührt bleibt. */
+
+#ac-panel,
+#ac-panel *,
+#ac-bildersuche,
+#ac-bildersuche * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* ---------- Panel oben rechts ---------- */
+
+#ac-panel {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow: hidden;
+  background: #fff;
+  color: #1d1f21;
+  border: 1px solid #d6d9dc;
+  border-top: 5px solid var(--ac-farbe);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+#ac-panel.ac-gruen { --ac-farbe: #2e9e44; }
+#ac-panel.ac-gelb { --ac-farbe: #f0b400; }
+#ac-panel.ac-rot { --ac-farbe: #d93025; }
+#ac-panel.ac-unbekannt { --ac-farbe: #8a9096; }
+
+#ac-panel.ac-eingeklappt { width: auto; }
+#ac-panel.ac-eingeklappt .ac-inhalt { display: none; }
+
+#ac-panel .ac-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#ac-panel .ac-kopf:focus-visible { outline: 2px solid #1a73e8; outline-offset: -2px; }
+#ac-panel .ac-licht { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ac-farbe); }
+#ac-panel .ac-name { flex: 1; font-weight: 600; text-align: left; white-space: nowrap; }
+#ac-panel .ac-kurz { font-weight: 600; font-variant-numeric: tabular-nums; }
+#ac-panel .ac-pfeil { color: #6b7177; }
+
+#ac-panel .ac-inhalt { overflow-y: auto; padding: 4px 12px 12px; border-top: 1px solid #eceef0; }
+
+#ac-panel .ac-ampelzeile { display: flex; align-items: center; gap: 12px; padding: 8px 0 10px; }
+#ac-panel .ac-ampel { display: flex; gap: 5px; padding: 6px 8px; background: #26292c; border-radius: 16px; }
+#ac-panel .ac-lampe { width: 14px; height: 14px; border-radius: 50%; opacity: 0.2; }
+#ac-panel .ac-lampe-rot { background: #ff4d40; }
+#ac-panel .ac-lampe-gelb { background: #ffc61a; }
+#ac-panel .ac-lampe-gruen { background: #3ecf5c; }
+#ac-panel .ac-lampe.ac-an { opacity: 1; box-shadow: 0 0 6px currentColor; }
+#ac-panel .ac-urteil { display: block; font-size: 16px; font-weight: 700; }
+#ac-panel .ac-score { display: block; color: #5a6066; font-size: 12px; }
+
+#ac-panel .ac-gruende { list-style: none; }
+#ac-panel .ac-gruende li { display: flex; gap: 8px; padding: 7px 0; border-top: 1px solid #eceef0; }
+#ac-panel .ac-punkte {
+  flex: none;
+  align-self: flex-start;
+  min-width: 36px;
+  padding: 1px 4px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+#ac-panel .ac-plus .ac-punkte { background: #fde5e3; color: #a31b12; }
+#ac-panel .ac-minus .ac-punkte { background: #e0f3e4; color: #1c6b2c; }
+#ac-panel .ac-info .ac-punkte { background: #e8eaed; color: #43484d; }
+
+#ac-panel .ac-leer { padding: 8px 0; border-top: 1px solid #eceef0; }
+#ac-panel .ac-fehlend { margin-top: 6px; color: #8a5a00; font-size: 12px; }
+#ac-panel .ac-hinweis { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #6b7177; font-size: 11px; }
+
+/* ---------- Bildersuche unter der Galerie ---------- */
+
+#ac-bildersuche {
+  margin: 8px 0;
+  padding: 12px;
+  background: #fff;
+  color: #1d1f21;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#ac-bildersuche h2 { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+
+#ac-bildersuche .ac-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+
+#ac-bildersuche .ac-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid #e1e4e7;
+  border-radius: 8px;
+}
+
+#ac-bildersuche img { width: 100%; height: 90px; object-fit: contain; background: #f4f5f6; border-radius: 4px; }
+#ac-bildersuche figcaption { color: #5a6066; text-align: center; }
+#ac-bildersuche .ac-knoepfe { display: flex; gap: 4px; }
+
+#ac-bildersuche .ac-knoepfe a {
+  flex: 1;
+  padding: 4px 2px;
+  border: 1px solid #c6cacf;
+  border-radius: 12px;
+  color: #1d1f21;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+
+#ac-bildersuche .ac-knoepfe a:hover,
+#ac-bildersuche .ac-knoepfe a:focus-visible { background: #eef4fe; border-color: #1a73e8; }
+
+@media print {
+  #ac-panel,
+  #ac-bildersuche { display: none; }
+}

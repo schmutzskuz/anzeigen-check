@@ -1,0 +1,31 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  width: 300px;
+  padding: 12px;
+  background: #fff;
+  color: #1d1f21;
+  font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+h1 { font-size: 14px; font-weight: 600; }
+
+.urteil { display: flex; align-items: center; gap: 8px; }
+#licht { width: 14px; height: 14px; border-radius: 50%; }
+#licht.gruen { background: #2e9e44; }
+#licht.gelb { background: #f0b400; }
+#licht.rot { background: #d93025; }
+#ampeltext { flex: 1; font-size: 16px; }
+#score { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+#titel { margin: 6px 0; overflow: hidden; color: #5a6066; text-overflow: ellipsis; white-space: nowrap; }
+
+ul { list-style: none; }
+li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid #eceef0; }
+.punkte { flex: none; min-width: 32px; font-weight: 700; text-align: right; }
+.plus .punkte { color: #a31b12; }
+.minus .punkte { color: #1c6b2c; }
+.info .punkte { color: #5a6066; }
+
+.hinweis { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #6b7177; font-size: 11px; }

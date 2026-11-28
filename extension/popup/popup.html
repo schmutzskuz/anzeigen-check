@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <title>Anzeigen-Check</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" width="20" height="20" alt="">
+    <h1>Anzeigen-Check</h1>
+  </header>
+
+  <p id="meldung">Wird geladen …</p>
+
+  <section id="ergebnis" hidden>
+    <div class="urteil">
+      <span id="licht"></span>
+      <strong id="ampeltext"></strong>
+      <span id="score"></span>
+    </div>
+    <p id="titel"></p>
+    <ul id="gruende"></ul>
+    <p class="hinweis">Automatische Einschätzung – kein Beweis.</p>
+  </section>
+
+  <script src="popup.js"></script>
+</body>
+</html>

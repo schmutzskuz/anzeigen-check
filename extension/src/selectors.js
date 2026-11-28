@@ -1,0 +1,74 @@
+/**
+ * ALLE seitenspezifischen Selektoren und Textmuster von Kleinanzeigen.
+ * Wenn Kleinanzeigen das Seitenlayout ändert, muss nur diese Datei angepasst werden.
+ *
+ * Abgeleitet aus einer gespeicherten Anzeigenseite (Astro-Frontend, Stand 11/2026).
+ */
+(() => {
+  'use strict';
+  const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+
+  AC.selectors = {
+    // Pfad einer Anzeigenseite: /s-anzeige/<titel>/<anzeigenId>-<kategorie>-<ort>
+    anzeigenPfad: /^\/s-anzeige\/(?:[^/]*\/)?(\d{6,})(?:-\d+)*\/?$/,
+
+    // Eingebettete JSON-Daten (bevorzugte Quelle, stabiler als das Layout).
+    json: {
+      insel: 'astro-island[props]',
+      // Nur Inseln, deren props diesen Schlüssel enthalten, werden dekodiert.
+      anzeigenMerkmal: '"userDetails"',
+      bewertungsMerkmal: '"userReputationData"',
+    },
+
+    // DOM-Selektoren (Rückfall, wenn die JSON-Daten fehlen)
+    titel: '#viewad-title',
+    // Versteckte Zusätze im Titel wie "Reserviert •" oder "Gelöscht •"
+    titelZusaetze: 'span',
+    preis: '#viewad-price',
+    preisMeta: '#viewad-main-info meta[itemprop="price"]',
+    versandText: '#viewad-price + span',
+    beschreibung: '#viewad-description-text',
+    ort: '#viewad-locality',
+    kategorie: '#vap-brdcrmb [itemprop="itemListElement"] [itemprop="name"]',
+    // Erster Breadcrumb-Eintrag ist die Startseite und zählt nicht als Kategorie
+    kategorieStartseite: /^kleinanzeigen$/i,
+    anzeigenIdBox: '#viewad-ad-id-box',
+    // Alle Fotos der Galerie (data-ix = Position im Karussell)
+    galerieBilder: '#viewad-image, div[data-ix] img[src*="/prod-ads/images/"]',
+
+    profil: {
+      box: '#viewad-profile-box',
+      name: '#viewad-contact a[href*="userId="]:not([aria-label])',
+      abzeichen: '#viewad-contact a[href*="/hilfe/"]',
+      abzeichenText: /zufriedenheit|freundlich|zuverlässig|\btop\b/i,
+      privat: /privater\s+(?:nutzer|anbieter)/i,
+      gewerblich: /gewerblicher\s+(?:nutzer|anbieter)/i,
+      aktivSeit: /aktiv\s+seit\s*(\d{1,2}\.\d{1,2}\.\d{4})/i,
+      anzeigenOnline: '#poster-other-ads-link',
+    },
+
+    sicherBezahlen: {
+      // Diese Container füllt Kleinanzeigen erst nachträglich
+      container: '#buyer-protection-banner, #trxVipSectionContainer',
+      text: /sicher\s+bezahlen|käuferschutz|direkt\s+kaufen/i,
+    },
+
+    versand: {
+      attributName: /^versand$/i,
+      nurAbholung: /nur\s+abholung/i,
+      moeglich: /versand/i,
+    },
+
+    // Hier wird die Leiste mit den Buttons zur Bildersuche eingefügt (direkt unter der Galerie)
+    bildersucheAnker: '#viewad-main-info',
+
+    // Bildgröße in den Bild-URLs: ?rule=$_57.AUTO ist die größte Variante
+    bild: {
+      host: /^https:\/\/img\.kleinanzeigen\.de\//,
+      groessenParameter: /([?&]rule=)\$_\d+\.(\w+)/i,
+      groessteRegel: '$_57',
+      // kleine Variante für die Vorschaubilder in unserer Leiste
+      vorschauRegel: '$_2',
+    },
+  };
+})();
