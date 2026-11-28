@@ -359,9 +359,29 @@
         && (variante ? gleichesProdukt(anzeige.titel, e.titel, variante)
           : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
         && !istUnvergleichbar(e.titel, anzeige.titel) && !istFuerPlattform(e.titel, anzeige.titel))
-      .map((e) => ({ adId: e.adId, cent: e.preis ? AC.parser.euroTextZuCent(e.preis) : null }))
+      // Für die Liste der Vergleichsangebote im Panel (bleibt im Browser)
+      .map(({ adId, titel, preis, ort, link, vorschauUrl }) => ({
+        adId, titel, preis, ort, link, vorschauUrl, cent: preis ? AC.parser.euroTextZuCent(preis) : null,
+      }))
       .filter((p) => p.cent > 0);
     return { ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null };
+  }
+
+  /**
+   * Vergleichsangebote ohne Ausreißer nach unten, sortiert nach Nähe zum Median.
+   * @param {{cent:number}[]} eintraege
+   * @returns {{median:number|null, anzahl:number, eintraege:object[]}}
+   */
+  function bereinigeAngebote(eintraege) {
+    if (!eintraege.length) return { median: null, anzahl: 0, eintraege: [] };
+    const untergrenze = median(eintraege.map((e) => e.cent)) * AUSREISSER_ANTEIL;
+    const bereinigt = eintraege.filter((e) => e.cent >= untergrenze);
+    const mitte = median(bereinigt.map((e) => e.cent));
+    return {
+      median: mitte,
+      anzahl: bereinigt.length,
+      eintraege: [...bereinigt].sort((a, b) => Math.abs(a.cent - mitte) - Math.abs(b.cent - mitte) || a.cent - b.cent),
+    };
   }
 
   /** Median ohne Ausreißer nach unten (unter 10 % des Medians). */
@@ -437,6 +457,6 @@
 
   AC.suche = {
     suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform,
-    istBundle, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, kernwoerter,
+    istBundle, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, bereinigeAngebote, kernwoerter,
   };
 })();

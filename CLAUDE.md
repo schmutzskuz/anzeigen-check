@@ -142,6 +142,11 @@ Umgesetzt so:
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`, mit Versionsstand – nach einem Update gilt es
   nicht mehr und die Suche ist von Hand wieder möglich); fehlgeschlagene Suchen zählen nicht.
 - In der Liste „ähnlicher Titel“ erscheinen keine Tausch-, Such-, Zubehör- oder Defekt-Anzeigen.
+- Unter dem Preisvergleich stehen die genutzten Vergleichsangebote (ohne Ausreißer), sortiert nach
+  Nähe zum Median: 3 sichtbar, der Rest einklappbar („Alle N Vergleichsangebote anzeigen“), je
+  Vorschaubild, Titel als Link, Preis, Ort und „Vergleichspreis“ bzw. „aus Datenbank“ (nur Nummer
+  und Preis). „Keine Anzeige mit gleichem Foto …“ nur ohne Treffer und ohne Vergleichsangebote.
+  Bei Vorrang der Foto-Gruppe keine Liste.
   Nichts davon geht ans Backend.
 
 ### Weitere Anzeigen des Verkäufers (umgesetzt)

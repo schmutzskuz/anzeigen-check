@@ -210,3 +210,10 @@
   #ac-panel,
   #ac-bildersuche { display: none; }
 }
+
+/* Vergleichsangebote des Preisvergleichs: 3 sichtbar, der Rest einklappbar */
+#ac-panel .ac-mehr summary { color: var(--ac-akzent); font-size: 12px; cursor: pointer; list-style: none; }
+#ac-panel .ac-mehr summary::-webkit-details-marker { display: none; }
+#ac-panel .ac-mehr summary::after { content: " ▾"; color: var(--ac-grau); font-size: 10px; }
+#ac-panel .ac-mehr[open] summary::after { content: " ▴"; }
+#ac-panel .ac-mehr summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }

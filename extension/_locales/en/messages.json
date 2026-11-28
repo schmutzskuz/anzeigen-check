@@ -924,5 +924,27 @@
         "content": "$3"
       }
     }
+  },
+  "anzeigeNummer": {
+    "message": "Ad $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "merkmalVergleichspreis": {
+    "message": "Comparison price"
+  },
+  "merkmalDatenbank": {
+    "message": "from database"
+  },
+  "alleAngebote": {
+    "message": "Show all $P1$ comparison offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -209,6 +209,36 @@
         h('span', { class: 'ac-merkmale' }, ...merkmale)));
   }
 
+  const SICHTBARE_ANGEBOTE = 3;
+
+  /** Ein Vergleichsangebot: aus der Suche mit Link, aus der Datenbank nur Nummer und Preis. */
+  function angebotEintrag(angebot) {
+    const titel = angebot.link
+      ? h('a', { href: angebot.link, target: '_blank', rel: 'noopener noreferrer' }, angebot.titel)
+      : h('span', {}, angebot.titel || t('anzeigeNummer', angebot.adId));
+    const preis = angebot.preis || AC.i18n.euro(angebot.cent);
+    return h('li', {},
+      angebot.vorschauUrl ? h('img', { src: angebot.vorschauUrl, alt: '', loading: 'lazy' }) : null,
+      h('div', {}, titel,
+        h('span', { class: 'ac-eckdaten' }, [preis, angebot.ort].filter(Boolean).join(' · ')),
+        h('span', { class: 'ac-merkmale' }, t(angebot.ausDatenbank ? 'merkmalDatenbank' : 'merkmalVergleichspreis'))));
+  }
+
+  /** Die für den Preisvergleich genutzten Angebote: 3 sichtbar, der Rest einklappbar. */
+  function angebotListe(preis) {
+    const angebote = preis?.angebote ?? [];
+    if (!angebote.length) return null;
+    const erste = angebote.slice(0, SICHTBARE_ANGEBOTE);
+    const rest = angebote.slice(SICHTBARE_ANGEBOTE);
+    return h('div', { class: 'ac-angebote' },
+      h('ul', { class: 'ac-treffer' }, ...erste.map(angebotEintrag)),
+      rest.length
+        ? h('details', { class: 'ac-mehr' },
+          h('summary', {}, t('alleAngebote', angebote.length)),
+          h('ul', { class: 'ac-treffer' }, ...rest.map(angebotEintrag)))
+        : null);
+  }
+
   function preisZeile({ median, anzahl, ausDatenbank = 0 }) {
     const benoetigt = AC.rules.GRENZEN.preisMinVergleichswerte;
     if (anzahl < benoetigt) return t('preisZuWenige', [anzahl, benoetigt]);
@@ -237,7 +267,7 @@
     const teil = (...inhalt) => abschnitt('ac-suche', t('sucheUeberschrift'), ...inhalt);
 
     // Vor der Suche: Variante und ggf. Preise aus der Datenbank
-    if (!suche) return teil(varianteZeile, preisAbsatz, knopf(t('sucheKnopf')));
+    if (!suche) return teil(varianteZeile, preisAbsatz, preisBasis?.art === 'foto' ? null : angebotListe(preis), knopf(t('sucheKnopf')));
     if (suche.status === 'laeuft') {
       return teil(
         suche.automatisch ? h('p', { class: 'ac-meldung' }, t('sucheAutoStart')) : null,
@@ -257,12 +287,13 @@
     return teil(
       d.automatisch ? h('p', { class: 'ac-eckdaten' }, t('sucheAutomatisch')) : null,
       h('p', { class: 'ac-eckdaten' }, t('sucheZusammenfassung', [d.woerter.join(' '), AC.i18n.datum(d.zeit), d.geprueft])),
-      d.treffer.length
-        ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag))
-        : h('p', {}, t('sucheKeineTreffer')),
+      d.treffer.length ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag)) : null,
+      // Ohne Treffer und ohne Vergleichsangebote: kurze Meldung
+      !d.treffer.length && !(preisBasis?.art !== 'foto' && preis?.angebote?.length) ? h('p', {}, t('sucheKeineTreffer')) : null,
       varianteZeile,
       // Gleiches Foto hat Vorrang vor dem Titelvergleich; dann steht hier die Basis
       preisAbsatz,
+      preisBasis?.art === 'foto' ? null : angebotListe(preis),
       ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
   }
 
@@ -451,24 +482,27 @@
   /**
    * Vergleichspreise aus der Suche und – bei einer Variante aus der Beschreibung – aus der
    * Datenbank (Anzeigen mit allen Wörtern der Variante im Titel), ohne doppelte Anzeigen.
-   * @returns {{median, anzahl, ausDatenbank, kategorie}|null}
+   * @returns {{median, anzahl, ausDatenbank, kategorie, angebote}|null} angebote: die genutzten
+   *   Vergleichsangebote, nach Nähe zum Median sortiert
    */
   function vereintePreise({ abgleich, suche, anzeigenId }) {
     const pv = suche?.daten?.preisvergleich;
     const datenbank = abgleich?.treffer?.variantPrices ?? [];
     // Ältere gespeicherte Suchen haben keine Einzelpreise
     if (!Array.isArray(pv?.preise) && !datenbank.length) return pv?.anzahl ? pv : null;
-    const preise = new Map((pv?.preise ?? []).map((p) => [String(p.adId), p.cent]));
-    let ausDatenbank = 0;
+    const angebote = new Map((pv?.preise ?? []).map((p) => [String(p.adId), p]));
     for (const p of datenbank) {
       const id = String(p.adId);
-      if (id === String(anzeigenId) || preise.has(id) || !(p.priceCents > 0)) continue;
-      preise.set(id, p.priceCents);
-      ausDatenbank++;
+      if (id === String(anzeigenId) || angebote.has(id) || !(p.priceCents > 0)) continue;
+      angebote.set(id, { adId: id, cent: p.priceCents, ausDatenbank: true });
     }
-    if (!preise.size) return null;
+    if (!angebote.size) return null;
+    const { median, anzahl, eintraege } = AC.suche.bereinigeAngebote([...angebote.values()]);
     // kategorie: Die Datenbank vergleicht nur innerhalb derselben Kategorie
-    return { ...AC.suche.medianOhneAusreisser([...preise.values()]), ausDatenbank, kategorie: pv ? pv.kategorie : 'datenbank' };
+    return {
+      median, anzahl, angebote: eintraege, kategorie: pv ? pv.kategorie : 'datenbank',
+      ausDatenbank: eintraege.filter((e) => e.ausDatenbank).length,
+    };
   }
 
   function alleTreffer({ abgleich, suche, verkaeufer, anzeigenId }) {

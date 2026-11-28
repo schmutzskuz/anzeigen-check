@@ -2,6 +2,12 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.21.0 – 28.11.2026
+
+- „Ähnliche Anzeigen“ zeigt die für den Preisvergleich genutzten Vergleichsangebote: die 3
+  nächsten am Median, der Rest einklappbar; Angebote aus der Datenbank mit „aus Datenbank“.
+- „Keine Anzeige mit gleichem Foto …“ erscheint nur noch, wenn es auch keine Vergleichsangebote gibt.
+
 ## Erweiterung 0.20.0, Backend 0.7.0 – 28.11.2026
 
 - Variante aus der Beschreibung („Zelda Edition“, „Digital Edition“, „Pro“, „256 GB“) wird
