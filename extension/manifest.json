@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Anzeigen-Check",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Prüft die geöffnete Kleinanzeigen-Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit Begründungen.",
   "icons": {
     "16": "icons/icon16.png",

@@ -102,6 +102,9 @@ Umgesetzt so:
   die Verkäufer. Verglichen wird je Ergebnis das erste Foto in der Größe des Bild-Hashes.
 - „Sehr ähnlicher Titel“: mindestens 75 % gemeinsame Wörter, gleiche Zahlen, mindestens 3 Wörter.
 - Gleiche Fotos aus der Suche zählen im Score wie Datenbank-Treffer, ähnliche Titel nicht.
+- Preisvergleich: Median der Ergebnisse mit ähnlichem Titel von anderen Verkäufern, ohne
+  Zubehör (Tasche, Hülle, Kabel …, außer hinter „mit“/„inkl.“/„+“), Gesuche, Defektes und leere
+  Verpackungen, ohne Ausreißer unter 10 % des Medians; Regel erst ab 5 Preisen.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
   Nichts davon geht ans Backend.
 
@@ -138,17 +141,23 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
 | Keine Abzeichen / keine Bewertungen | +10 |
 | Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
-| Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „Freunde und Familie“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
+| „Freunde und Familie“ / „F&F“ im Text (nicht bei „kein F&F“ oder „Spaß für Freunde und Familie“) | +20 |
+| Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
-| Preis < 50 % vom Median ähnlicher Anzeigen (nur wenn Backend ≥ 5 Vergleichswerte hat) | +20 |
+| Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
+| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig | +20 |
+| Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
 | **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel) | −10 |
-| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, nicht beim Herstellerfoto) | −10 |
-| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel) | −10 |
+| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“, nicht beim Herstellerfoto) | −10 |
+| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel und bei „Mögliches gehacktes Konto“) | −10 |
+
+**Testfall:** 320 € bei Vergleichsangeboten um 625 €, „Freunde und Familie“ im Text, Konto seit
+2013 mit Top-Abzeichen, 1 Anzeige online → nach der Suche **40/100, rot**.
 
 Fotos werden einzeln gewertet, es zählt nur die schwerste Einstufung (+35 vor +15 vor +5).
 Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehrere“ zählt ein Foto
@@ -170,6 +179,10 @@ IDs vergleichen lassen.
 - **Älteste bekannte Anzeige ist nicht automatisch der Urheber:** Stammt das Foto von außerhalb
   oder ist das Original weder in Datenbank noch Suche, gilt die älteste Kopie als Original.
 - **first_seen** (nur Rückfall) ist die erste Prüfung mit Teilen, nicht das Einstelldatum.
+- **Preisvergleich erst nach Klick:** Ohne Suche (und ohne 5 Datenbank-Preise) greifen weder die
+  Preisregel noch „Mögliches gehacktes Konto“; der Testfall bleibt dann grün.
+- **Wenige vergleichbare Titel:** Titel mit unter 3 Wörtern oder stark abweichender Schreibweise
+  erreichen die 5 Vergleichspreise oft nicht.
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 

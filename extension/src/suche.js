@@ -95,6 +95,55 @@
     return gemeinsam / (a.size + b.size - gemeinsam) >= MIN_TITEL_AEHNLICHKEIT;
   }
 
+  /* ---------- Preisvergleich ---------- */
+
+  // Preise unter diesem Anteil des Medians sind Ausreißer (Platzhalterpreise, Kleinteile)
+  const AUSREISSER_ANTEIL = 0.1;
+  // Zubehör, erkannt am Wortende ("Ledertasche", "Ladekabel"). Steht das Wort hinter
+  // "mit", "inkl.", "+" usw., gehört das Zubehör nur zum Angebot dazu.
+  const ZUBEHOER = /(tasche|huelle|case|cover|folie|schutzglas|panzerglas|kabel|ladegeraet|netzteil|adapter|halterung|staender|zubehoer|gehaeuse|armband|sticker|skin|poster|akku|dock|dockingstation|anleitung|gutschein|attrappe|dummy)[ns]?$/;
+  const DAZU = /\b(?:mit|inkl|incl|inklusive|samt|nebst|und|plus)\b|[+&,;|]/i;
+  // Gesuche, Vermietung, Defektes und leere Verpackungen verzerren den Preis
+  const ANDERES_ANGEBOT = /\b(suche|gesucht|miete|mieten|vermiete|verleih|tausche|tausch|defekte?[rsn]?|kaputte?[rsn]?|bastler|ersatzteile?|leerkarton|leerverpackung|leere (?:ovp|verpackung|karton|schachtel)|nur (?:ovp|verpackung|karton|schachtel|anleitung))\b/g;
+
+  const normal = (text) => AC.textHash.normalisiere(text, { zahlenBehalten: true });
+
+  const zubehoerArten = (titel) => normal(titel).split(' ').map((wort) => wort.match(ZUBEHOER)?.[1]).filter(Boolean);
+  const andereArten = (titel) => normal(titel).match(ANDERES_ANGEBOT) || [];
+
+  /** Ist das Ergebnis Zubehör, ein Gesuch, defekt …, die geprüfte Anzeige aber nicht? */
+  function istUnvergleichbar(titel, eigenerTitel) {
+    const eigeneZubehoer = new Set(zubehoerArten(eigenerTitel));
+    const eigeneAndere = new Set(andereArten(eigenerTitel));
+    const hauptteil = String(titel).split(DAZU)[0];
+    return zubehoerArten(hauptteil).some((art) => !eigeneZubehoer.has(art))
+      || andereArten(titel).some((art) => !eigeneAndere.has(art));
+  }
+
+  function median(werte) {
+    const sortiert = [...werte].sort((a, b) => a - b);
+    const mitte = Math.floor(sortiert.length / 2);
+    return sortiert.length % 2 ? sortiert[mitte] : Math.round((sortiert[mitte - 1] + sortiert[mitte]) / 2);
+  }
+
+  /**
+   * Median der Preise vergleichbarer Ergebnisse anderer Verkäufer (ähnlicher Titel,
+   * kein Zubehör, ohne Ausreißer nach unten).
+   * @returns {{median:number|null, anzahl:number}} Preise in Cent
+   */
+  function preisVergleich(anzeige, ergebnisse) {
+    const eigeneId = anzeige.verkaeufer?.id;
+    const preise = ergebnisse
+      .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
+        && titelAehnlich(anzeige.titel, e.titel) && !istUnvergleichbar(e.titel, anzeige.titel))
+      .map((e) => (e.preis ? AC.parser.euroTextZuCent(e.preis) : null))
+      .filter((cent) => cent > 0);
+    if (!preise.length) return { median: null, anzahl: 0 };
+    const untergrenze = median(preise) * AUSREISSER_ANTEIL;
+    const bereinigt = preise.filter((cent) => cent >= untergrenze);
+    return { median: median(bereinigt), anzahl: bereinigt.length };
+  }
+
   const ZEICHEN = { quot: '"', amp: '&', lt: '<', gt: '>', apos: "'" };
   const entschluessele = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (ganz, code) => {
     if (code[0] !== '#') return ZEICHEN[code] ?? ganz;
@@ -143,5 +192,5 @@
     return s.ergebnisSeite.test(html) && !s.ergebnisEintrag.test(html) ? [] : null;
   }
 
-  AC.suche = { suchwoerter, titelAehnlich, leseErgebnisse };
+  AC.suche = { suchwoerter, titelAehnlich, leseErgebnisse, preisVergleich, istUnvergleichbar };
 })();

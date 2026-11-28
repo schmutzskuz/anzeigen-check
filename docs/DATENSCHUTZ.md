@@ -31,7 +31,8 @@ Lokal im Speicher der Erweiterung liegen:
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden,
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer, die passenden Foto-Hashes und eine
-  laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen). Sie gelten 60 Tage,
+  laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen, außerdem der
+  Vergleichspreis als Median mit der Anzahl der Angebote). Sie gelten 60 Tage,
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten.
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die

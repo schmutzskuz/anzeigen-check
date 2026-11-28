@@ -21,6 +21,9 @@
     formulierungMax: 20,
     nurEinFoto: 5,
     preisAuffaellig: 20,
+    freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
+    gehacktesKonto: 20,        // altes Konto, kaum Anzeigen, sehr niedriger Preis
+    vieleAnzeigenPrivat: 5,
     gleichesFoto: 35,          // genau ein anderer Verkäufer nutzt dasselbe Foto
     herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
     fotoOriginal: 15,          // ein anderer Verkäufer, aber diese Anzeige war zuerst da
@@ -33,8 +36,10 @@
   const GRENZEN = {
     kontoSehrNeuTage: 30,
     kontoNeuMonate: 6,
-    preisAnteilVomMedian: 0.5,
+    preisAnteilVomMedian: 0.6, // darunter gilt der Preis als deutlich zu niedrig
     preisMinVergleichswerte: 5,
+    gehacktMaxAnzeigen: 2,     // höchstens so viele Anzeigen online (und Konto "etabliert" alt)
+    privatMaxAnzeigen: 10,     // mehr ist für Privatnutzer auffällig
     herstellerfotoAbVerkaeufern: 2,
     etabliertJahre: 2,
     etabliertAbzeichen: 2,
@@ -80,10 +85,6 @@
     { name: 'nur Versand', muster: [/(?<!nicht\s)\b(?:nur|ausschlie(?:ß|ss)lich)\s+(?:noch\s+)?(?:(?:per|als)\s+)?versand\b/i] },
     { name: 'keine Abholung', muster: [/\bkeine?\s+(?:selbst)?abholung\b/i, /\babholung\s+(?:ist\s+)?(?:leider\s+)?nicht\s+möglich/i] },
     { name: 'nur Überweisung', muster: [/\b(?:nur|ausschlie(?:ß|ss)lich)\s+(?:(?:per|gegen)\s+)?(?:vorab[\s-]?|bank[\s-]?)?(?:über|ueber)weisung/i] },
-    {
-      name: 'Freunde und Familie',
-      muster: [/freunde\s*(?:und|&|\+|u\.)\s*familie/i, /friends?\s*(?:and|&|\+|n)\s*family/i, /pay\s?pal[\s-]*freunde/i, /\bf\s?&\s?f\b/i, /\bper\s+freunde\b/i],
-    },
     { name: 'bin im Ausland', muster: [/\b(?:bin|befinde\s+mich|lebe|arbeite|wohne)\b[^.!?\n]{0,30}\bim\s+ausland\b/i] },
     { name: 'auf Montage', muster: [/\bauf\s+montage\b/i] },
     { name: 'Umzug ins Ausland', muster: [/\bumzug[s]?\s+ins\s+ausland\b/i, /\bziehe[n]?\b[^.!?\n]{0,20}\bins\s+ausland\b/i] },
@@ -99,6 +100,18 @@
     { name: 'Spedition', muster: [/\bspedition/i] },
   ];
 
+  // PayPal "Freunde und Familie" (eigene Regel). "Spaß für Freunde und Familie" zählt nicht.
+  const FREUNDE_FAMILIE = [
+    /(?<!für\s(?:die\s|deine\s|eure\s|ihre\s|alle\s|alle\sihre\s)?)freunde\s*(?:und|&|\+|u\.)\s*familie/gi,
+    /friends?\s*(?:and|&|\+|n)\s*family/gi,
+    /pay\s?pal[\s-]*freunde/gi,
+    /(?<![\p{L}\d])f\s?(?:&|\+|u\.)\s?f(?![\p{L}\d])/giu,
+    /\bper\s+freunde\b/gi,
+  ];
+  // "kein Freunde und Familie", "bitte nicht per PayPal F&F" bzw. "F&F ist nicht möglich"
+  const VERNEINT_DAVOR = /(?:^|[^\p{L}])(?:kein\p{L}*|nicht|ohne|niemals|nie)\s+(?:(?:per|über|via|an|mit|als|bei|die|das|mehr|paypal|pay\s?pal|zahlung\p{L}*|bezahlung\p{L}*|option)[\s\-„"“]+)*[„"“]?$/iu;
+  const VERNEINT_DANACH = /^[“"”]?\s*(?:(?:wird|werden|ist|geht|zahlung\p{L}*|bezahlung\p{L}*)\s+)*(?:nicht|ausgeschlossen)(?!\p{L})/iu;
+
   const AMPEL_TEXT = { gruen: 'Unauffällig', gelb: 'Vorsicht', rot: 'Hohes Risiko' };
 
   /* ---------- Hilfsfunktionen ---------- */
@@ -108,6 +121,15 @@
   const findeKontakte = (text) => KONTAKT_MUSTER.filter((e) => passt(text, e)).map((e) => e.name);
 
   const findeFormulierungen = (text) => VERDAECHTIGE_FORMULIERUNGEN.filter((e) => passt(text, e)).map((e) => e.name);
+
+  /** Wird "Freunde und Familie" verlangt (und nicht ausdrücklich abgelehnt)? */
+  const verlangtFreundeFamilie = (text) => FREUNDE_FAMILIE.some((muster) => [...text.matchAll(muster)]
+    .some((treffer) => !VERNEINT_DAVOR.test(text.slice(Math.max(0, treffer.index - 60), treffer.index))
+      && !VERNEINT_DANACH.test(text.slice(treffer.index + treffer[0].length, treffer.index + treffer[0].length + 50))));
+
+  const euro = (cent) => (cent / 100).toLocaleString('de-DE', {
+    style: 'currency', currency: 'EUR', minimumFractionDigits: cent % 100 ? 2 : 0,
+  });
 
   const datumDeutsch = (iso) => iso.split('-').reverse().join('.');
 
@@ -138,7 +160,8 @@
    * @param {object} [optionen]
    * @param {Date} [optionen.jetzt]
    * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
-   *   { imageMatches, textMatches, priceMedian, priceCount }, ohne Vergleich null.
+   *   { imageMatches, textMatches, priceMedian, priceCount, suchPreis?: { median, anzahl } },
+   *   ohne Vergleich null.
    *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[], selfFirst? };
    *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
    *   selfFirst (Datenbank kennt die geprüfte Anzeige länger) zählt nur, wenn sich die
@@ -172,6 +195,12 @@
         `Kontakt außerhalb der Plattform im Text: ${kontakte.join(', ')}.`);
     }
 
+    const freundeFamilie = verlangtFreundeFamilie(volltext);
+    if (freundeFamilie) {
+      regel('freunde-familie', PUNKTE.freundeFamilie,
+        'Zahlung per „Freunde und Familie“ im Text – dabei gibt es keinen Käuferschutz.');
+    }
+
     // Verdächtige Formulierungen
     const formulierungen = findeFormulierungen(volltext);
     if (formulierungen.length) {
@@ -182,11 +211,28 @@
     // Fotos
     if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, 'Die Anzeige hat nur ein Foto.');
 
+    if (verkaeufer.gewerblich === false && verkaeufer.anzeigenOnline > GRENZEN.privatMaxAnzeigen) {
+      regel('viele-anzeigen-privat', PUNKTE.vieleAnzeigenPrivat,
+        'Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler');
+    }
+
     if (treffer) bewerteTreffer(ad, treffer, regel);
+
+    // Altes Konto, kaum Anzeigen, sehr niedriger Preis: typisch für übernommene Konten
+    const gehackt = gruende.some((g) => g.id === 'preis-auffaellig')
+      && Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
+      && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
+    if (gehackt) {
+      regel('gehacktes-konto', PUNKTE.gehacktesKonto,
+        `Mögliches gehacktes Konto: älter als ${GRENZEN.etabliertJahre} Jahre, nur `
+        + `${verkaeufer.anzeigenOnline === 1 ? '1 Anzeige' : `${verkaeufer.anzeigenOnline} Anzeigen`} online und sehr niedriger Preis.`);
+    }
 
     // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
     // entlastet nichts: weder Impressum noch "Etablierter Verkäufer" noch Abholung mit
     // "Sicher bezahlen". Beim Herstellerfoto und beim mutmaßlichen Original bleibt alles.
+    // Außerdem: kein Etabliert-Bonus bei möglichem gehacktem Konto, und "Sicher bezahlen"
+    // zählt nicht, wenn der Text "Freunde und Familie" verlangt.
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto) {
       regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, 'Gewerblicher Anbieter mit Impressum.');
@@ -195,11 +241,11 @@
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
     const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
-      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto) {
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
         `Etablierter Verkäufer: Konto älter als ${GRENZEN.etabliertJahre} Jahre und ${abzeichen.length} Abzeichen.`);
     }
-    if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto) {
+    if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto && !freundeFamilie) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, 'Abholung möglich und „Sicher bezahlen“ wird angeboten.');
     }
 
@@ -274,12 +320,18 @@
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
 
-    const preisVergleichbar = ad.preisCent != null && ad.preisTyp !== 'zu_verschenken'
-      && treffer.priceCount >= GRENZEN.preisMinVergleichswerte && treffer.priceMedian > 0;
-    if (preisVergleichbar && ad.preisCent < treffer.priceMedian * GRENZEN.preisAnteilVomMedian) {
-      const median = (treffer.priceMedian / 100).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
-      regel('preis-auffaellig', PUNKTE.preisAuffaellig,
-        `Preis liegt unter der Hälfte vergleichbarer Anzeigen (Median ${median}, ${treffer.priceCount} Vergleichswerte).`);
+    // Preisvergleich aus Suche und Datenbank; zählt höchstens einmal
+    if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
+      const quellen = [
+        treffer.suchPreis,
+        { median: treffer.priceMedian, anzahl: treffer.priceCount },
+      ];
+      const zuNiedrig = quellen.find((q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0
+        && ad.preisCent < q.median * GRENZEN.preisAnteilVomMedian);
+      if (zuNiedrig) {
+        regel('preis-auffaellig', PUNKTE.preisAuffaellig,
+          `Preis deutlich unter vergleichbaren Angeboten (Median ${euro(zuNiedrig.median)})`);
+      }
     }
 
     const fotos = andereAnzeigen(treffer.imageMatches);
@@ -314,5 +366,5 @@
     }
   }
 
-  AC.rules = { bewerte, findeKontakte, findeFormulierungen, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, euro, PUNKTE, GRENZEN };
 })();

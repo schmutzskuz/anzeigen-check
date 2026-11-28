@@ -245,7 +245,10 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
 5. **Ähnliche Anzeigen suchen** im Panel durchsucht Kleinanzeigen nach dieser Anzeige. Du siehst
    Anzeigen anderer Verkäufer mit **gleichem Foto** oder **ähnlichem Titel**; ein gleiches Foto
    senkt den Vertrauens-Score (nutzen es mehrere Verkäufer, gilt es als Herstellerfoto und senkt
-   ihn nur wenig). Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
+   ihn nur wenig). Außerdem vergleicht die Suche den **Preis**: Liegt er deutlich unter
+   vergleichbaren Angeboten, senkt das den Score. **Klicke deshalb bei teuren Käufen immer auf
+   die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
+   Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
    mit mindestens 10 Sekunden Abstand. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
 6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**

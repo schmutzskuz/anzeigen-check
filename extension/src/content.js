@@ -119,6 +119,12 @@
         h('span', { class: 'ac-marken' }, ...merkmale.filter(Boolean))));
   }
 
+  function preisZeile({ median, anzahl }) {
+    const benoetigt = AC.rules.GRENZEN.preisMinVergleichswerte;
+    if (anzahl < benoetigt) return `Preisvergleich: nur ${anzahl} vergleichbare Preise, nötig sind ${benoetigt}.`;
+    return `Preisvergleich: Median ${AC.rules.euro(median)} aus ${anzahl} vergleichbaren Angeboten.`;
+  }
+
   /** Abschnitt mit Button bzw. Ergebnis der Suche nach ähnlichen Anzeigen. */
   function suchAbschnitt(suche) {
     const knopf = (text, gesperrt = false) => {
@@ -151,6 +157,8 @@
       d.treffer.length
         ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag))
         : h('p', {}, 'Keine Anzeige mit gleichem Foto oder sehr ähnlichem Titel gefunden.'),
+      // Ältere gespeicherte Ergebnisse haben noch keinen Preisvergleich
+      d.preisvergleich ? h('p', { class: 'ac-eckdaten' }, preisZeile(d.preisvergleich)) : null,
       ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
   }
 
@@ -271,10 +279,12 @@
           quelle: 'suche', sellerRef: t.verkaeufer, photos: t.fotos,
         }))
       : [];
-    if (!datenbank && !fotos.length) return null;
+    const suchPreis = suche?.daten?.preisvergleich?.anzahl ? suche.daten.preisvergleich : null;
+    if (!datenbank && !fotos.length && !suchPreis) return null;
     return {
       textMatches: [], priceMedian: null, priceCount: 0, ...datenbank,
       imageMatches: [...(datenbank?.imageMatches ?? []), ...fotos],
+      suchPreis,
     };
   }
 

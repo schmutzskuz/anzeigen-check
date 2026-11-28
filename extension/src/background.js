@@ -209,6 +209,7 @@ if (typeof importScripts === 'function') {
     return {
       geprueft: andere.length,
       treffer,
+      preisvergleich: AC.suche.preisVergleich(anzeige, andere),
       verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
       // ohne eigene Fotos war kein Fotovergleich möglich
       fotosVerglichen: eigene.hashes.length > 0,
