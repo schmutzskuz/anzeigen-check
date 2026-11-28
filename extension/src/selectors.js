@@ -37,13 +37,21 @@
     kategorieLinks: '#vap-brdcrmb [itemprop="itemListElement"] a[href]',
     kategorieIdAusLink: /\/c(\d{1,6})\/?(?:[?#]|$)/,
     kategorieIdAusPfad: /\/\d{6,}-(\d{1,6})-\d+\/?$/,
+    // Kategorie-Nummern für die Suche nach Geräten (geprüft am 28.11.2026). Steht ein Gerät in
+    // einer untypischen Kategorie (Konsole in "Videospiele" 227 oder "Weitere Elektronik" 168),
+    // wird in der passenden gesucht.
+    kategorien: {
+      konsolen: 279, handy: 173, tablets: 285, notebooks: 278, pcs: 228, grafikkarten: 225,
+      videospiele: 227,
+    },
     anzeigenIdBox: '#viewad-ad-id-box',
     // Alle Fotos der Galerie (data-ix = Position im Karussell)
     galerieBilder: '#viewad-image, div[data-ix] img[src*="/prod-ads/images/"]',
 
     profil: {
       box: '#viewad-profile-box',
-      name: '#viewad-contact a[href*="userId="]:not([aria-label])',
+      // Ohne Avatar-Abzeichen (älteres Layout: Link mit dem Anfangsbuchstaben) und ohne "X Anzeigen online"
+      name: '#viewad-contact a[href*="userId="]:not([aria-label]):not(.badge):not(#poster-other-ads-link)',
       abzeichen: '#viewad-contact a[href*="/hilfe/"]',
       abzeichenText: /zufriedenheit|freundlich|zuverlässig|\btop\b/i,
       privat: /privater\s+(?:nutzer|anbieter)/i,

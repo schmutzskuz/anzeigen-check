@@ -287,6 +287,8 @@
     return teil(
       d.automatisch ? h('p', { class: 'ac-eckdaten' }, t('sucheAutomatisch')) : null,
       h('p', { class: 'ac-eckdaten' }, t('sucheZusammenfassung', [d.woerter.join(' '), AC.i18n.datum(d.zeit), d.geprueft])),
+      // Gerät in untypischer Kategorie: gesucht wurde in der passenden Gerätekategorie
+      d.geraeteKategorie ? h('p', { class: 'ac-eckdaten' }, t('sucheGeraeteKategorie', t(`kategorie_${d.geraeteKategorie}`))) : null,
       d.treffer.length ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag)) : null,
       // Ohne Treffer und ohne Vergleichsangebote: kurze Meldung
       !d.treffer.length && !(preisBasis?.art !== 'foto' && preis?.angebote?.length) ? h('p', {}, t('sucheKeineTreffer')) : null,

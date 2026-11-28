@@ -110,7 +110,19 @@ Kleinanzeigen (Test an einer Zelda-Anzeige, 24 Ergebnisse).
 Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
   Garantie usw.) fliegen aus Suchanfrage und Titelvergleich; Liste oben in `suche.js`.
-- Gesucht wird **in der Kategorie der Anzeige** (`categoryId` aus den Anzeigendaten als Feld des
+- **Gerät in untypischer Kategorie:** Nennt der Titel ein Gerät (`geraeteTyp` in `suche.js`, Wortliste:
+  Konsolen, Handys, Tablets, Notebooks, PCs mit Hardware-Hinweis, Grafikkarten; nicht bei Zubehör oder
+  Spiel im Hauptteil oder „für …“), wird in der passenden Kategorie gesucht (Nummern in
+  `selectors.js` → `kategorien`: Konsolen 279, Handy 173, Tablets 285, Notebooks 278, PCs 228,
+  PC-Zubehör 225). In „Videospiele“ (227) zählt eine Konsole nur mit Hardware-Hinweis (Konsole, Slim,
+  Digital, Pro, Series X/S, OLED, Speichergröße …), damit Spiele dort bleiben. Panel: „Gesucht in
+  „Konsolen“, passend zum Gerät im Titel.“ Einzelne Großbuchstaben nach dem ersten Wort bleiben
+  Suchwort („Series X“).
+- **Zubehör bei Geräten:** Ist der eigene Titel ein Gerät, zählen Angebote mit Zubehör oder Spielen
+  (Controller, Aufsteller, Hülle, Tasche, Ladestation, Kabel, Spiel …) nicht – im Hauptteil gar nicht,
+  hinter „mit“/„+“/„inkl.“ nur, wenn der eigene Titel dasselbe nennt („Xbox Series X + 2 Controller“
+  passt zu „Xbox Series X mit 2 Controllern“). Gilt für Preisvergleich und „ähnlicher Titel“.
+- Gesucht wird sonst **in der Kategorie der Anzeige** (`categoryId` aus den Anzeigendaten als Feld des
   Suchformulars), damit z. B. bei einer Konsole keine Spiele gefunden werden.
 - Suchergebnisse aus den eingebetteten JSON-Daten (`resultAds`) lesen; `userId` unterscheidet
   die Verkäufer. Verglichen wird je Ergebnis das erste Foto in der Größe des Bild-Hashes.
@@ -155,7 +167,7 @@ Umgesetzt so:
   Selektoren in `selectors.js` → `verkaeuferListe`, Parser `src/verkaeufer.js`.
 - Gleiche Sperren wie die Suche (gemeinsamer Mindestabstand 10 s), max. 1 Abruf je Verkäufer,
   Ergebnis 24 h lokal (`verkaeufer:<userId>`), automatischer Versuch nur einmal
-  (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein
+  (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein, Gerät ja/nein
   und der Hash des Vorschaubilds – keine Titel, Texte oder Bildadressen.
 - **Foto-Abgleich der Vorschaubilder** (nur mit eingetragenem Server): dHash des ersten Fotos
   jeder Anzeige (Größe `$_59`, geladen von `img.kleinanzeigen.de`; keine weiteren Abrufe von
@@ -200,6 +212,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Regel | Risikopunkte |
 |---|---|
 | Konto jünger als 30 Tage | +20 |
+| Konto jünger als 30 Tage ohne Abzeichen bei Preis über 150 €: Vertrauens-Score höchstens **60** (gelb), Info „Neues Konto ohne Bewertungen bei einem Preis über 150 €“ | Deckel |
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
 | Keine Abzeichen / keine Bewertungen | +10 |
 | **Textanalyse** (zusammen höchstens +30, schwerste zuerst; Gekürztes bleibt als Info sichtbar): | |
@@ -218,11 +231,12 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
 | Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +30**. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +30 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm, allgemeiner Verkäufername oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
-| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
+| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, ich; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
 | Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
 | Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
+| Weitere Anzeigen: „Neues Konto mit mehreren teuren Geräten“ – Konto jünger als 90 Tage, mindestens 2 Anzeigen über 150 €, deren Titel ein Gerät nennt (die geöffnete zählt mit); **starkes Signal** für den Kombi-Deckel | +15 |
 | **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
@@ -230,7 +244,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
-| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
@@ -257,7 +271,15 @@ Nintendo-Bilds auf weißer Fläche (dHash-Abstand 30 zu den drei Datenbank-Anzei
 Original; auch mit Zuschnitt des Rands oder pHash noch 14–19, verschiedene echte Fotos liegen ab 22).
 Die Foto-Gruppe greift nur bei wirklich gleichen Fotos (Abstand ≤ 10).
 
-**Fehlalarme, die grün bzw. gelb bleiben müssen:** normale Switch 2 für 450 € wird nicht mit der
+**Fälle A–C (28.11.2026, live geprüft):** A „Nintendo Switch 2 Zelda 40th Anniversary Edition“ 300 € in
+„Weitere Elektronik“, Name „ich“, Konto 2012 → vorher 100, jetzt Suche in „Konsolen“ (Median 620 €)
+**35 (rot)**. B „Sony PlayStation 5 Slim Digital Edition 1TB“ 340 € in „Videospiele“, Konto seit
+16.11.2026 ohne Abzeichen → vorher 70, jetzt **35 (rot)** (junges Konto teuer + Geräte). C „Xbox Series
+X + 2 originale Controller“ 199 €, gleicher Verkäufer → vorher 70, jetzt **25 (rot)** (Median 655 €,
+mit Zubehör +30). Ohne Suche und Liste: B und C höchstens 60 (gelb).
+
+**Fehlalarme, die grün bzw. gelb bleiben müssen:** neues Konto mit gebrauchtem Fahrrad für 200 €
+(60, gelb); Händler mit mehreren Konsolen, altem Konto und Abzeichen (grün); normale Switch 2 für 450 € wird nicht mit der
 Zelda-Edition verglichen (grün); Händler mit Produktfoto und Abzeichen (grün);
 junges Konto mit eigenen Fotos und normalem Preis (82, grün); ehrliche Anzeige mit 68 % des Medians ohne
 weitere Signale (90, grün); F&F allein (69, gelb); „Privat“ mit normalem Preis und alten Anzeigen

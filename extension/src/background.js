@@ -191,7 +191,8 @@ if (typeof importScripts === 'function') {
   }
 
   /** Kategorie-Nummer der Anzeige oder null. */
-  const kategorieVon = (anzeige) => (/^\d{1,6}$/.test(String(anzeige.kategorieId ?? '')) ? String(anzeige.kategorieId) : null);
+  // Kategorie der Suche: bei einem Gerät die passende Gerätekategorie (Konsole in "Videospiele" → "Konsolen")
+  const kategorieVon = (anzeige) => AC.suche.zielKategorie(anzeige).id;
 
   /* ---------- Produktbild (nur ein Foto, teurer Artikel) ---------- */
 
@@ -311,7 +312,13 @@ if (typeof importScripts === 'function') {
     if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
 
     const ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorieVon(anzeige));
-    const daten = { zeit: Date.now(), stand: STAND, woerter, automatisch, ...(await vergleiche(anzeige, ergebnisse)) };
+    const ziel = AC.suche.zielKategorie(anzeige);
+    const daten = {
+      zeit: Date.now(), stand: STAND, woerter, automatisch,
+      // Gerät in untypischer Kategorie: Im Panel steht, in welcher Kategorie gesucht wurde
+      geraeteKategorie: ziel.geaendert ? ziel.geraet : null,
+      ...(await vergleiche(anzeige, ergebnisse)),
+    };
     await api.storage.local.set({ [schluessel]: daten });
     await raeumeCacheAuf();
     return { ok: true, daten };
@@ -403,7 +410,8 @@ if (typeof importScripts === 'function') {
     const userId = anzeige.verkaeufer.id;
     const schluessel = VERKAEUFER_PRAEFIX + userId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
-    if (eintrag && Date.now() - eintrag.zeit < VERKAEUFER_MERKEN_MS) {
+    // Listen älterer Versionen fehlen neue Merkmale (z. B. "Gerät"), sie werden neu abgerufen
+    if (eintrag && Date.now() - eintrag.zeit < VERKAEUFER_MERKEN_MS && eintrag.stand === STAND) {
       return { ok: true, daten: await abgleichEinmal(eintrag, anzeige) };
     }
     if (nurGespeichert) return { ok: false, keine: true };
@@ -431,7 +439,7 @@ if (typeof importScripts === 'function') {
     const liste = AC.verkaeuferListe.lese(await antwort.text(), Date.now());
     if (!liste) throw new Meldung('fehlerVerkaeuferUnlesbar');
 
-    const neu = { ...liste, ...(await hasheVorschaubilder(liste.anzeigen)), automatisch };
+    const neu = { ...liste, ...(await hasheVorschaubilder(liste.anzeigen)), automatisch, stand: STAND };
     await api.storage.local.set({ [schluessel]: neu });
     await raeumeCacheAuf();
     return { ok: true, daten: await abgleichEinmal(neu, anzeige) };

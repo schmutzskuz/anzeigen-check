@@ -56,8 +56,10 @@
       .map(([wort]) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
       .filter((eintrag) => eintrag.form);
     const gesehen = new Set();
-    return alle.filter(({ form }, i) => {
-      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form))
+    return alle.filter(({ wort, form }, i) => {
+      // Einzelne Großbuchstaben hinter dem ersten Wort sind Modellbezeichnungen ("Series X")
+      const modellBuchstabe = i > 0 && /^[A-Z]$/.test(wort);
+      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form) && !modellBuchstabe)
         || istFuellwort(form, alle[i + 1]?.form);
       gesehen.add(form);
       return !nutzlos;
@@ -289,7 +291,74 @@
     const eigeneAndere = new Set(andereArten(eigenerTitel));
     const hauptteil = String(titel).split(DAZU)[0];
     return zubehoerArten(hauptteil).some((art) => !eigeneZubehoer.has(art))
-      || andereArten(titel).some((art) => !eigeneAndere.has(art));
+      || andereArten(titel).some((art) => !eigeneAndere.has(art))
+      || geraeteZubehoerFremd(titel, eigenerTitel);
+  }
+
+  /* ---------- Geräte ---------- */
+
+  // Gerätetyp aus dem Titel (normalisiert). Reihenfolge zählt: Tablet vor Handy ("Galaxy Tab"),
+  // Notebook und PC vor Grafikkarte ("Laptop mit RTX 4060" zählt als Notebook)
+  const GERAETE = [
+    { typ: 'konsolen', muster: /\b(?:playstation [2-5]|ps[2-5]|xbox|nintendo switch|switch (?:2|oled|lite)|steam ?deck|rog ally|legion go|spielkonsole|konsole)\b/ },
+    { typ: 'tablets', muster: /\b(?:ipad|tablet|galaxy tab)\b/ },
+    { typ: 'notebooks', muster: /\b(?:macbook|laptop|notebook|thinkpad|chromebook)\b/ },
+    // "PC" allein ist oft Zubehör oder Möbel ("PC Tisch"): nur mit Hinweis auf die Hardware
+    { typ: 'pcs', muster: /\b(?:gaming ?pc|computer)\b|\bpc\b.*\b(?:rtx|gtx|ryzen|intel|i[3579]|ssd)\b/ },
+    { typ: 'grafikkarten', muster: /\b(?:rtx ?\d{4}|gtx ?\d{3,4}|radeon|rx ?\d{4}|grafikkarte)\b/ },
+    { typ: 'handy', muster: /\b(?:iphone|smartphone|handy|galaxy (?:s|a|z) ?\d+|galaxy z ?(?:fold|flip)|pixel ?\d|oneplus|xiaomi|redmi)\b/ },
+  ];
+  // In "Videospiele" sind Titel mit Konsolennamen meist Spiele: Dort zählt eine Konsole erst mit
+  // einem Hinweis auf die Hardware
+  const HARDWARE = /\b(?:konsole|console|slim|digital|disc|pro|series [xs]|one [xs]|oled|lite|\d{2,4} ?gb|\d ?tb|bundle)\b/;
+  // Zubehör und Spiele zu einem Gerät, erkannt am Wortende ("Ladekabel", "Konsolenspiel")
+  const GERAETE_ZUBEHOER = /(controller|joycon|aufsteller|ladestation|ladestaender|staender|standfuss|halterung|spiel|game|amiibo|figur|headset|kopfhoerer|lenkrad|fernbedienung|skin|sticker|tasche|huelle|case|cover|folie|panzerglas|schutzglas|kabel|netzteil|ladegeraet|adapter|dock|dockingstation|akku|ersatzteil|attrappe|dummy|tastatur|maus|stift|pencil|zubehoer|tisch|stuhl|monitor)(?:n|s|e|en)?$/;
+
+  /** Zubehör-Arten in einem Text (am Wortende erkannt, normalisiert). */
+  const geraeteZubehoer = (text) => normal(text).replace(/\bjoy con/g, 'joycon').split(' ')
+    .map((wort) => wort.match(GERAETE_ZUBEHOER)?.[1]).filter(Boolean);
+
+  /**
+   * Gerätetyp des Titels ('konsolen', 'handy', 'tablets', 'notebooks', 'pcs', 'grafikkarten')
+   * oder null. Kein Gerät: Zubehör oder Spiel im Hauptteil ("Hülle iPhone 13", "Zelda Spiel")
+   * oder ein Bezug wie "für Switch 2". In "Videospiele" braucht eine Konsole einen Hinweis auf
+   * die Hardware ("Slim", "Series X", "1 TB", "Konsole" …).
+   */
+  function geraeteTyp(titel, kategorieId = null) {
+    const haupt = normal(String(titel ?? '').split(DAZU)[0]);
+    if (!haupt || geraeteZubehoer(haupt).length) return null;
+    const woerter = haupt.split(' ');
+    if (woerter.some((wort, i) => FUER.has(wort) && i < woerter.length - 1)) return null;
+    const typ = GERAETE.find((g) => g.muster.test(haupt))?.typ ?? null;
+    if (typ === 'konsolen' && String(kategorieId) === String(AC.selectors.kategorien.videospiele)
+      && !HARDWARE.test(normal(titel))) return null;
+    return typ;
+  }
+
+  /**
+   * Kategorie für die Suche: Nennt der Titel ein Gerät, die passende Gerätekategorie (Konsole in
+   * "Videospiele" oder "Weitere Elektronik" → "Konsolen"), sonst die Kategorie der Anzeige.
+   * @returns {{id:string|null, geraet:string|null, geaendert:boolean}}
+   */
+  function zielKategorie(anzeige) {
+    const eigene = /^\d{1,6}$/.test(String(anzeige.kategorieId ?? '')) ? String(anzeige.kategorieId) : null;
+    const geraet = geraeteTyp(anzeige.titel, eigene);
+    const ziel = geraet ? String(AC.selectors.kategorien[geraet]) : eigene;
+    return { id: ziel, geraet, geaendert: Boolean(geraet) && ziel !== eigene };
+  }
+
+  /**
+   * Ist der eigene Titel ein Gerät, zählen Angebote mit anderem Zubehör nicht: im Hauptteil gar
+   * keins ("Xbox Series X Controller"), dahinter ("mit Aufsteller") nur, was der eigene Titel nennt.
+   */
+  function geraeteZubehoerFremd(titel, eigenerTitel) {
+    if (!geraeteTyp(eigenerTitel)) return false;
+    const [eigenerHaupt, ...eigenerRest] = String(eigenerTitel).split(DAZU);
+    const imHaupt = new Set(geraeteZubehoer(eigenerHaupt));
+    const ueberall = new Set([...imHaupt, ...geraeteZubehoer(eigenerRest.join(' '))]);
+    const [haupt, ...rest] = String(titel).split(DAZU);
+    return geraeteZubehoer(haupt).some((art) => !imHaupt.has(art))
+      || geraeteZubehoer(rest.join(' ')).some((art) => !ueberall.has(art));
   }
 
   function median(werte) {
@@ -457,6 +526,6 @@
 
   AC.suche = {
     suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform,
-    istBundle, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, bereinigeAngebote, kernwoerter,
+    istBundle, geraeteTyp, zielKategorie, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, bereinigeAngebote, kernwoerter,
   };
 })();

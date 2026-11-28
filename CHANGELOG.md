@@ -2,6 +2,19 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.22.0 – 28.11.2026
+
+- Gerätetyp aus dem Titel (Konsolen, Handys, Tablets, Notebooks, PCs, Grafikkarten): Steht ein
+  Gerät in einer untypischen Kategorie (Konsole in „Videospiele“ oder „Weitere Elektronik“), sucht
+  TagCheck in der passenden Kategorie. Modellbuchstaben wie „Series X“ bleiben in der Suche.
+- Bei Geräten zählen Angebote mit Zubehör oder Spielen (Controller, Aufsteller, Hülle …) nicht als
+  Vergleich, außer der eigene Titel nennt dasselbe Zubehör.
+- Konto jünger als 30 Tage ohne Abzeichen bei Preis über 150 €: Score höchstens 60.
+- Neue Regel „Neues Konto mit mehreren teuren Geräten“ (−15, starkes Signal).
+- „ich“ gilt als allgemeiner Verkäufername.
+- Fehlerbehebung: Im älteren Seitenlayout las der Parser den Anfangsbuchstaben des Avatars („I“)
+  statt des Verkäufernamens; das verfälschte Namensregeln und den Verkäufer-Hash.
+
 ## Erweiterung 0.21.0 – 28.11.2026
 
 - „Ähnliche Anzeigen“ zeigt die für den Preisvergleich genutzten Vergleichsangebote: die 3

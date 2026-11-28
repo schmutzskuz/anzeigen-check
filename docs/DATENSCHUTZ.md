@@ -41,7 +41,7 @@ Lokal im Speicher der Erweiterung liegen:
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten,
 - je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage),
 - zu den weiteren Anzeigen eines Verkäufers je Nutzernummer: Nummer, Preis und Datum jeder
-  Anzeige, ob sie als Neuware angeboten wird, die Prüfsumme ihres Vorschaubilds und die dazu vom
+  Anzeige, ob sie als Neuware angeboten wird, ob der Titel ein Gerät nennt (Konsole, Handy …), die Prüfsumme ihres Vorschaubilds und die dazu vom
   Server gemeldeten Treffer – keine Titel, Texte oder Bildadressen (24 Stunden), dazu ein Vermerk
   über einen automatischen Abruf (24 Stunden).
 
@@ -76,8 +76,8 @@ Suchen liegen mindestens 10 Sekunden.
 Auf Klick auf **Weitere Anzeigen des Verkäufers prüfen** – oder bei einem Warnsignal einmal
 automatisch, mit demselben Haken abschaltbar – ruft die Erweiterung in deinem Browser die
 öffentliche Seite „Alle Anzeigen“ des Verkäufers auf (erste Seite, mit deinen Cookies von
-Kleinanzeigen). Ausgewertet werden Anzahl, Preise, Datum und ob Artikel als Neuware angeboten
-werden – in deinem Browser. Je Verkäufer wird höchstens einmal in 24 Stunden abgerufen; es gilt
+Kleinanzeigen). Ausgewertet werden Anzahl, Preise, Datum, ob Artikel als Neuware angeboten
+werden und ob es Geräte sind – in deinem Browser. Je Verkäufer wird höchstens einmal in 24 Stunden abgerufen; es gilt
 derselbe Mindestabstand wie bei der Suche.
 
 Ist eine Server-Adresse eingetragen, lädt die Erweiterung zusätzlich das Vorschaubild jeder dieser

@@ -946,5 +946,53 @@
         "content": "$1"
       }
     }
+  },
+  "deckelJungTeuer": {
+    "message": "New account without ratings and a price above $P1$ – score at most $P2$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "neuesKontoGeraete": {
+    "message": "New account with several expensive devices ($P1$ ads above $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "sucheGeraeteKategorie": {
+    "message": "Searched in “$P1$”, matching the device in the title.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kategorie_konsolen": {
+    "message": "Consoles"
+  },
+  "kategorie_handy": {
+    "message": "Mobile phones"
+  },
+  "kategorie_tablets": {
+    "message": "Tablets & e-readers"
+  },
+  "kategorie_notebooks": {
+    "message": "Notebooks"
+  },
+  "kategorie_pcs": {
+    "message": "PCs"
+  },
+  "kategorie_grafikkarten": {
+    "message": "PC accessories & software"
   }
 }

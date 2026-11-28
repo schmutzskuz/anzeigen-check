@@ -290,7 +290,9 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    bezahlen“ oder einen langjährigen Verkäufer entfallen. Je billiger, desto mehr Abzug (ab
    unter 70 % des üblichen Preises). Gibt es Zubehör dazu („Konsole + Spiel“, „mit Pro
    Controller und Tasche“) und ist es trotzdem billiger als die Konsole allein, zieht TagCheck
-   mehr ab. Gesucht wird nur in der Kategorie der Anzeige. Passen die gefundenen Preise gar
+   mehr ab. Gesucht wird in der Kategorie der Anzeige – steht ein Gerät in einer unpassenden
+   Kategorie (z. B. eine Konsole unter „Videospiele“), in der passenden („Konsolen“). Zubehör wie
+   Controller, Hüllen oder Spiele zählt beim Preisvergleich eines Geräts nicht. Passen die gefundenen Preise gar
    nicht (viel billiger, weil z. B. nur Spiele gefunden wurden), steht im Panel „Vergleich
    unsicher“ und der Preis zählt nicht. Gibt es mindestens drei Anzeigen anderer Verkäufer mit
    **demselben Foto**, vergleicht TagCheck den Preis mit diesen – das trifft Sondereditionen
@@ -301,7 +303,7 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
-   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder „Anbieter“ (Initialen zählen nicht) oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
+   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“, „Anbieter“ oder „ich“ (Initialen zählen nicht) oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
    nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
    Anzeigen und weiteren Anzeigen des Verkäufers suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
@@ -309,8 +311,9 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
 6. Im Abschnitt **Weitere Anzeigen (X)** prüft **Weitere Anzeigen des Verkäufers prüfen** die
    anderen Anzeigen dieses Verkäufers: wie viele er in den letzten Tagen eingestellt hat, zu
    welchen Preisen und ob es teure Neuwaren sind. Ein altes Konto, das plötzlich mehrere teure
-   Artikel einstellt, kann gehackt sein. Viele günstige Gebrauchtsachen (Kellerräumung) gelten als
-   normal. Bei einem Warnsignal geschieht das von selbst, höchstens einmal je Verkäufer und Tag.
+   Artikel einstellt, kann gehackt sein. Ein ganz neues Konto mit mehreren teuren Geräten
+   (Konsolen, Handys …) ist ebenfalls verdächtig. Viele günstige Gebrauchtsachen (Kellerräumung)
+   gelten als normal. Bei einem Warnsignal geschieht das von selbst, höchstens einmal je Verkäufer und Tag.
    Ist ein Server eingetragen, vergleicht TagCheck außerdem das erste Foto jeder dieser Anzeigen
    mit der Datenbank. Nutzt ein anderer Verkäufer eines davon, steht das im Abschnitt und senkt
    den Score: um 35 Punkte bei genau einem anderen Verkäufer, um 5 bei einem Herstellerfoto, das

@@ -43,6 +43,7 @@
     // Weitere Anzeigen des Verkäufers (Bestandsliste)
     ploetzlichAktiv: 15,       // altes Konto, plötzlich mehrere neue (nicht billige) Anzeigen
     neuwarePrivat: 10,         // Privatnutzer mit mehreren teuren Neuwaren
+    neuesKontoGeraete: 15,     // neues Konto mit mehreren teuren Geräten (Konsolen, Handys …)
     gleichesFoto: 35,          // genau ein anderer Verkäufer nutzt dasselbe Foto
     herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
     fotoOriginal: 15,          // ein anderer Verkäufer, aber diese Anzeige war zuerst da
@@ -74,6 +75,14 @@
     // "Mehrere Neuwaren": mindestens 3 Anzeigen mit neu/OVP/versiegelt über 300 €
     neuwareAbCent: 30000,
     neuwareMinAnzahl: 3,
+    // "Neues Konto mit mehreren teuren Geräten": Konto jünger als 90 Tage, mindestens 2 Anzeigen
+    // über 150 € für Konsolen, Handys, Notebooks … (aus "Weitere Anzeigen"); starkes Signal
+    neuesKontoGeraeteTage: 90,
+    geraetAbCent: 15000,
+    geraeteMinAnzahl: 2,
+    // Konto jünger als 30 Tage ohne Abzeichen bei Preis über 150 €: höchstens dieser Score (gelb)
+    maxVertrauenJungTeuer: 60,
+    jungTeuerAbCent: 15000,
     // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
     maxVertrauenFreundeFamilie: 69,
     // "Teuer": Produktbild-Regel und "junges Konto ohne Abzeichen" ab diesem Preis
@@ -246,10 +255,11 @@
 
   // Verkäufernamen ohne Person dahinter. "Familie Müller" ist ein Name, "Familie" allein nicht.
   // Initialen ("S.N") zählen nicht: Viele ehrliche Verkäufer zeigen nur ihre Initialen.
-  const ALLGEMEINE_NAMEN = /^(?:privat(?:e[rn]?)?(?:\s?(?:anbieter(?:in)?|verkauf|verkäufer(?:in)?|person|nutzer(?:in)?))?|familie|fam\.?|verkäufer(?:in)?|anbieter(?:in)?|verkauf)$/iu;
+  const ALLGEMEINE_NAMEN = /^(?:privat(?:e[rn]?)?(?:\s?(?:anbieter(?:in)?|verkauf|verkäufer(?:in)?|person|nutzer(?:in)?))?|familie|fam\.?|verkäufer(?:in)?|anbieter(?:in)?|verkauf|ich)$/iu;
 
   // Starke Signale: Zwei davon zusammen deckeln den Vertrauens-Score (siehe GRENZEN.maxVertrauenKombi)
-  const STARKE_SIGNALE = ['preis-auffaellig', 'gehacktes-konto', 'foto-fremder-verkaeufer', 'freunde-familie'];
+  const STARKE_SIGNALE = ['preis-auffaellig', 'gehacktes-konto', 'foto-fremder-verkaeufer', 'freunde-familie',
+    'neues-konto-geraete'];
 
   // Zubehör, das über die Grundausstattung hinausgeht (Titel oder Beschreibung). Ein einzelner
   // "Controller" oder "Joy-Con" gehört meist zur Konsole und zählt nur mit "zweiter", "2" usw.
@@ -377,6 +387,13 @@
     if ((heute - start) / 86400000 < GRENZEN.kontoSehrNeuTage) return 'sehrNeu';
     const grenze = Date.UTC(jetzt.getFullYear(), jetzt.getMonth() - GRENZEN.kontoNeuMonate, jetzt.getDate());
     return start > grenze ? 'neu' : null;
+  }
+
+  /** Ist das Konto jünger als so viele Tage? */
+  function kontoJuengerAlsTage(aktivSeit, jetzt, tage) {
+    const [jahr, monat, tag] = aktivSeit.split('-').map(Number);
+    const heute = Date.UTC(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+    return (heute - Date.UTC(jahr, monat - 1, tag)) / 86400000 < tage;
   }
 
   /** Ist das Konto älter als die für "etabliert" nötige Zahl von Jahren? */
@@ -533,6 +550,13 @@
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
     }
+    // Konto jünger als 30 Tage ohne Abzeichen, Preis über 150 €: höchstens gelb
+    const jungTeuer = ohneAbzeichen && verkaeufer.aktivSeit && kontoAlter(verkaeufer.aktivSeit, jetzt) === 'sehrNeu'
+      && ad.preisCent > GRENZEN.jungTeuerAbCent && ad.preisTyp !== 'zu_verschenken';
+    if (jungTeuer && risiko < 100 - GRENZEN.maxVertrauenJungTeuer) {
+      risiko = 100 - GRENZEN.maxVertrauenJungTeuer;
+      regel('deckel-jung-teuer', 0, t('deckelJungTeuer', [AC.i18n.euro(GRENZEN.jungTeuerAbCent), GRENZEN.maxVertrauenJungTeuer]));
+    }
     const mindestRisiko = 100 - GRENZEN.maxVertrauenFreundeFamilie;
     if (freundeFamilie && risiko < mindestRisiko) {
       risiko = mindestRisiko;
@@ -633,6 +657,20 @@
     const privat = verkaeufer.gewerblich === false || (verkaeufer.gewerblich == null && liste.privat === true);
     if (privat && kz.neuwareTeuer >= GRENZEN.neuwareMinAnzahl) {
       regel('verkaeufer-neuware', PUNKTE.neuwarePrivat, t('verkaeuferNeuware', [kz.neuwareTeuer, AC.i18n.euro(GRENZEN.neuwareAbCent)]));
+    }
+
+    // Neues Konto mit mehreren teuren Geräten (die geöffnete Anzeige zählt mit, auch wenn sie in
+    // der Liste fehlt)
+    if (verkaeufer.aktivSeit && kontoJuengerAlsTage(verkaeufer.aktivSeit, jetzt, GRENZEN.neuesKontoGeraeteTage)) {
+      const teuer = (a) => a.geraet === true && a.preisCent > GRENZEN.geraetAbCent;
+      const ids = new Set(liste.anzeigen.filter(teuer).map((a) => String(a.adId)));
+      if (ad.preisCent > GRENZEN.geraetAbCent && ad.preisTyp !== 'zu_verschenken' && AC.suche?.geraeteTyp?.(ad.titel)) {
+        ids.add(String(ad.anzeigenId));
+      }
+      if (ids.size >= GRENZEN.geraeteMinAnzahl) {
+        regel('neues-konto-geraete', PUNKTE.neuesKontoGeraete,
+          t('neuesKontoGeraete', [ids.size, AC.i18n.euro(GRENZEN.geraetAbCent)]));
+      }
     }
 
     // Gesamtzahl der aktiven Anzeigen: Liste, bei unvollständiger Liste "X Anzeigen online"
