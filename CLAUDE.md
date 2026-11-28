@@ -142,26 +142,34 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Nur ein Foto | +5 |
 | Preis < 50 % vom Median ähnlicher Anzeigen (nur wenn Backend ≥ 5 Vergleichswerte hat) | +20 |
 | **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
-| Wie oben, aber die Datenbank kennt diese Anzeige länger (first_seen): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
+| Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
-| Gewerblicher Anbieter mit Impressum | −10 |
+| Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, nicht beim Herstellerfoto) | −10 |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel) | −10 |
 
 Fotos werden einzeln gewertet, es zählt nur die schwerste Einstufung (+35 vor +15 vor +5).
 Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehrere“ zählt ein Foto
 nur, wenn eine der beiden Quellen allein mindestens 2 Verkäufer kennt. Als Original (+15) gilt ein
-Foto nur, wenn die Datenbank **jede** Anzeige damit erst nach dieser gesehen hat; ein Treffer nur
-aus der Suche belegt das nicht.
+Foto nur, wenn **jede** bekannte Anzeige damit (Datenbank und Suche) jünger ist als diese.
+
+**Alter einer Anzeige = Anzeigen-ID** (niedriger = älter). Geprüft am 28.11.2026: Bei Stichproben
+von 12.09.2025 bis 28.11.2026 stieg die ID mit dem Erstellungsdatum. Hochgeschobene Anzeigen
+behalten ihre ID und bekommen nur ein neues Sortierdatum – deshalb nie nach dem Datum in den
+Suchergebnissen gehen. `first_seen` (Feld `selfFirst`) zählt nur als Rückfall, wenn sich keine
+IDs vergleichen lassen.
 
 ### Bekannte Schwächen
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
   Konten, sieht es wie ein Herstellerfoto aus und zählt nur +5.
-- **first_seen ist nicht das Einstelldatum,** sondern die erste Prüfung mit eingeschaltetem
-  Teilen. Wird eine Kopie früher geprüft als das Original, gilt die Kopie als Original. Wer sein
-  Foto nachträglich austauscht, behält das alte first_seen.
+- **Neu eingestellte Anzeigen:** Wer seine Anzeige löscht und neu einstellt, bekommt eine neue,
+  höhere ID. Dann wirkt das echte Original jünger als eine ältere Kopie und bekommt +35, die
+  Kopie dagegen nur +15.
+- **Älteste bekannte Anzeige ist nicht automatisch der Urheber:** Stammt das Foto von außerhalb
+  oder ist das Original weder in Datenbank noch Suche, gilt die älteste Kopie als Original.
+- **first_seen** (nur Rückfall) ist die erste Prüfung mit Teilen, nicht das Einstelldatum.
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
@@ -185,7 +193,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
   `sellerRef` ist eine je Antwort laufende Nummer (gleiche Nummer = gleicher Verkäufer, nie der
   Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt, `selfFirst`
-  true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer.
+  true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer (nur Rückfall,
+  das Alter bestimmt die Erweiterung über die Anzeigen-ID).
 
 ### Abgleich
 - Hamming-Distanz in MySQL: `BIT_COUNT(hash ^ :hash)` auf `BIGINT UNSIGNED`.

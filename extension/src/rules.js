@@ -140,8 +140,9 @@
    * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
    *   { imageMatches, textMatches, priceMedian, priceCount }, ohne Vergleich null.
    *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[], selfFirst? };
-   *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes,
-   *   selfFirst heißt: Die Datenbank kennt die geprüfte Anzeige länger als diese.
+   *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
+   *   selfFirst (Datenbank kennt die geprüfte Anzeige länger) zählt nur, wenn sich die
+   *   Anzeigen-IDs nicht vergleichen lassen.
    * @returns {{risiko:number, vertrauen:number, ampel:string, ampelText:string,
    *   gruende:object[], fehlend:string[]}} Die Punkte in gruende sind Risikopunkte.
    */
@@ -184,10 +185,10 @@
     if (treffer) bewerteTreffer(ad, treffer, regel);
 
     // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
-    // entlasten weder "Etablierter Verkäufer" noch Abholung mit "Sicher bezahlen".
-    // Beim Herstellerfoto und beim mutmaßlichen Original bleiben beide.
+    // entlastet nichts: weder Impressum noch "Etablierter Verkäufer" noch Abholung mit
+    // "Sicher bezahlen". Beim Herstellerfoto und beim mutmaßlichen Original bleibt alles.
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
-    if (verkaeufer.gewerblich === true && verkaeufer.impressum === true) {
+    if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto) {
       regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, 'Gewerblicher Anbieter mit Impressum.');
     }
     const abholungAusgeschlossen = formulierungen.includes('nur Versand') || formulierungen.includes('keine Abholung');
@@ -221,18 +222,30 @@
     return { risiko, vertrauen, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend };
   }
 
+  const alsAnzeigenId = (wert) => (/^\d+$/.test(String(wert ?? '')) ? BigInt(wert) : null);
+
+  /**
+   * Wurde die Treffer-Anzeige später eingestellt als die geprüfte? Kleinanzeigen vergibt
+   * die Anzeigen-IDs fortlaufend: niedrigere ID = ältere Anzeige (Hochschieben ändert
+   * die ID nicht). Nur ohne vergleichbare IDs gilt, was die Datenbank zuerst gesehen hat.
+   */
+  function istNeuer(treffer, eigeneId) {
+    const eigene = alsAnzeigenId(eigeneId);
+    const andere = alsAnzeigenId(treffer.adId);
+    return eigene !== null && andere !== null ? andere > eigene : treffer.selfFirst === true;
+  }
+
   /**
    * Teilt Foto-Treffer bei fremden Verkäufern danach, wie viele andere Verkäufer dasselbe
    * Foto nutzen. Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen,
    * deshalb gilt je Foto die höhere Zahl einer Quelle – gezählt wird nur, was sicher ist.
-   * Ein Foto mit nur einem anderen Verkäufer gilt als "Original hier", wenn die Datenbank
-   * jede Anzeige mit diesem Foto erst nach der geprüften gesehen hat. Treffer, über die
-   * die Datenbank nichts weiß (nur aus der Suche), belegen das nicht.
+   * Ein Foto mit nur einem anderen Verkäufer gilt als "Original hier", wenn jede bekannte
+   * Anzeige mit diesem Foto später eingestellt wurde als die geprüfte.
    * @returns {{fremd: object[], original: object[], hersteller: boolean}} fremd und
    *   original = Treffer zu Fotos mit genau einem anderen Verkäufer
    */
-  function werteFotos(fremde) {
-    const neuere = new Set(fremde.filter((t) => t.selfFirst === true).map((t) => String(t.adId)));
+  function werteFotos(fremde, eigeneId) {
+    const neuere = new Set(fremde.filter((t) => istNeuer(t, eigeneId)).map((t) => String(t.adId)));
     const fotos = new Map(); // eigenes Foto → { treffer, verkaeufer je Quelle }
     for (const t of fremde) {
       for (const foto of t.photos?.length ? t.photos : ['?']) {
@@ -272,7 +285,7 @@
     const fotos = andereAnzeigen(treffer.imageMatches);
     const fremdeFotos = fotos.filter((t) => !t.sameSeller);
     if (fremdeFotos.length) {
-      const { fremd, original, hersteller } = werteFotos(fremdeFotos);
+      const { fremd, original, hersteller } = werteFotos(fremdeFotos, ad.anzeigenId);
       // Es zählt nur die schwerste Einstufung: Nutzt auch nur eines der Fotos genau ein
       // anderer Verkäufer, ohne dass diese Anzeige zuerst da war, zählt das voll
       if (fremd.length) {
