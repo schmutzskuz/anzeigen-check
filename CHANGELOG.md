@@ -1,0 +1,28 @@
+# Changelog
+
+Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
+
+## Erweiterung 0.15.0 – 28.11.2026
+
+- Preisvergleich: Als vergleichbar zählen alle Suchergebnisse anderer Verkäufer, deren Titel alle
+  Kernwörter der Suchanfrage enthält; andere Varianten (Pro, Max, OLED …) und Modellnummern
+  („Switch“ statt „Switch 2“) bleiben draußen.
+- Bundles („Konsole + Spiel“): Suche und Preisvergleich mit dem Hauptartikel, Hinweis
+  „trotz Zubehör/Spiel“.
+- Mögliches gehacktes Konto auch, wenn bei einem über 2 Jahre alten Konto alle 2 bis 5 aktiven
+  Anzeigen aus den letzten 3 Tagen stammen.
+- Neue Regel „Allgemeiner Verkäufername“ (−5, Warnsignal), zusammen mit Preisalarm oder gehacktem
+  Konto zusätzlich −10.
+- Bei einem Preisalarm entfallen die Boni für Abholung mit „Sicher bezahlen“ und für etablierte
+  Verkäufer.
+
+## Erweiterung 0.14.0, Backend 0.5.0 – 28.11.2026
+
+- Vorschaubilder der weiteren Anzeigen eines Verkäufers in einer Sammelabfrage
+  (`checkImages`, höchstens 50 Hashes, speichert nichts) mit der Datenbank abgleichen.
+- Treffer bei fremden Verkäufern im Abschnitt „Weitere Anzeigen“, gewertet wie beim Hauptfoto.
+
+## Erweiterung 0.13.0 – 28.11.2026
+
+- „Weitere Anzeigen des Verkäufers prüfen“ mit den Regeln „Plötzlich viele neue Anzeigen“ und
+  „Privatnutzer mit teuren Neuwaren“.

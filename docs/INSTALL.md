@@ -280,11 +280,13 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    Anzeigen anderer Verkäufer mit **gleichem Foto** oder **ähnlichem Titel**; ein gleiches Foto
    senkt den Vertrauens-Score (nutzen es mehrere Verkäufer, gilt es als Herstellerfoto und senkt
    ihn nur wenig). Außerdem vergleicht die Suche den **Preis**: Liegt er deutlich unter
-   vergleichbaren Angeboten, senkt das den Score. **Klicke deshalb bei teuren Käufen immer auf
+   vergleichbaren Angeboten, senkt das den Score, und Pluspunkte für Abholung mit „Sicher
+   bezahlen“ oder einen langjährigen Verkäufer entfallen. Wird etwas im Paket angeboten
+   („Konsole + Spiel“), vergleicht TagCheck mit dem Preis des Hauptartikels allein. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
-   eine Mitleidsgeschichte oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
+   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder „Anbieter“ oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
    nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
    Anzeigen und weiteren Anzeigen des Verkäufers suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je

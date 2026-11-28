@@ -98,7 +98,7 @@ parst die erste Ergebnisseite, berechnet dHash der Vorschaubilder und zeigt Anze
 gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche pro Anzeige,
 mindestens 10 Sekunden zwischen zwei Suchen. Auf Klick – und **automatisch genau einmal**, wenn
 schon ohne Suche ein Warnsignal vorliegt: „Freunde und Familie“, Konto jünger als 30 Tage,
-Kontaktdaten im Text, Mitleidsgeschichte oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
+Kontaktdaten im Text, Mitleidsgeschichte, allgemeiner Verkäufername oder verdächtige Formulierungen. Automatisch nur für den sichtbaren Tab;
 auch ein fehlgeschlagener Versuch zählt (`autosuche:<ID>`, 60 Tage), von Hand geht es weiter.
 „Spedition“ und „Zoll“ allein lösen keine automatische Suche aus (zählen aber als Formulierung).
 Abschaltbar in den Optionen: „Bei Warnsignalen automatisch nach ähnlichen Anzeigen suchen“
@@ -114,9 +114,14 @@ Umgesetzt so:
   die Verkäufer. Verglichen wird je Ergebnis das erste Foto in der Größe des Bild-Hashes.
 - „Sehr ähnlicher Titel“: mindestens 75 % gemeinsame Wörter, gleiche Zahlen, mindestens 3 Wörter.
 - Gleiche Fotos aus der Suche zählen im Score wie Datenbank-Treffer, ähnliche Titel nicht.
-- Preisvergleich: Median der Ergebnisse mit ähnlichem Titel von anderen Verkäufern, ohne
-  Zubehör (Tasche, Hülle, Kabel …, außer hinter „mit“/„inkl.“/„+“), Gesuche, Defektes und leere
-  Verpackungen, ohne Ausreißer unter 10 % des Medians; Regel erst ab 5 Preisen.
+- **Bundles** (Titel mit „+“, „mit“, „inkl.“ und dahinter einem weiteren Produkt, nicht nur
+  „OVP“/„Rechnung“): Suchwörter nur aus dem Hauptartikel davor (`istBundle` in `suche.js`).
+- Preisvergleich: Median der Ergebnisse anderer Verkäufer, deren Titel **alle Kernwörter** der
+  Suchanfrage enthält (mindestens 2) oder sehr ähnlich ist. Ausgeschlossen: andere Varianten
+  im Hauptteil (Pro, Max, Plus, Mini, OLED, Digital …) und zusätzliche 1–2-stellige Zahlen
+  („Switch“ ≠ „Switch 2“), Zubehör (Tasche, Hülle, Kabel …, außer hinter „mit“/„inkl.“/„+“),
+  Gesuche, Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
+  5 Preisen. Bei einem Bundle heißt der Grund „… – trotz Zubehör/Spiel“.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
   Nichts davon geht ans Backend.
 
@@ -185,7 +190,9 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „bin im Ausland“, „auf Montage“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
 | Preis < 60 % vom Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“ | +20 |
-| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig | +20 |
+| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preis wie oben zu niedrig – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen; zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
+| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, nur Initialen („MK“, „M. K.“); „Familie Müller“ zählt nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
+| Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
 | Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
@@ -195,8 +202,13 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel) | −10 |
-| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“, nicht beim Herstellerfoto) | −10 |
-| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel und bei „Mögliches gehacktes Konto“) | −10 |
+| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
+| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“ und bei einem Preisalarm) | −10 |
+
+**Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
+Vergleichsangebote um 630 €, Name „privater Anbieter“, Konto seit 2012, 2 Anzeigen online, beide
+aus den letzten 3 Tagen → vorher 100 (grün), der Name startet Suche und Verkäuferliste, danach
+**45/100, gelb** (ohne Abzeichen 35, rot).
 
 **Testfall:** 320 € bei Vergleichsangeboten um 625 €, „Freunde und Familie“ im Text, Konto seit
 2013 mit Top-Abzeichen, 1 Anzeige online → vor der Suche 69 (gelb), die Suche startet
@@ -234,8 +246,12 @@ IDs vergleichen lassen.
 - **Preisvergleich erst nach einer Suche:** Ohne Warnsignal und ohne Klick (und ohne 5
   Datenbank-Preise) greifen weder die Preisregel noch „Mögliches gehacktes Konto“. Ein
   gehacktes Konto mit unauffälligem Text bleibt dann grün.
-- **Wenige vergleichbare Titel:** Titel mit unter 3 Wörtern oder stark abweichender Schreibweise
-  erreichen die 5 Vergleichspreise oft nicht.
+- **Wenige vergleichbare Titel:** Titel mit unter 2 Kernwörtern oder stark abweichender
+  Schreibweise erreichen die 5 Vergleichspreise oft nicht.
+- **Kernwörter-Vergleich:** Ein reines Spiel/Zubehör, dessen Titel alle Kernwörter nennt
+  („Zelda 40th Anniversary für Switch 2“), zählt als vergleichbar und drückt den Median.
+- **Gehacktes Konto über neue Anzeigen:** Ein ehrlicher Gelegenheitsverkäufer mit altem Konto
+  und 2 neuen Anzeigen bekommt ebenfalls −20 (bleibt ohne weitere Signale aber grün).
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 

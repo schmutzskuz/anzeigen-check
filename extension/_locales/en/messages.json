@@ -227,6 +227,39 @@
       }
     }
   },
+  "preisAuffaelligBundle": {
+    "message": "Price well below comparable offers (median $P1$) – despite accessories/game",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allgemeinerName": {
+    "message": "Generic seller name “$P1$”",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allgemeinerNameVerstaerker": {
+    "message": "Generic seller name together with a price or account warning"
+  },
+  "gehacktAlleNeu": {
+    "message": "Possibly hacked account: older than $P1$ years, but all $P2$ active listings were posted in the last $P3$ days.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
   "fotoFremd": {
     "message": "Same photo in a listing by another seller (ID $P1$).",
     "placeholders": {
@@ -754,7 +787,7 @@
     "message": "Automatically search for similar listings and the seller’s other listings when there are warning signs"
   },
   "autosucheHilfe": {
-    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
+    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name such as “Private” or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
   },
   "speichern": {
     "message": "Save"

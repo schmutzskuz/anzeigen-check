@@ -227,6 +227,39 @@
       }
     }
   },
+  "preisAuffaelligBundle": {
+    "message": "Preis deutlich unter vergleichbaren Angeboten (Median $P1$) – trotz Zubehör/Spiel",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allgemeinerName": {
+    "message": "Allgemeiner Verkäufername „$P1$“",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "allgemeinerNameVerstaerker": {
+    "message": "Allgemeiner Verkäufername zusammen mit Preis- oder Kontoauffälligkeit"
+  },
+  "gehacktAlleNeu": {
+    "message": "Mögliches gehacktes Konto: älter als $P1$ Jahre, aber alle $P2$ aktiven Anzeigen in den letzten $P3$ Tagen eingestellt.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      },
+      "p3": {
+        "content": "$3"
+      }
+    }
+  },
   "fotoFremd": {
     "message": "Gleiches Foto in Anzeige eines anderen Verkäufers (ID $P1$).",
     "placeholders": {
@@ -754,7 +787,7 @@
     "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen und weiteren Anzeigen des Verkäufers suchen"
   },
   "autosucheHilfe": {
-    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
+    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
   },
   "speichern": {
     "message": "Speichern"

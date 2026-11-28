@@ -72,9 +72,40 @@
     return form.length >= 5 ? 2 : 1;
   }
 
-  /** Die bis zu 6 markantesten Wörter in der Reihenfolge des Titels. */
+  /* ---------- Bundles ---------- */
+
+  // Hauptartikel plus weiteres Produkt: "Switch 2 + Spiel", "Kamera mit Objektiv", "inkl. Hülle"
+  const BUNDLE_TRENNER = /\s+\+\s*|\s+(?:mit|inkl\.?|incl\.?|inklusive)\s+/i;
+  // Hinter dem Trenner, aber kein weiteres Produkt ("mit OVP und Rechnung")
+  const KEIN_PRODUKT = new Set('verpackung originalverpackung karton schachtel beleg papiere zertifikat'.split(' '));
+  const leichtNormal = (text) => String(text).toLowerCase()
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+
+  /** Teilt den Titel am ersten Bundle-Trenner: { haupt, dazu } (dazu leer ohne Trenner). */
+  function teileTitel(titel) {
+    const text = String(titel ?? '');
+    const treffer = text.match(BUNDLE_TRENNER);
+    if (!treffer) return { haupt: text, dazu: '' };
+    return { haupt: text.slice(0, treffer.index), dazu: text.slice(treffer.index + treffer[0].length) };
+  }
+
+  /** Bietet der Titel zum Hauptartikel ein weiteres Produkt an (Spiel, Zubehör …)? */
+  function istBundle(titel) {
+    const { haupt, dazu } = teileTitel(titel);
+    if (!dazu || !/[\p{L}\p{N}]{2,}/u.test(haupt)) return false;
+    return leichtNormal(dazu).split(/[^a-z0-9]+/)
+      .some((wort) => wort.length >= 2 && /[a-z]/.test(wort) && !FUELLWOERTER.has(wort) && !KEIN_PRODUKT.has(wort));
+  }
+
+  /** Bei einem Bundle zählt für Suche und Preisvergleich nur der Hauptartikel. */
+  function hauptartikel(titel) {
+    const { haupt } = teileTitel(titel);
+    return istBundle(titel) && titelWoerter(haupt).length >= 2 ? haupt : String(titel ?? '');
+  }
+
+  /** Die bis zu 6 markantesten Wörter in der Reihenfolge des Titels (bei Bundles des Hauptartikels). */
   function suchwoerter(titel) {
-    return titelWoerter(titel)
+    return titelWoerter(hauptartikel(titel))
       .map((eintrag, position) => ({ ...eintrag, position, gewicht: gewicht(eintrag) }))
       .sort((a, b) => b.gewicht - a.gewicht || a.position - b.position)
       .slice(0, MAX_SUCHWOERTER)
@@ -97,6 +128,11 @@
 
   /* ---------- Preisvergleich ---------- */
 
+  // Mindestzahl an Kernwörtern, damit "enthält alle Kernwörter" etwas bedeutet
+  const MIN_KERNWOERTER = 2;
+  // Varianten, die ein anderes (meist teureres) Modell bezeichnen: "iPhone 13" ≠ "iPhone 13 Pro"
+  const VARIANTEN = new Set('pro max plus ultra mini lite air oled slim xl xxl fe digital'.split(' '));
+
   // Preise unter diesem Anteil des Medians sind Ausreißer (Platzhalterpreise, Kleinteile)
   const AUSREISSER_ANTEIL = 0.1;
   // Zubehör, erkannt am Wortende ("Ledertasche", "Ladekabel"). Steht das Wort hinter
@@ -113,7 +149,8 @@
 
   /** Ist das Ergebnis Zubehör, ein Gesuch, defekt …, die geprüfte Anzeige aber nicht? */
   function istUnvergleichbar(titel, eigenerTitel) {
-    const eigeneZubehoer = new Set(zubehoerArten(eigenerTitel));
+    // Zubehör, das nur zum eigenen Angebot dazukommt ("mit Hülle"), macht Hüllen nicht vergleichbar
+    const eigeneZubehoer = new Set(zubehoerArten(String(eigenerTitel).split(DAZU)[0]));
     const eigeneAndere = new Set(andereArten(eigenerTitel));
     const hauptteil = String(titel).split(DAZU)[0];
     return zubehoerArten(hauptteil).some((art) => !eigeneZubehoer.has(art))
@@ -126,16 +163,37 @@
     return sortiert.length % 2 ? sortiert[mitte] : Math.round((sortiert[mitte - 1] + sortiert[mitte]) / 2);
   }
 
+  const teileVon = (titel) => new Set(titelWoerter(titel).flatMap((w) => w.form.split(' ')));
+
+  /** Normalisierte Wörter der Suchanfrage ohne Füllwörter. */
+  const kernwoerter = (titel) => [...new Set(suchwoerter(titel)
+    .flatMap((wort) => normal(wort).split(' ')).filter((teil) => teil && !FUELLWOERTER.has(teil)))];
+
   /**
-   * Median der Preise vergleichbarer Ergebnisse anderer Verkäufer (ähnlicher Titel,
-   * kein Zubehör, ohne Ausreißer nach unten).
+   * Gleiches Produkt: Der Titel enthält alle Kernwörter der Suchanfrage und nennt im
+   * Hauptteil keine andere Variante ("Pro", "Max" …) und keine andere kurze Modellnummer.
+   */
+  function gleichesProdukt(eigenerTitel, titel) {
+    const kern = kernwoerter(eigenerTitel);
+    if (kern.length < MIN_KERNWOERTER) return false;
+    const teile = teileVon(titel);
+    if (!kern.every((teil) => teile.has(teil))) return false;
+    const eigene = teileVon(eigenerTitel);
+    return ![...teileVon(String(titel).split(DAZU)[0])]
+      .some((teil) => !eigene.has(teil) && (VARIANTEN.has(teil) || /^\d{1,2}$/.test(teil)));
+  }
+
+  /**
+   * Median der Preise vergleichbarer Ergebnisse anderer Verkäufer (alle Kernwörter oder
+   * sehr ähnlicher Titel, kein Zubehör, keine Gesuche, ohne Ausreißer nach unten).
    * @returns {{median:number|null, anzahl:number}} Preise in Cent
    */
   function preisVergleich(anzeige, ergebnisse) {
     const eigeneId = anzeige.verkaeufer?.id;
     const preise = ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
-        && titelAehnlich(anzeige.titel, e.titel) && !istUnvergleichbar(e.titel, anzeige.titel))
+        && (titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
+        && !istUnvergleichbar(e.titel, anzeige.titel))
       .map((e) => (e.preis ? AC.parser.euroTextZuCent(e.preis) : null))
       .filter((cent) => cent > 0);
     if (!preise.length) return { median: null, anzahl: 0 };
@@ -192,5 +250,5 @@
     return s.ergebnisSeite.test(html) && !s.ergebnisEintrag.test(html) ? [] : null;
   }
 
-  AC.suche = { suchwoerter, titelAehnlich, leseErgebnisse, preisVergleich, istUnvergleichbar };
+  AC.suche = { suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istBundle };
 })();

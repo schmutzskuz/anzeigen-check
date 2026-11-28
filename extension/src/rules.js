@@ -32,7 +32,9 @@
     nurEinFoto: 5,
     preisAuffaellig: 20,
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
-    gehacktesKonto: 20,        // altes Konto, kaum Anzeigen, sehr niedriger Preis
+    gehacktesKonto: 20,        // altes Konto und sehr niedriger Preis oder nur ganz neue Anzeigen
+    allgemeinerName: 5,        // "Privat", "Anbieter", Initialen …
+    allgemeinerNameVerstaerker: 10, // allgemeiner Name zusammen mit Preisalarm oder gehacktem Konto
     vieleAnzeigenPrivat: 5,
     // Weitere Anzeigen des Verkäufers (Bestandsliste)
     ploetzlichAktiv: 15,       // altes Konto, plötzlich mehrere neue (nicht billige) Anzeigen
@@ -52,6 +54,11 @@
     preisAnteilVomMedian: 0.6, // darunter gilt der Preis als deutlich zu niedrig
     preisMinVergleichswerte: 5,
     gehacktMaxAnzeigen: 2,     // höchstens so viele Anzeigen online (und Konto "etabliert" alt)
+    // Gehacktes Konto ohne Preisalarm: alle aktiven Anzeigen (2 bis 5, davon mindestens eine
+    // ab verkaeuferAuffaelligAbCent) stammen aus den letzten verkaeuferNeuTage Tagen.
+    // Die Obergrenze hält Kellerräumungen mit vielen neuen Kleinteilen heraus.
+    gehacktNeuMin: 2,
+    gehacktNeuMax: 5,
     privatMaxAnzeigen: 10,     // mehr ist für Privatnutzer auffällig
     // "Plötzlich viele neue Anzeigen": Konto älter als 1 Jahr, mindestens 3 neue Anzeigen
     // ab 100 € in den letzten 3 Tagen und davor höchstens 1 weitere. Günstige Artikel zählen
@@ -80,7 +87,7 @@
   // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
   // (zusätzlich verdächtige Formulierungen, siehe unten)
   // ("mitleid" enthält "Umzug ins Ausland", das früher eine Formulierung war)
-  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid'];
+  const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid', 'allgemeiner-name'];
   // Diese Formulierungen sind oft harmlos: Sie zählen im Score, lösen aber keine Suche aus
   const FORMULIERUNGEN_OHNE_SUCHE = ['Spedition', 'Zoll'];
 
@@ -221,7 +228,18 @@
   // Nur diese Kontaktarten haben eine Übersetzung, die anderen sind Eigennamen
   const KONTAKT_TEXT = { Telefonnummer: 'kontaktTelefon', 'E-Mail-Adresse': 'kontaktEmail' };
 
+  // Verkäufernamen ohne Person dahinter. "Familie Müller" ist ein Name, "Familie" allein nicht.
+  const ALLGEMEINE_NAMEN = /^(?:privat(?:e[rn]?)?(?:\s?(?:anbieter(?:in)?|verkauf|verkäufer(?:in)?|person|nutzer(?:in)?))?|familie|fam\.?|verkäufer(?:in)?|anbieter(?:in)?|verkauf)$/iu;
+  // Nur Initialen: "MK", "M.K", "M. K.", "m.k."
+  const INITIALEN = /^(?:\p{Lu}[.\s]*){1,3}$|^(?:\p{L}\.\s*){1,3}$/u;
+
   /* ---------- Hilfsfunktionen ---------- */
+
+  /** Ist der Verkäufername nur eine allgemeine Bezeichnung oder bestehen aus Initialen? */
+  function istAllgemeinerName(name) {
+    const sauber = String(name ?? '').replace(/[-_]+/g, ' ').replace(/[„“"'!]+/g, '').replace(/\s+/g, ' ').trim();
+    return Boolean(sauber) && (ALLGEMEINE_NAMEN.test(sauber) || INITIALEN.test(sauber));
+  }
 
   const passt = (text, eintrag) => eintrag.muster.some((muster) => muster.test(text));
 
@@ -400,29 +418,47 @@
     // Fotos
     if (ad.bilder?.length === 1) regel('ein-foto', PUNKTE.nurEinFoto, t('einFoto'));
 
+    const allgemeinerName = istAllgemeinerName(verkaeufer.name);
+    if (allgemeinerName) regel('allgemeiner-name', PUNKTE.allgemeinerName, t('allgemeinerName', verkaeufer.name.trim()));
+
     if (verkaeufer.gewerblich === false && verkaeufer.anzeigenOnline > GRENZEN.privatMaxAnzeigen) {
       regel('viele-anzeigen-privat', PUNKTE.vieleAnzeigenPrivat,
         t('vieleAnzeigenPrivat'));
     }
 
     if (treffer) bewerteTreffer(ad, treffer, regel);
-    const ploetzlich = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : false;
+    const liste = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : null;
+    const ploetzlich = liste?.ploetzlich === true;
+    const preisAlarm = gruende.some((g) => g.id === 'preis-auffaellig');
 
-    // Altes Konto, kaum Anzeigen, sehr niedriger Preis: typisch für übernommene Konten
-    const gehackt = gruende.some((g) => g.id === 'preis-auffaellig')
-      && Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
+    // Übernommene Konten: altes Konto mit kaum Anzeigen und sehr niedrigem Preis – oder altes
+    // Konto, dessen aktive Anzeigen alle erst in den letzten Tagen eingestellt wurden.
+    // Zählt einmal; "Plötzlich viele neue Anzeigen" sagt schon dasselbe.
+    const altesKonto = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt);
+    const gehacktPreis = preisAlarm && altesKonto
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
-    if (gehackt) {
+    const gehacktNeu = !gehacktPreis && altesKonto && !ploetzlich && liste?.alleNeu > 0;
+    if (gehacktPreis) {
       regel('gehacktes-konto', PUNKTE.gehacktesKonto,
         verkaeufer.anzeigenOnline === 1 ? t('gehacktEins', GRENZEN.etabliertJahre)
           : t('gehacktMehr', [GRENZEN.etabliertJahre, verkaeufer.anzeigenOnline]));
+    } else if (gehacktNeu) {
+      regel('gehacktes-konto', PUNKTE.gehacktesKonto,
+        t('gehacktAlleNeu', [GRENZEN.etabliertJahre, liste.alleNeu, GRENZEN.verkaeuferNeuTage]));
+    }
+    const gehackt = gehacktPreis || gehacktNeu;
+
+    // Ein allgemeiner Name wiegt schwerer, wenn Preis oder Konto ohnehin auffallen
+    if (allgemeinerName && (preisAlarm || gehackt)) {
+      regel('allgemeiner-name-verstaerker', PUNKTE.allgemeinerNameVerstaerker, t('allgemeinerNameVerstaerker'));
     }
 
     // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
     // entlastet nichts: weder Impressum noch "Etablierter Verkäufer" noch Abholung mit
     // "Sicher bezahlen". Beim Herstellerfoto und beim mutmaßlichen Original bleibt alles.
     // Außerdem: kein Etabliert-Bonus bei möglichem gehacktem Konto, und "Sicher bezahlen"
-    // zählt nicht, wenn der Text "Freunde und Familie" verlangt.
+    // zählt nicht, wenn der Text "Freunde und Familie" verlangt. Bei einem Preisalarm
+    // entfallen beide Boni (Etabliert und Abholung mit "Sicher bezahlen").
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (verkaeufer.gewerblich === true && verkaeufer.impressum === true && !fremdesFoto) {
       regel('gewerblich-impressum', PUNKTE.gewerblichMitImpressum, t('gewerblichImpressum'));
@@ -431,11 +467,11 @@
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
     const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
     if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
-      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt && !ploetzlich) {
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen && !fremdesFoto && !gehackt && !ploetzlich && !preisAlarm) {
       regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
         t('etabliert', [GRENZEN.etabliertJahre, abzeichen.length]));
     }
-    if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto && !freundeFamilie) {
+    if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto && !freundeFamilie && !preisAlarm) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, t('abholungSicherBezahlen'));
     }
 
@@ -517,7 +553,9 @@
 
   /**
    * Regeln zu den weiteren Anzeigen des Verkäufers.
-   * @returns {boolean} true, wenn "Plötzlich viele neue Anzeigen" zutrifft
+   * @returns {{ploetzlich: boolean, alleNeu: number}} ploetzlich: "Plötzlich viele neue Anzeigen"
+   *   trifft zu; alleNeu: Zahl der aktiven Anzeigen, wenn alle (2 bis 5, mindestens eine nicht
+   *   billig) aus den letzten Tagen stammen, sonst 0
    */
   function bewerteVerkaeufer(ad, liste, jetzt, regel) {
     const verkaeufer = ad.verkaeufer || {};
@@ -540,7 +578,12 @@
     if (privat && kz.neuwareTeuer >= GRENZEN.neuwareMinAnzahl) {
       regel('verkaeufer-neuware', PUNKTE.neuwarePrivat, t('verkaeuferNeuware', [kz.neuwareTeuer, AC.i18n.euro(GRENZEN.neuwareAbCent)]));
     }
-    return ploetzlich;
+
+    // Gesamtzahl der aktiven Anzeigen: Liste, bei unvollständiger Liste "X Anzeigen online"
+    const gesamt = liste.unvollstaendig ? online : Math.max(kz.anzahl, online ?? 0);
+    const alleNeu = typeof gesamt === 'number' && gesamt >= GRENZEN.gehacktNeuMin && gesamt <= GRENZEN.gehacktNeuMax
+      && kz.neu >= gesamt && kz.neuAuffaellig >= 1 ? gesamt : 0;
+    return { ploetzlich, alleNeu };
   }
 
   // Reihenfolge nach Schwere
@@ -597,8 +640,10 @@
       const zuNiedrig = quellen.find((q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0
         && ad.preisCent < q.median * GRENZEN.preisAnteilVomMedian);
       if (zuNiedrig) {
+        // Ein Bundle (Konsole + Spiel) unter dem Preis des Hauptartikels ist noch auffälliger
+        const bundle = AC.suche?.istBundle?.(ad.titel) === true;
         regel('preis-auffaellig', PUNKTE.preisAuffaellig,
-          t('preisAuffaellig', AC.i18n.euro(zuNiedrig.median)));
+          t(bundle ? 'preisAuffaelligBundle' : 'preisAuffaellig', AC.i18n.euro(zuNiedrig.median)));
       }
     }
 
@@ -638,5 +683,5 @@
     }
   }
 
-  AC.rules = { bewerte, listenFotos, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, listenFotos, istAllgemeinerName, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
 })();
