@@ -121,9 +121,12 @@ Umgesetzt so:
   Nichts davon geht ans Backend.
 
 ### Phase 4 – Firefox + Veröffentlichung
-- Ein gemeinsamer Code-Stand. `browser_specific_settings.gecko.id` im Manifest.
-- Firefox nutzt `background.scripts` statt `service_worker` → Build-Skript (`build.mjs`, Node,
-  ohne Abhängigkeiten) erzeugt `dist/chrome/` und `dist/firefox/` + ZIPs für die Stores.
+- Ein gemeinsamer Code-Stand. `extension/manifest.json` ist die Chrome-Fassung (nur
+  `background.service_worker`); Chrome lädt direkt `extension/`.
+- **Erledigt:** `build.mjs` (Node, ohne Abhängigkeiten) erzeugt `dist/firefox/` mit
+  `background.scripts` (aus den `importScripts` in `background.js`) und
+  `browser_specific_settings.gecko`. Firefox lädt von dort. Das Skript löscht nichts.
+- Noch offen: `build.mjs` erzeugt zusätzlich `dist/chrome/` und ZIPs für die Stores.
 - `docs/DATENSCHUTZ.md` für Chrome Web Store, Firefox Add-ons und Edge Add-ons.
 - Vorgemerkt für die **Store-Version** (erst in Phase 4 umsetzen):
   - Backend-URL fest einbauen.

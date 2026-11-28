@@ -23,11 +23,7 @@
   "permissions": ["storage"],
   "host_permissions": ["https://www.kleinanzeigen.de/*", "https://img.kleinanzeigen.de/*"],
   "background": {
-    "service_worker": "src/background.js",
-    "scripts": [
-      "src/selectors.js", "src/parser.js", "src/einstellungen.js", "src/hash-image.js", "src/hash-text.js",
-      "src/suche.js", "src/background.js"
-    ]
+    "service_worker": "src/background.js"
   },
   "options_ui": {
     "page": "options/options.html",
@@ -49,11 +45,5 @@
       ],
       "matches": ["https://www.kleinanzeigen.de/*"]
     }
-  ],
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "tagcheck@schmutzskuz",
-      "strict_min_version": "128.0"
-    }
-  }
+  ]
 }

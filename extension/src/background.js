@@ -7,7 +7,8 @@
  */
 'use strict';
 
-// Chrome lädt nur diese Datei, Firefox lädt alle Dateien über das Manifest
+// Chrome lädt nur diese Datei. Für Firefox trägt build.mjs die hier genannten Dateien
+// als background.scripts ins Manifest ein – neue Abhängigkeiten also nur hier ergänzen.
 if (typeof importScripts === 'function') {
   importScripts('selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js');
 }

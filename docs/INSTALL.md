@@ -157,9 +157,10 @@ Neuen Stand zu GitHub hochladen, dann in Plesk bei **Git** auf **Jetzt abrufen**
 
 ## Teil B: Erweiterung installieren
 
-Du brauchst den Projektordner `anzeigen-check` auf deinem Computer. Wichtig ist der
-Unterordner **`extension`** – nur den wählst du gleich aus. Verschiebe oder lösche ihn danach
-nicht, der Browser lädt die Erweiterung direkt von dort.
+Du brauchst den Projektordner `anzeigen-check` auf deinem Computer. **Chrome und Edge** laden den
+Unterordner **`extension`**, **Firefox** den Ordner **`dist/firefox`**, den du vorher einmal
+erzeugst. Verschiebe oder lösche den geladenen Ordner danach nicht, der Browser liest die
+Erweiterung direkt von dort.
 
 ### Chrome (und Edge)
 
@@ -173,9 +174,22 @@ nicht, der Browser lädt die Erweiterung direkt von dort.
 
 ### Firefox (ab Version 128)
 
-1. Gib in die Adresszeile `about:debugging#/runtime/this-firefox` ein und drücke Enter.
-2. Klicke auf **Temporäres Add-on laden …**.
-3. Öffne den Ordner `extension` und wähle die Datei `manifest.json` aus.
+Firefox braucht eine leicht angepasste Fassung. Dafür muss einmalig **Node.js** installiert sein
+(kostenlos von <https://nodejs.org>, die „LTS“-Version).
+
+1. Öffne den Ordner `anzeigen-check` im Explorer, klicke mit der rechten Maustaste auf eine freie
+   Stelle und wähle **Im Terminal öffnen**.
+2. Gib diesen Befehl ein und drücke Enter:
+
+   ```powershell
+   node build.mjs
+   ```
+
+   Am Ende steht *Firefox-Fassung … erstellt*.
+3. Gib in Firefox in die Adresszeile `about:debugging#/runtime/this-firefox` ein und drücke Enter.
+4. Klicke auf **Temporäres Add-on laden …**.
+5. Öffne den Ordner `dist/firefox` und wähle die Datei `manifest.json` aus. Nimm **nicht** die
+   Datei aus `extension` – damit startet Firefox die Erweiterung nicht richtig.
 
 Firefox entfernt temporäre Add-ons beim Beenden. Nach einem Neustart wiederholst du die Schritte.
 
@@ -184,9 +198,14 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 
 ### Nach einer Aktualisierung
 
-Wenn sich Dateien im Ordner `extension` geändert haben, klicke auf der Erweiterungsseite beim
-TagCheck auf **Neu laden** (Chrome: Pfeil-Symbol, Firefox: „Neu laden“). Lade danach die
-geöffnete Anzeige neu.
+Wenn sich Dateien im Ordner `extension` geändert haben:
+
+- **Chrome/Edge:** Auf der Erweiterungsseite beim TagCheck auf **Neu laden** (Pfeil-Symbol)
+  klicken.
+- **Firefox:** Zuerst wieder `node build.mjs` ausführen, dann beim TagCheck auf **Neu laden**
+  klicken.
+
+Lade danach die geöffnete Anzeige neu.
 
 ---
 
