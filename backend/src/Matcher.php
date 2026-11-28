@@ -11,9 +11,12 @@ declare(strict_types=1);
 final class Matcher
 {
     public const MAX_DISTANZ_BILD = 10;
-    public const MAX_DISTANZ_TEXT = 10;
-    /** Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie) */
-    public const MAX_DISTANZ_TITEL = 10;
+    public const MAX_DISTANZ_TEXT = 8;
+    /**
+     * Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie).
+     * 0 = gleicher Titel. Schon bei kleinen Werten rutschen andere Modellnummern durch.
+     */
+    public const MAX_DISTANZ_TITEL = 0;
 
     private const MAX_TREFFER = 20;
     private const MAX_TREFFER_JE_BILD = 50;

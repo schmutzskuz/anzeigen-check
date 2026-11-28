@@ -1,10 +1,14 @@
 /**
  * SimHash (64 Bit) über Wort-3-Gramme mit FNV-1a-64 als Basis-Hash.
- * Fast gleicher Text = Hamming-Distanz ≤ 10 (Schwellen stehen im Backend, Matcher.php).
+ * Ab welcher Hamming-Distanz Texte als gleich gelten, steht im Backend (Matcher.php).
  *
  * In Titeln bleiben Zahlen erhalten, damit "iPhone 12" und "iPhone 15" beim
  * Preisvergleich verschieden sind. Aus Beschreibungen werden sie entfernt, damit
  * eine Kopie mit geändertem Preis oder Datum trotzdem erkannt wird.
+ *
+ * Beschreibungen werden außerdem von Floskeln befreit ("Privatverkauf, keine
+ * Garantie" …), sonst sehen sich verschiedene Artikel mit gleichem Standardsatz
+ * zum Verwechseln ähnlich.
  */
 (() => {
   'use strict';
@@ -16,6 +20,58 @@
   const GRAMM_LAENGE = 3;
   // Kürzere Beschreibungen ("voll funktionsfähig") sind zu allgemein für einen Vergleich
   const MIN_WOERTER_BESCHREIBUNG = 15;
+
+  /* ---------- Floskeln ---------- */
+  // Alle Muster arbeiten auf normalisiertem Text: Kleinbuchstaben, ae/oe/ue/ss,
+  // ohne Zahlen und Satzzeichen ("Nichtraucher-Haushalt" → "nichtraucher haushalt").
+  // Änderungen hier verändern die Hashes: Alte Einträge in der Datenbank passen dann schlechter.
+
+  // Worauf man bei einem Privatverkauf verzichtet
+  const RECHT = '(?:garantie|gewaehrleistung|ruecknahme|rueckgabe|umtausch|(?:rueck)?erstattung'
+    + '|sachmae?ngelhaftung|sachmangelhaftung|haftung|reklamation(?:en)?)(?:s?(?:rechte?s?|anspruch|ansprueche))?';
+  const VERNEINUNG = '(?:keine?[mnrs]?|ohne|ausschluss)(?: (?:von|der|des|die|jede[rmns]?|jegliche[rmns]?|saemtliche[rmns]?|weitere[rmns]?))?';
+  const VERBINDER = '(?: (?:und|oder|noch|sowie|bzw|auch))?';
+
+  const FLOSKELN = [
+    // Privatverkauf
+    '(?:reine[rn]? )?privat ?(?:verkauf|angebot)(?:s|es)?',
+    'privater verkauf',
+    '(?:verkauf )?von privat(?: an privat)?',
+    '(?:nach |laut |aufgrund (?:des )?)?(?:neue[mnrs]? )?eu rechts?',
+    // keine Garantie / Gewährleistung / Rücknahme
+    `(?:unter )?${VERNEINUNG} ${RECHT}(?:${VERBINDER}(?: ${VERNEINUNG})? ${RECHT})*(?: (?:ausgeschlossen|moeglich))?`,
+    `${RECHT}(?:${VERBINDER} ${RECHT})*(?: (?:ist|sind|wird|werden))?(?: (?:leider|daher|somit))? (?:ausgeschlossen|nicht moeglich)`,
+    // Haushalt
+    '(?:(?:aus|in) (?:einem |unserem |meinem )?)?(?:(?:(?:haus)?tierfrei(?:e[mnrs]?)?|rauchfrei(?:e[mnrs]?)?|nicht ?raucher|(?:haus)?tier|hunde|katzen)(?: und)? ?)+haushalt(?:es|s)?',
+    '(?:(?:haus)?tierfrei|rauchfrei)(?:e[mnrs]?)?',
+    'nicht ?raucher',
+    'keine (?:haus)?tiere(?: im haushalt)?',
+    // Versand und Abholung
+    '(?:der )?versand(?:kosten)? (?:erfolgt |geht |gehen )?(?:auf kosten|zu lasten) (?:des |der )?kaeufer(?:s|in)?',
+    '(?:die )?versandkosten (?:traegt|uebernimmt|zahlt|bezahlt) (?:der |die )?kaeufer(?:in)?',
+    '(?:der |die )?kaeufer(?:in)? (?:traegt|uebernimmt|zahlt|bezahlt) (?:die )?versand(?:kosten)?',
+    '(?:zzgl|zuzueglich|plus) (?:der )?versand(?:kosten)?',
+    '(?:(?:ein )?(?:versicherter )?versand(?: ist| waere)?(?: auch| gerne| ebenfalls)* )?gegen (?:aufpreis|(?:versand)?kostenuebernahme|uebernahme der (?:versand)?kosten)(?: moeglich)?',
+    '(?:(?:auch )?(?:ein )?(?:versicherter )?versand(?: ist| waere)?(?: auch| gerne| ebenfalls)* moeglich)',
+    '(?:nur )?(?:an )?selbst ?abhol(?:ung|er)(?: bevorzugt| moeglich)?',
+    '(?:nur )?abholung(?: ist| waere)?(?: auch| gerne)? (?:bevorzugt|moeglich|erwuenscht)',
+    'nur abholung',
+    'bar(?:zahlung)? bei abholung',
+    // Schlussformeln
+    'bei (?:weiteren )?(?:fragen|interesse)(?: (?:einfach|bitte|gerne|gern))*(?: (?:melden|schreiben|anschreiben|fragen))?',
+    '(?:der )?preis ist verhandelbar|verhandlungsbasis|festpreis',
+    '(?:schaut|schauen sie)(?: (?:auch|gerne|gern|mal))*(?: (?:in|bei))? meine (?:anderen|weiteren) anzeigen(?: (?:an|rein|vorbei))?',
+    '(?:siehe|wie auf den) (?:fotos|bildern?)(?: (?:zu sehen|ersichtlich))?',
+  ].map((muster) => new RegExp(`\\b(?:${muster})\\b`, 'g'));
+
+  // Bleiben in einem Satz mit Floskel nur solche Wörter übrig, fällt der ganze Satz weg
+  const FUELLWOERTER = new Set(('aber als also am an artikel auch auf aufgrund aus ausgeschlossen ausschluss bei beim '
+    + 'beachten bitte da daher damit dar darauf das dass dem den der des deshalb die dies diese dieser dieses du '
+    + 'ein eine einem einen einer erfolgt es fuer gegen gekauft gelten gern gerne gesetzlich gesetzlichen gilt '
+    + 'handelt hier hin ich ihr im in ist jede jeder jegliche jeglicher kauf kein keine keinen leider man mein '
+    + 'meine meinem mit moeglich muss natuerlich neu neuen nicht noch nur oder ohne sich sie sind so somit sowie '
+    + 'stammt kommt um und uns unser unserem verkauf verkaufe verkauft von vom wegen weise wir wird werden ware '
+    + 'wie zu zum zur').split(' '));
 
   const UMLAUTE = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
   const encoder = new TextEncoder();
@@ -30,6 +86,26 @@
       .replace(/\p{M}+/gu, '')
       .replace(zahlenBehalten ? /[^\p{L}\p{Nd}]+/gu : /[^\p{L}]+/gu, ' ')
       .trim();
+  }
+
+  /** Entfernt die Floskeln aus einem normalisierten Satz. */
+  function ohneFloskelnImSatz(satz) {
+    let rest = satz;
+    for (const muster of FLOSKELN) rest = rest.replace(muster, ' ');
+    if (rest === satz) return satz;
+    const woerter = rest.split(' ').filter(Boolean);
+    return woerter.every((wort) => FUELLWOERTER.has(wort)) ? '' : woerter.join(' ');
+  }
+
+  /** @returns {string} normalisierte Beschreibung ohne Floskeln */
+  function ohneFloskeln(text) {
+    return String(text ?? '')
+      // Der Punkt einer Abkürzung ("zzgl. Versand") beendet keinen Satz
+      .replace(/\b(zzgl|inkl|exkl|bzw|evtl|ggf|ca)\./gi, '$1 ')
+      .split(/[.!?;•*|\n\r]+/)
+      .map((satz) => ohneFloskelnImSatz(normalisiere(satz)))
+      .filter(Boolean)
+      .join(' ');
   }
 
   function fnv1a64(text) {
@@ -69,6 +145,8 @@
     fnv1a64,
     simHash,
     titelHash: (titel) => simHash(titel, { zahlenBehalten: true }),
-    beschreibungsHash: (beschreibung) => simHash(beschreibung, { minWoerter: MIN_WOERTER_BESCHREIBUNG }),
+    ohneFloskeln,
+    // Verglichen wird nur, wenn nach dem Filtern noch genug Text übrig ist
+    beschreibungsHash: (beschreibung) => simHash(ohneFloskeln(beschreibung), { minWoerter: MIN_WOERTER_BESCHREIBUNG }),
   };
 })();

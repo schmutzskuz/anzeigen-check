@@ -77,7 +77,10 @@ anzeigen-check/
    mit FNV-1a-64 als Basis-Hash (BigInt). Separat für Titel und Beschreibung.
    Zahlen: im **Titel behalten** (sonst vergleicht der Preisvergleich „iPhone 12“ mit „iPhone 15“),
    aus der Beschreibung entfernen.
-   Fast gleicher Text = Hamming-Distanz ≤ 10. Beschreibungen < 15 Wörter nicht vergleichen.
+   Vor dem Beschreibungs-Hash typische Floskeln entfernen (Privatverkauf, keine Garantie/
+   Gewährleistung/Rücknahme, Tier-/Nichtraucherhaushalt, Versandkosten beim Käufer usw.).
+   Fast gleicher Text = Hamming-Distanz ≤ 8. Beschreibungen, die danach < 15 Wörter haben,
+   nicht vergleichen. Preisvergleich nur bei gleicher Kategorie und Titel-Distanz 0.
 3. Verkäufer nie im Klartext senden: `SHA-256(plattform + ":" + verkäuferName + ":" + aktivSeit)`.
 4. Erweiterung schickt pro Anzeige einmal `POST api.php?action=check` und bekommt Treffer zurück.
    Ergebnis 24 h lokal in `chrome.storage.local` cachen (Schlüssel: Anzeigen-ID).
