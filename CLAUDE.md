@@ -440,6 +440,7 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
   dem Neuladen der Erweiterung ist der Kontext verwaist; dann still beenden und Panel entfernen
   (keine Fehler wie „Extension context invalidated“).
 - Antworte immer auf Deutsch, auch nach dem Komprimieren der Sitzung.
+- Jede Änderung an Suche oder Preisvergleich vor dem Push live an mindestens einer echten Anzeige prüfen.
 - Chrome-Tests nur einmal vor dem Push und nur, wenn sich Panel, Popup, Einstellungen, Content
   Script oder Background geändert haben. Bei reinen Regel-, Text- oder Backend-Änderungen reichen
   die Node- und API-Tests.
