@@ -40,6 +40,13 @@
     'rechnung originalrechnung kassenbon bon quittung garantie restgarantie herstellergarantie gewaehrleistung',
   ].join(' ').split(' '));
 
+  // Farben (normalisiert), auch englische und Hersteller-Farbnamen
+  const FARBEN = new Set(('schwarz weiss grau silber gold golden blau rot gruen gelb rosa pink lila violett orange braun '
+    + 'beige tuerkis burgunder burgundy bordeaux black white grey gray silver blue red green yellow purple '
+    + 'titan titanium natur natural space spacegrau graphit graphite mitternacht midnight polarstern starlight '
+    + 'polar sierra alpin alpine deep wuestensand desert ultramarin teal cosmic jet sage lavendel lavender '
+    + 'creme cream sand anthrazit dunkelblau hellblau dunkelgrau hellgrau mint').split(' '));
+
   /**
    * Besteht ein (ggf. zusammengesetztes) Wort nur aus Füllwörtern?
    * "super" ist nur vor einem Füllwort eines: "Super-Zustand" ja, "Super Mario" nein.
@@ -52,14 +59,17 @@
 
   /** Bedeutungstragende Wörter eines Titels: { wort (Original), form (normalisiert) } ohne Doppelte. */
   function titelWoerter(titel) {
-    const alle = [...String(titel ?? '').matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)]
+    // "256 GB" und "256GB" sind dieselbe Angabe
+    const text = String(titel ?? '').replace(/(\d)\s+(gb|tb)(?![\p{L}\p{N}])/giu, '$1$2');
+    const alle = [...text.matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)]
       .map(([wort]) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
       .filter((eintrag) => eintrag.form);
     const gesehen = new Set();
     return alle.filter(({ wort, form }, i) => {
       // Einzelne Großbuchstaben hinter dem ersten Wort sind Modellbezeichnungen ("Series X")
       const modellBuchstabe = i > 0 && /^[A-Z]$/.test(wort);
-      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form) && !modellBuchstabe)
+      // Farben spielen für Suche und Vergleich keine Rolle ("Burgunder", "Space Grau")
+      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form) && !modellBuchstabe) || FARBEN.has(form)
         || istFuellwort(form, alle[i + 1]?.form);
       gesehen.add(form);
       return !nutzlos;
@@ -227,7 +237,13 @@
   }
 
   /** Speichergrößen in einem Titel ("256gb", auch "256 GB"). */
-  const speicherVon = (titel) => [...normal(titel).matchAll(/(\d{2,4})\s?(gb|tb)\b/g)].map((m) => m[1] + m[2]);
+  const speicherVon = (titel) => [...normal(titel).matchAll(/(\d{1,4})\s?(gb|tb)\b/g)].map((m) => m[1] + m[2]);
+  const istSpeicher = (teil) => /^\d{1,4}(gb|tb)$/.test(teil);
+
+  // Marken stehen oft nicht im Titel ("iPhone 18 Pro Max" ohne "Apple"): nicht Pflicht im Vergleich
+  const MARKEN = new Set(('apple samsung sony nintendo microsoft google xiaomi huawei honor oneplus oppo motorola '
+    + 'nokia lenovo asus acer hp dell lg msi gigabyte nvidia amd intel logitech bose jbl canon nikon fujifilm '
+    + 'panasonic philips dyson bosch siemens miele').split(' '));
 
   /** Sehr ähnlich: fast dieselben Wörter und exakt dieselben Zahlen. */
   function titelAehnlich(titelA, titelB) {
@@ -382,6 +398,16 @@
         || !variante.woerter.includes(teil)))];
   };
 
+  /**
+   * Pflichtwörter für den Vergleich: Kernwörter ohne Marke und ohne Speicherangabe (die
+   * prüft gleichesProdukt eigens: eine andere Größe passt nicht, keine Angabe schon).
+   */
+  const pflichtwoerter = (titel, variante = null) => {
+    const kern = kernwoerter(titel, variante);
+    const ohne = kern.filter((teil) => !istSpeicher(teil) && !MARKEN.has(teil));
+    return ohne.length >= MIN_KERNWOERTER ? ohne : kern.filter((teil) => !istSpeicher(teil));
+  };
+
   // Innerhalb einer Edition ("Zelda Edition") beschreiben diese Angaben dieselbe Edition genauer
   const istEditionsZusatz = (teil) => EDITIONS_ZUSATZ.has(teil) || /^\d{1,2}(th|st|nd|rd)?$/.test(teil);
 
@@ -392,9 +418,13 @@
    * der Vergleichsanzeige stehen; eine andere Speichergröße passt nicht.
    */
   function gleichesProdukt(eigenerTitel, titel, variante = null) {
-    const kern = kernwoerter(eigenerTitel, variante);
+    const kern = pflichtwoerter(eigenerTitel, variante);
     if (kern.length < MIN_KERNWOERTER) return false;
     const teile = teileVon(titel);
+    // Speicher: nennt die Vergleichsanzeige eine Größe, muss es die eigene sein
+    const eigenerSpeicher = speicherVon(eigenerTitel);
+    const andererSpeicher = speicherVon(titel);
+    if (eigenerSpeicher.length && andererSpeicher.length && !andererSpeicher.some((s) => eigenerSpeicher.includes(s))) return false;
     if (!kern.every((teil) => teile.has(teil))) return false;
     if (variante?.pflicht?.some((teil) => !teile.has(teil))) return false;
     if (variante?.speicher) {

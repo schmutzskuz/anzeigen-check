@@ -111,7 +111,9 @@ Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
   Garantie usw.) fliegen aus Suchanfrage und Titelvergleich; Liste oben in `suche.js`.
   Modellzusätze (Pro, Max, Plus, Ultra, Mini …) wiegen wie Zahlen und fallen nicht weg
-  („Apple iPhone 18 Pro Max 256GB“).
+  („Apple iPhone 18 Pro Max 256GB“). Farben (`FARBEN` in `suche.js`) zählen weder in der Suche
+  noch im Vergleich. „256 GB“ = „256GB“. Im Vergleich sind Marke (`MARKEN`) und Speicher nicht
+  Pflicht; nennt ein Angebot eine andere Speichergröße, passt es nicht, ohne Angabe schon.
 - **Gerät in untypischer Kategorie:** Nennt der Titel ein Gerät (`geraeteTyp` in `suche.js`, Wortliste:
   Konsolen, Handys, Tablets, Notebooks, PCs mit Hardware-Hinweis, Grafikkarten; nicht bei Zubehör oder
   Spiel im Hauptteil oder „für …“), wird in der passenden Kategorie gesucht (Nummern in
@@ -262,7 +264,8 @@ Kombi-Deckel aus Preis und F&F).
 
 **Testfall iPhone:** „NEU & VERSIEGELT Apple iPhone 18 Pro Max 256GB Burgunder“, 1.000 €, Median
 1.399 € (71,5 %), Konto seit 08.11.2026 ohne Abzeichen, Name „Privat“ → vorher 60 (gelb), jetzt
-**35 (rot)**: Neuware unter 75 % → +20, Kombi aus jungem Konto und Preisalarm. Fehlalarme: neues
+**35 (rot)**: Neuware unter 75 % → +20, Kombi aus jungem Konto und Preisalarm. Live (0.23.2):
+Median 1.449 € aus 18 Angeboten (vorher nur 1, weil „Apple“ und „256GB“ Pflicht waren). Fehlalarme: neues
 Konto ohne Abzeichen, versiegelt für 84 % (60, gelb); altes Konto mit Abzeichen, versiegelt für
 90 % (grün); gebraucht mit Kratzern für 72 % (grün).
 

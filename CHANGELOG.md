@@ -2,6 +2,13 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.23.2 – 28.11.2026
+
+- Preisvergleich: Marke ist nicht mehr Pflicht („iPhone 18 Pro Max“ ohne „Apple“ zählt),
+  „256 GB“ gilt wie „256GB“, Farben spielen keine Rolle (auch nicht in der Suchanfrage). Eine
+  andere Speichergröße passt nicht, ein Angebot ohne Speicherangabe schon. iPhone-Anzeige live:
+  18 statt 1 Vergleichsangebot, jetzt 35 (rot).
+
 ## Erweiterung 0.23.1 – 28.11.2026
 
 - Kombi-Deckel „Konto jünger als 30 Tage ohne Abzeichen + Preisalarm“ greift erst ab der
