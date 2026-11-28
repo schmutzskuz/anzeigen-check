@@ -73,9 +73,11 @@ anzeigen-check/
    `OffscreenCanvas` 9×8 Graustufen → 64-Bit-Hash als 16-stelliger Hex-String.
    Gleiches Bild = Hamming-Distanz ≤ 10.
 2. **Text-Hash (SimHash):** Text normalisieren (Kleinbuchstaben, Umlaute → ae/oe/ue/ss,
-   Zahlen/Satzzeichen raus, Mehrfach-Leerzeichen zusammenfassen), Wort-3-Gramme, 64-Bit-SimHash
+   Satzzeichen raus, Mehrfach-Leerzeichen zusammenfassen), Wort-3-Gramme, 64-Bit-SimHash
    mit FNV-1a-64 als Basis-Hash (BigInt). Separat für Titel und Beschreibung.
-   Fast gleicher Text = Hamming-Distanz ≤ 3. Beschreibungen < 15 Wörter nicht vergleichen.
+   Zahlen: im **Titel behalten** (sonst vergleicht der Preisvergleich „iPhone 12“ mit „iPhone 15“),
+   aus der Beschreibung entfernen.
+   Fast gleicher Text = Hamming-Distanz ≤ 10. Beschreibungen < 15 Wörter nicht vergleichen.
 3. Verkäufer nie im Klartext senden: `SHA-256(plattform + ":" + verkäuferName + ":" + aktivSeit)`.
 4. Erweiterung schickt pro Anzeige einmal `POST api.php?action=check` und bekommt Treffer zurück.
    Ergebnis 24 h lokal in `chrome.storage.local` cachen (Schlüssel: Anzeigen-ID).

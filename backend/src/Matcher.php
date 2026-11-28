@@ -11,7 +11,7 @@ declare(strict_types=1);
 final class Matcher
 {
     public const MAX_DISTANZ_BILD = 10;
-    public const MAX_DISTANZ_TEXT = 3;
+    public const MAX_DISTANZ_TEXT = 10;
     /** Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie) */
     public const MAX_DISTANZ_TITEL = 10;
 

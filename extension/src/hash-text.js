@@ -1,6 +1,10 @@
 /**
  * SimHash (64 Bit) über Wort-3-Gramme mit FNV-1a-64 als Basis-Hash.
- * Fast gleicher Text = Hamming-Distanz ≤ 3.
+ * Fast gleicher Text = Hamming-Distanz ≤ 10 (Schwellen stehen im Backend, Matcher.php).
+ *
+ * In Titeln bleiben Zahlen erhalten, damit "iPhone 12" und "iPhone 15" beim
+ * Preisvergleich verschieden sind. Aus Beschreibungen werden sie entfernt, damit
+ * eine Kopie mit geändertem Preis oder Datum trotzdem erkannt wird.
  */
 (() => {
   'use strict';
@@ -16,15 +20,15 @@
   const UMLAUTE = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' };
   const encoder = new TextEncoder();
 
-  /** Kleinbuchstaben, Umlaute ausgeschrieben, ohne Zahlen und Satzzeichen. */
-  function normalisiere(text) {
+  /** Kleinbuchstaben, Umlaute ausgeschrieben, ohne Satzzeichen und (außer bei Titeln) ohne Zahlen. */
+  function normalisiere(text, { zahlenBehalten = false } = {}) {
     return String(text ?? '')
       .normalize('NFC')
       .toLowerCase()
       .replace(/[äöüß]/g, (zeichen) => UMLAUTE[zeichen])
       .normalize('NFD')
       .replace(/\p{M}+/gu, '')
-      .replace(/[^\p{L}]+/gu, ' ')
+      .replace(zahlenBehalten ? /[^\p{L}\p{Nd}]+/gu : /[^\p{L}]+/gu, ' ')
       .trim();
   }
 
@@ -44,8 +48,8 @@
   }
 
   /** @returns {string|null} 16-stelliger Hex-String, null bei leerem oder zu kurzem Text */
-  function simHash(text, minWoerter = 1) {
-    const normal = normalisiere(text);
+  function simHash(text, { minWoerter = 1, zahlenBehalten = false } = {}) {
+    const normal = normalisiere(text, { zahlenBehalten });
     const woerter = normal ? normal.split(' ') : [];
     if (woerter.length < minWoerter) return null;
     const stimmen = new Int32Array(64);
@@ -64,7 +68,7 @@
     normalisiere,
     fnv1a64,
     simHash,
-    titelHash: (titel) => simHash(titel),
-    beschreibungsHash: (beschreibung) => simHash(beschreibung, MIN_WOERTER_BESCHREIBUNG),
+    titelHash: (titel) => simHash(titel, { zahlenBehalten: true }),
+    beschreibungsHash: (beschreibung) => simHash(beschreibung, { minWoerter: MIN_WOERTER_BESCHREIBUNG }),
   };
 })();
