@@ -96,6 +96,8 @@ gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche
 mindestens 10 Sekunden zwischen zwei Suchen. Nur auf Klick, nie automatisch.
 
 Umgesetzt so:
+- Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
+  Garantie usw.) fliegen aus Suchanfrage und Titelvergleich; Liste oben in `suche.js`.
 - Suchergebnisse aus den eingebetteten JSON-Daten (`resultAds`) lesen; `userId` unterscheidet
   die Verkäufer. Verglichen wird je Ergebnis das erste Foto in der Größe des Bild-Hashes.
 - „Sehr ähnlicher Titel“: mindestens 75 % gemeinsame Wörter, gleiche Zahlen, mindestens 3 Wörter.

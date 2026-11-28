@@ -13,28 +13,55 @@
   // Kürzere Titel ("iPhone 12") gibt es zu oft, um daraus etwas zu schließen
   const MIN_TITEL_WOERTER = 3;
 
-  // Wörter ohne Unterscheidungskraft (normalisiert: Kleinbuchstaben, ae/oe/ue/ss)
-  const FUELLWOERTER = new Set(('der die das den dem des ein eine einen einem einer und oder mit ohne fuer von vom '
-    + 'zu zum zur in im an am auf aus bei als wie ab bis the of and for with to '
-    + 'neu neue neuer neues neuwertig neuwertige neuwertiger gebraucht gebrauchte top zustand gut gute guter gutem '
-    + 'sehr super toll tolle toller schoen schoene schoener ovp originalverpackt original verpackt unbenutzt '
-    + 'unbespielt ungeoeffnet wenig kaum benutzt bespielt voll funktionsfaehig funktioniert einwandfrei '
-    + 'verkaufe verkauf verkaufen biete suche tausche verschenken inkl inklusive zzgl plus nur noch versand abholung '
-    + 'vb festpreis privat guenstig billig rechnung garantie np neupreis wow').split(' '));
+  // Wörter ohne Unterscheidungskraft: Sie fehlen in der Suchanfrage und zählen beim
+  // Titelvergleich nicht. Schreibweise normalisiert (Kleinbuchstaben, ae/oe/ue/ss).
+  // Nicht eintragen, was zum Produktnamen gehören kann ("Plus", "Verpackung", "Euro").
+  const FUELLWOERTER = new Set([
+    // Satzbau
+    'der die das den dem des ein eine einen einem einer und oder mit ohne fuer von vom zu zum zur in im an am auf '
+      + 'aus bei als wie ab bis the of and for with to sehr nur noch wow',
+    // Zustand
+    'neu neue neuer neues neuen neuem neuwertig neuwertige neuwertiger neuwertiges neuware nagelneu brandneu '
+      + 'fabrikneu gebraucht gebrauchte gebrauchter gebrauchtes top topzustand zustand gut gute guter gutem guten '
+      + 'gutes toll tolle toller tolles schoen schoene schoener schoenes gepflegt gepflegte gepflegter erhalten '
+      + 'makellos unbenutzt unbenutzte unbespielt unbespielte ungeoeffnet ungeoeffnete versiegelt versiegelte '
+      + 'versiegelter versiegeltes eingeschweisst sealed mint wenig kaum benutzt bespielt voll funktionsfaehig '
+      + 'funktionsfaehige funktioniert einwandfrei',
+    // Verpackung und Echtheit
+    'ovp originalverpackt originalverpackte originalverpacktes original originale originaler originales originalen '
+      + 'verpackt',
+    // Händler und Werbung
+    'haendler haendlerin fachhaendler haendlerware gewerblich angebot aktion sale rabatt sonderpreis schnaeppchen',
+    // Verkauf, Versand, Preis
+    'verkaufe verkauf verkaufen biete suche tausche verschenken privat inkl inklusive zzgl versand versandkostenfrei '
+      + 'kostenlos gratis abholung abholpreis sofort lieferbar verfuegbar paypal vb vhb fp festpreis preis np '
+      + 'neupreis guenstig billig mwst',
+    // Belege
+    'rechnung originalrechnung kassenbon bon quittung garantie restgarantie herstellergarantie gewaehrleistung',
+  ].join(' ').split(' '));
 
-  /** Bedeutungstragende Wörter eines Titels: { wort (Original), formen (normalisiert) } ohne Doppelte. */
+  /**
+   * Besteht ein (ggf. zusammengesetztes) Wort nur aus Füllwörtern?
+   * "super" ist nur vor einem Füllwort eines: "Super-Zustand" ja, "Super Mario" nein.
+   */
+  function istFuellwort(form, naechsteForm) {
+    const teile = form.split(' ');
+    if (form === 'super') return !naechsteForm || istFuellwort(naechsteForm);
+    return teile.every((teil, i) => FUELLWOERTER.has(teil) || (teil === 'super' && i < teile.length - 1));
+  }
+
+  /** Bedeutungstragende Wörter eines Titels: { wort (Original), form (normalisiert) } ohne Doppelte. */
   function titelWoerter(titel) {
+    const alle = [...String(titel ?? '').matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)]
+      .map(([wort]) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
+      .filter((eintrag) => eintrag.form);
     const gesehen = new Set();
-    const ergebnis = [];
-    for (const [wort] of String(titel ?? '').matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)) {
-      const form = AC.textHash.normalisiere(wort, { zahlenBehalten: true });
-      const nutzlos = !form || gesehen.has(form) || (form.length < 2 && !/\d/.test(form))
-        || form.split(' ').every((teil) => FUELLWOERTER.has(teil));
-      if (nutzlos) continue;
+    return alle.filter(({ form }, i) => {
+      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form))
+        || istFuellwort(form, alle[i + 1]?.form);
       gesehen.add(form);
-      ergebnis.push({ wort, form });
-    }
-    return ergebnis;
+      return !nutzlos;
+    });
   }
 
   /** Modellbezeichnungen zählen am meisten, dann Zahlen, dann lange Wörter. */
