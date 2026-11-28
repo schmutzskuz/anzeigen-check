@@ -93,6 +93,35 @@
 
 #ac-panel .ac-leer { padding: 8px 0; border-top: 1px solid #eceef0; }
 #ac-panel .ac-fehlend { margin-top: 6px; color: #8a5a00; font-size: 12px; }
+/* ---------- Ähnliche Anzeigen ---------- */
+
+#ac-panel .ac-suche { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; }
+#ac-panel .ac-suche h3 { font-size: 13px; font-weight: 700; }
+#ac-panel .ac-suchen {
+  width: 100%;
+  padding: 6px 10px;
+  background: #fff;
+  border: 1px solid #1a73e8;
+  border-radius: 16px;
+  color: #1a73e8;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#ac-panel .ac-suchen:hover, #ac-panel .ac-suchen:focus-visible { background: #eef4fe; }
+#ac-panel .ac-suchen:disabled { border-color: #c6cacf; color: #6b7177; cursor: wait; }
+#ac-panel .ac-meldung { margin: 6px 0; color: #8a5a00; font-size: 12px; overflow-wrap: anywhere; }
+#ac-panel .ac-eckdaten { display: block; color: #5a6066; font-size: 11px; overflow-wrap: anywhere; }
+#ac-panel .ac-treffer { margin-top: 6px; list-style: none; }
+#ac-panel .ac-treffer li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid #eceef0; }
+#ac-panel .ac-treffer li > div { min-width: 0; }
+#ac-panel .ac-treffer img { flex: none; width: 48px; height: 48px; object-fit: cover; background: #f4f5f6; border-radius: 4px; }
+#ac-panel .ac-treffer a { display: block; color: #1a73e8; font-size: 12px; overflow-wrap: anywhere; text-decoration: none; }
+#ac-panel .ac-treffer a:hover { text-decoration: underline; }
+#ac-panel .ac-marken { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+#ac-panel .ac-marke { padding: 0 5px; background: #e8eaed; border-radius: 5px; color: #43484d; font-size: 10px; font-weight: 700; }
+#ac-panel .ac-marke-foto { background: #fde5e3; color: #a31b12; }
+
 #ac-panel .ac-abgleich { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eceef0; color: #5a6066; font-size: 12px; overflow-wrap: anywhere; }
 #ac-panel .ac-abgleich-fehler { color: #8a5a00; }
 #ac-panel .ac-link { background: none; border: 0; color: #1a73e8; font-size: 12px; text-decoration: underline; cursor: pointer; }

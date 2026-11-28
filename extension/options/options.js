@@ -4,7 +4,7 @@
   const { einstellungen } = globalThis.AnzeigenCheck;
   const api = globalThis.browser ?? globalThis.chrome;
   const element = (id) => document.getElementById(id);
-  const BILD_RECHT = { origins: ['https://img.kleinanzeigen.de/*'] };
+  const BILD_RECHT = { origins: ['https://www.kleinanzeigen.de/*', 'https://img.kleinanzeigen.de/*'] };
   const TIMEOUT_MS = 15000;
 
   // Kennung so, wie der Browser sie als "Origin" an den Server schickt
@@ -71,7 +71,7 @@
 
   async function leeren() {
     const alles = await api.storage.local.get(null);
-    const eintraege = Object.keys(alles).filter((k) => k.startsWith('check:'));
+    const eintraege = Object.keys(alles).filter((k) => k.startsWith('check:') || k.startsWith('suche:'));
     await api.storage.local.remove(eintraege);
     status(`Zwischenspeicher geleert (${eintraege.length} Einträge).`, 'gut');
   }

@@ -25,6 +25,8 @@ anzeigen-check/
 │   │   ├── rules.js             # Bewertungsregeln → Punkte + Begründungen
 │   │   ├── hash-image.js        # dHash 64 Bit
 │   │   ├── hash-text.js         # SimHash 64 Bit
+│   │   ├── suche.js             # Suchwörter, Ergebnisseite lesen, Titelvergleich
+│   │   ├── einstellungen.js     # Einstellungen laden/speichern
 │   │   ├── content.js           # Content Script, Panel einblenden
 │   │   ├── background.js        # Service Worker: Bilder laden, Hashes, API-Calls
 │   │   └── panel.css
@@ -92,6 +94,14 @@ den 4–6 markantesten Wörtern des Titels auf (im Browser des Nutzers, mit sein
 parst die erste Ergebnisseite, berechnet dHash der Vorschaubilder und zeigt Anzeigen mit
 gleichem Bild oder sehr ähnlichem Titel bei anderem Verkäufer. Maximal 1 Suche pro Anzeige,
 mindestens 10 Sekunden zwischen zwei Suchen. Nur auf Klick, nie automatisch.
+
+Umgesetzt so:
+- Suchergebnisse aus den eingebetteten JSON-Daten (`resultAds`) lesen; `userId` unterscheidet
+  die Verkäufer. Verglichen wird je Ergebnis das erste Foto in der Größe des Bild-Hashes.
+- „Sehr ähnlicher Titel“: mindestens 75 % gemeinsame Wörter, gleiche Zahlen, mindestens 3 Wörter.
+- Gleiche Fotos aus der Suche zählen im Score wie Datenbank-Treffer, ähnliche Titel nicht.
+- Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
+  Nichts davon geht ans Backend.
 
 ### Phase 4 – Firefox + Veröffentlichung
 - Ein gemeinsamer Code-Stand. `browser_specific_settings.gecko.id` im Manifest.

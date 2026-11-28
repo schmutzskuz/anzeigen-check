@@ -59,6 +59,21 @@
       moeglich: /versand/i,
     },
 
+    // Suche nach ähnlichen Anzeigen (abgeleitet aus einer gespeicherten Ergebnisseite)
+    suche: {
+      // Adresse des Suchformulars; Kleinanzeigen leitet auf die Ergebnisseite weiter
+      url: (suchbegriff) => `https://www.kleinanzeigen.de/s-suchanfrage.html?keywords=${encodeURIComponent(suchbegriff)}`,
+      basisUrl: 'https://www.kleinanzeigen.de',
+      // props-Attribut der Insel mit den Ergebnisdaten (roher HTML-Text, daher mit &quot;)
+      jsonAttribut: /\sprops="([^"]*&quot;resultAds&quot;[^"]*)"/,
+      ergebnisListe: 'resultAds',
+      // nur normale Anzeigen, keine Werbung
+      anzeige: 'organicAdPreview',
+      // Merkmale im HTML: Ergebnisseite erkannt bzw. mindestens eine Anzeige vorhanden
+      ergebnisSeite: /id="srchrslt/,
+      ergebnisEintrag: /<article\b[^>]*\bdata-adid=/,
+    },
+
     // Hier wird die Leiste mit den Buttons zur Bildersuche eingefügt (direkt unter der Galerie)
     bildersucheAnker: '#viewad-main-info',
 

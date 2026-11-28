@@ -8,7 +8,8 @@ Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check
 
 ## Das Wichtigste in Kürze
 
-- Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast.
+- Gelesen wird nur die Anzeige, die du selbst gerade geöffnet hast. Nur wenn du auf
+  **Ähnliche Anzeigen suchen** klickst, wird zusätzlich eine Seite mit Suchergebnissen gelesen.
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen.
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
@@ -17,8 +18,8 @@ Verantwortlich für die Verarbeitung auf dem Server ist der Betreiber von `check
 ## Was in deinem Browser passiert
 
 Die Erweiterung liest auf der geöffneten Anzeigenseite: Anzeigen-ID, Adresse der Seite, Titel,
-Preis, Beschreibung, Adressen der Fotos, Kategorie, Postleitzahl und Ort, Verkäufername, Art des
-Anbieters, „Aktiv seit“-Datum, Anzahl der Anzeigen, Abzeichen und Bewertungen sowie Angaben zu
+Preis, Beschreibung, Adressen der Fotos, Kategorie, Postleitzahl und Ort, Verkäufername und
+Nutzernummer des Verkäufers, Art des Anbieters, „Aktiv seit“-Datum, Anzahl der Anzeigen, Abzeichen und Bewertungen sowie Angaben zu
 Versand und „Sicher bezahlen“. Die Bewertung findet in deinem Browser statt.
 
 Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kleinanzeigen.de`
@@ -27,11 +28,27 @@ Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kle
 Lokal im Speicher der Erweiterung liegen:
 
 - deine Einstellungen (Server-Adresse, „Anonyme Hashes teilen“, Panel ein- oder ausgeklappt),
-- die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden; abgelaufene
-  Einträge werden bei einer späteren Prüfung entfernt. Du kannst sie in den Einstellungen mit
-  **Zwischenspeicher leeren** sofort löschen.
+- die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden,
+- die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
+  Preis, Ort, Link und Vorschaubild-Adresse der Treffer). Sie gelten 60 Tage,
+- der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten.
 
-Beim Entfernen der Erweiterung löscht der Browser diese Daten.
+Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
+Ergebnisse in den Einstellungen mit **Zwischenspeicher leeren** sofort löschen. Beim Entfernen der
+Erweiterung löscht der Browser alle diese Daten.
+
+## Ähnliche Anzeigen suchen (nur auf Klick)
+
+Erst wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst, ruft die Erweiterung in deinem
+Browser die Suche von Kleinanzeigen mit einigen Wörtern aus dem Titel auf. Der Aufruf läuft wie
+eine eigene Suche: mit deinen Cookies von Kleinanzeigen, also auch mit deiner dortigen Anmeldung.
+Kleinanzeigen kann ihn deshalb dir zuordnen; es gelten die Datenschutzbestimmungen von
+Kleinanzeigen.
+
+Die Erweiterung liest die erste Ergebnisseite, lädt je Ergebnis das erste Foto (ohne Cookies) und
+vergleicht es in deinem Browser mit den Fotos der geöffneten Anzeige. **Nichts davon wird an den
+Server übertragen.** Je Anzeige wird höchstens einmal gesucht, und zwischen zwei Suchen liegen
+mindestens 10 Sekunden.
 
 ## Was an den Server übertragen wird
 
@@ -57,8 +74,8 @@ sich prüfen, ob ein bereits bekanntes Foto zu einem gespeicherten Hash passt.
 Die Schaltfläche **Verbindung testen** in den Einstellungen sendet nur eine Probeanfrage ohne
 Anzeigendaten.
 
-Ohne Server-Adresse wird nichts an den Server übertragen und es werden keine Fotos zum Vergleich
-geladen.
+Ohne Server-Adresse wird nichts an den Server übertragen. Fotos lädt die Erweiterung dann nur
+noch für die Suche nach ähnlichen Anzeigen, also nach deinem Klick.
 
 ## Was der Server speichert
 
@@ -87,7 +104,8 @@ enthalten. Sie dienen dem sicheren Betrieb.
 |---|---|
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
 | IP-Hash | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
-| Zwischenspeicher im Browser | nach 24 Stunden ungültig, siehe oben |
+| Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
+| Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |
 
 ## Weitergabe an Dritte
 
@@ -102,9 +120,9 @@ Fotos wird dorthin übermittelt. Dann gelten deren Datenschutzbestimmungen.
 
 | Berechtigung | Zweck |
 |---|---|
-| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen und das Prüfergebnis einblenden |
+| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, auf Klick nach ähnlichen Anzeigen suchen |
 | Zugriff auf `img.kleinanzeigen.de` | Fotos laden, um ihre Prüfsummen zu berechnen |
-| Speicher (`storage`) | Einstellungen und Zwischenspeicher |
+| Speicher (`storage`) | Einstellungen, Zwischenspeicher und Suchergebnisse |
 
 ## Deine Rechte
 

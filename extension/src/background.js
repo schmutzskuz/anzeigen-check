@@ -2,12 +2,14 @@
  * Hintergrundskript (Chrome: Service Worker, Firefox: Event-Page):
  * lädt die Fotos der geöffneten Anzeige, bildet die Hashes und fragt das Backend.
  * Fotos und Texte verlassen den Browser nicht, nur ihre Hashes.
+ * Auf Klick sucht es außerdem auf Kleinanzeigen nach ähnlichen Anzeigen; diese
+ * Ergebnisse bleiben im Browser.
  */
 'use strict';
 
 // Chrome lädt nur diese Datei, Firefox lädt alle Dateien über das Manifest
 if (typeof importScripts === 'function') {
-  importScripts('einstellungen.js', 'hash-image.js', 'hash-text.js');
+  importScripts('selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js');
 }
 
 (() => {
@@ -23,8 +25,20 @@ if (typeof importScripts === 'function') {
   const CACHE_PRAEFIX = 'check:';
   const CACHE_DAUER_MS = 24 * 60 * 60 * 1000;
 
+  // Ähnliche Anzeigen: höchstens eine Suche je Anzeige (Ergebnis so lange gemerkt,
+  // wie eine Anzeige üblicherweise online ist) und Mindestabstand zwischen zwei Suchen
+  const SUCHE_PRAEFIX = 'suche:';
+  const SUCHE_MERKEN_MS = 60 * 24 * 60 * 60 * 1000;
+  const SUCHE_ABSTAND_MS = 10000;
+  const SUCHE_ZEITPUNKT = 'letzteSuche';
+  const SUCHE_TIMEOUT_MS = 20000;
+  const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
+
   // Gleiche Anzeige in zwei Tabs → nur eine Anfrage
   const laufend = new Map();
+  const laufendeSuchen = new Map();
+  // Reiht die Prüfung des Mindestabstands auf, damit zwei Klicks nicht gleichzeitig durchrutschen
+  let suchSperre = Promise.resolve();
 
   async function sha256Hex(text) {
     const puffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -42,16 +56,21 @@ if (typeof importScripts === 'function') {
     return AC.bildHash.dHashAusBlob(await antwort.blob());
   }
 
-  /** Hasht die Fotos mit begrenzter Parallelität; die Reihenfolge bleibt erhalten. */
+  /**
+   * Hasht Bilder mit begrenzter Parallelität; die Reihenfolge bleibt erhalten.
+   * @returns jeHash: je URL der Hash oder null (nicht ladbar, ohne Aussagekraft, keine URL)
+   */
   async function bildHashes(urls) {
-    const ergebnisse = new Array(urls.length).fill(null);
+    const jeHash = new Array(urls.length).fill(null);
     let naechstes = 0;
     let fehlgeschlagen = 0;
     async function arbeiter() {
       while (naechstes < urls.length) {
         const i = naechstes++;
+        if (!urls[i]) continue;
         try {
-          ergebnisse[i] = await bildHash(urls[i]);
+          const hash = await bildHash(urls[i]);
+          if (AC.bildHash.istAussagekraeftig(hash)) jeHash[i] = hash;
         } catch (fehler) {
           fehlgeschlagen++;
           console.warn('[Anzeigen-Check]', urls[i], fehler.message);
@@ -59,10 +78,7 @@ if (typeof importScripts === 'function') {
       }
     }
     await Promise.all(Array.from({ length: Math.min(GLEICHZEITIGE_BILDER, urls.length) }, arbeiter));
-    return {
-      hashes: ergebnisse.filter((h) => h && AC.bildHash.istAussagekraeftig(h)),
-      fehlgeschlagen,
-    };
+    return { jeHash, hashes: jeHash.filter(Boolean), fehlgeschlagen };
   }
 
   /** Baut den Anfrage-Inhalt. Der Verkäufer wird nur als Hash übertragen. */
@@ -109,9 +125,114 @@ if (typeof importScripts === 'function') {
   /** Entfernt abgelaufene Einträge aus dem Zwischenspeicher. */
   async function raeumeCacheAuf() {
     const alles = await api.storage.local.get(null);
-    const alt = Object.keys(alles).filter((schluessel) => schluessel.startsWith(CACHE_PRAEFIX)
-      && !(Date.now() - alles[schluessel].zeit < CACHE_DAUER_MS));
+    const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) ? CACHE_DAUER_MS
+      : schluessel.startsWith(SUCHE_PRAEFIX) ? SUCHE_MERKEN_MS : null);
+    const alt = Object.keys(alles).filter((schluessel) => dauer(schluessel) !== null
+      && !(Date.now() - alles[schluessel].zeit < dauer(schluessel)));
     if (alt.length) await api.storage.local.remove(alt);
+  }
+
+  /* ---------- Ähnliche Anzeigen ---------- */
+
+  /** Reserviert den nächsten Suchzeitpunkt. @returns Wartezeit in Sekunden, 0 = los */
+  function reserviereSuche() {
+    const ergebnis = suchSperre.then(async () => {
+      const letzte = (await api.storage.local.get(SUCHE_ZEITPUNKT))[SUCHE_ZEITPUNKT] || 0;
+      const rest = letzte + SUCHE_ABSTAND_MS - Date.now();
+      // rest > Abstand heißt: Die Systemuhr wurde zurückgestellt
+      if (rest > 0 && rest <= SUCHE_ABSTAND_MS) return Math.ceil(rest / 1000);
+      await api.storage.local.set({ [SUCHE_ZEITPUNKT]: Date.now() });
+      return 0;
+    });
+    suchSperre = ergebnis.catch(() => {});
+    return ergebnis;
+  }
+
+  /** Ruft die erste Ergebnisseite auf, im Browser des Nutzers mit seinen Cookies. */
+  async function holeSuchergebnisse(begriff) {
+    let antwort;
+    try {
+      antwort = await fetch(AC.selectors.suche.url(begriff), {
+        credentials: 'include',
+        signal: AbortSignal.timeout(SUCHE_TIMEOUT_MS),
+      });
+    } catch {
+      throw new Error('Kleinanzeigen ist nicht erreichbar.');
+    }
+    if (!antwort.ok) throw new Error(`Kleinanzeigen hat die Suche abgelehnt (HTTP ${antwort.status}).`);
+    const ergebnisse = AC.suche.leseErgebnisse(await antwort.text());
+    if (!ergebnisse) {
+      throw new Error('Die Suchergebnisse waren nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau '
+        + 'geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Suche.');
+    }
+    return ergebnisse;
+  }
+
+  /** Anzeigen mit gleichem Foto oder sehr ähnlichem Titel. */
+  async function vergleiche(anzeige, ergebnisse) {
+    const andere = ergebnisse.filter((e) => e.adId !== String(anzeige.anzeigenId));
+    const eigene = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
+    const fremde = eigene.hashes.length
+      ? await bildHashes(andere.map((e) => e.bildUrl))
+      : { jeHash: [], fehlgeschlagen: 0 };
+
+    const treffer = [];
+    andere.forEach((ergebnis, i) => {
+      const hash = fremde.jeHash[i];
+      const distanz = hash ? Math.min(...eigene.hashes.map((h) => AC.bildHash.distanz(h, hash))) : null;
+      const gleichesFoto = distanz !== null && distanz <= MAX_BILD_DISTANZ;
+      const eigeneId = anzeige.verkaeufer?.id;
+      const gleicherVerkaeufer = Boolean(eigeneId) && ergebnis.verkaeuferId === eigeneId;
+      // Beim selben Verkäufer zählt nur ein gleiches Foto (als Hinweis)
+      const aehnlicherTitel = !gleicherVerkaeufer && AC.suche.titelAehnlich(anzeige.titel, ergebnis.titel);
+      if (!gleichesFoto && !aehnlicherTitel) return;
+      const { adId, titel, preis, ort, link, vorschauUrl } = ergebnis;
+      treffer.push({
+        adId, titel, preis, ort, link, vorschauUrl, gleichesFoto, aehnlicherTitel, gleicherVerkaeufer,
+        distanz: gleichesFoto ? distanz : null,
+      });
+    });
+    treffer.sort((a, b) => a.gleicherVerkaeufer - b.gleicherVerkaeufer || b.gleichesFoto - a.gleichesFoto);
+
+    return {
+      geprueft: andere.length,
+      treffer,
+      verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
+      // ohne eigene Fotos war kein Fotovergleich möglich
+      fotosVerglichen: eigene.hashes.length > 0,
+      fehlendeFotos: eigene.fehlgeschlagen + fremde.fehlgeschlagen,
+    };
+  }
+
+  /** @param nurGespeichert nur ein früheres Ergebnis liefern, niemals suchen */
+  async function sucheAehnliche(anzeige, nurGespeichert) {
+    const schluessel = SUCHE_PRAEFIX + anzeige.anzeigenId;
+    const eintrag = (await api.storage.local.get(schluessel))[schluessel];
+    if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS) return { ok: true, daten: eintrag };
+    if (nurGespeichert) return { ok: false, keine: true };
+
+    const woerter = AC.suche.suchwoerter(anzeige.titel);
+    if (!woerter.length) return { ok: false, fehler: 'Der Titel enthält keine Wörter, nach denen sich suchen lässt.' };
+    const wartenSekunden = await reserviereSuche();
+    if (wartenSekunden) return { ok: false, wartenSekunden };
+
+    const ergebnisse = await holeSuchergebnisse(woerter.join(' '));
+    const daten = { zeit: Date.now(), woerter, ...(await vergleiche(anzeige, ergebnisse)) };
+    await api.storage.local.set({ [schluessel]: daten });
+    await raeumeCacheAuf();
+    return { ok: true, daten };
+  }
+
+  function sucheEinmal(anzeige, nurGespeichert) {
+    const id = anzeige.anzeigenId;
+    if (laufendeSuchen.has(id)) return laufendeSuchen.get(id);
+    const lauf = sucheAehnliche(anzeige, nurGespeichert)
+      .catch((fehler) => ({ ok: false, fehler: fehler.message }));
+    if (!nurGespeichert) {
+      laufendeSuchen.set(id, lauf);
+      lauf.finally(() => laufendeSuchen.delete(id));
+    }
+    return lauf;
   }
 
   async function pruefe(anzeige) {
@@ -154,9 +275,14 @@ if (typeof importScripts === 'function') {
 
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
     if (absender.id !== api.runtime.id) return false;
-    if (nachricht?.typ === 'ac:pruefen' && /^\d{6,20}$/.test(nachricht.anzeige?.anzeigenId)) {
+    const gueltig = /^\d{6,20}$/.test(nachricht?.anzeige?.anzeigenId);
+    if (nachricht?.typ === 'ac:pruefen' && gueltig) {
       pruefeEinmal(nachricht.anzeige).then(antworte);
       return true; // Antwort folgt asynchron
+    }
+    if (nachricht?.typ === 'ac:suchen' && gueltig) {
+      sucheEinmal(nachricht.anzeige, nachricht.nurGespeichert === true).then(antworte);
+      return true;
     }
     // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen
     if (nachricht?.typ === 'ac:einstellungen') api.runtime.openOptionsPage();

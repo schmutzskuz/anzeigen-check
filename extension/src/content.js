@@ -29,7 +29,7 @@
   function leererZustand(anzeigenId) {
     return {
       anzeigenId, titel: null, daten: null, ergebnis: null, signatur: null, wartetSeit: Date.now(),
-      abgleichGeplant: false, abgleich: null,
+      abgleichGeplant: false, abgleich: null, suche: null,
     };
   }
 
@@ -100,7 +100,59 @@
     return h('p', { class: `ac-abgleich ac-abgleich-${abgleich.status}` }, text, ' ', einstellungen);
   }
 
-  function zeigePanel(ergebnis, abgleich) {
+  /** Ein Eintrag der Liste "Ähnliche Anzeigen". */
+  function suchEintrag(t) {
+    const merkmale = [
+      t.gleichesFoto && h('span', { class: 'ac-marke ac-marke-foto' }, 'gleiches Foto'),
+      t.aehnlicherTitel && h('span', { class: 'ac-marke' }, 'ähnlicher Titel'),
+      t.gleicherVerkaeufer && h('span', { class: 'ac-marke' }, 'selber Verkäufer'),
+    ];
+    const titel = t.link
+      ? h('a', { href: t.link, target: '_blank', rel: 'noopener noreferrer' }, t.titel)
+      : h('span', {}, t.titel);
+    return h('li', {},
+      t.vorschauUrl ? h('img', { src: t.vorschauUrl, alt: '', loading: 'lazy' }) : null,
+      h('div', {}, titel,
+        h('span', { class: 'ac-eckdaten' }, [t.preis, t.ort].filter(Boolean).join(' · ')),
+        h('span', { class: 'ac-marken' }, ...merkmale.filter(Boolean))));
+  }
+
+  /** Abschnitt mit Button bzw. Ergebnis der Suche nach ähnlichen Anzeigen. */
+  function suchAbschnitt(suche) {
+    const knopf = (text, gesperrt = false) => {
+      const element = h('button', { type: 'button', class: 'ac-suchen' }, text);
+      element.disabled = gesperrt;
+      element.addEventListener('click', () => sucheAehnliche(zustand));
+      return element;
+    };
+    const abschnitt = (...inhalt) => h('div', { class: 'ac-suche' }, ...inhalt);
+
+    if (!suche) return abschnitt(knopf('Ähnliche Anzeigen suchen'));
+    if (suche.status === 'laeuft') return abschnitt(knopf('Suche läuft …', true));
+    if (suche.status === 'meldung') {
+      return abschnitt(h('p', { class: 'ac-meldung' }, suche.text), knopf('Ähnliche Anzeigen suchen'));
+    }
+
+    const d = suche.daten;
+    const hinweise = [
+      !d.fotosVerglichen && 'Fotos konnten nicht verglichen werden.',
+      d.fotosVerglichen && d.fehlendeFotos > 0 && `Nicht verglichene Fotos: ${d.fehlendeFotos}.`,
+      !d.verkaeuferBekannt && 'Verkäufer nicht lesbar – Treffer können von ihm selbst stammen.',
+      d.treffer.some((t) => t.aehnlicherTitel && !t.gleichesFoto)
+        && 'Ähnliche Titel sind bei gängigen Artikeln normal. Aussagekräftiger ist ein gleiches Foto.',
+    ].filter(Boolean);
+    return abschnitt(
+      h('h3', {}, 'Ähnliche Anzeigen'),
+      h('p', { class: 'ac-eckdaten' },
+        `Gesucht nach „${d.woerter.join(' ')}“ am ${new Date(d.zeit).toLocaleDateString('de-DE')}, `
+        + `${d.geprueft} Ergebnisse geprüft.`),
+      d.treffer.length
+        ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag))
+        : h('p', {}, 'Keine Anzeige mit gleichem Foto oder sehr ähnlichem Titel gefunden.'),
+      ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
+  }
+
+  function zeigePanel(ergebnis, abgleich, suche) {
     const lampen = ['rot', 'gelb', 'gruen'].map((farbe) =>
       h('span', { class: `ac-lampe ac-lampe-${farbe}${farbe === ergebnis.ampel ? ' ac-an' : ''}` }));
 
@@ -121,11 +173,15 @@
       ergebnis.fehlend.length
         ? h('p', { class: 'ac-fehlend' }, `Nicht gefunden, daher nicht bewertet: ${ergebnis.fehlend.join(', ')}.`)
         : null,
+      suchAbschnitt(suche),
       abgleichZeile(abgleich),
       h('p', { class: 'ac-hinweis' }, 'Automatische Einschätzung – kein Beweis.'),
     ]);
+    // Beim Neuzeichnen nicht nach oben springen
+    const gescrollt = document.querySelector(`#${PANEL_ID} .ac-inhalt`)?.scrollTop ?? 0;
     entferne(PANEL_ID);
     document.body.append(panel);
+    panel.querySelector('.ac-inhalt').scrollTop = gescrollt;
   }
 
   function zeigeLesefehler() {
@@ -182,22 +238,71 @@
       return;
     }
 
-    const ergebnis = AC.rules.bewerte(daten, { treffer: zustand.abgleich?.treffer ?? null });
-    const signatur = JSON.stringify([ergebnis, zustand.abgleich]);
+    const ergebnis = AC.rules.bewerte(daten, { treffer: alleTreffer(zustand) });
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche]);
     const bilderSignatur = JSON.stringify(daten.bilder);
     const panelGeaendert = signatur !== zustand.signatur;
     const bilderGeaendert = bilderSignatur !== zustand.bilderSignatur;
     Object.assign(zustand, { titel: daten.titel, daten, ergebnis, signatur, bilderSignatur });
 
     // Neu zeichnen nur bei Änderungen oder wenn die Seite unsere Elemente entfernt hat
-    if (panelGeaendert || !document.getElementById(PANEL_ID)) zeigePanel(ergebnis, zustand.abgleich);
+    if (panelGeaendert || !document.getElementById(PANEL_ID)) zeigePanel(ergebnis, zustand.abgleich, zustand.suche);
     if (bilderGeaendert || !document.getElementById(LEISTE_ID)) zeigeBilderleiste(daten.bilder);
 
     if (!zustand.abgleichGeplant) {
       zustand.abgleichGeplant = true;
       const ziel = zustand;
       setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
+      // Früheres Suchergebnis wieder anzeigen; gesucht wird dabei nicht
+      setTimeout(() => sucheAehnliche(ziel, { nurGespeichert: true }), ABGLEICH_VERZOEGERUNG_MS);
     }
+  }
+
+  /** Treffer aus Datenbank-Abgleich und Suche für die Bewertung zusammenführen. */
+  function alleTreffer({ abgleich, suche }) {
+    const datenbank = abgleich?.treffer;
+    // Ohne bekannten Verkäufer könnte ein Treffer von ihm selbst stammen, dann zählt er nicht
+    const fotos = suche?.daten?.verkaeuferBekannt
+      ? suche.daten.treffer.filter((t) => t.gleichesFoto)
+        .map((t) => ({ adId: t.adId, sameSeller: t.gleicherVerkaeufer, distance: t.distanz }))
+      : [];
+    if (!datenbank && !fotos.length) return null;
+    return {
+      textMatches: [], priceMedian: null, priceCount: 0, ...datenbank,
+      imageMatches: [...(datenbank?.imageMatches ?? []), ...fotos],
+    };
+  }
+
+  /** Anzeigendaten für den Hintergrunddienst, mit der Bildgröße zum Hashen. */
+  const fuerHintergrund = (daten) => ({
+    ...daten,
+    bilder: daten.bilder?.map((url) => AC.parser.bildUrlMitRegel(url, AC.selectors.bild.hashRegel)) ?? null,
+  });
+
+  /** Suche nach ähnlichen Anzeigen: nur auf Klick (oder um Gespeichertes zu holen). */
+  async function sucheAehnliche(ziel, { nurGespeichert = false } = {}) {
+    if (ziel !== zustand || !ziel.daten || ziel.suche?.status === 'laeuft') return;
+    if (!nurGespeichert) {
+      ziel.suche = { status: 'laeuft' };
+      plane();
+    }
+
+    let antwort;
+    try {
+      antwort = await api.runtime.sendMessage({ typ: 'ac:suchen', anzeige: fuerHintergrund(ziel.daten), nurGespeichert });
+    } catch {
+      antwort = null;
+    }
+    if (ziel !== zustand) return;
+    if (antwort?.ok) ziel.suche = { status: 'fertig', daten: antwort.daten };
+    // Die Nachfrage nach Gespeichertem darf eine inzwischen geklickte Suche nicht überschreiben
+    else if (nurGespeichert) return;
+    else if (antwort?.wartenSekunden) {
+      ziel.suche = { status: 'meldung', text: `Bitte noch ${antwort.wartenSekunden} Sekunden warten, dann erneut klicken.` };
+    } else {
+      ziel.suche = { status: 'meldung', text: antwort?.fehler || 'Erweiterung wurde neu geladen – bitte Seite neu laden.' };
+    }
+    plane();
   }
 
   /** Fragt einmal pro geöffneter Anzeige den Hintergrunddienst nach Treffern. */
@@ -209,8 +314,7 @@
 
     let antwort;
     try {
-      const bilder = ziel.daten.bilder?.map((url) => AC.parser.bildUrlMitRegel(url, AC.selectors.bild.hashRegel)) ?? null;
-      antwort = await api.runtime.sendMessage({ typ: 'ac:pruefen', anzeige: { ...ziel.daten, bilder } });
+      antwort = await api.runtime.sendMessage({ typ: 'ac:pruefen', anzeige: fuerHintergrund(ziel.daten) });
     } catch {
       antwort = null;
     }

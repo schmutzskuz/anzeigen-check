@@ -7,7 +7,7 @@
  * {
  *   anzeigenId, url, titel, preisCent, preisTyp: 'festpreis'|'vb'|'zu_verschenken'|null,
  *   beschreibung, bilder: string[]|null, kategorie: string[]|null, kategorieId, plz, ort,
- *   verkaeufer: { name, gewerblich, impressum, aktivSeit: 'JJJJ-MM-TT', anzeigenOnline, bewertungen },
+ *   verkaeufer: { id, name, gewerblich, impressum, aktivSeit: 'JJJJ-MM-TT', anzeigenOnline, bewertungen },
  *   abzeichen: string[]|null,   // [] = nachweislich keine, null = nicht lesbar
  *   versandMoeglich, nurAbholung, sicherBezahlen
  * }
@@ -211,6 +211,11 @@
       () => (s.gewerblich.test(boxText) ? true : s.privat.test(boxText) ? false : null),
     );
     return {
+      // Nutzernummer, um in Suchergebnissen denselben Verkäufer zu erkennen
+      id: ersterWert(
+        () => String(details.userId).match(/^\d+$/)[0],
+        () => doc.querySelector(s.name).getAttribute('href').match(/userId=(\d+)/)[1],
+      ),
       name: ersterWert(() => details.contactName.trim(), () => text(doc.querySelector(s.name))),
       gewerblich,
       impressum: sicher(() => (typeof json.imprint === 'string' ? json.imprint.trim().length > 0 : null)),
@@ -300,7 +305,7 @@
       kategorieId: sicher(() => Number(json.categoryInformation.categoryId)),
       ...(sicher(() => leseOrt(doc, json)) || { plz: null, ort: null }),
       verkaeufer: sicher(() => leseVerkaeufer(doc, json, bewertung)) || {
-        name: null, gewerblich: null, impressum: null, aktivSeit: null, anzeigenOnline: null, bewertungen: null,
+        id: null, name: null, gewerblich: null, impressum: null, aktivSeit: null, anzeigenOnline: null, bewertungen: null,
       },
       abzeichen: sicher(() => leseAbzeichen(doc, json)),
       ...(sicher(() => leseVersand(doc, json)) || { versandMoeglich: null, nurAbholung: null }),
@@ -308,5 +313,5 @@
     };
   }
 
-  AC.parser = { leseAnzeige, anzeigenIdAusUrl, euroTextZuCent, groessteBildUrl, bildUrlMitRegel };
+  AC.parser = { leseAnzeige, anzeigenIdAusUrl, euroTextZuCent, groessteBildUrl, bildUrlMitRegel, dekodiereObjekt };
 })();

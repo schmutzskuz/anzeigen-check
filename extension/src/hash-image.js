@@ -71,5 +71,8 @@
     return einsen >= MIN_BITS && einsen <= 64 - MIN_BITS;
   }
 
-  AC.bildHash = { dHashAusBlob, dHashAusPixeln, istAussagekraeftig };
+  /** Hamming-Distanz zweier Hashes (Anzahl unterschiedlicher Bits). */
+  const distanz = (a, b) => (BigInt(`0x${a}`) ^ BigInt(`0x${b}`)).toString(2).replace(/0/g, '').length;
+
+  AC.bildHash = { dHashAusBlob, dHashAusPixeln, istAussagekraeftig, distanz };
 })();

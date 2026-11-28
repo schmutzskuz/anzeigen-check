@@ -239,7 +239,12 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    Sekunden. Das Ergebnis wird 24 Stunden gemerkt; **Zwischenspeicher leeren** in den
    Einstellungen erzwingt eine neue Prüfung.
 4. Ein Klick auf die Kopfzeile klappt das Panel ein und wieder aus.
-5. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
+5. **Ähnliche Anzeigen suchen** im Panel durchsucht Kleinanzeigen nach dieser Anzeige. Du siehst
+   Anzeigen anderer Verkäufer mit **gleichem Foto** oder **ähnlichem Titel**; ein gleiches Foto
+   erhöht den Risiko-Score. Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
+   mit mindestens 10 Sekunden Abstand. Verglichen wird die erste Seite der Suchergebnisse und je
+   Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
+6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**
    oder **Bing** prüfst du, ob ein Foto an anderer Stelle im Internet auftaucht. Erst bei diesem
    Klick wird die Adresse des Fotos an den jeweiligen Suchdienst geschickt.
 
