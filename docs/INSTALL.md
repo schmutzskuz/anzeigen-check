@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.2.0"}
+{"ok":true,"version":"0.3.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -208,7 +208,7 @@ geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.2.0).*
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.3.0).*
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
 späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.
@@ -231,17 +231,21 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
 
 1. Öffne eine beliebige Anzeige auf [kleinanzeigen.de](https://www.kleinanzeigen.de).
    War der Tab schon vor der Installation offen, lade die Seite einmal neu.
-2. Oben rechts erscheint das Panel:
-   - **Grün** (unter 30 Punkte): unauffällig
-   - **Gelb** (30 bis 59 Punkte): Vorsicht
-   - **Rot** (ab 60 Punkte): hohes Risiko
+2. Oben rechts erscheint das Panel mit dem **Vertrauens-Score** von 0 bis 100.
+   **100 heißt unauffällig**, je niedriger, desto vorsichtiger solltest du sein:
+   - **Grün** (70 bis 100): unauffällig
+   - **Gelb** (41 bis 69): Vorsicht
+   - **Rot** (0 bis 40): hohes Risiko
+
+   Darunter stehen die Gründe: Ein **Minus** senkt den Score, ein **Plus** spricht für die Anzeige.
 3. Unten im Panel steht, was der **Datenbank-Abgleich** ergeben hat. Er braucht ein paar
    Sekunden. Das Ergebnis wird 24 Stunden gemerkt; **Zwischenspeicher leeren** in den
    Einstellungen erzwingt eine neue Prüfung.
 4. Ein Klick auf die Kopfzeile klappt das Panel ein und wieder aus.
 5. **Ähnliche Anzeigen suchen** im Panel durchsucht Kleinanzeigen nach dieser Anzeige. Du siehst
    Anzeigen anderer Verkäufer mit **gleichem Foto** oder **ähnlichem Titel**; ein gleiches Foto
-   erhöht den Risiko-Score. Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
+   senkt den Vertrauens-Score (nutzen es mehrere Verkäufer, gilt es als Herstellerfoto und senkt
+   ihn nur wenig). Gesucht wird nur auf deinen Klick, höchstens einmal je Anzeige und
    mit mindestens 10 Sekunden Abstand. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
 6. Unter den Fotos der Anzeige findest du **Fotos rückwärts suchen**. Mit **Lens**, **TinEye**

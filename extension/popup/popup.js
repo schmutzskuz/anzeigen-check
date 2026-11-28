@@ -13,10 +13,11 @@
 
   function zeile(grund) {
     const li = document.createElement('li');
-    li.className = grund.punkte > 0 ? 'plus' : grund.punkte < 0 ? 'minus' : 'info';
+    li.className = grund.punkte > 0 ? 'risiko' : grund.punkte < 0 ? 'entlastung' : 'info';
     const punkte = document.createElement('span');
     punkte.className = 'punkte';
-    punkte.textContent = grund.punkte > 0 ? `+${grund.punkte}` : grund.punkte < 0 ? `−${-grund.punkte}` : 'Info';
+    // grund.punkte sind Risikopunkte; im Vertrauens-Score ziehen sie ab
+    punkte.textContent = grund.punkte > 0 ? `−${grund.punkte}` : grund.punkte < 0 ? `+${-grund.punkte}` : 'Info';
     const text = document.createElement('span');
     text.textContent = grund.text;
     li.append(punkte, text);
@@ -26,7 +27,8 @@
   function zeige({ titel, ergebnis }) {
     element('licht').className = ergebnis.ampel;
     element('ampeltext').textContent = ergebnis.ampelText;
-    element('score').textContent = `${ergebnis.score}/100`;
+    element('score').textContent = `${ergebnis.vertrauen}/100`;
+    element('score').title = 'Vertrauens-Score (100 = unauffällig)';
     element('titel').textContent = titel;
     element('titel').title = titel;
 

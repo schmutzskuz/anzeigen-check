@@ -87,8 +87,8 @@
   font-weight: 700;
   text-align: center;
 }
-#ac-panel .ac-plus .ac-punkte { background: #fde5e3; color: #a31b12; }
-#ac-panel .ac-minus .ac-punkte { background: #e0f3e4; color: #1c6b2c; }
+#ac-panel .ac-risiko .ac-punkte { background: #fde5e3; color: #a31b12; }
+#ac-panel .ac-entlastung .ac-punkte { background: #e0f3e4; color: #1c6b2c; }
 #ac-panel .ac-info .ac-punkte { background: #e8eaed; color: #43484d; }
 
 #ac-panel .ac-leer { padding: 8px 0; border-top: 1px solid #eceef0; }

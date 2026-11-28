@@ -75,7 +75,9 @@
     return panel;
   }
 
-  const punkteText = (punkte) => (punkte > 0 ? `+${punkte}` : punkte < 0 ? `−${-punkte}` : 'Info');
+  // Angezeigt wird aus Sicht des Vertrauens-Scores: Risikopunkte ziehen ab
+  const punkteText = (risiko) => (risiko > 0 ? `−${risiko}` : risiko < 0 ? `+${-risiko}` : 'Info');
+  const grundArt = (risiko) => (risiko > 0 ? 'ac-risiko' : risiko < 0 ? 'ac-entlastung' : 'ac-info');
 
   /** Zeile zum Stand des Datenbank-Abgleichs. */
   function abgleichZeile(abgleich) {
@@ -158,17 +160,17 @@
 
     const liste = ergebnis.gruende.length
       ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
-        h('li', { class: g.punkte > 0 ? 'ac-plus' : g.punkte < 0 ? 'ac-minus' : 'ac-info' },
+        h('li', { class: grundArt(g.punkte) },
           h('span', { class: 'ac-punkte' }, punkteText(g.punkte)),
           h('span', {}, g.text))))
       : h('p', { class: 'ac-leer' }, 'Keine Auffälligkeiten gefunden.');
 
-    const panel = panelGeruest(ergebnis.ampel, `${ergebnis.score}/100`, [
+    const panel = panelGeruest(ergebnis.ampel, `${ergebnis.vertrauen}/100`, [
       h('div', { class: 'ac-ampelzeile' },
         h('div', { class: 'ac-ampel', 'aria-hidden': 'true' }, ...lampen),
         h('div', {},
           h('strong', { class: 'ac-urteil' }, ergebnis.ampelText),
-          h('span', { class: 'ac-score' }, `Risiko-Score: ${ergebnis.score} von 100`))),
+          h('span', { class: 'ac-score' }, `Vertrauens-Score: ${ergebnis.vertrauen} von 100`))),
       liste,
       ergebnis.fehlend.length
         ? h('p', { class: 'ac-fehlend' }, `Nicht gefunden, daher nicht bewertet: ${ergebnis.fehlend.join(', ')}.`)
@@ -264,7 +266,10 @@
     // Ohne bekannten Verkäufer könnte ein Treffer von ihm selbst stammen, dann zählt er nicht
     const fotos = suche?.daten?.verkaeuferBekannt
       ? suche.daten.treffer.filter((t) => t.gleichesFoto)
-        .map((t) => ({ adId: t.adId, sameSeller: t.gleicherVerkaeufer, distance: t.distanz }))
+        .map((t) => ({
+          adId: t.adId, sameSeller: t.gleicherVerkaeufer, distance: t.distanz,
+          quelle: 'suche', sellerRef: t.verkaeufer, photos: t.fotos,
+        }))
       : [];
     if (!datenbank && !fotos.length) return null;
     return {

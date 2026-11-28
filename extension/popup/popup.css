@@ -24,8 +24,8 @@ h1 { font-size: 14px; font-weight: 600; }
 ul { list-style: none; }
 li { display: flex; gap: 8px; padding: 6px 0; border-top: 1px solid #eceef0; }
 .punkte { flex: none; min-width: 32px; font-weight: 700; text-align: right; }
-.plus .punkte { color: #a31b12; }
-.minus .punkte { color: #1c6b2c; }
+.risiko .punkte { color: #a31b12; }
+.entlastung .punkte { color: #1c6b2c; }
 .info .punkte { color: #5a6066; }
 
 #einstellungen { margin-top: 10px; background: none; border: 0; color: #1a73e8; font: inherit; text-decoration: underline; cursor: pointer; }

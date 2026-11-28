@@ -30,7 +30,8 @@ Lokal im Speicher der Erweiterung liegen:
 - deine Einstellungen (Server-Adresse, „Anonyme Hashes teilen“, Panel ein- oder ausgeklappt),
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID. Sie gelten 24 Stunden,
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
-  Preis, Ort, Link und Vorschaubild-Adresse der Treffer). Sie gelten 60 Tage,
+  Preis, Ort, Link und Vorschaubild-Adresse der Treffer, die passenden Foto-Hashes und eine
+  laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen). Sie gelten 60 Tage,
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten.
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
@@ -85,7 +86,9 @@ genannten Angaben zur Anzeige sowie den Zeitpunkt der ersten und der letzten Pr�
 **Ausgeschaltet:** Der Server verwendet die Angaben nur für den Vergleich und speichert sie nicht.
 
 Wer eine Anzeige prüft, erhält vom Server die Nummern anderer Anzeigen mit ähnlichen Fotos oder
-Texten, die Information, ob sie vom selben Verkäufer stammen, und einen Vergleichspreis.
+Texten, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer
+stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), und einen
+Vergleichspreis.
 
 ### IP-Adresse
 

@@ -19,7 +19,10 @@ final class Matcher
     public const MAX_DISTANZ_TITEL = 0;
 
     private const MAX_TREFFER = 20;
+    private const MAX_FOTO_TREFFER = 50;
     private const MAX_TREFFER_JE_BILD = 50;
+    /** Ein Verkäufer mit vielen Kopien soll andere nicht aus der Trefferliste verdrängen */
+    private const MAX_JE_VERKAEUFER_UND_BILD = 3;
     private const MAX_PREISE = 500;
 
     /**
@@ -73,25 +76,44 @@ final class Matcher
         }
     }
 
-    /** Andere Anzeigen mit mindestens einem gleichen Foto. */
+    /**
+     * Andere Anzeigen mit mindestens einem gleichen Foto.
+     *
+     * sellerRef ist eine je Antwort vergebene laufende Nummer: Gleiche Nummer heißt
+     * gleicher Verkäufer. Der gespeicherte Verkäufer-Hash verlässt den Server nicht.
+     * photos nennt die angefragten Hashes, zu denen die Anzeige passt.
+     *
+     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>}>
+     */
     public function bildTreffer(array $a): array
     {
+        $abstand = 'BIT_COUNT(i.dhash ^ ' . self::HEX . ')';
         $abfrage = $this->pdo->prepare(
-            'SELECT a.ad_id, (a.seller_hash = ?) AS same_seller,
-                    BIT_COUNT(i.dhash ^ ' . self::HEX . ') AS distance
-             FROM ad_images i
-             JOIN ads a ON a.id = i.ad_ref
-             WHERE a.platform = ? AND a.ad_id <> ? AND BIT_COUNT(i.dhash ^ ' . self::HEX . ') <= ' . self::MAX_DISTANZ_BILD . '
-             ORDER BY same_seller, distance, a.last_seen DESC
+            'SELECT ad_id, seller_hash, same_seller, distance
+             FROM (
+                SELECT a.ad_id, a.seller_hash, a.last_seen, (a.seller_hash = ?) AS same_seller,
+                       ' . $abstand . ' AS distance,
+                       ROW_NUMBER() OVER (PARTITION BY a.seller_hash
+                                          ORDER BY ' . $abstand . ', a.last_seen DESC) AS nr
+                FROM ad_images i
+                JOIN ads a ON a.id = i.ad_ref
+                WHERE a.platform = ? AND a.ad_id <> ? AND ' . $abstand . ' <= ' . self::MAX_DISTANZ_BILD . '
+             ) AS kandidaten
+             WHERE nr <= ' . self::MAX_JE_VERKAEUFER_UND_BILD . '
+             ORDER BY same_seller, distance, last_seen DESC
              LIMIT ' . self::MAX_TREFFER_JE_BILD
         );
         $treffer = [];
+        $verkaeufer = []; // Verkäufer-Hash → laufende Nummer
         foreach (array_unique($a['imageHashes']) as $hash) {
-            $abfrage->execute([$a['sellerHash'], $hash, $a['platform'], $a['adId'], $hash]);
+            $abfrage->execute([$a['sellerHash'], $hash, $hash, $a['platform'], $a['adId'], $hash]);
             foreach ($abfrage->fetchAll() as $zeile) {
                 $id = (string) $zeile['ad_id'];
-                if (!isset($treffer[$id]) || $zeile['distance'] < $treffer[$id]['distance']) {
-                    $treffer[$id] = self::treffer($zeile);
+                $nummer = $verkaeufer[$zeile['seller_hash']] ??= count($verkaeufer) + 1;
+                $treffer[$id] ??= self::treffer($zeile) + ['sellerRef' => $nummer, 'photos' => []];
+                $treffer[$id]['distance'] = min($treffer[$id]['distance'], (int) $zeile['distance']);
+                if (!in_array($hash, $treffer[$id]['photos'], true)) {
+                    $treffer[$id]['photos'][] = $hash;
                 }
             }
         }
@@ -99,7 +121,26 @@ final class Matcher
         // Fremde Verkäufer zuerst, dann nach Ähnlichkeit
         usort($treffer, static fn (array $x, array $y): int
             => [$x['sameSeller'], $x['distance']] <=> [$y['sameSeller'], $y['distance']]);
-        return array_slice($treffer, 0, self::MAX_TREFFER);
+
+        // Beim Kürzen zuerst je Verkäufer und Foto einen Treffer behalten, damit die
+        // Erweiterung richtig zählen kann, wie viele Verkäufer ein Foto nutzen
+        $vertreter = [];
+        $weitere = [];
+        $gesehen = [];
+        foreach ($treffer as $t) {
+            $neu = false;
+            foreach ($t['photos'] as $hash) {
+                $schluessel = $t['sellerRef'] . ':' . $hash;
+                $neu = $neu || !isset($gesehen[$schluessel]);
+                $gesehen[$schluessel] = true;
+            }
+            if ($neu) {
+                $vertreter[] = $t;
+            } else {
+                $weitere[] = $t;
+            }
+        }
+        return array_slice([...$vertreter, ...$weitere], 0, self::MAX_FOTO_TREFFER);
     }
 
     /** Andere Anzeigen mit fast gleichem Beschreibungstext. */

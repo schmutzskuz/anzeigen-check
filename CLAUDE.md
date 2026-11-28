@@ -125,11 +125,14 @@ diese Anzeige weiß (Treffer gleicher Bilder/Texte). Kein Abruf der Kleinanzeige
 
 ## Bewertungsregeln
 
-Score 0–100 (gedeckelt). Ampel: **grün < 30**, **gelb 30–59**, **rot ≥ 60**.
-Jede Regel liefert `{ id, punkte, text }`, der Text erscheint im Panel.
+Intern wird mit **Risikopunkten** gerechnet (Tabelle unten, Summe auf 0–100 gedeckelt).
+Angezeigt wird der **Vertrauens-Score = 100 − Risiko** (100 = unauffällig). In der Gründe-Liste
+ist deshalb das Vorzeichen umgedreht, z. B. „−35 Gleiches Foto …“, „+10 Gewerblicher Anbieter …“.
+Ampel nach Vertrauens-Score: **grün ≥ 70**, **gelb 41–69**, **rot ≤ 40**.
+Jede Regel liefert `{ id, punkte, text }` (`punkte` = Risikopunkte), der Text erscheint im Panel.
 Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 
-| Regel | Punkte |
+| Regel | Risikopunkte |
 |---|---|
 | Konto jünger als 30 Tage | +20 |
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
@@ -138,11 +141,17 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Verdächtige Formulierungen (je +5, max. +20): „nur Versand“, „keine Abholung“, „nur Überweisung“, „Freunde und Familie“, „bin im Ausland“, „auf Montage“, „Umzug ins Ausland“, „Erbschaft“, „Zoll“, „Spedition“ | +5 … +20 |
 | Nur ein Foto | +5 |
 | Preis < 50 % vom Median ähnlicher Anzeigen (nur wenn Backend ≥ 5 Vergleichswerte hat) | +20 |
-| **Gleiches Foto in anderer Anzeige mit anderem Verkäufer** | **+35** |
+| **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
+| Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum | −10 |
-| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei gleichem Foto bei anderem Verkäufer) | −10 |
+| Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, nicht beim Herstellerfoto) | −10 |
+| Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht) | −10 |
+
+Fotos werden einzeln gewertet: Nutzt auch nur eines genau ein anderer Verkäufer, gilt +35 (nicht
+zusätzlich +5). Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen; als „mehrere“
+zählt ein Foto nur, wenn eine der beiden Quellen allein mindestens 2 Verkäufer kennt.
 
 Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
@@ -163,7 +172,9 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 - `POST api.php?action=check`
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
   → speichert (wenn `share`) und liefert:
-  `{ imageMatches: [{ adId, sameSeller, distance }], textMatches: [...], priceMedian, priceCount }`
+  `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[] }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
+  `sellerRef` ist eine je Antwort laufende Nummer (gleiche Nummer = gleicher Verkäufer, nie der
+  Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt.
 
 ### Abgleich
 - Hamming-Distanz in MySQL: `BIT_COUNT(hash ^ :hash)` auf `BIGINT UNSIGNED`.

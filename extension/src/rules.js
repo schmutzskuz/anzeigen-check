@@ -1,6 +1,10 @@
 /**
- * Bewertungsregeln: AdData → Score 0–100, Ampel und Begründungen.
+ * Bewertungsregeln: AdData → Risikopunkte, Vertrauens-Score, Ampel und Begründungen.
  * Reine Funktionen ohne DOM- oder Browser-Zugriff.
+ *
+ * Gerechnet wird mit Risikopunkten (positiv = verdächtig, negativ = entlastend).
+ * Angezeigt wird der Vertrauens-Score = 100 − Risiko (100 = unauffällig); Panel
+ * und Popup drehen dafür auch das Vorzeichen jedes Grundes um.
  */
 (() => {
   'use strict';
@@ -17,10 +21,12 @@
     formulierungMax: 20,
     nurEinFoto: 5,
     preisAuffaellig: 20,
-    gleichesFoto: 35,
+    gleichesFoto: 35,          // genau ein anderer Verkäufer nutzt dasselbe Foto
+    herstellerfoto: 5,         // zwei oder mehr andere Verkäufer nutzen es
     gleicherText: 25,
     gewerblichMitImpressum: -10,
     abholungUndSicherBezahlen: -10,
+    etablierterVerkaeufer: -10,
   };
 
   const GRENZEN = {
@@ -28,9 +34,16 @@
     kontoNeuMonate: 6,
     preisAnteilVomMedian: 0.5,
     preisMinVergleichswerte: 5,
-    ampelGelb: 30,
-    ampelRot: 60,
+    herstellerfotoAbVerkaeufern: 2,
+    etabliertJahre: 2,
+    etabliertAbzeichen: 2,
+    // Ampel, bezogen auf den Vertrauens-Score: dazwischen gelb
+    ampelGruenAb: 70,
+    ampelRotBis: 40,
   };
+
+  // Schlechte Bewertungsstufe ("Na ja Zufriedenheit") spricht nicht für den Verkäufer
+  const NEGATIVES_ABZEICHEN = /\bna\s?ja\b/i;
 
   /* ---------- Textmuster ---------- */
 
@@ -107,7 +120,15 @@
     return start > grenze ? 'neu' : null;
   }
 
-  const ampelFuer = (score) => (score >= GRENZEN.ampelRot ? 'rot' : score >= GRENZEN.ampelGelb ? 'gelb' : 'gruen');
+  /** Ist das Konto älter als die für "etabliert" nötige Zahl von Jahren? */
+  function kontoEtabliert(aktivSeit, jetzt) {
+    const [jahr, monat, tag] = aktivSeit.split('-').map(Number);
+    const grenze = Date.UTC(jetzt.getFullYear() - GRENZEN.etabliertJahre, jetzt.getMonth(), jetzt.getDate());
+    return Date.UTC(jahr, monat - 1, tag) < grenze;
+  }
+
+  const ampelFuer = (vertrauen) => (vertrauen >= GRENZEN.ampelGruenAb ? 'gruen'
+    : vertrauen <= GRENZEN.ampelRotBis ? 'rot' : 'gelb');
 
   /* ---------- Bewertung ---------- */
 
@@ -115,9 +136,12 @@
    * @param {object} ad AdData aus parser.js
    * @param {object} [optionen]
    * @param {Date} [optionen.jetzt]
-   * @param {object|null} [optionen.treffer] Antwort des Backends:
-   *   { imageMatches, textMatches, priceMedian, priceCount }. Ohne Backend null.
-   * @returns {{score:number, ampel:string, ampelText:string, gruende:object[], fehlend:string[]}}
+   * @param {object|null} [optionen.treffer] Vergleichsdaten aus Datenbank und Suche:
+   *   { imageMatches, textMatches, priceMedian, priceCount }, ohne Vergleich null.
+   *   Foto-Treffer: { adId, sameSeller, quelle?: 'db'|'suche', sellerRef?, photos?: string[] };
+   *   sellerRef unterscheidet Verkäufer innerhalb einer Quelle, photos sind die eigenen Foto-Hashes.
+   * @returns {{risiko:number, vertrauen:number, ampel:string, ampelText:string,
+   *   gruende:object[], fehlend:string[]}} Die Punkte in gruende sind Risikopunkte.
    */
   function bewerte(ad, { jetzt = new Date(), treffer = null } = {}) {
     const gruende = [];
@@ -163,15 +187,23 @@
     }
     const abholungAusgeschlossen = formulierungen.includes('nur Versand') || formulierungen.includes('keine Abholung');
     const abholungMoeglich = (ad.nurAbholung === true || ad.versandMoeglich === true) && !abholungAusgeschlossen;
+    const abzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
+    if (verkaeufer.aktivSeit && kontoEtabliert(verkaeufer.aktivSeit, jetzt)
+      && abzeichen.length >= GRENZEN.etabliertAbzeichen) {
+      regel('etablierter-verkaeufer', PUNKTE.etablierterVerkaeufer,
+        `Etablierter Verkäufer: Konto älter als ${GRENZEN.etabliertJahre} Jahre und ${abzeichen.length} Abzeichen.`);
+    }
     // Ein fremdes Foto wiegt schwerer: Dann entlasten Abholung und "Sicher bezahlen" nicht
+    // (ein Herstellerfoto zählt dabei nicht als fremdes Foto)
     const fremdesFoto = gruende.some((g) => g.id === 'foto-fremder-verkaeufer');
     if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, 'Abholung möglich und „Sicher bezahlen“ wird angeboten.');
     }
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
-    const score = Math.max(0, Math.min(100, summe));
-    const ampel = ampelFuer(score);
+    const risiko = Math.max(0, Math.min(100, summe));
+    const vertrauen = 100 - risiko;
+    const ampel = ampelFuer(vertrauen);
 
     // Belastendes zuerst, dann reine Hinweise, dann Entlastendes
     const rang = (g) => (g.punkte > 0 ? 0 : g.punkte === 0 ? 1 : 2);
@@ -184,10 +216,39 @@
       ad.bilder == null && 'Fotos',
     ].filter(Boolean);
 
-    return { score, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend };
+    return { risiko, vertrauen, ampel, ampelText: AMPEL_TEXT[ampel], gruende, fehlend };
   }
 
-  /** Regeln, die Vergleichsdaten aus dem Backend brauchen. */
+  /**
+   * Teilt Foto-Treffer bei fremden Verkäufern danach, wie viele andere Verkäufer dasselbe
+   * Foto nutzen. Datenbank und Suche kennen Verkäufer unter verschiedenen Kennungen,
+   * deshalb gilt je Foto die höhere Zahl einer Quelle – gezählt wird nur, was sicher ist.
+   * @returns {{einzeln: object[], hersteller: boolean}} einzeln = Treffer zu Fotos mit
+   *   genau einem anderen Verkäufer
+   */
+  function werteFotos(fremde) {
+    const fotos = new Map(); // eigenes Foto → { treffer, verkaeufer je Quelle }
+    for (const t of fremde) {
+      for (const foto of t.photos?.length ? t.photos : ['?']) {
+        if (!fotos.has(foto)) fotos.set(foto, { treffer: [], quellen: new Map() });
+        const eintrag = fotos.get(foto);
+        eintrag.treffer.push(t);
+        const quelle = t.quelle || 'db';
+        if (!eintrag.quellen.has(quelle)) eintrag.quellen.set(quelle, new Set());
+        if (t.sellerRef != null) eintrag.quellen.get(quelle).add(t.sellerRef);
+      }
+    }
+    const einzeln = [];
+    let hersteller = false;
+    for (const { treffer, quellen } of fotos.values()) {
+      const anzahl = Math.max(...[...quellen.values()].map((verkaeufer) => verkaeufer.size));
+      if (anzahl >= GRENZEN.herstellerfotoAbVerkaeufern) hersteller = true;
+      else einzeln.push(...treffer);
+    }
+    return { einzeln, hersteller };
+  }
+
+  /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */
   function bewerteTreffer(ad, treffer, regel) {
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
@@ -200,20 +261,30 @@
         `Preis liegt unter der Hälfte vergleichbarer Anzeigen (Median ${median}, ${treffer.priceCount} Vergleichswerte).`);
     }
 
-    const arten = [
-      { liste: andereAnzeigen(treffer.imageMatches), id: 'foto', punkte: PUNKTE.gleichesFoto, fremd: 'Gleiches Foto', eigen: 'Gleiches Foto' },
-      { liste: andereAnzeigen(treffer.textMatches), id: 'text', punkte: PUNKTE.gleicherText, fremd: 'Fast gleicher Beschreibungstext', eigen: 'Gleicher Text' },
-    ];
-    for (const art of arten) {
-      const fremde = art.liste.filter((t) => !t.sameSeller);
-      const eigene = art.liste.filter((t) => t.sameSeller);
-      if (fremde.length) {
-        regel(`${art.id}-fremder-verkaeufer`, art.punkte,
-          `${art.fremd} in Anzeige eines anderen Verkäufers (ID ${ids(fremde)}).`);
+    const fotos = andereAnzeigen(treffer.imageMatches);
+    const fremdeFotos = fotos.filter((t) => !t.sameSeller);
+    if (fremdeFotos.length) {
+      const { einzeln, hersteller } = werteFotos(fremdeFotos);
+      // Nutzt auch nur eines der Fotos genau ein anderer Verkäufer, zählt das voll
+      if (einzeln.length) {
+        regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto,
+          `Gleiches Foto in Anzeige eines anderen Verkäufers (ID ${ids(einzeln)}).`);
+      } else if (hersteller) {
+        regel('herstellerfoto', PUNKTE.herstellerfoto, 'Herstellerfoto, wird von mehreren Anbietern genutzt');
       }
+    }
+
+    const texte = andereAnzeigen(treffer.textMatches);
+    const fremdeTexte = texte.filter((t) => !t.sameSeller);
+    if (fremdeTexte.length) {
+      regel('text-fremder-verkaeufer', PUNKTE.gleicherText,
+        `Fast gleicher Beschreibungstext in Anzeige eines anderen Verkäufers (ID ${ids(fremdeTexte)}).`);
+    }
+
+    for (const [id, liste, was] of [['foto', fotos, 'Gleiches Foto'], ['text', texte, 'Gleicher Text']]) {
+      const eigene = liste.filter((t) => t.sameSeller);
       if (eigene.length) {
-        regel(`${art.id}-gleicher-verkaeufer`, 0,
-          `Hinweis: ${art.eigen} in weiterer Anzeige desselben Verkäufers (ID ${ids(eigene)}).`);
+        regel(`${id}-gleicher-verkaeufer`, 0, `Hinweis: ${was} in weiterer Anzeige desselben Verkäufers (ID ${ids(eigene)}).`);
       }
     }
   }

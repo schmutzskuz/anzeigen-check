@@ -177,10 +177,20 @@ if (typeof importScripts === 'function') {
       : { jeHash: [], fehlgeschlagen: 0 };
 
     const treffer = [];
+    // Verkäufer nur als laufende Nummer merken: gleiche Nummer = gleicher Verkäufer
+    const nummern = new Map();
+    const verkaeuferNummer = (id) => {
+      if (!id) return null;
+      if (!nummern.has(id)) nummern.set(id, nummern.size + 1);
+      return nummern.get(id);
+    };
     andere.forEach((ergebnis, i) => {
       const hash = fremde.jeHash[i];
-      const distanz = hash ? Math.min(...eigene.hashes.map((h) => AC.bildHash.distanz(h, hash))) : null;
-      const gleichesFoto = distanz !== null && distanz <= MAX_BILD_DISTANZ;
+      const abstaende = hash
+        ? [...new Set(eigene.hashes)].map((h) => ({ foto: h, distanz: AC.bildHash.distanz(h, hash) }))
+          .filter((a) => a.distanz <= MAX_BILD_DISTANZ)
+        : [];
+      const gleichesFoto = abstaende.length > 0;
       const eigeneId = anzeige.verkaeufer?.id;
       const gleicherVerkaeufer = Boolean(eigeneId) && ergebnis.verkaeuferId === eigeneId;
       // Beim selben Verkäufer zählt nur ein gleiches Foto (als Hinweis)
@@ -189,7 +199,9 @@ if (typeof importScripts === 'function') {
       const { adId, titel, preis, ort, link, vorschauUrl } = ergebnis;
       treffer.push({
         adId, titel, preis, ort, link, vorschauUrl, gleichesFoto, aehnlicherTitel, gleicherVerkaeufer,
-        distanz: gleichesFoto ? distanz : null,
+        distanz: gleichesFoto ? Math.min(...abstaende.map((a) => a.distanz)) : null,
+        fotos: abstaende.map((a) => a.foto),
+        verkaeufer: verkaeuferNummer(ergebnis.verkaeuferId),
       });
     });
     treffer.sort((a, b) => a.gleicherVerkaeufer - b.gleicherVerkaeufer || b.gleichesFoto - a.gleichesFoto);
