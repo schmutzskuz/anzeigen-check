@@ -53,6 +53,9 @@
     gewerblichMitImpressum: -10,
     abholungUndSicherBezahlen: -10,
     etablierterVerkaeufer: -10,
+    langeOnline: -10,          // Anzeige seit über 30 Tagen online (Einstelldatum)
+    preisGesenkt: -5,          // Preis wurde gesenkt (durchgestrichener früherer Preis)
+    vieleEigeneFotos: -5,      // mindestens 5 eigene Fotos (kein Herstellerfoto bekannt)
   };
 
   const GRENZEN = {
@@ -103,6 +106,11 @@
     herstellerfotoAbVerkaeufern: 2,
     etabliertJahre: 2,
     etabliertAbzeichen: 2,
+    langeOnlineTage: 30,
+    eigeneFotosAb: 5,
+    // Preisalarm bei "Nur Abholung" nur als Hinweis: Konto älter als 1 Jahr, mindestens 2 Abzeichen
+    abholungKontoJahre: 1,
+    abholungAbzeichen: 2,
     // Ampel, bezogen auf den Vertrauens-Score: dazwischen gelb
     ampelGruenAb: 70,
     ampelRotBis: 40,
@@ -489,6 +497,17 @@
     const preisBasis = treffer ? bewerteTreffer(ad, treffer, regel) : null;
     const liste = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : null;
     const ploetzlich = liste?.ploetzlich === true;
+
+    // Günstig, aber nur Abholung bei einem bewährten Konto: Der Käufer sieht die Ware vor dem
+    // Bezahlen. Der Preisalarm bleibt dann nur ein Hinweis ohne Punkte (bei neuen Konten voll).
+    const guteAbzeichen = (ad.abzeichen || []).filter((a) => !NEGATIVES_ABZEICHEN.test(a));
+    const alarmIndex = gruende.findIndex((g) => g.id === 'preis-auffaellig');
+    if (alarmIndex >= 0 && ad.nurAbholung === true && !freundeFamilie && verkaeufer.aktivSeit
+      && kontoEtabliert(verkaeufer.aktivSeit, jetzt, GRENZEN.abholungKontoJahre)
+      && guteAbzeichen.length >= GRENZEN.abholungAbzeichen) {
+      gruende.splice(alarmIndex, 1);
+      regel('preis-guenstig-abholung', 0, t('preisGuenstigAbholung'));
+    }
     const preisGrund = gruende.find((g) => g.id === 'preis-auffaellig');
     const preisAlarm = Boolean(preisGrund);
     const preisStark = preisAlarm && preisGrund.punkte >= PUNKTE.preisStarkAb;
@@ -539,6 +558,20 @@
     }
     if (abholungMoeglich && ad.sicherBezahlen === true && !fremdesFoto && !freundeFamilie && !preisAlarm) {
       regel('abholung-sicher-bezahlen', PUNKTE.abholungUndSicherBezahlen, t('abholungSicherBezahlen'));
+    }
+    // Lange online, Preis gesenkt, viele eigene Fotos: typisch für ehrliche Verkäufer, die nicht
+    // gleich einen Käufer finden. Nicht bei fremdem Foto, "Freunde und Familie" oder gehacktem Konto.
+    if (!fremdesFoto && !freundeFamilie && !gehackt) {
+      if (ad.eingestellt && !kontoJuengerAlsTage(ad.eingestellt, jetzt, GRENZEN.langeOnlineTage + 1)) {
+        regel('lange-online', PUNKTE.langeOnline, t('langeOnline', [GRENZEN.langeOnlineTage, AC.i18n.isoDatum(ad.eingestellt)]));
+      }
+      if (ad.preisVorherCent > ad.preisCent && ad.preisCent > 0) {
+        regel('preis-gesenkt', PUNKTE.preisGesenkt, t('preisGesenkt', AC.i18n.euro(ad.preisVorherCent)));
+      }
+      const fremdeFotoRegel = gruende.some((g) => ['foto-original', 'herstellerfoto', 'nur-herstellerfoto'].includes(g.id));
+      if (ad.bilder?.length >= GRENZEN.eigeneFotosAb && !fremdeFotoRegel) {
+        regel('viele-eigene-fotos', PUNKTE.vieleEigeneFotos, t('vieleEigeneFotos', ad.bilder.length));
+      }
     }
 
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);

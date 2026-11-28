@@ -2,6 +2,15 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.24.0 – 28.11.2026
+
+- Neue Entlastungen: Anzeige seit über 30 Tagen online (+10), Preis gesenkt (+5), ab 5 eigenen
+  Fotos (+5). Der Parser liest dafür Einstelldatum und früheren Preis.
+- Bei „Nur Abholung“, Konto älter als 1 Jahr und mindestens 2 Abzeichen ist ein Preisalarm nur
+  noch ein Hinweis ohne Punkte („Günstig, aber nur Abholung – du siehst die Ware vor dem Bezahlen“).
+- Fehlerbehebung: Im älteren Seitenlayout wurde „Nur Abholung“ nicht erkannt, wenn der Preis
+  gesenkt war (der alte Preis steht dort zwischen Preis und Versandangabe).
+
 ## Erweiterung 0.23.2 – 28.11.2026
 
 - Preisvergleich: Marke ist nicht mehr Pflicht („iPhone 18 Pro Max“ ohne „Apple“ zählt),

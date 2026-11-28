@@ -64,6 +64,8 @@ anzeigen-check/
    - Verkäufername, Privat/Gewerblich, „Aktiv seit“-Datum, Anzahl weiterer Anzeigen
    - Abzeichen wie „Freundlich“, „Zuverlässig“, „TOP Zufriedenheit“
    - Versand möglich / nur Abholung, „Sicher bezahlen“ angeboten ja/nein
+   - Einstelldatum (`formattedCreationDate` bzw. `#viewad-extra-info`), früherer Preis bei
+     Preissenkung (`startingPrice` bzw. `.boxedarticle--old-price`)
 3. `rules.js` berechnet den Score (siehe Regeln unten).
 4. Panel oben rechts auf der Anzeigenseite: Ampel, Score, Liste der Gründe, einklappbar.
 5. Unter jedem Anzeigenfoto Buttons zur Rückwärts-Bildersuche (öffnen neuen Tab):
@@ -249,6 +251,10 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
 | **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, neues Konto mit teuren Geräten, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe – **oder** Konto jünger als 30 Tage ohne Abzeichen + Preisalarm ab der +20-Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| Anzeige seit über 30 Tagen online (Einstelldatum; nicht bei fremdem Foto, „Freunde und Familie“, gehacktem Konto) | −10 |
+| Preis wurde gesenkt (durchgestrichener früherer Preis; gleiche Ausnahmen) | −5 |
+| Mindestens 5 eigene Fotos (kein Herstellerfoto/Foto-Treffer bekannt; gleiche Ausnahmen) | −5 |
+| **Günstig, aber nur Abholung:** Bei „Nur Abholung“, Konto älter als 1 Jahr und mindestens 2 Abzeichen (ohne „Na ja“) wird ein Preisalarm nur als Info-Zeile „Günstig, aber nur Abholung – du siehst die Ware vor dem Bezahlen“ gezeigt (0 Punkte, kein starkes Signal); nicht bei „Freunde und Familie“. Bei neuen Konten bleibt er voll | 0 |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
@@ -288,6 +294,10 @@ Die Foto-Gruppe greift nur bei wirklich gleichen Fotos (Abstand ≤ 10).
 16.11.2026 ohne Abzeichen → vorher 70, jetzt **35 (rot)** (junges Konto teuer + Geräte). C „Xbox Series
 X + 2 originale Controller“ 199 €, gleicher Verkäufer → vorher 70, jetzt **25 (rot)** (Median 655 €,
 mit Zubehör +30). Ohne Suche und Liste: B und C höchstens 60 (gelb).
+
+**Fehlalarm Bugaboo (live, 28.11.2026):** „Bugaboo Cameleon 3 Plus mit Sitzauflage und
+Regencover“, 25 € (vorher 50 €), nur Abholung, online seit 26.08.2026, 11 Fotos, Konto seit 2024 mit
+3 Abzeichen → vorher 70 mit −30 Preisalarm, jetzt **100 (grün)**, Preisalarm nur als Hinweis.
 
 **Fehlalarme, die grün bzw. gelb bleiben müssen:** neues Konto mit gebrauchtem Fahrrad für 200 €
 (60, gelb); Händler mit mehreren Konsolen, altem Konto und Abzeichen (grün); normale Switch 2 für 450 € wird nicht mit der

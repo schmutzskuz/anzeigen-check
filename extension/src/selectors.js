@@ -26,7 +26,12 @@
     titelZusaetze: 'span',
     preis: '#viewad-price',
     preisMeta: '#viewad-main-info meta[itemprop="price"]',
-    versandText: '#viewad-price + span',
+    // Durchgestrichener früherer Preis (älteres Layout; im Astro-Layout: startingPrice)
+    alterPreis: '.boxedarticle--old-price',
+    // Einstelldatum (älteres Layout; im Astro-Layout: formattedCreationDate)
+    eingestellt: '#viewad-extra-info span',
+    // Nicht nur direkt hinter dem Preis: Bei gesenktem Preis steht dort erst der alte Preis
+    versandText: '#viewad-price ~ span, .boxedarticle--details--shipping',
     beschreibung: '#viewad-description-text',
     ort: '#viewad-locality',
     kategorie: '#vap-brdcrmb [itemprop="itemListElement"] [itemprop="name"]',

@@ -994,5 +994,35 @@
   },
   "kategorie_grafikkarten": {
     "message": "PC accessories & software"
+  },
+  "preisGuenstigAbholung": {
+    "message": "Cheap, but pickup only – you see the item before paying."
+  },
+  "langeOnline": {
+    "message": "Ad online for more than $P1$ days (since $P2$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisGesenkt": {
+    "message": "Price was reduced (previously $P1$).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "vieleEigeneFotos": {
+    "message": "$P1$ own photos.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -8,6 +8,7 @@
  *   anzeigenId, url, titel, preisCent, preisTyp: 'festpreis'|'vb'|'zu_verschenken'|null,
  *   beschreibung, bilder: string[]|null, kategorie: string[]|null, kategorieId, plz, ort,
  *   verkaeufer: { id, name, gewerblich, impressum, aktivSeit: 'JJJJ-MM-TT', anzeigenOnline, bewertungen },
+ *   eingestellt: 'JJJJ-MM-TT' (Einstelldatum), preisVorherCent (durchgestrichener früherer Preis),
  *   abzeichen: string[]|null,   // [] = nachweislich keine, null = nicht lesbar
  *   versandMoeglich, nurAbholung, sicherBezahlen
  * }
@@ -120,6 +121,26 @@
     }
     const preisTyp = /\bVB\b/.test(anzeigeText) ? 'vb' : preisCent !== null ? 'festpreis' : null;
     return { preisCent, preisTyp };
+  }
+
+  /** Einstelldatum der Anzeige als 'JJJJ-MM-TT' oder null. */
+  function leseEingestellt(doc, json) {
+    return ersterWert(
+      () => datumZuIso(json.formattedCreationDate),
+      () => [...doc.querySelectorAll(AC.selectors.eingestellt)].map((el) => datumZuIso(text(el))).find(Boolean),
+    );
+  }
+
+  /** Früherer (gesenkter) Preis in Cent, nur wenn er über dem aktuellen liegt, sonst null. */
+  function lesePreisVorher(doc, json, preisCent) {
+    const vorher = ersterWert(
+      () => {
+        const betrag = Number(json.startingPrice.amount);
+        return betrag > 0 ? Math.round(betrag * 100) : null;
+      },
+      () => euroTextZuCent(text(doc.querySelector(AC.selectors.alterPreis))),
+    );
+    return vorher > 0 && preisCent > 0 && vorher > preisCent ? vorher : null;
   }
 
   function leseTitel(doc, json) {
@@ -308,11 +329,14 @@
     const titel = leseTitel(doc, json);
     if (!titel) return null;
 
+    const preis = sicher(() => lesePreis(doc, json)) || { preisCent: null, preisTyp: null };
     return {
       anzeigenId: urlId,
       url: sicher(() => { const u = new URL(url); return u.origin + u.pathname; }),
       titel,
-      ...(sicher(() => lesePreis(doc, json)) || { preisCent: null, preisTyp: null }),
+      ...preis,
+      preisVorherCent: sicher(() => lesePreisVorher(doc, json, preis.preisCent)),
+      eingestellt: sicher(() => leseEingestellt(doc, json)),
       beschreibung: leseBeschreibung(doc, json),
       bilder: leseBilder(doc, json),
       kategorie: leseKategorie(doc, json),
