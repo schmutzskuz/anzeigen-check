@@ -2,6 +2,13 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.19.1 – 28.11.2026
+
+- Kategorie-Nummer auch im älteren Seitenlayout ohne JSON-Daten (aus Breadcrumb bzw. Adresse);
+  vorher lief die Suche dort ohne Kategorie und fand Spiele statt Konsolen.
+- Gespeicherte Suchergebnisse gelten nur für dieselbe Version; nach einem Update wird neu gesucht.
+- Tausch-, Such-, Zubehör- und Defekt-Anzeigen erscheinen nicht mehr als „ähnlicher Titel“.
+
 ## Erweiterung 0.19.0, Backend 0.6.0 – 28.11.2026
 
 - Preisvergleich über gleiches Foto: Anzeigen mit gleichem Foto-Hash aus Datenbank und Suche

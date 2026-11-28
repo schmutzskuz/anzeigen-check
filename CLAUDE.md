@@ -126,7 +126,9 @@ Umgesetzt so:
   hinter „mit“/„inkl.“/„+“), Gesuche und Tausch („suche“, „Gesuch“, „tausche“, „Tausch gegen“,
   „gegen“), Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
   5 Preisen. Mit zusätzlichem Zubehör heißt der Grund „… – trotz zusätzlichem Zubehör“.
-- Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
+- Ergebnis 60 Tage lokal merken (`suche:<ID>`, mit Versionsstand – nach einem Update gilt es
+  nicht mehr und die Suche ist von Hand wieder möglich); fehlgeschlagene Suchen zählen nicht.
+- In der Liste „ähnlicher Titel“ erscheinen keine Tausch-, Such-, Zubehör- oder Defekt-Anzeigen.
   Nichts davon geht ans Backend.
 
 ### Weitere Anzeigen des Verkäufers (umgesetzt)
@@ -230,8 +232,12 @@ vorher 77 (die Suche fand das Spiel, Median 55 €), jetzt **67 (gelb)** ohne Su
 nach der Suche in „Konsolen“ (Preis 62 % → −10). Unter 60 % greift der Kombi-Deckel (35, rot).
 
 **Testfall 4:** wie C, Titel-Median 490 € aus 9 Angeboten (mit Tausch und normalen Switch 2), die
-Zelda-Edition mit demselben Produktfoto kostet 599–650 € → vorher 67 (gelb), jetzt mit der
-Foto-Gruppe (Median 622,50 € aus 4) **35 (rot)**: Preis −10 + junges Konto + Herstellerfoto.
+Zelda-Edition mit dem Produktfoto kostet 599–650 € → mit der Foto-Gruppe (Median 622,50 € aus 4)
+**35 (rot)**: Preis −10 + junges Konto + Herstellerfoto. **Live (28.11.2026) bleibt die echte Anzeige
+3582861149 gelb:** Ihr Foto ist eine verkleinerte, verzerrte und neu komprimierte Kopie des
+Nintendo-Bilds auf weißer Fläche (dHash-Abstand 30 zu den drei Datenbank-Anzeigen mit dem
+Original; auch mit Zuschnitt des Rands oder pHash noch 14–19, verschiedene echte Fotos liegen ab 22).
+Die Foto-Gruppe greift nur bei wirklich gleichen Fotos (Abstand ≤ 10).
 
 **Fehlalarme, die grün bzw. gelb bleiben müssen:** normale Switch 2 für 450 € wird nicht mit der
 Zelda-Edition verglichen (grün); Händler mit Produktfoto und Abzeichen (grün);
@@ -264,6 +270,12 @@ IDs vergleichen lassen.
 - **Weitere Anzeigen:** Das Datum in der Bestandsliste ist das Sortierdatum; hochgeschobene alte
   Anzeigen wirken neu. Bei mehr als 25 Anzeigen wird nur die erste Seite gelesen. Verglichen wird
   je Anzeige nur das erste Foto, und nur gegen Anzeigen, die schon in der Datenbank stehen.
+- **Bearbeitete Fotos:** Ein verkleinertes, verschobenes oder verzerrtes Herstellerfoto (z. B.
+  auf eine weiße Fläche gesetzt) hat einen anderen dHash und zählt weder als gleiches Foto noch
+  für die Foto-Preisgruppe. Eine lockerere Grenze würde echte, verschiedene Fotos verwechseln.
+- **Zwei Seitenlayouts:** Kleinanzeigen liefert neben dem Astro-Layout (JSON-Daten) noch ein
+  älteres Layout ohne diese Daten aus; dort kommen die Werte aus dem DOM (Kategorie-Nummer aus
+  dem Breadcrumb bzw. der Adresse).
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
   Konten, sieht es wie ein Herstellerfoto aus und zählt nur +5.
 - **Neu eingestellte Anzeigen:** Wer seine Anzeige löscht und neu einstellt, bekommt eine neue,

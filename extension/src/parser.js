@@ -183,6 +183,20 @@
     );
   }
 
+  /** Nummer der Kategorie (für die Suche in derselben Kategorie) oder null. */
+  function leseKategorieId(doc, json, url) {
+    const s = AC.selectors;
+    return ersterWert(
+      () => Number(json.categoryInformation.categoryId),
+      () => {
+        const nummern = [...doc.querySelectorAll(s.kategorieLinks)]
+          .map((a) => a.getAttribute('href').match(s.kategorieIdAusLink)?.[1]).filter(Boolean);
+        return nummern.length ? Number(nummern[nummern.length - 1]) : null;
+      },
+      () => Number(new URL(url).pathname.match(s.kategorieIdAusPfad)[1]),
+    );
+  }
+
   function leseOrt(doc, json) {
     const roh = ersterWert(
       () => text(doc.querySelector(AC.selectors.ort)),
@@ -302,7 +316,7 @@
       beschreibung: leseBeschreibung(doc, json),
       bilder: leseBilder(doc, json),
       kategorie: leseKategorie(doc, json),
-      kategorieId: sicher(() => Number(json.categoryInformation.categoryId)),
+      kategorieId: leseKategorieId(doc, json, url),
       ...(sicher(() => leseOrt(doc, json)) || { plz: null, ort: null }),
       verkaeufer: sicher(() => leseVerkaeufer(doc, json, bewertung)) || {
         id: null, name: null, gewerblich: null, impressum: null, aktivSeit: null, anzeigenOnline: null, bewertungen: null,

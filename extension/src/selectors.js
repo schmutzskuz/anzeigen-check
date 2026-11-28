@@ -32,6 +32,11 @@
     kategorie: '#vap-brdcrmb [itemprop="itemListElement"] [itemprop="name"]',
     // Erster Breadcrumb-Eintrag ist die Startseite und zählt nicht als Kategorie
     kategorieStartseite: /^kleinanzeigen$/i,
+    // Kategorie-Nummer ohne JSON-Daten (älteres Layout): letzter Breadcrumb-Link endet auf
+    // "/c279", sonst die Zahl hinter der Anzeigen-ID im Pfad (/<anzeigenId>-279-3605)
+    kategorieLinks: '#vap-brdcrmb [itemprop="itemListElement"] a[href]',
+    kategorieIdAusLink: /\/c(\d{1,6})\/?(?:[?#]|$)/,
+    kategorieIdAusPfad: /\/\d{6,}-(\d{1,6})-\d+\/?$/,
     anzeigenIdBox: '#viewad-ad-id-box',
     // Alle Fotos der Galerie (data-ix = Position im Karussell)
     galerieBilder: '#viewad-image, div[data-ix] img[src*="/prod-ads/images/"]',

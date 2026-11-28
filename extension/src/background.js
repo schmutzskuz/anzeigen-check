@@ -38,6 +38,8 @@ if (typeof importScripts === 'function') {
   const AUTO_PRAEFIX = 'autosuche:';
   const SUCHE_TIMEOUT_MS = 20000;
   const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
+  // Version der Erweiterung: gespeicherte Suchergebnisse gelten nur für dieselbe Version
+  const STAND = api.runtime.getManifest().version;
 
   // Weitere Anzeigen des Verkäufers: höchstens ein Abruf je Verkäufer, Ergebnis 24 h gemerkt.
   // Es gelten dieselben Sperren wie bei der Suche (gemeinsamer Mindestabstand).
@@ -246,7 +248,9 @@ if (typeof importScripts === 'function') {
       const eigeneId = anzeige.verkaeufer?.id;
       const gleicherVerkaeufer = Boolean(eigeneId) && ergebnis.verkaeuferId === eigeneId;
       // Beim selben Verkäufer zählt nur ein gleiches Foto (als Hinweis)
-      const aehnlicherTitel = !gleicherVerkaeufer && AC.suche.titelAehnlich(anzeige.titel, ergebnis.titel);
+      // Tausch, Gesuch, Zubehör, Defektes … sind keine Kopie dieser Anzeige
+      const aehnlicherTitel = !gleicherVerkaeufer && AC.suche.titelAehnlich(anzeige.titel, ergebnis.titel)
+        && !AC.suche.istUnvergleichbar(ergebnis.titel, anzeige.titel);
       if (!gleichesFoto && !aehnlicherTitel) return;
       const { adId, titel, preis, ort, link, vorschauUrl } = ergebnis;
       treffer.push({
@@ -277,7 +281,11 @@ if (typeof importScripts === 'function') {
   async function sucheAehnliche(anzeige, { nurGespeichert, automatisch }) {
     const schluessel = SUCHE_PRAEFIX + anzeige.anzeigenId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
-    if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS) return { ok: true, daten: eintrag };
+    // Preisvergleich und Treffer werden beim Suchen berechnet. Ergebnisse einer älteren
+    // Version gelten deshalb nicht mehr; eine Suche von Hand ist dann wieder möglich.
+    if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS && eintrag.stand === STAND) {
+      return { ok: true, daten: eintrag };
+    }
     if (nurGespeichert) return { ok: false, keine: true };
 
     const woerter = AC.suche.suchwoerter(anzeige.titel);
@@ -294,7 +302,7 @@ if (typeof importScripts === 'function') {
     if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
 
     const ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorieVon(anzeige));
-    const daten = { zeit: Date.now(), woerter, automatisch, ...(await vergleiche(anzeige, ergebnisse)) };
+    const daten = { zeit: Date.now(), stand: STAND, woerter, automatisch, ...(await vergleiche(anzeige, ergebnisse)) };
     await api.storage.local.set({ [schluessel]: daten });
     await raeumeCacheAuf();
     return { ok: true, daten };
