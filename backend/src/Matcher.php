@@ -90,7 +90,7 @@ final class Matcher
      * selfFirst ist true, wenn die angefragte Anzeige schon länger bekannt ist als die
      * gefundene (first_seen = erste Prüfung mit Teilen, nicht das Einstelldatum).
      *
-     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, selfFirst:bool}>
+     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, priceCents:?int, selfFirst:bool}>
      */
     public function bildTreffer(array $a, array $ohne = [], int $jeBild = self::MAX_TREFFER_JE_BILD,
         int $maximum = self::MAX_FOTO_TREFFER): array
@@ -106,9 +106,9 @@ final class Matcher
 
         $abstand = 'BIT_COUNT(i.dhash ^ ' . self::HEX . ')';
         $abfrage = $this->pdo->prepare(
-            'SELECT ad_id, seller_hash, same_seller, distance, first_seen
+            'SELECT ad_id, seller_hash, same_seller, distance, first_seen, price_cents
              FROM (
-                SELECT a.ad_id, a.seller_hash, a.first_seen, a.last_seen, (a.seller_hash = ?) AS same_seller,
+                SELECT a.ad_id, a.seller_hash, a.first_seen, a.last_seen, a.price_cents, (a.seller_hash = ?) AS same_seller,
                        ' . $abstand . ' AS distance,
                        ROW_NUMBER() OVER (PARTITION BY a.seller_hash
                                           ORDER BY ' . $abstand . ', a.last_seen DESC) AS nr
@@ -131,6 +131,8 @@ final class Matcher
                 $treffer[$id] ??= self::treffer($zeile) + [
                     'sellerRef' => $nummer,
                     'photos' => [],
+                    // Preis für den Preisvergleich über gleiche Fotos (null = unbekannt)
+                    'priceCents' => $zeile['price_cents'] === null ? null : (int) $zeile['price_cents'],
                     // DATETIME-Strings "JJJJ-MM-TT hh:mm:ss" lassen sich direkt vergleichen
                     'selfFirst' => $eigenesErstes !== false && $eigenesErstes < $zeile['first_seen'],
                 ];
@@ -182,7 +184,7 @@ final class Matcher
             self::MAX_SAMMEL_JE_BILD * Validator::MAX_SAMMEL_BILDER,
         );
         return array_map(static function (array $t): array {
-            unset($t['selfFirst']);
+            unset($t['selfFirst'], $t['priceCents']);
             return $t;
         }, $treffer);
     }

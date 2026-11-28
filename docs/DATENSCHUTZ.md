@@ -128,7 +128,7 @@ Die Anfrage zu den weiteren Anzeigen eines Verkäufers (siehe oben) wird in kein
 gespeichert.
 
 Wer eine Anzeige prüft, erhält vom Server die Nummern anderer Anzeigen mit ähnlichen Fotos oder
-Texten, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer
+Texten, bei ähnlichen Fotos auch deren gespeicherten Preis, zu welchen der eigenen Fotos sie passen, die Information, ob sie vom selben Verkäufer
 stammen wie die geprüfte Anzeige oder untereinander (ohne den Verkäufer-Hash), ob die geprüfte
 Anzeige schon länger bekannt ist als diese, und einen Vergleichspreis.
 

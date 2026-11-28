@@ -243,6 +243,39 @@
       }
     }
   },
+  "preisAuffaelligFoto": {
+    "message": "Preis deutlich unter Anzeigen mit gleichem Foto (Median $P1$ aus $P2$ Anzeigen)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisAuffaelligFotoBundle": {
+    "message": "Preis deutlich unter Anzeigen mit gleichem Foto (Median $P1$ aus $P2$ Anzeigen) – trotz zusätzlichem Zubehör",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisMedianFoto": {
+    "message": "Median $P1$ aus $P2$ Anzeigen mit gleichem Foto (hat Vorrang vor dem Titelvergleich).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
   "preisUnsicher": {
     "message": "Vergleich unsicher – andere Produkte gefunden"
   },

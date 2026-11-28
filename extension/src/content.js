@@ -216,7 +216,7 @@
   }
 
   /** Abschnitt mit Button bzw. Ergebnis der Suche nach ähnlichen Anzeigen. */
-  function suchAbschnitt(suche) {
+  function suchAbschnitt(suche, preisBasis) {
     const knopf = (text, gesperrt = false) => {
       const element = h('button', { type: 'button', class: 'ac-suchen' }, text);
       element.disabled = gesperrt;
@@ -249,7 +249,10 @@
         ? h('ul', { class: 'ac-treffer' }, ...d.treffer.map(suchEintrag))
         : h('p', {}, t('sucheKeineTreffer')),
       // Ältere gespeicherte Ergebnisse haben noch keinen Preisvergleich
-      d.preisvergleich ? h('p', { class: 'ac-eckdaten' }, preisZeile(d.preisvergleich)) : null,
+      // Gleiches Foto hat Vorrang vor dem Titelvergleich; dann steht hier die Basis
+      preisBasis?.art === 'foto'
+        ? h('p', { class: 'ac-eckdaten' }, t('preisMedianFoto', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]))
+        : d.preisvergleich ? h('p', { class: 'ac-eckdaten' }, preisZeile(d.preisvergleich)) : null,
       ...hinweise.map((text) => h('p', { class: 'ac-meldung' }, text)));
   }
 
@@ -335,7 +338,7 @@
       abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
         liste,
         ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
-      suchAbschnitt(suche),
+      suchAbschnitt(suche, ergebnis.preisBasis),
       verkaeuferAbschnitt(zustand.daten, zustand.verkaeufer),
       abgleichAbschnitt(abgleich),
       h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
@@ -443,6 +446,8 @@
         .map((x) => ({
           adId: x.adId, sameSeller: x.gleicherVerkaeufer, distance: x.distanz,
           quelle: 'suche', sellerRef: x.verkaeufer, photos: x.fotos,
+          // für den Preisvergleich über gleiche Fotos
+          titel: x.titel, preisCent: x.preis ? AC.parser.euroTextZuCent(x.preis) : null,
         }))
       : [];
     const suchPreis = suche?.daten?.preisvergleich?.anzahl ? suche.daten.preisvergleich : null;

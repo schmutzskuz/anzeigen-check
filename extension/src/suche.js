@@ -131,7 +131,11 @@
   // Mindestzahl an Kernwörtern, damit "enthält alle Kernwörter" etwas bedeutet
   const MIN_KERNWOERTER = 2;
   // Varianten, die ein anderes (meist teureres) Modell bezeichnen: "iPhone 13" ≠ "iPhone 13 Pro"
-  const VARIANTEN = new Set('pro max plus ultra mini lite air oled slim xl xxl fe digital'.split(' '));
+  const VARIANTEN = new Set(('pro max plus ultra mini lite air oled slim xl xxl fe digital '
+    + 'limited special collectors sonderedition').split(' '));
+  // Sondereditionen ("Zelda Edition", "Mario Kart Bundle") sind ein anderes, meist teureres
+  // Produkt – außer der eigene Titel nennt dieselbe Edition (das Wort davor)
+  const EDITIONEN = new Set(['edition', 'bundle']);
 
   // Preise unter diesem Anteil des Medians sind Ausreißer (Platzhalterpreise, Kleinteile)
   const AUSREISSER_ANTEIL = 0.1;
@@ -140,7 +144,7 @@
   const ZUBEHOER = /(tasche|huelle|case|cover|folie|schutzglas|panzerglas|kabel|ladegeraet|netzteil|adapter|halterung|staender|zubehoer|gehaeuse|armband|sticker|skin|poster|akku|dock|dockingstation|anleitung|gutschein|attrappe|dummy)[ns]?$/;
   const DAZU = /\b(?:mit|inkl|incl|inklusive|samt|nebst|und|plus)\b|[+&,;|]/i;
   // Gesuche, Vermietung, Defektes und leere Verpackungen verzerren den Preis
-  const ANDERES_ANGEBOT = /\b(suche|gesucht|miete|mieten|vermiete|verleih|tausche|tausch|defekte?[rsn]?|kaputte?[rsn]?|bastler|ersatzteile?|leerkarton|leerverpackung|leere (?:ovp|verpackung|karton|schachtel)|nur (?:ovp|verpackung|karton|schachtel|anleitung))\b/g;
+  const ANDERES_ANGEBOT = /\b(suche|gesucht|gesuch\w*|miete|mieten|vermiete|verleih|tausch\w*|gegen|defekte?[rsn]?|kaputte?[rsn]?|bastler|ersatzteile?|leerkarton|leerverpackung|leere (?:ovp|verpackung|karton|schachtel)|nur (?:ovp|verpackung|karton|schachtel|anleitung))\b/g;
 
   const normal = (text) => AC.textHash.normalisiere(text, { zahlenBehalten: true });
 
@@ -197,7 +201,14 @@
     const teile = teileVon(titel);
     if (!kern.every((teil) => teile.has(teil))) return false;
     const eigene = teileVon(eigenerTitel);
-    return ![...teileVon(String(titel).split(DAZU)[0])]
+    const haupt = titelWoerter(String(titel).split(DAZU)[0]).flatMap((w) => w.form.split(' '));
+    const andereEdition = haupt.some((teil, i) => {
+      if (!EDITIONEN.has(teil) || eigene.has(teil)) return false;
+      let davor = i - 1;
+      while (davor >= 0 && EDITIONEN.has(haupt[davor])) davor--;
+      return davor < 0 || !eigene.has(haupt[davor]);
+    });
+    return !andereEdition && !haupt
       .some((teil) => !eigene.has(teil) && (VARIANTEN.has(teil) || /^\d{1,2}$/.test(teil)));
   }
 

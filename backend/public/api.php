@@ -10,7 +10,7 @@
  */
 declare(strict_types=1);
 
-const VERSION = '0.5.0';
+const VERSION = '0.6.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');

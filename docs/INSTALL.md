@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.5.0"}
+{"ok":true,"version":"0.6.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -227,7 +227,7 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.5.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.6.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
@@ -288,7 +288,9 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    Controller und Tasche“) und ist es trotzdem billiger als die Konsole allein, zieht TagCheck
    mehr ab. Gesucht wird nur in der Kategorie der Anzeige. Passen die gefundenen Preise gar
    nicht (viel billiger, weil z. B. nur Spiele gefunden wurden), steht im Panel „Vergleich
-   unsicher“ und der Preis zählt nicht. **Klicke deshalb bei teuren Käufen immer auf
+   unsicher“ und der Preis zählt nicht. Gibt es mindestens drei Anzeigen anderer Verkäufer mit
+   **demselben Foto**, vergleicht TagCheck den Preis mit diesen – das trifft Sondereditionen
+   genauer als der Titel. **Klicke deshalb bei teuren Käufen immer auf
    die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
    Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
    Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,

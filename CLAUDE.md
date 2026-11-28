@@ -120,9 +120,11 @@ Umgesetzt so:
   „OVP“/„Rechnung“): Suchwörter nur aus dem Hauptartikel davor (`istBundle` in `suche.js`).
 - Preisvergleich: Median der Ergebnisse anderer Verkäufer, deren Titel **alle Kernwörter** der
   Suchanfrage enthält (mindestens 2) oder sehr ähnlich ist. Ausgeschlossen: andere Varianten
-  im Hauptteil (Pro, Max, Plus, Mini, OLED, Digital …) und zusätzliche 1–2-stellige Zahlen
-  („Switch“ ≠ „Switch 2“), Zubehör (Tasche, Hülle, Kabel …, außer hinter „mit“/„inkl.“/„+“),
-  Gesuche, Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
+  im Hauptteil (Pro, Max, Plus, Mini, OLED, Digital, Limited, Special …), fremde Editionen und
+  Bundles („Zelda Edition“, „Mario Kart Bundle“, wenn das Wort davor nicht im eigenen Titel steht),
+  zusätzliche 1–2-stellige Zahlen („Switch“ ≠ „Switch 2“), Zubehör (Tasche, Hülle, Kabel …, außer
+  hinter „mit“/„inkl.“/„+“), Gesuche und Tausch („suche“, „Gesuch“, „tausche“, „Tausch gegen“,
+  „gegen“), Defektes und leere Verpackungen, Ausreißer unter 10 % des Medians; Regel erst ab
   5 Preisen. Mit zusätzlichem Zubehör heißt der Grund „… – trotz zusätzlichem Zubehör“.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`); fehlgeschlagene Suchen zählen nicht.
   Nichts davon geht ans Backend.
@@ -193,6 +195,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Nur ein Foto | +5 |
 | Nur ein Herstellerfoto bei teurem Artikel: genau ein Foto, Preis über 300 €, Foto ist ein Produktbild (Rand je Seite 5 % fast überall gleichfarbig, `istProduktbild` in `hash-image.js`; geprüft im Hintergrund nur in diesem Fall) | +10 |
 | Preisvergleich unsicher: Anzeige teurer als das 3-Fache des Such-Medians oder – nur bei Suche ohne Kategorie – billiger als ein Drittel: Info „Vergleich unsicher – andere Produkte gefunden“, der Such-Median wird nicht gewertet (Datenbank-Median schon) | 0 |
+| **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
 | Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +30**. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +30 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm, allgemeiner Verkäufername oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
 | Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
@@ -207,7 +210,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
 | Abholung möglich und „Sicher bezahlen“ angeboten (entfällt bei der +35-Foto-Regel, bei „Freunde und Familie“ und bei einem Preisalarm, nicht beim Herstellerfoto) | −10 |
-| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
+| **Kombi-Deckel:** mindestens zwei starke Signale (Preisalarm ab der +20-Stufe, gehacktes Konto, fremdes Foto mit +35, „Freunde und Familie“, junges Konto unter 3 Monaten ohne Abzeichen bei Preis über 300 €) – **oder** junges Konto ohne Abzeichen + „Nur ein Herstellerfoto“ + Preisalarm jeder Stufe → Vertrauens-Score höchstens **35** (rot), Info-Zeile „Mehrere starke Warnsignale zusammen“ | Deckel |
 | Etablierter Verkäufer: Konto älter als 2 Jahre und mindestens 2 Abzeichen („Na ja Zufriedenheit“ zählt nicht; entfällt bei der +35-Foto-Regel, bei „Mögliches gehacktes Konto“, bei einem Preisalarm und bei „Freunde und Familie“) | −10 |
 
 **Testfall 2:** „Nintendo Switch 2 Zelda 40th Anniversary + Ocarina of Time“ für 350 €,
@@ -226,7 +229,12 @@ offizielle Produktbild, Verkäufer „ChrisS97“ seit 29.10.2026 ohne Abzeichen
 vorher 77 (die Suche fand das Spiel, Median 55 €), jetzt **67 (gelb)** ohne Suche und **57 (gelb)**
 nach der Suche in „Konsolen“ (Preis 62 % → −10). Unter 60 % greift der Kombi-Deckel (35, rot).
 
-**Fehlalarme, die grün bzw. gelb bleiben müssen:** Händler mit Produktfoto und Abzeichen (grün);
+**Testfall 4:** wie C, Titel-Median 490 € aus 9 Angeboten (mit Tausch und normalen Switch 2), die
+Zelda-Edition mit demselben Produktfoto kostet 599–650 € → vorher 67 (gelb), jetzt mit der
+Foto-Gruppe (Median 622,50 € aus 4) **35 (rot)**: Preis −10 + junges Konto + Herstellerfoto.
+
+**Fehlalarme, die grün bzw. gelb bleiben müssen:** normale Switch 2 für 450 € wird nicht mit der
+Zelda-Edition verglichen (grün); Händler mit Produktfoto und Abzeichen (grün);
 junges Konto mit eigenen Fotos und normalem Preis (82, grün); ehrliche Anzeige mit 68 % des Medians ohne
 weitere Signale (90, grün); F&F allein (69, gelb); „Privat“ mit normalem Preis und alten Anzeigen
 (grün); Verkäufer „S.N.“ (kein Abzug).
@@ -295,7 +303,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 - `POST api.php?action=check`
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
   → speichert (wenn `share`) und liefert:
-  `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
+  `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], priceCents, selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
+  (`priceCents` = gespeicherter Preis des Treffers, für den Preisvergleich über gleiche Fotos; nicht bei `checkImages`)
   `sellerRef` ist eine je Antwort laufende Nummer (gleiche Nummer = gleicher Verkäufer, nie der
   Hash selbst), `photos` die angefragten Bild-Hashes, zu denen die Anzeige passt, `selfFirst`
   true, wenn die angefragte Anzeige ein älteres `first_seen` hat als der Treffer (nur Rückfall,

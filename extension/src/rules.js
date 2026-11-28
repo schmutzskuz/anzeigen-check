@@ -83,6 +83,9 @@
     // Preisvergleich aus der Suche unplausibel: Anzeige teurer als das 3-Fache des Medians
     // oder (Suche ohne Kategorie) billiger als ein Drittel – dann wurden andere Produkte gefunden
     preisUnsicherFaktor: 3,
+    // Anzeigen mit gleichem Foto (Datenbank und Suche): ab so vielen Preisen hat ihr Median
+    // Vorrang vor dem Titelvergleich
+    fotoPreisMin: 3,
     // Mindestens zwei starke Signale zusammen: höchstens dieser Vertrauens-Score (also rot)
     maxVertrauenKombi: 35,
     kombiMinSignale: 2,
@@ -464,7 +467,7 @@
         t('vieleAnzeigenPrivat'));
     }
 
-    if (treffer) bewerteTreffer(ad, treffer, regel);
+    const preisBasis = treffer ? bewerteTreffer(ad, treffer, regel) : null;
     const liste = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : null;
     const ploetzlich = liste?.ploetzlich === true;
     const preisGrund = gruende.find((g) => g.id === 'preis-auffaellig');
@@ -524,7 +527,9 @@
     // Der Preisalarm zählt erst ab der 60-%-Stufe als starkes Signal
     const starke = new Set(gruende.filter((g) => STARKE_SIGNALE.includes(g.id)
       && (g.id !== 'preis-auffaellig' || g.punkte >= PUNKTE.preisStarkAb)).map((g) => g.id));
-    if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale) {
+    // Zusätzlich: junges Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm (jede Stufe)
+    const fakeShop = jungOhneAbzeichen && preisAlarm && gruende.some((g) => g.id === 'nur-herstellerfoto');
+    if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
     }
@@ -552,7 +557,7 @@
     const warnsignal = gruende.some((g) => WARNSIGNALE.includes(g.id))
       || formulierungen.some((f) => !FORMULIERUNGEN_OHNE_SUCHE.includes(f));
 
-    return { risiko, vertrauen, ampel, ampelText: t(AMPEL_TEXT[ampel]), gruende, fehlend, warnsignal };
+    return { risiko, vertrauen, ampel, ampelText: t(AMPEL_TEXT[ampel]), gruende, fehlend, warnsignal, preisBasis };
   }
 
   const alsAnzeigenId = (wert) => (/^\d+$/.test(String(wert ?? '')) ? BigInt(wert) : null);
@@ -684,13 +689,53 @@
     return fundstellen(text, ZUSATZ_ZUBEHOER).length > 0;
   }
 
-  /** Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen. */
+  function median(werte) {
+    const s = [...werte].sort((a, b) => a - b);
+    const m = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2);
+  }
+
+  /**
+   * Preise anderer Verkäufer mit gleichem Foto (Datenbank: priceCents, Suche: preisCent),
+   * ohne Tausch, Gesuche, Zubehör … und ohne Ausreißer unter 10 % des Medians.
+   * @returns {{median:number, anzahl:number}|null}
+   */
+  function fotoPreise(ad, treffer) {
+    const preise = new Map();
+    for (const x of treffer.imageMatches || []) {
+      const cent = x.preisCent ?? x.priceCents;
+      if (x.sameSeller || String(x.adId) === String(ad.anzeigenId) || !(cent > 0)) continue;
+      if (x.titel && AC.suche?.istUnvergleichbar?.(x.titel, ad.titel)) continue;
+      preise.set(String(x.adId), cent);
+    }
+    if (!preise.size) return null;
+    const grob = median([...preise.values()]);
+    const bereinigt = [...preise.values()].filter((cent) => cent >= grob * 0.1);
+    return { median: median(bereinigt), anzahl: bereinigt.length };
+  }
+
+  /**
+   * Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen.
+   * @returns {{art:'foto'|'suche'|'datenbank', median:number, anzahl:number}|null} Basis des Preisvergleichs
+   */
   function bewerteTreffer(ad, treffer, regel) {
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
 
-    // Preisvergleich aus Suche und Datenbank; zählt höchstens einmal (die niedrigere Quote)
-    if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
+    // Preisvergleich: Anzeigen mit gleichem Foto haben Vorrang (gleiches Produkt, auch bei
+    // Editionen), sonst Suche und Datenbank über den Titel; zählt höchstens einmal
+    let preisBasis = null;
+    const fotoGruppe = fotoPreise(ad, treffer);
+    if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken' && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
+      preisBasis = { art: 'foto', ...fotoGruppe };
+      const stufen = PUNKTE.preisStufen;
+      const stufe = stufen.findIndex((s) => ad.preisCent < fotoGruppe.median * s.anteil);
+      if (stufe >= 0) {
+        const zubehoer = hatZusatzZubehoer(ad);
+        regel('preis-auffaellig', stufen[zubehoer ? Math.max(0, stufe - 1) : stufe].punkte,
+          t(zubehoer ? 'preisAuffaelligFotoBundle' : 'preisAuffaelligFoto', [AC.i18n.euro(fotoGruppe.median), fotoGruppe.anzahl]));
+      }
+    } else if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
       const genug = (q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0;
       // Plausibilität der Suche: viel teurer (oder ohne Kategorie viel billiger) als der Median
       // heißt, die Suche hat andere Produkte gefunden (z. B. das Spiel statt der Konsole)
@@ -700,6 +745,7 @@
       if (unsicher) regel('preis-unsicher', 0, t('preisUnsicher'));
       const quellen = [unsicher ? null : s, { median: treffer.priceMedian, anzahl: treffer.priceCount }].filter(genug);
       const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
+      if (vergleich) preisBasis = { art: vergleich === s ? 'suche' : 'datenbank', median: vergleich.median, anzahl: vergleich.anzahl };
       const stufen = PUNKTE.preisStufen;
       const stufe = vergleich ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
       if (stufe >= 0) {
@@ -745,6 +791,7 @@
         regel(`${id}-gleicher-verkaeufer`, 0, t(textSchluessel, ids(eigene)));
       }
     }
+    return preisBasis;
   }
 
   AC.rules = { bewerte, listenFotos, istAllgemeinerName, hatZusatzZubehoer, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };

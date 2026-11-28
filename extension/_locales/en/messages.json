@@ -243,6 +243,39 @@
       }
     }
   },
+  "preisAuffaelligFoto": {
+    "message": "Price well below listings with the same photo (median $P1$ from $P2$ listings)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisAuffaelligFotoBundle": {
+    "message": "Price well below listings with the same photo (median $P1$ from $P2$ listings) – despite additional accessories",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "preisMedianFoto": {
+    "message": "Median $P1$ from $P2$ listings with the same photo (takes precedence over the title comparison).",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
   "preisUnsicher": {
     "message": "Comparison uncertain – other products found"
   },

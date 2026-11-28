@@ -2,6 +2,15 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.19.0, Backend 0.6.0 – 28.11.2026
+
+- Preisvergleich über gleiches Foto: Anzeigen mit gleichem Foto-Hash aus Datenbank und Suche
+  bilden eine eigene Vergleichsgruppe; ab 3 Preisen hat ihr Median Vorrang. Das Panel nennt die
+  Basis („Median … aus … Anzeigen mit gleichem Foto“).
+- Backend: Foto-Treffer enthalten den gespeicherten Preis (`priceCents`).
+- Tausch- und Suchanzeigen sowie fremde Editionen/Bundles fallen aus dem Titel-Preisvergleich.
+- Kombi-Deckel auch bei jungem Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm.
+
 ## Erweiterung 0.18.0 – 28.11.2026
 
 - Ähnlichkeitssuche nur noch in der Kategorie der Anzeige (Konsolen statt Spiele).
