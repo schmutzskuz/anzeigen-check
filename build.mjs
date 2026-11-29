@@ -11,6 +11,9 @@
  *   dist/tagcheck-firefox.zip     zum Hochladen bei addons.mozilla.org
  *   backend/public/datenschutz.html  aus docs/DATENSCHUTZ.md und docs/PRIVACY.md (für den Server)
  *   website/datenschutz.html         dieselbe Seite für die Projekt-Domain tagcheck.info
+ *   website/impressum.html           Impressum aus docs/anbieter.json
+ * Name, Anschrift und E-Mail stehen nur in docs/anbieter.json; das Skript schreibt sie auch in
+ * docs/DATENSCHUTZ.md und docs/PRIVACY.md (zwischen den Markierungen <!-- anbieter -->).
  *
  * Chrome lädt zum Entwickeln direkt den Ordner extension/. Firefox kennt keinen Service Worker für
  * Erweiterungen; dort wird background.service_worker durch background.scripts ersetzt und
@@ -192,7 +195,8 @@ function markdownZuHtml(markdown) {
   let i = 0;
   while (i < zeilen.length) {
     const zeile = zeilen[i];
-    if (!zeile.trim()) { i++; continue; }
+    // Leerzeilen und HTML-Kommentare (z. B. die Anbieter-Markierung) erzeugen nichts
+    if (!zeile.trim() || /^<!--.*-->$/.test(zeile.trim())) { i++; continue; }
     const ueberschrift = zeile.match(/^(#{1,3})\s+(.*)$/);
     if (ueberschrift) {
       const ebene = ueberschrift[1].length;
@@ -220,23 +224,47 @@ function markdownZuHtml(markdown) {
       continue;
     }
     const absatz = [];
-    while (i < zeilen.length && zeilen[i].trim() && !/^(#|\||- )/.test(zeilen[i])) absatz.push(zeilen[i++]);
+    while (i < zeilen.length && zeilen[i].trim() && !/^(#|\||- |<!--)/.test(zeilen[i])) absatz.push(zeilen[i++]);
     // Backslash am Zeilenende = Zeilenumbruch (z. B. in der Anschrift)
     teile.push(`<p>${absatz.map((z) => (z.endsWith('\\') ? `${inline(z.slice(0, -1))}<br>` : `${inline(z)} `)).join('').trim()}</p>`);
   }
   return teile.join('\n');
 }
 
-function datenschutzSeite() {
-  const de = markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'DATENSCHUTZ.md'), 'utf8'));
-  const en = markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'PRIVACY.md'), 'utf8'));
+/* ---------- Anbieterangaben (eine Quelle: docs/anbieter.json) ---------- */
+
+const ANBIETER = JSON.parse(readFileSync(join(WURZEL, 'docs', 'anbieter.json'), 'utf8'));
+for (const feld of ['name', 'strasse', 'ort', 'land', 'email']) {
+  if (typeof ANBIETER[feld] !== 'string' || !ANBIETER[feld].trim()) abbrechen(`docs/anbieter.json: Feld "${feld}" fehlt.`);
+}
+
+/**
+ * Schreibt die Anschrift in eine Markdown-Datei, zwischen <!-- anbieter … --> und <!-- /anbieter -->.
+ * So stehen Name, Anschrift und E-Mail nur in docs/anbieter.json.
+ */
+function schreibeAnbieter(datei, mailWort) {
+  const pfad = join(WURZEL, 'docs', datei);
+  const text = readFileSync(pfad, 'utf8');
+  const nl = text.includes('\r\n') ? '\r\n' : '\n';
+  const block = [`${ANBIETER.name}\\`, `${ANBIETER.strasse}\\`, `${ANBIETER.ort}\\`, `${mailWort}: ${ANBIETER.email}`].join(nl);
+  const muster = /(<!-- anbieter\b[^\n]*-->\r?\n)[\s\S]*?(<!-- \/anbieter -->)/;
+  if (!muster.test(text)) abbrechen(`docs/${datei}: Markierung <!-- anbieter --> … <!-- /anbieter --> fehlt.`);
+  const neu = text.replace(muster, (_, anfang, schluss) => `${anfang}${block}${nl}${schluss}`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
+/* ---------- Rechtsseiten (Datenschutz, Impressum) ---------- */
+
+/** Gemeinsame Hülle: Deutsch und Englisch in einer Datei, umgeschaltet über #de / #en. */
+function rechtsSeite({ titel, quelle, de, en }) {
   return `<!DOCTYPE html>
-<!-- Erzeugt von build.mjs aus docs/DATENSCHUTZ.md und docs/PRIVACY.md – dort ändern, nicht hier. -->
+<!-- Erzeugt von build.mjs aus ${quelle} – dort ändern, nicht hier. -->
 <html lang="de">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TagCheck – Datenschutz / Privacy</title>
+  <title>${titel}</title>
+  <link rel="icon" href="https://tagcheck.info/assets/icon.svg" type="image/svg+xml">
   <style>
     :root { --akzent: #1e2b3c; --text: #1c1f23; --leise: #6b7076; --flaeche: #f4f4f2; --rand: #e3e3df; }
     * { box-sizing: border-box; }
@@ -245,6 +273,7 @@ function datenschutzSeite() {
     main { max-width: 760px; margin: 0 auto; padding: 28px; background: #fff; border-radius: 12px;
       box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
     nav { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; }
+    nav .start { margin-right: auto; font-weight: 600; text-decoration: none; }
     a { color: var(--akzent); }
     h1 { font-size: 24px; margin: 8px 0 4px; hyphens: auto; overflow-wrap: anywhere; }
     h2 { font-size: 18px; margin: 28px 0 8px; }
@@ -261,7 +290,7 @@ function datenschutzSeite() {
 </head>
 <body>
   <main>
-    <nav><a href="#de">Deutsch</a><a href="#en">English</a></nav>
+    <nav><a class="start" href="https://tagcheck.info/">TagCheck</a><a href="#de">Deutsch</a><a href="#en">English</a></nav>
     <article id="de" lang="de">
 ${de}
     </article>
@@ -278,6 +307,45 @@ ${en}
 `;
 }
 
+function datenschutzSeite() {
+  return rechtsSeite({
+    titel: 'TagCheck – Datenschutz / Privacy',
+    quelle: 'docs/DATENSCHUTZ.md und docs/PRIVACY.md',
+    de: markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'DATENSCHUTZ.md'), 'utf8')),
+    en: markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'PRIVACY.md'), 'utf8')),
+  });
+}
+
+function impressumSeite() {
+  const a = Object.fromEntries(Object.entries(ANBIETER).map(([k, v]) => [k, html(v)]));
+  const anschrift = (land) => `<p>${a.name}<br>${a.strasse}<br>${a.ort}<br>${land}</p>`;
+  const mail = `<a href="mailto:${a.email}">${a.email}</a>`;
+  return rechtsSeite({
+    titel: 'TagCheck – Impressum / Legal notice',
+    quelle: 'docs/anbieter.json',
+    de: `<h1>Impressum</h1>
+<p>Angaben gemäß § 5 DDG</p>
+${anschrift(a.land)}
+<h2>Kontakt</h2>
+<p>E-Mail: ${mail}</p>
+<h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+<p>${a.name}, ${a.strasse}, ${a.ort}</p>
+<h2>Hinweis</h2>
+<p>TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p>
+<p><a href="datenschutz.html#de">Datenschutzerklärung</a></p>`,
+    en: `<h1>Legal notice</h1>
+<p>Information pursuant to § 5 DDG (German Digital Services Act)</p>
+${anschrift(a.land === 'Deutschland' ? 'Germany' : a.land)}
+<h2>Contact</h2>
+<p>Email: ${mail}</p>
+<h2>Responsible for the content according to § 18 (2) MStV</h2>
+<p>${a.name}, ${a.strasse}, ${a.ort}</p>
+<h2>Note</h2>
+<p>TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group.</p>
+<p><a href="datenschutz.html#en">Privacy policy</a></p>`,
+  });
+}
+
 /* ---------- Ablauf ---------- */
 
 const firefox = firefoxManifest();
@@ -286,13 +354,17 @@ baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
 baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
 const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'));
 const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'));
+schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
+schreibeAnbieter('PRIVACY.md', 'Email');
 const seite = datenschutzSeite();
 writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
 mkdirSync(join(WURZEL, 'website'), { recursive: true });
 writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
+writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
 console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
 console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
 console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'website', 'datenschutz.html')} (und backend/public/)`);
+console.log(`  Impressum:               ${join(WURZEL, 'website', 'impressum.html')}`);

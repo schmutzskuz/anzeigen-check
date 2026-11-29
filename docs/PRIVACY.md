@@ -8,10 +8,12 @@ is not affiliated with Kleinanzeigen.
 
 ## Controller
 
+<!-- anbieter: von build.mjs aus docs/anbieter.json geschrieben, dort ändern -->
 Florian Felsmann\
 Westweg 2B\
 85375 Neufahrn\
 Email: info@tagcheck.info
+<!-- /anbieter -->
 
 The controller is the operator of the server `api.tagcheck.info`, which the extension uses to compare
 checksums.
@@ -164,6 +166,13 @@ hour. They are not linked to the ad data.
 Independently of this, the web server running the software may keep the usual access and error
 logs containing the IP address, time, requested address and browser identification. They serve
 secure operation.
+
+## Website tagcheck.info
+
+The website https://tagcheck.info sets no cookies, contains no tracking or analytics and loads
+nothing from other servers (no external fonts, scripts or images). Visiting it only produces the
+usual web server access logs described above. Links to the stores or to Ko-fi only open the
+provider's page when clicked.
 
 ## Legal basis
 

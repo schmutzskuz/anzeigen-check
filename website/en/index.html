@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TagCheck – Scam alerts for classified ads</title>
+  <meta name="description" content="Browser extension that checks listings on kleinanzeigen.de for typical signs of fraud and shows a traffic light with reasons. Free, no account, no tracking.">
+  <link rel="canonical" href="https://tagcheck.info/en/">
+  <link rel="alternate" hreflang="de" href="https://tagcheck.info/">
+  <link rel="alternate" hreflang="en" href="https://tagcheck.info/en/">
+  <link rel="alternate" hreflang="x-default" href="https://tagcheck.info/en/">
+  <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="../assets/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#1e2b3c">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TagCheck">
+  <meta property="og:url" content="https://tagcheck.info/en/">
+  <meta property="og:title" content="TagCheck – Scam alerts for classified ads">
+  <meta property="og:description" content="Checks the open Kleinanzeigen listing for typical signs of fraud and shows a traffic light with reasons. Free, no account, no tracking.">
+  <meta property="og:image" content="https://tagcheck.info/assets/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="440">
+  <meta property="og:image:height" content="280">
+  <meta property="og:image:alt" content="TagCheck logo: a price tag with a check mark">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header class="wrap kopf">
+    <a class="marke" href="./"><img src="../assets/icon.svg" alt="" width="32" height="32">TagCheck</a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#checks">What it checks</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="sprache" href="../" hreflang="de" lang="de">Deutsch</a>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <img class="hero-logo" src="../assets/icon.svg" alt="" width="64" height="64">
+        <h1>TagCheck</h1>
+        <p class="untertitel">Scam alerts for classified ads</p>
+        <p class="nutzen">Open a listing on kleinanzeigen.de – TagCheck checks it for typical signs of fraud and shows you with a traffic light what to watch out for.</p>
+        <div class="knoepfe">
+          <!-- STORE-LINK CHROME: nach der Freigabe die Adresse aus dem Chrome Web Store eintragen (statt #soon) -->
+          <a class="knopf primaer" href="#soon">For Chrome &amp; Edge</a>
+          <!-- STORE-LINK FIREFOX: nach der Freigabe die Adresse der .xpi-Datei eintragen (statt #soon) -->
+          <a class="knopf zweit" href="#soon">For Firefox</a>
+        </div>
+        <!-- STORE-HINWEIS: diesen Absatz löschen, sobald beide Links eingetragen sind -->
+        <p class="hinweis" id="soon">The extension is currently being reviewed by the stores. Links will follow shortly.</p>
+        <ul class="fakten">
+          <li>Free</li>
+          <li>No account</li>
+          <li>No tracking</li>
+        </ul>
+      </div>
+      <figure class="panel-bild">
+        <img src="../assets/panel-rot.png" width="332" height="402" alt="TagCheck panel with a score of 35 out of 100, verdict “Hohes Risiko” (high risk) and the reasons: price well below comparable offers, possibly hacked account, generic seller name.">
+      </figure>
+    </div>
+
+    <section class="band" id="how">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>How it works</h2>
+        </div>
+        <div class="ablauf">
+          <ol class="schritte">
+            <li>
+              <div>
+                <h3>Install</h3>
+                <p>Add TagCheck to Chrome, Edge or Firefox. No sign-up, nothing to set up.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Open a listing</h3>
+                <p>Open a listing on kleinanzeigen.de as usual. TagCheck checks it automatically and shows a small panel in the top right corner.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Read the traffic light</h3>
+                <p>Green, yellow or red, with a score from 0 to 100 and the reasons. You see at a glance where to look more closely.</p>
+              </div>
+            </li>
+          </ol>
+          <figure class="bildschirm">
+            <img src="../assets/beispiel-gelb.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Listing page on kleinanzeigen.de with the TagCheck panel in the top right corner: score 65, caution, same photo used by another seller.">
+            <figcaption>TagCheck on a real listing (shown in German). Photos and details are blurred.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="checks">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>What TagCheck checks</h2>
+          <p>The rules are based on real scam cases and cover five areas.</p>
+        </div>
+        <div class="pruefungen">
+          <div class="karte">
+            <h3>Price</h3>
+            <p>Compares with similar offers and warns if the price is well below the market price. Stricter for new items, not at all for broken ones.</p>
+          </div>
+          <div class="karte">
+            <h3>Photos</h3>
+            <p>Finds the same photo used by other sellers and recognises plain manufacturer shots. Reverse image search with one click.</p>
+          </div>
+          <div class="karte">
+            <h3>Text</h3>
+            <p>Payment in advance, “friends and family”, contact details, time pressure, sob stories, machine translation and copied text passages.</p>
+          </div>
+          <div class="karte">
+            <h3>Seller</h3>
+            <p>Very new accounts without ratings, generic names such as “Privat” and signs of hacked accounts.</p>
+          </div>
+          <div class="karte">
+            <h3>In favour</h3>
+            <p>Online for a long time, reduced price, many own photos, established sellers and pickup with “Sicher bezahlen” (secure payment) speak for the listing.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="examples">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Three examples</h2>
+          <p>This is what the panel looks like (in German). Click to see the whole screen.</p>
+        </div>
+        <div class="beispiele">
+          <figure>
+            <a class="bild" href="../assets/beispiel-gruen.webp"><img src="../assets/panel-gruen.png" width="332" height="514" loading="lazy" decoding="async" alt="Panel with a score of 100, inconspicuous: price reduced, eleven own photos, established seller, online for more than 30 days."></a>
+            <figcaption><span class="urteil gruen">100 · Inconspicuous</span>Established seller, own photos, pickup only.</figcaption>
+          </figure>
+          <figure>
+            <a class="bild" href="../assets/beispiel-gelb.webp"><img src="../assets/panel-gelb.png" width="332" height="379" loading="lazy" decoding="async" alt="Panel with a score of 65, caution: same photo in another seller's listing."></a>
+            <figcaption><span class="urteil gelb">65 · Caution</span>The same photo appears with another seller.</figcaption>
+          </figure>
+          <figure>
+            <a class="bild" href="../assets/beispiel-rot.webp"><img src="../assets/panel-rot.png" width="332" height="402" loading="lazy" decoding="async" alt="Panel with a score of 35, high risk: price far below comparable offers and possibly hacked account."></a>
+            <figcaption><span class="urteil rot">35 · High risk</span>Price far below market, account looks taken over.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="privacy">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Privacy in plain words</h2>
+          <p>TagCheck works almost entirely in your browser. Comparing with other listings only needs checksums.</p>
+        </div>
+        <div class="datenschutz">
+          <div class="karte">
+            <h3>Stays in your browser</h3>
+            <ul>
+              <li>Photos of the listing</li>
+              <li>Title and description</li>
+              <li>The seller's name</li>
+              <li>Your Kleinanzeigen login</li>
+            </ul>
+          </div>
+          <div class="karte">
+            <h3>Sent to the server</h3>
+            <ul>
+              <li>Checksums (hashes) of photos, title words and sentences – not the photos or texts themselves</li>
+              <li>Listing number, price, category, first two digits of the postcode</li>
+              <li>The seller only as a checksum, never by name</li>
+              <li>From the price check only the median price</li>
+            </ul>
+          </div>
+        </div>
+        <p class="nachsatz">No account, no ads, no cookies. Stored checksums are deleted after 365 days, and “Share anonymous hashes” in the settings turns storing off completely. All details are in the <a href="../datenschutz.html#en">privacy policy</a>.</p>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Frequently asked questions</h2>
+        </div>
+        <div class="fragen">
+          <details>
+            <summary>Does it cost anything?</summary>
+            <p>No. TagCheck is free, without ads and without a subscription. If you like, you can support the project with a coffee.</p>
+          </details>
+          <details>
+            <summary>Is a red light proof of fraud?</summary>
+            <p>No. TagCheck automatically estimates how many typical signs of fraud a listing shows. Red means: look closely, don't pay in advance, prefer pickup or “Sicher bezahlen”. Green is no guarantee either.</p>
+          </details>
+          <details>
+            <summary>Which browsers are supported?</summary>
+            <p>Chrome and Edge (both via the Chrome Web Store) and Firefox, on desktop computers. Other Chromium-based browsers such as Brave or Vivaldi should work as well but are not tested.</p>
+          </details>
+          <details>
+            <summary>Does TagCheck work on my phone?</summary>
+            <p>Not yet. The Kleinanzeigen app does not allow extensions, and mobile browsers are not supported so far.</p>
+          </details>
+          <details>
+            <summary>Is TagCheck made by Kleinanzeigen?</summary>
+            <p>No. TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group.</p>
+          </details>
+          <details>
+            <summary>How do I report a false alarm?</summary>
+            <p>Send an email to <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> with the link to the listing and what you noticed. Every report helps improve the rules.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="support">
+      <div class="wrap unterstuetzen">
+        <p>TagCheck is a hobby project without ads. If it helped you, I'd be happy about a coffee.</p>
+        <a class="knopf zweit" href="https://ko-fi.com/tagcheck" rel="noopener">☕ Support the project</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap fuss">
+    <nav aria-label="Legal">
+      <a href="../impressum.html#en">Legal notice</a>
+      <a href="../datenschutz.html#en">Privacy</a>
+      <a href="mailto:info@tagcheck.info">Contact: info@tagcheck.info</a>
+      <a href="../" hreflang="de" lang="de">Deutsch</a>
+    </nav>
+    <p>Not affiliated with Kleinanzeigen or the Adevinta group.</p>
+  </footer>
+</body>
+</html>

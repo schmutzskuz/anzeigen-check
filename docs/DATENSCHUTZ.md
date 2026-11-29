@@ -8,10 +8,12 @@ TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen verbunden.
 
 ## Verantwortlicher
 
+<!-- anbieter: von build.mjs aus docs/anbieter.json geschrieben, dort ändern -->
 Florian Felsmann\
 Westweg 2B\
 85375 Neufahrn\
 E-Mail: info@tagcheck.info
+<!-- /anbieter -->
 
 Verantwortlich ist der Betreiber des Servers `api.tagcheck.info`, mit dem die Erweiterung Prüfsummen
 abgleicht.
@@ -174,6 +176,13 @@ sobald sie älter als eine Stunde sind. Sie sind nicht mit den Anzeigendaten ver
 Davon unabhängig kann der Webserver, auf dem das Programm läuft, übliche Zugriffs- und
 Fehlerprotokolle führen, die IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browserkennung
 enthalten. Sie dienen dem sicheren Betrieb.
+
+## Webseite tagcheck.info
+
+Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking und keine
+Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
+Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
+an. Links zu den Stores oder zu Ko-fi öffnen erst beim Klick die Seite des jeweiligen Anbieters.
 
 ## Rechtsgrundlage
 

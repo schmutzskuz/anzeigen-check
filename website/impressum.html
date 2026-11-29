@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<!-- Erzeugt von build.mjs aus docs/anbieter.json – dort ändern, nicht hier. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TagCheck – Impressum / Legal notice</title>
+  <link rel="icon" href="https://tagcheck.info/assets/icon.svg" type="image/svg+xml">
+  <style>
+    :root { --akzent: #1e2b3c; --text: #1c1f23; --leise: #6b7076; --flaeche: #f4f4f2; --rand: #e3e3df; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: var(--flaeche); color: var(--text);
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 28px; background: #fff; border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
+    nav { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; }
+    nav .start { margin-right: auto; font-weight: 600; text-decoration: none; }
+    a { color: var(--akzent); }
+    h1 { font-size: 24px; margin: 8px 0 4px; hyphens: auto; overflow-wrap: anywhere; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    h3 { font-size: 15px; margin: 20px 0 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rand); }
+    th { color: var(--leise); font-weight: 600; }
+    code { font-size: 13px; background: var(--flaeche); padding: 1px 4px; border-radius: 4px; }
+    ul { padding-left: 20px; }
+    article { display: none; }
+    article:target, body:not(:has(article:target)) #de { display: block; }
+    @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a class="start" href="https://tagcheck.info/">TagCheck</a><a href="#de">Deutsch</a><a href="#en">English</a></nav>
+    <article id="de" lang="de">
+<h1>Impressum</h1>
+<p>Angaben gemäß § 5 DDG</p>
+<p>Florian Felsmann<br>Westweg 2B<br>85375 Neufahrn<br>Deutschland</p>
+<h2>Kontakt</h2>
+<p>E-Mail: <a href="mailto:info@tagcheck.info">info@tagcheck.info</a></p>
+<h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+<p>Florian Felsmann, Westweg 2B, 85375 Neufahrn</p>
+<h2>Hinweis</h2>
+<p>TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p>
+<p><a href="datenschutz.html#de">Datenschutzerklärung</a></p>
+    </article>
+    <article id="en" lang="en">
+<h1>Legal notice</h1>
+<p>Information pursuant to § 5 DDG (German Digital Services Act)</p>
+<p>Florian Felsmann<br>Westweg 2B<br>85375 Neufahrn<br>Germany</p>
+<h2>Contact</h2>
+<p>Email: <a href="mailto:info@tagcheck.info">info@tagcheck.info</a></p>
+<h2>Responsible for the content according to § 18 (2) MStV</h2>
+<p>Florian Felsmann, Westweg 2B, 85375 Neufahrn</p>
+<h2>Note</h2>
+<p>TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group.</p>
+<p><a href="datenschutz.html#en">Privacy policy</a></p>
+    </article>
+  </main>
+  <script>
+    // Ohne Sprungmarke: englisch, wenn der Browser nicht deutsch eingestellt ist
+    if (!location.hash && !/^de\b/i.test(navigator.language || '')) location.replace('#en');
+  </script>
+</body>
+</html>

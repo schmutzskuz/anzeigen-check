@@ -2,6 +2,16 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Backend 1.1.0 (Webseite) – 29.11.2026
+
+- Landingpage für https://tagcheck.info in `website/` (Deutsch, Englisch unter `/en/`): statisches
+  HTML/CSS ohne JavaScript, Cookies, Tracking oder externe Ressourcen; Favicon und Open-Graph-Vorschau
+  (Werbekachel). Store-Links noch Platzhalter, markiert mit `STORE-LINK`.
+- Impressum `website/impressum.html` (DE/EN). Name, Anschrift und E-Mail stehen nur noch in
+  `docs/anbieter.json`; `node build.mjs` schreibt sie in Impressum und Datenschutzerklärung.
+- Datenschutzerklärung: Abschnitt zur Webseite tagcheck.info.
+- Erweiterung unverändert (1.0.2).
+
 ## Erweiterung 1.0.2, Backend 1.0.2 – 29.11.2026
 
 - Eigene Domain: Die Store-Fassung nutzt den Server `https://api.tagcheck.info` (gleiche

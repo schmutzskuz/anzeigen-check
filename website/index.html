@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TagCheck – Betrugswarnung für Kleinanzeigen</title>
+  <meta name="description" content="Browser-Erweiterung, die Anzeigen auf kleinanzeigen.de auf typische Betrugsmerkmale prüft und eine Ampel mit Begründungen zeigt. Kostenlos, ohne Konto, ohne Tracking.">
+  <link rel="canonical" href="https://tagcheck.info/">
+  <link rel="alternate" hreflang="de" href="https://tagcheck.info/">
+  <link rel="alternate" hreflang="en" href="https://tagcheck.info/en/">
+  <link rel="alternate" hreflang="x-default" href="https://tagcheck.info/en/">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#1e2b3c">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="TagCheck">
+  <meta property="og:url" content="https://tagcheck.info/">
+  <meta property="og:title" content="TagCheck – Betrugswarnung für Kleinanzeigen">
+  <meta property="og:description" content="Prüft die geöffnete Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit Begründungen. Kostenlos, ohne Konto, ohne Tracking.">
+  <meta property="og:image" content="https://tagcheck.info/assets/og.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="440">
+  <meta property="og:image:height" content="280">
+  <meta property="og:image:alt" content="TagCheck-Logo: Preisschild mit Haken, daneben „Betrugswarnung für Online-Kleinanzeigen“">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap kopf">
+    <a class="marke" href="./"><img src="assets/icon.svg" alt="" width="32" height="32">TagCheck</a>
+    <nav aria-label="Seitenbereiche">
+      <a href="#so-gehts">So funktioniert’s</a>
+      <a href="#pruefungen">Was geprüft wird</a>
+      <a href="#datenschutz">Datenschutz</a>
+      <a href="#fragen">Fragen</a>
+    </nav>
+    <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <img class="hero-logo" src="assets/icon.svg" alt="" width="64" height="64">
+        <h1>TagCheck</h1>
+        <p class="untertitel">Betrugswarnung für Kleinanzeigen</p>
+        <p class="nutzen">Öffne eine Anzeige auf kleinanzeigen.de – TagCheck prüft sie auf typische Betrugsmerkmale und zeigt dir mit einer Ampel, worauf du achten solltest.</p>
+        <div class="knoepfe">
+          <!-- STORE-LINK CHROME: nach der Freigabe die Adresse aus dem Chrome Web Store eintragen (statt #bald) -->
+          <a class="knopf primaer" href="#bald">Für Chrome &amp; Edge</a>
+          <!-- STORE-LINK FIREFOX: nach der Freigabe die Adresse der .xpi-Datei eintragen (statt #bald) -->
+          <a class="knopf zweit" href="#bald">Für Firefox</a>
+        </div>
+        <!-- STORE-HINWEIS: diesen Absatz löschen, sobald beide Links eingetragen sind -->
+        <p class="hinweis" id="bald">Die Erweiterung wird gerade von den Stores geprüft. Die Links folgen in Kürze.</p>
+        <ul class="fakten">
+          <li>Kostenlos</li>
+          <li>Ohne Konto</li>
+          <li>Kein Tracking</li>
+        </ul>
+      </div>
+      <figure class="panel-bild">
+        <img src="assets/panel-rot.png" width="332" height="402" alt="TagCheck-Panel mit Score 35 von 100, Urteil „Hohes Risiko“ und den Gründen: Preis deutlich unter vergleichbaren Angeboten, mögliches gehacktes Konto, allgemeiner Verkäufername.">
+      </figure>
+    </div>
+
+    <section class="band" id="so-gehts">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>So funktioniert’s</h2>
+        </div>
+        <div class="ablauf">
+          <ol class="schritte">
+            <li>
+              <div>
+                <h3>Installieren</h3>
+                <p>TagCheck in Chrome, Edge oder Firefox hinzufügen. Keine Anmeldung, nichts einzurichten.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Anzeige öffnen</h3>
+                <p>Öffne wie gewohnt eine Anzeige auf kleinanzeigen.de. TagCheck prüft sie von selbst und blendet oben rechts ein kleines Panel ein.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Ampel lesen</h3>
+                <p>Grün, Gelb oder Rot, dazu ein Score von 0 bis 100 und die Gründe dafür. So siehst du auf einen Blick, wo du genauer hinschauen solltest.</p>
+              </div>
+            </li>
+          </ol>
+          <figure class="bildschirm">
+            <img src="assets/beispiel-gelb.webp" width="1280" height="800" loading="lazy" decoding="async" alt="Anzeigenseite auf kleinanzeigen.de mit dem TagCheck-Panel oben rechts: Score 65, Vorsicht, gleiches Foto bei einem anderen Verkäufer.">
+            <figcaption>TagCheck auf einer echten Anzeige. Fotos und Angaben sind unkenntlich gemacht.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="pruefungen">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Was TagCheck prüft</h2>
+          <p>Die Regeln stammen aus echten Betrugsfällen und decken fünf Bereiche ab.</p>
+        </div>
+        <div class="pruefungen">
+          <div class="karte">
+            <h3>Preis</h3>
+            <p>Vergleicht mit ähnlichen Angeboten und warnt, wenn der Preis deutlich unter dem Marktpreis liegt. Bei Neuware strenger, bei Defektem gar nicht.</p>
+          </div>
+          <div class="karte">
+            <h3>Fotos</h3>
+            <p>Findet dasselbe Foto bei anderen Verkäufern und erkennt reine Herstellerbilder. Rückwärts-Bildersuche mit einem Klick.</p>
+          </div>
+          <div class="karte">
+            <h3>Text</h3>
+            <p>Vorkasse, „Freunde und Familie“, Kontaktdaten, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen und kopierte Textbausteine.</p>
+          </div>
+          <div class="karte">
+            <h3>Verkäufer</h3>
+            <p>Sehr junge Konten ohne Bewertungen, allgemeine Namen wie „Privat“ und Anzeichen für gehackte Konten.</p>
+          </div>
+          <div class="karte">
+            <h3>Entlastendes</h3>
+            <p>Lange online, Preis gesenkt, viele eigene Fotos, etablierte Verkäufer und Abholung mit „Sicher bezahlen“ sprechen für die Anzeige.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="beispiele">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Drei Beispiele</h2>
+          <p>So sieht das Panel aus. Ein Klick zeigt den ganzen Bildschirm.</p>
+        </div>
+        <div class="beispiele">
+          <figure>
+            <a class="bild" href="assets/beispiel-gruen.webp"><img src="assets/panel-gruen.png" width="332" height="514" loading="lazy" decoding="async" alt="Panel mit Score 100, Unauffällig: Preis gesenkt, elf eigene Fotos, etablierter Verkäufer, seit über 30 Tagen online."></a>
+            <figcaption><span class="urteil gruen">100 · Unauffällig</span>Etablierter Verkäufer, eigene Fotos, nur Abholung.</figcaption>
+          </figure>
+          <figure>
+            <a class="bild" href="assets/beispiel-gelb.webp"><img src="assets/panel-gelb.png" width="332" height="379" loading="lazy" decoding="async" alt="Panel mit Score 65, Vorsicht: gleiches Foto in der Anzeige eines anderen Verkäufers."></a>
+            <figcaption><span class="urteil gelb">65 · Vorsicht</span>Dasselbe Foto taucht bei einem anderen Verkäufer auf.</figcaption>
+          </figure>
+          <figure>
+            <a class="bild" href="assets/beispiel-rot.webp"><img src="assets/panel-rot.png" width="332" height="402" loading="lazy" decoding="async" alt="Panel mit Score 35, Hohes Risiko: Preis weit unter vergleichbaren Angeboten und mögliches gehacktes Konto."></a>
+            <figcaption><span class="urteil rot">35 · Hohes Risiko</span>Preis weit unter dem Markt, Konto wirkt übernommen.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="datenschutz">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Datenschutz in einfachen Worten</h2>
+          <p>TagCheck arbeitet fast komplett in deinem Browser. Für den Abgleich mit anderen Anzeigen braucht es nur Prüfsummen.</p>
+        </div>
+        <div class="datenschutz">
+          <div class="karte">
+            <h3>Bleibt in deinem Browser</h3>
+            <ul>
+              <li>Fotos der Anzeige</li>
+              <li>Titel und Beschreibung</li>
+              <li>Name des Verkäufers</li>
+              <li>Deine Anmeldung bei Kleinanzeigen</li>
+            </ul>
+          </div>
+          <div class="karte">
+            <h3>Geht an den Server</h3>
+            <ul>
+              <li>Prüfsummen (Hashes) von Fotos, Titelwörtern und Sätzen – nicht die Fotos oder Texte selbst</li>
+              <li>Anzeigennummer, Preis, Kategorie, die ersten zwei Ziffern der PLZ</li>
+              <li>Der Verkäufer nur als Prüfsumme, nie mit Namen</li>
+              <li>Aus dem Preisvergleich nur der mittlere Preis</li>
+            </ul>
+          </div>
+        </div>
+        <p class="nachsatz">Kein Konto, keine Werbung, keine Cookies. Gespeicherte Prüfsummen werden nach 365 Tagen gelöscht, und mit „Anonyme Hashes teilen“ in den Einstellungen schaltest du das Speichern ganz ab. Alle Einzelheiten stehen in der <a href="datenschutz.html#de">Datenschutzerklärung</a>.</p>
+      </div>
+    </section>
+
+    <section class="band" id="fragen">
+      <div class="wrap">
+        <div class="kopfzeile">
+          <h2>Häufige Fragen</h2>
+        </div>
+        <div class="fragen">
+          <details>
+            <summary>Kostet das was?</summary>
+            <p>Nein. TagCheck ist kostenlos, ohne Werbung und ohne Abo. Wer mag, kann das Projekt mit einem Kaffee unterstützen.</p>
+          </details>
+          <details>
+            <summary>Ist eine rote Ampel ein Beweis für Betrug?</summary>
+            <p>Nein. TagCheck schätzt automatisch ein, wie viele typische Betrugsmerkmale eine Anzeige hat. Rot heißt: genau hinschauen, nichts vorab überweisen, lieber abholen oder „Sicher bezahlen“ nutzen. Auch Grün ist keine Garantie.</p>
+          </details>
+          <details>
+            <summary>Welche Browser werden unterstützt?</summary>
+            <p>Chrome und Edge (beide über den Chrome Web Store) sowie Firefox, jeweils am Computer. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p>
+          </details>
+          <details>
+            <summary>Funktioniert TagCheck auf dem Handy?</summary>
+            <p>Noch nicht. In der Kleinanzeigen-App sind keine Erweiterungen möglich, und Browser auf dem Handy werden bisher nicht unterstützt.</p>
+          </details>
+          <details>
+            <summary>Ist TagCheck von Kleinanzeigen?</summary>
+            <p>Nein. TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p>
+          </details>
+          <details>
+            <summary>Wie melde ich einen Fehlalarm?</summary>
+            <p>Schreib eine Mail an <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> mit dem Link zur Anzeige und dem, was dir aufgefallen ist. Jede Meldung hilft, die Regeln besser zu machen.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section id="unterstuetzen">
+      <div class="wrap unterstuetzen">
+        <p>TagCheck ist ein Hobbyprojekt ohne Werbung. Wenn es dir geholfen hat, freue ich mich über einen Kaffee.</p>
+        <a class="knopf zweit" href="https://ko-fi.com/tagcheck" rel="noopener">☕ Projekt unterstützen</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap fuss">
+    <nav aria-label="Rechtliches">
+      <a href="impressum.html#de">Impressum</a>
+      <a href="datenschutz.html#de">Datenschutz</a>
+      <a href="mailto:info@tagcheck.info">Kontakt: info@tagcheck.info</a>
+      <a href="en/" hreflang="en" lang="en">English</a>
+    </nav>
+    <p>Nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p>
+  </footer>
+</body>
+</html>

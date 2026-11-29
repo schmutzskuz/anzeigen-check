@@ -43,8 +43,10 @@ anzeigen-check/
 │   ├── config.example.php
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
+├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz
 └── docs/
     ├── INSTALL.md               # einsteigerfreundlich
+    ├── anbieter.json            # Name, Anschrift, E-Mail – einzige Quelle für Impressum/Datenschutz
     └── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
 ```
 
@@ -215,8 +217,16 @@ Umgesetzt so:
   - `dist/tagcheck-chrome.zip`, `dist/tagcheck-firefox.zip` (eigener ZIP-Schreiber mit zlib),
   - `backend/public/datenschutz.html` und `website/datenschutz.html` aus `docs/DATENSCHUTZ.md` +
     `docs/PRIVACY.md` (DE/EN); `website/` ist der Dokumentstamm von `https://tagcheck.info`
-    (Datenschutz-Link `https://tagcheck.info/datenschutz.html`, Kontakt `info@tagcheck.info`).
+    (Datenschutz-Link `https://tagcheck.info/datenschutz.html`, Kontakt `info@tagcheck.info`),
+  - `website/impressum.html` (DE/EN). Name, Anschrift und E-Mail stehen **nur** in
+    `docs/anbieter.json`; das Skript schreibt sie auch zwischen die Markierungen
+    `<!-- anbieter -->` in `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`.
   Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
+- **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
+  Ressourcen; `website/index.html` (DE), `website/en/index.html`, `website/style.css`,
+  `website/assets/` (Panel-Ausschnitte und WebP-Screenshots aus `docs/store/`, Icons, `og.png` =
+  Werbekachel). Store-Links sind Platzhalter `#bald`/`#soon`, markiert mit `STORE-LINK` und
+  `STORE-HINWEIS` (siehe `docs/VEROEFFENTLICHEN.md`).
 - Firefox-Manifest: `gecko.id` `tagcheck@schmutzskuz`, `strict_min_version` 140.0,
   `data_collection_permissions.required: ["websiteContent", "browsingActivity"]` (Pflicht für neue
   AMO-Einreichungen seit 03.11.2025).

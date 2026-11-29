@@ -1,0 +1,195 @@
+/* TagCheck – Webseite. Gleiche Farben wie die Erweiterung (extension/src/panel.css). */
+:root {
+  --akzent: #1e2b3c;
+  --akzent-hover: #2d3f56;
+  --text: #1c1f23;
+  --leise: #5f646a;
+  --flaeche: #f4f4f2;
+  --karte: #ffffff;
+  --rand: #dcdcd8;
+  --gruen: #2e7d4f;
+  --gelb: #a87500;
+  --rot: #c0392b;
+  --schatten: 0 4px 20px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--flaeche);
+  color: var(--text);
+  font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--akzent); text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; border-radius: 8px; }
+
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0; }
+h2 { font-size: clamp(26px, 3.2vw, 34px); letter-spacing: -0.01em; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+
+/* ---------- Kopf ---------- */
+
+.kopf { display: flex; align-items: center; gap: 24px; padding-block: 18px; }
+.marke { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 18px; text-decoration: none; }
+.marke img { width: 32px; height: 32px; }
+.kopf nav { display: flex; gap: 22px; margin-left: auto; font-size: 15px; }
+.kopf nav a { color: var(--leise); text-decoration: none; }
+.kopf nav a:hover { color: var(--akzent); }
+.kopf .sprache { color: var(--akzent); font-weight: 600; font-size: 15px; text-decoration: none; }
+@media (max-width: 760px) { .kopf nav { display: none; } .kopf .sprache { margin-left: auto; } }
+
+/* ---------- Hero ---------- */
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 56px;
+  align-items: center;
+  padding-block: 48px 88px;
+}
+.hero-logo { width: 64px; height: 64px; margin-bottom: 20px; }
+.hero h1 { font-size: clamp(42px, 6vw, 60px); letter-spacing: -0.025em; }
+.untertitel { margin-top: 6px; font-size: clamp(19px, 2.2vw, 23px); color: var(--leise); font-weight: 500; }
+.nutzen { margin-top: 22px; max-width: 32em; font-size: 19px; }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.knopf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.knopf.primaer { background: var(--akzent); color: #fff; }
+.knopf.primaer:hover { background: var(--akzent-hover); }
+.knopf.zweit { background: var(--karte); color: var(--akzent); box-shadow: inset 0 0 0 1px var(--rand); }
+.knopf.zweit:hover { box-shadow: inset 0 0 0 1px var(--akzent); }
+.hinweis { margin-top: 14px; font-size: 14px; color: var(--leise); }
+.fakten { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--leise); }
+.fakten li::before { content: "✓"; color: var(--gruen); font-weight: 700; margin-right: 7px; }
+
+.panel-bild {
+  justify-self: center;
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--karte);
+  box-shadow: var(--schatten);
+}
+
+@media (max-width: 860px) {
+  .hero { grid-template-columns: 1fr; gap: 40px; padding-block: 24px 64px; }
+  .panel-bild { justify-self: start; }
+}
+
+/* ---------- Abschnitte ---------- */
+
+section { padding: 80px 0; }
+.band { background: var(--karte); }
+.kopfzeile { max-width: 40em; margin-bottom: 36px; }
+.kopfzeile p { margin-top: 12px; color: var(--leise); font-size: 18px; }
+@media (max-width: 600px) { section { padding: 56px 0; } }
+
+/* So funktioniert's */
+.ablauf { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+.schritte { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; counter-reset: schritt; }
+.schritte li { display: grid; grid-template-columns: 36px 1fr; gap: 16px; counter-increment: schritt; }
+.schritte li::before {
+  content: counter(schritt);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--akzent);
+  color: var(--akzent);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.schritte h3 { margin-top: 5px; }
+.schritte p { margin-top: 6px; color: var(--leise); }
+.bildschirm { margin: 0; }
+.bildschirm img { border-radius: 12px; box-shadow: var(--schatten); }
+figcaption { margin-top: 12px; font-size: 14px; color: var(--leise); }
+@media (max-width: 860px) { .ablauf { grid-template-columns: 1fr; } }
+
+/* Was TagCheck prüft */
+.pruefungen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.karte { background: var(--karte); border-radius: 12px; padding: 22px; box-shadow: var(--schatten); }
+.band .karte { background: var(--flaeche); box-shadow: none; }
+.karte p { margin-top: 8px; font-size: 16px; color: var(--leise); }
+@media (max-width: 860px) { .pruefungen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .pruefungen { grid-template-columns: 1fr; } }
+
+/* Beispiele */
+.beispiele { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.beispiele figure { margin: 0; }
+.beispiele a.bild { display: block; border-radius: 12px; overflow: hidden; background: var(--karte); box-shadow: var(--schatten); }
+.beispiele figcaption { margin-top: 14px; font-size: 15px; }
+.urteil { display: block; font-weight: 700; font-size: 17px; }
+.urteil.gruen { color: var(--gruen); }
+.urteil.gelb { color: var(--gelb); }
+.urteil.rot { color: var(--rot); }
+@media (max-width: 860px) {
+  .beispiele {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 16px;
+    margin: 0 -20px;
+    padding: 4px 20px 20px;
+    scroll-padding: 0 20px;
+  }
+  .beispiele figure { flex: 0 0 min(300px, 82%); scroll-snap-align: start; }
+}
+
+/* Datenschutz */
+.datenschutz { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.datenschutz ul { margin: 12px 0 0; padding-left: 20px; color: var(--leise); font-size: 16px; }
+.datenschutz li + li { margin-top: 4px; }
+.nachsatz { margin-top: 24px; max-width: 44em; color: var(--leise); font-size: 16px; }
+@media (max-width: 700px) { .datenschutz { grid-template-columns: 1fr; } }
+
+/* FAQ */
+.fragen { display: grid; gap: 10px; max-width: 780px; }
+.fragen details { background: var(--karte); border-radius: 12px; box-shadow: var(--schatten); }
+.fragen summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.fragen summary::-webkit-details-marker { display: none; }
+.fragen summary::after { content: "+"; color: var(--leise); font-weight: 400; font-size: 22px; line-height: 1; }
+.fragen details[open] summary::after { content: "–"; }
+.fragen details p { padding: 0 22px 20px; color: var(--leise); }
+
+/* Unterstützen */
+.unterstuetzen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
+.unterstuetzen p { max-width: 36em; color: var(--leise); }
+
+/* ---------- Fuß ---------- */
+
+.fuss { padding-block: 40px 48px; font-size: 14px; color: var(--leise); }
+.fuss nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 14px; }
+.fuss nav a { color: var(--text); }
+#unterstuetzen { padding-block: 56px 8px; }

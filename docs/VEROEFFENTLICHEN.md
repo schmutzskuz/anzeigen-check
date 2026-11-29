@@ -11,9 +11,10 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
 
 ## Vorbereitung (einmalig)
 
-1. **Datenschutzerklärung prüfen.** In `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md` stehen Name,
-   Anschrift und E-Mail (`info@tagcheck.info`). Ändern sich die Angaben, in beiden Dateien und
-   unten in `STORE.md` anpassen.
+1. **Anbieterangaben prüfen.** Name, Anschrift und E-Mail stehen nur in `docs/anbieter.json`.
+   `node build.mjs` überträgt sie ins Impressum und in `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`.
+   Ändert sich die E-Mail, auch unten in `STORE.md` und auf der Webseite (`website/index.html`,
+   `website/en/index.html`) anpassen.
 2. **Bauen.** Öffne im Projektordner eine Eingabeaufforderung und gib ein:
    ```
    node build.mjs
@@ -21,8 +22,9 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
    Danach gibt es:
    - `dist/tagcheck-chrome.zip` – für den Chrome Web Store
    - `dist/tagcheck-firefox.zip` – für Firefox
-   - `website/datenschutz.html` – die Datenschutzerklärung als Webseite für `tagcheck.info`
-     (eine gleiche Kopie liegt in `backend/public/`, also auch unter der Server-Adresse)
+   - `website/datenschutz.html` und `website/impressum.html` – Datenschutzerklärung und Impressum
+     für `tagcheck.info`
+     (die Datenschutzerklärung zusätzlich in `backend/public/`, also auch unter der Server-Adresse)
 3. **Webseite hochladen.** Committe und pushe die Änderungen und klicke in Plesk beim Repository
    auf **Jetzt abrufen** und **Bereitstellen**. Damit die Seite unter `tagcheck.info` erscheint,
    braucht die Domain einmalig den Ordner `website` als Dokumentstamm:
@@ -141,6 +143,26 @@ weitergibst.
    **Add-on aus Datei installieren**.
 
 > Firefox ab Version 140 ist nötig (wegen der Angaben zur Datenerhebung).
+
+---
+
+## Links auf tagcheck.info eintragen (nach der Freigabe)
+
+Auf der Webseite zeigen die beiden Knöpfe „Für Chrome & Edge“ und „Für Firefox“ noch ins Leere
+(`#bald` bzw. `#soon`). Die Stellen sind mit `STORE-LINK` markiert, und zwar in **zwei** Dateien:
+`website/index.html` (Deutsch) und `website/en/index.html` (Englisch).
+
+1. **Chrome & Edge:** Bei `STORE-LINK CHROME` `href="#bald"` (englisch: `href="#soon"`) durch
+   die Adresse des Eintrags im Chrome Web Store ersetzen
+   (`https://chromewebstore.google.com/detail/…`, steht im Dashboard bei „Store-Eintrag“).
+2. **Firefox:** Die signierte `.xpi`-Datei nach `website/` legen, z. B. als
+   `website/tagcheck.xpi`, und bei `STORE-LINK FIREFOX` `href="/tagcheck.xpi"` eintragen.
+   Damit Firefox die Datei direkt installiert statt sie herunterzuladen, muss der Server sie als
+   `application/x-xpinstall` ausliefern. Bei Apache reicht dafür eine Datei `website/.htaccess`
+   mit der Zeile `AddType application/x-xpinstall .xpi`.
+3. Den Absatz unter `STORE-HINWEIS` („Die Erweiterung wird gerade … geprüft“) in beiden Dateien
+   löschen.
+4. Committen, pushen, in Plesk **Jetzt abrufen** und **Bereitstellen**.
 
 ---
 
