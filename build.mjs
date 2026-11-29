@@ -1,24 +1,43 @@
 /**
- * Erzeugt die Firefox-Fassung der Erweiterung in dist/firefox/.
+ * Baut die Fassungen der Erweiterung und die Datenschutz-Webseite.
  *
  *   node build.mjs
  *
- * Chrome lädt direkt den Ordner extension/ und braucht keinen Build. Firefox kennt keinen
- * Service Worker für Erweiterungen; deshalb wird dort im Manifest background.service_worker
- * durch background.scripts ersetzt und browser_specific_settings.gecko ergänzt.
- * Ohne Abhängigkeiten, nur Node.
+ * Erzeugt:
+ *   dist/firefox/                 Entwicklerfassung für Firefox (zum Laden als temporäres Add-on)
+ *   dist/store/chrome/            Store-Fassung für den Chrome Web Store
+ *   dist/store/firefox/           Store-Fassung für addons.mozilla.org
+ *   dist/tagcheck-chrome.zip      zum Hochladen in den Chrome Web Store
+ *   dist/tagcheck-firefox.zip     zum Hochladen bei addons.mozilla.org
+ *   backend/public/datenschutz.html  aus docs/DATENSCHUTZ.md und docs/PRIVACY.md
+ *
+ * Chrome lädt zum Entwickeln direkt den Ordner extension/. Firefox kennt keinen Service Worker für
+ * Erweiterungen; dort wird background.service_worker durch background.scripts ersetzt und
+ * browser_specific_settings.gecko ergänzt (Kennung, Mindestversion, Datenerhebung).
+ * Die Store-Fassungen haben die Server-Adresse fest eingebaut (src/ausgabe.js mit store: true).
+ * Ohne Abhängigkeiten, nur Node (ab 22, wegen zlib.crc32). Das Skript löscht nichts außer den
+ * beiden ZIP-Dateien, die es selbst neu schreibt.
  */
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, posix, relative } from 'node:path';
+import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { crc32, deflateRawSync } from 'node:zlib';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
-const ZIEL = join(WURZEL, 'dist', 'firefox');
+const DIST = join(WURZEL, 'dist');
+
+// Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten
+const STORE_BACKEND = 'https://check.qrwa.de';
+const DATENSCHUTZ_URL = `${STORE_BACKEND}/datenschutz.html`;
 
 const GECKO = {
   id: 'tagcheck@schmutzskuz',
-  strict_min_version: '128.0',
+  // data_collection_permissions gibt es ab Firefox 140
+  strict_min_version: '140.0',
+  // Pflicht für neue Einreichungen bei addons.mozilla.org (seit 03.11.2025): Übertragen werden
+  // Prüfsummen von Seiteninhalten (Fotos, Titel- und Satz-Hashes) und Anzeigennummern
+  data_collection_permissions: { required: ['websiteContent', 'browsingActivity'] },
 };
 
 // Betriebssystem-Dateien gehören nicht in die Erweiterung
@@ -53,28 +72,221 @@ function hintergrundSkripte(serviceWorker) {
 const manifest = JSON.parse(readFileSync(join(QUELLE, 'manifest.json'), 'utf8'));
 const serviceWorker = manifest.background?.service_worker;
 if (!serviceWorker) abbrechen('extension/manifest.json enthält kein background.service_worker.');
-
 const skripte = hintergrundSkripte(serviceWorker);
 const fehlend = skripte.filter((datei) => !existsSync(join(QUELLE, datei)));
 if (fehlend.length) abbrechen(`Skript nicht gefunden: ${fehlend.join(', ')}`);
 
-mkdirSync(ZIEL, { recursive: true });
-cpSync(QUELLE, ZIEL, { recursive: true, force: true, filter: (pfad) => !AUSGESCHLOSSEN.test(pfad) });
-
-const { service_worker: _, ...hintergrund } = manifest.background;
-const firefox = {
-  ...manifest,
-  background: { ...hintergrund, scripts: skripte },
-  browser_specific_settings: { ...manifest.browser_specific_settings, gecko: GECKO },
-};
-writeFileSync(join(ZIEL, 'manifest.json'), `${JSON.stringify(firefox, null, 2)}\n`);
-
-// Es wird nichts gelöscht: Dateien, die es in extension/ nicht mehr gibt, nur melden
-const quellDateien = new Set(dateien(QUELLE));
-const veraltet = dateien(ZIEL).filter((datei) => !quellDateien.has(datei));
-if (veraltet.length) {
-  console.warn(`Hinweis: In dist/firefox liegen Dateien, die es in extension/ nicht mehr gibt:\n  ${veraltet.join('\n  ')}`);
-  console.warn('Sie stören nicht. Für einen sauberen Stand den Ordner dist/firefox löschen und neu bauen.');
+/** Firefox-Manifest: background.scripts statt Service Worker, gecko-Angaben ergänzt. */
+function firefoxManifest() {
+  const { service_worker: _, ...hintergrund } = manifest.background;
+  return {
+    ...manifest,
+    background: { ...hintergrund, scripts: skripte },
+    browser_specific_settings: { ...manifest.browser_specific_settings, gecko: GECKO },
+  };
 }
 
-console.log(`Firefox-Fassung ${firefox.version} erstellt: ${join(ZIEL, 'manifest.json')}`);
+/** Store-Fassung von src/ausgabe.js: Server fest eingebaut. */
+const STORE_AUSGABE = `/** Store-Fassung (erzeugt von build.mjs): Server-Adresse fest eingebaut. */
+(() => {
+  'use strict';
+  const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+  AC.ausgabe = Object.freeze({
+    store: true,
+    backendUrl: ${JSON.stringify(STORE_BACKEND)},
+    datenschutzUrl: ${JSON.stringify(DATENSCHUTZ_URL)},
+  });
+})();
+`;
+
+/** Kopiert extension/ nach ziel, schreibt das Manifest und meldet veraltete Dateien. */
+function baue(ziel, zielManifest, { store }) {
+  mkdirSync(ziel, { recursive: true });
+  cpSync(QUELLE, ziel, { recursive: true, force: true, filter: (pfad) => !AUSGESCHLOSSEN.test(pfad) });
+  writeFileSync(join(ziel, 'manifest.json'), `${JSON.stringify(zielManifest, null, 2)}\n`);
+  if (store) writeFileSync(join(ziel, 'src', 'ausgabe.js'), STORE_AUSGABE);
+  // Es wird nichts gelöscht: Dateien, die es in extension/ nicht mehr gibt, nur melden
+  const quellDateien = new Set(dateien(QUELLE));
+  const veraltet = dateien(ziel).filter((datei) => !quellDateien.has(datei));
+  if (veraltet.length) {
+    console.warn(`Hinweis: In ${relative(WURZEL, ziel)} liegen Dateien, die es in extension/ nicht mehr gibt:\n  ${veraltet.join('\n  ')}`);
+    console.warn('Für einen sauberen Stand den Ordner löschen und neu bauen.');
+  }
+}
+
+/* ---------- ZIP (ohne Abhängigkeiten) ---------- */
+
+/** Schreibt alle Dateien eines Ordners als ZIP (Deflate), Pfade mit "/", feste Zeitangabe. */
+function zippe(ordner, zipDatei) {
+  const lokal = [];
+  const verzeichnis = [];
+  let versatz = 0;
+  // 01.01.2026 00:00 im DOS-Format; gleiche Eingabe ergibt so eine gleiche ZIP-Datei
+  const zeit = 0;
+  const datum = ((2026 - 1980) << 9) | (1 << 5) | 1;
+  for (const pfad of dateien(ordner).sort()) {
+    const name = Buffer.from(pfad.split(sep).join('/'), 'utf8');
+    const inhalt = readFileSync(join(ordner, pfad));
+    const gepackt = deflateRawSync(inhalt, { level: 9 });
+    const pruefsumme = crc32(inhalt);
+    const kopf = Buffer.alloc(30);
+    kopf.writeUInt32LE(0x04034b50, 0);
+    kopf.writeUInt16LE(20, 4);         // benötigte Version
+    kopf.writeUInt16LE(0x0800, 6);     // Dateinamen in UTF-8
+    kopf.writeUInt16LE(8, 8);          // Deflate
+    kopf.writeUInt16LE(zeit, 10);
+    kopf.writeUInt16LE(datum, 12);
+    kopf.writeUInt32LE(pruefsumme, 14);
+    kopf.writeUInt32LE(gepackt.length, 18);
+    kopf.writeUInt32LE(inhalt.length, 22);
+    kopf.writeUInt16LE(name.length, 26);
+    kopf.writeUInt16LE(0, 28);
+    lokal.push(kopf, name, gepackt);
+
+    const eintrag = Buffer.alloc(46);
+    eintrag.writeUInt32LE(0x02014b50, 0);
+    eintrag.writeUInt16LE(20, 4);      // erstellt mit
+    eintrag.writeUInt16LE(20, 6);
+    eintrag.writeUInt16LE(0x0800, 8);
+    eintrag.writeUInt16LE(8, 10);
+    eintrag.writeUInt16LE(zeit, 12);
+    eintrag.writeUInt16LE(datum, 14);
+    eintrag.writeUInt32LE(pruefsumme, 16);
+    eintrag.writeUInt32LE(gepackt.length, 20);
+    eintrag.writeUInt32LE(inhalt.length, 24);
+    eintrag.writeUInt16LE(name.length, 28);
+    eintrag.writeUInt32LE(versatz, 42);
+    verzeichnis.push(eintrag, name);
+    versatz += kopf.length + name.length + gepackt.length;
+  }
+  const zentral = Buffer.concat(verzeichnis);
+  const ende = Buffer.alloc(22);
+  ende.writeUInt32LE(0x06054b50, 0);
+  ende.writeUInt16LE(verzeichnis.length / 2, 8);
+  ende.writeUInt16LE(verzeichnis.length / 2, 10);
+  ende.writeUInt32LE(zentral.length, 12);
+  ende.writeUInt32LE(versatz, 16);
+  writeFileSync(zipDatei, Buffer.concat([...lokal, zentral, ende]));
+  return verzeichnis.length / 2;
+}
+
+/* ---------- Datenschutz-Webseite aus Markdown ---------- */
+
+const html = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/** Inline-Formatierung: `Code`, **fett**, Links. */
+function inline(text) {
+  return html(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(])(https:\/\/[^\s)<]+[^\s)<.,;:])/g, '$1<a href="$2">$2</a>');
+}
+
+/** Kleiner Markdown-Umwandler für die Datenschutzerklärung (Überschriften, Absätze, Listen, Tabellen). */
+function markdownZuHtml(markdown) {
+  const zeilen = markdown.replace(/\r\n/g, '\n').split('\n');
+  const teile = [];
+  let i = 0;
+  while (i < zeilen.length) {
+    const zeile = zeilen[i];
+    if (!zeile.trim()) { i++; continue; }
+    const ueberschrift = zeile.match(/^(#{1,3})\s+(.*)$/);
+    if (ueberschrift) {
+      const ebene = ueberschrift[1].length;
+      teile.push(`<h${ebene}>${inline(ueberschrift[2])}</h${ebene}>`);
+      i++;
+      continue;
+    }
+    if (zeile.startsWith('|')) {
+      const tabelle = [];
+      while (i < zeilen.length && zeilen[i].startsWith('|')) tabelle.push(zeilen[i++]);
+      const zellen = (z) => z.replace(/^\||\|$/g, '').split('|').map((zelle) => inline(zelle.trim()));
+      const [kopf, , ...rumpf] = tabelle;
+      teile.push(`<table><thead><tr>${zellen(kopf).map((z) => `<th>${z}</th>`).join('')}</tr></thead><tbody>${
+        rumpf.map((z) => `<tr>${zellen(z).map((zelle) => `<td>${zelle}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+      continue;
+    }
+    if (zeile.startsWith('- ')) {
+      const punkte = [];
+      while (i < zeilen.length && (zeilen[i].startsWith('- ') || /^ {2}\S/.test(zeilen[i]))) {
+        if (zeilen[i].startsWith('- ')) punkte.push(zeilen[i].slice(2));
+        else punkte[punkte.length - 1] += ` ${zeilen[i].trim()}`;
+        i++;
+      }
+      teile.push(`<ul>${punkte.map((p) => `<li>${inline(p)}</li>`).join('')}</ul>`);
+      continue;
+    }
+    const absatz = [];
+    while (i < zeilen.length && zeilen[i].trim() && !/^(#|\||- )/.test(zeilen[i])) absatz.push(zeilen[i++]);
+    // Backslash am Zeilenende = Zeilenumbruch (z. B. in der Anschrift)
+    teile.push(`<p>${absatz.map((z) => (z.endsWith('\\') ? `${inline(z.slice(0, -1))}<br>` : `${inline(z)} `)).join('').trim()}</p>`);
+  }
+  return teile.join('\n');
+}
+
+function datenschutzSeite() {
+  const de = markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'DATENSCHUTZ.md'), 'utf8'));
+  const en = markdownZuHtml(readFileSync(join(WURZEL, 'docs', 'PRIVACY.md'), 'utf8'));
+  return `<!DOCTYPE html>
+<!-- Erzeugt von build.mjs aus docs/DATENSCHUTZ.md und docs/PRIVACY.md – dort ändern, nicht hier. -->
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TagCheck – Datenschutz / Privacy</title>
+  <style>
+    :root { --akzent: #1e2b3c; --text: #1c1f23; --leise: #6b7076; --flaeche: #f4f4f2; --rand: #e3e3df; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; background: var(--flaeche); color: var(--text);
+      font: 15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 28px; background: #fff; border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08); }
+    nav { display: flex; gap: 16px; margin-bottom: 8px; font-size: 13px; }
+    a { color: var(--akzent); }
+    h1 { font-size: 24px; margin: 8px 0 4px; hyphens: auto; overflow-wrap: anywhere; }
+    h2 { font-size: 18px; margin: 28px 0 8px; }
+    h3 { font-size: 15px; margin: 20px 0 6px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rand); }
+    th { color: var(--leise); font-weight: 600; }
+    code { font-size: 13px; background: var(--flaeche); padding: 1px 4px; border-radius: 4px; }
+    ul { padding-left: 20px; }
+    article { display: none; }
+    article:target, body:not(:has(article:target)) #de { display: block; }
+    @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <nav><a href="#de">Deutsch</a><a href="#en">English</a></nav>
+    <article id="de" lang="de">
+${de}
+    </article>
+    <article id="en" lang="en">
+${en}
+    </article>
+  </main>
+  <script>
+    // Ohne Sprungmarke: englisch, wenn der Browser nicht deutsch eingestellt ist
+    if (!location.hash && !/^de\\b/i.test(navigator.language || '')) location.replace('#en');
+  </script>
+</body>
+</html>
+`;
+}
+
+/* ---------- Ablauf ---------- */
+
+const firefox = firefoxManifest();
+baue(join(DIST, 'firefox'), firefox, { store: false });
+baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
+baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
+const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'));
+const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'));
+writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), datenschutzSeite());
+
+console.log(`TagCheck ${manifest.version}`);
+console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
+console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
+console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
+console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'backend', 'public', 'datenschutz.html')}`);

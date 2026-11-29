@@ -1151,5 +1151,14 @@
   },
   "kurzVerkaeuferEine": {
     "message": "1 weitere Anzeige des Verkäufers geprüft"
+  },
+  "abschnittErweitert": {
+    "message": "Erweitert"
+  },
+  "datenschutzLink": {
+    "message": "Datenschutz"
+  },
+  "backendFest": {
+    "message": "In dieser Fassung fest eingestellt. Prüfsummen werden mit diesem Server abgeglichen."
   }
 }

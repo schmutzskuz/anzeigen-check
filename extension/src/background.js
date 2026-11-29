@@ -12,7 +12,7 @@
 // Chrome lädt nur diese Datei. Für Firefox trägt build.mjs die hier genannten Dateien
 // als background.scripts ins Manifest ein – neue Abhängigkeiten also nur hier ergänzen.
 if (typeof importScripts === 'function') {
-  importScripts('selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js', 'verkaeufer.js');
+  importScripts('ausgabe.js', 'selectors.js', 'parser.js', 'einstellungen.js', 'hash-image.js', 'hash-text.js', 'suche.js', 'verkaeufer.js');
 }
 
 (() => {

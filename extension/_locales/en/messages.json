@@ -6,7 +6,7 @@
     "message": "Scam alerts for classified ads"
   },
   "appDescription": {
-    "message": "Scam alerts for classified ads: checks the open Kleinanzeigen listing for typical signs of fraud and shows a traffic light with reasons."
+    "message": "Scam alerts for classified ads: checks the open Kleinanzeigen listing for signs of fraud and shows a traffic light with reasons."
   },
   "unterstuetzen": {
     "message": "☕ Support this project"
@@ -1151,5 +1151,14 @@
   },
   "kurzVerkaeuferEine": {
     "message": "1 more ad by this seller checked"
+  },
+  "abschnittErweitert": {
+    "message": "Advanced"
+  },
+  "datenschutzLink": {
+    "message": "Privacy policy"
+  },
+  "backendFest": {
+    "message": "Fixed in this version. Checksums are compared with this server."
   }
 }

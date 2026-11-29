@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.10.0"}
+{"ok":true,"version":"1.0.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -216,7 +216,7 @@ Lade danach die geöffnete Anzeige neu.
 ## Teil C: Erweiterung und Server verbinden
 
 1. Klicke auf das TagCheck-Symbol (Etikett) in der Werkzeugleiste und dann auf **Einstellungen**.
-2. Unten steht die **Kennung dieser Erweiterung**, in Chrome etwa
+2. Klicke unten auf **Erweitert**. Dort steht die **Kennung dieser Erweiterung**, in Chrome etwa
    `chrome-extension://abcdefgh…`. Klicke auf **Kopieren**.
 3. Trage sie auf dem Server in `config.php` unter `allowed_origins` ein:
 
@@ -229,9 +229,13 @@ Lade danach die geöffnete Anzeige neu.
 
    Die Zeile `moz-extension://*` ist für Firefox, dort musst du nichts kopieren. Für Edge oder
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
-4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
-   vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.10.0).* Steht dort eine ältere Version,
+4. Zurück in den Einstellungen unter **Erweitert**: Die **Server-Adresse** ist mit
+   `https://check.qrwa.de` vorausgefüllt. Klicke auf **Verbindung testen**.
+
+> Die Store-Fassung (Chrome Web Store, signierte Firefox-Datei) hat die Server-Adresse fest
+> eingebaut und zeigt keine Kennung; ihre Kennung trägst du einmalig beim Veröffentlichen ein,
+> siehe [VEROEFFENTLICHEN.md](VEROEFFENTLICHEN.md).
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.0.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer

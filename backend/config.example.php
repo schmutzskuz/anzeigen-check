@@ -19,7 +19,9 @@ return [
     'salt' => '',
 
     // Wer die Schnittstelle benutzen darf.
-    // Chrome/Edge: die genaue Kennung, sie steht in den Einstellungen der Erweiterung.
+    // Chrome/Edge: die genaue Kennung, sie steht in den Einstellungen der Erweiterung (Entwicklerfassung)
+    // bzw. – für die Store-Fassung – im Chrome-Entwickler-Dashboard (32 Buchstaben, siehe docs/VEROEFFENTLICHEN.md).
+    // Mehrere Kennungen untereinander eintragen.
     // Firefox: 'moz-extension://*', weil Firefox bei jeder Installation eine eigene Kennung vergibt.
     'allowed_origins' => [
         'chrome-extension://hier-die-32-buchstaben-eintragen',

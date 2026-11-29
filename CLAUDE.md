@@ -204,17 +204,26 @@ Umgesetzt so:
 ### Phase 4 – Firefox + Veröffentlichung
 - Ein gemeinsamer Code-Stand. `extension/manifest.json` ist die Chrome-Fassung (nur
   `background.service_worker`); Chrome lädt direkt `extension/`.
-- **Erledigt:** `build.mjs` (Node, ohne Abhängigkeiten) erzeugt `dist/firefox/` mit
-  `background.scripts` (aus den `importScripts` in `background.js`) und
-  `browser_specific_settings.gecko`. Firefox lädt von dort. Das Skript löscht nichts.
-- Noch offen: `build.mjs` erzeugt zusätzlich `dist/chrome/` und ZIPs für die Stores.
-- `docs/DATENSCHUTZ.md` für Chrome Web Store, Firefox Add-ons und Edge Add-ons.
-- Vorgemerkt für die **Store-Version** (erst in Phase 4 umsetzen):
-  - Backend-URL fest einbauen.
-  - Block „Kennung dieser Erweiterung“ aus den Optionen entfernen.
-  - Entwickleroptionen hinter „Erweitert“ verstecken.
-  - Dabei beachten: Die Store-Kennungen müssen auf dem Server in `allowed_origins` stehen,
-    und `docs/INSTALL.md` sowie `docs/DATENSCHUTZ.md` an die neuen Optionen anpassen.
+- **Erledigt (1.0.0, 29.11.2026):** `node build.mjs` (Node ≥ 22, ohne Abhängigkeiten) erzeugt
+  - `dist/firefox/` – Entwicklerfassung für Firefox (`background.scripts` aus den `importScripts`
+    in `background.js`, `browser_specific_settings.gecko`),
+  - `dist/store/chrome/`, `dist/store/firefox/` – Store-Fassungen: `src/ausgabe.js` wird durch eine
+    Fassung mit `store: true` und fester Server-Adresse `https://check.qrwa.de` ersetzt
+    (`einstellungen.lade()` ignoriert dann gespeicherte Adressen; Adresse unter „Erweitert“ nur
+    lesbar, Block „Kennung“ ausgeblendet),
+  - `dist/tagcheck-chrome.zip`, `dist/tagcheck-firefox.zip` (eigener ZIP-Schreiber mit zlib),
+  - `backend/public/datenschutz.html` aus `docs/DATENSCHUTZ.md` + `docs/PRIVACY.md` (DE/EN).
+  Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
+- Firefox-Manifest: `gecko.id` `tagcheck@schmutzskuz`, `strict_min_version` 140.0,
+  `data_collection_permissions.required: ["websiteContent", "browsingActivity"]` (Pflicht für neue
+  AMO-Einreichungen seit 03.11.2025).
+- Einstellungen: Server-Adresse, Verbindungstest, Zwischenspeicher und Kennung unter „Erweitert“;
+  Datenschutz-Link (`ausgabe.datenschutzUrl`) in Einstellungen und Popup.
+- Store-Texte: `docs/STORE.md`, Anleitung: `docs/VEROEFFENTLICHEN.md`, Screenshots: `docs/store/`
+  (echte Anzeigen, unkenntlich gemacht). Veröffentlichung „nicht gelistet“ (Chrome: Sichtbarkeit,
+  AMO: „Auf eigene Faust“). Die Chrome-Artikel-ID muss vor dem Einreichen in `allowed_origins`.
+- Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
+  (`update_url`).
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über

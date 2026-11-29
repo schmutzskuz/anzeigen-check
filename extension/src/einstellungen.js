@@ -30,7 +30,10 @@
 
   async function lade() {
     const gespeichert = await api.storage.local.get(Object.keys(STANDARD));
-    return { ...STANDARD, ...gespeichert };
+    const werte = { ...STANDARD, ...gespeichert };
+    // Store-Fassung: Server-Adresse fest eingebaut (gespeicherte Werte zählen nicht)
+    if (AC.ausgabe?.store && AC.ausgabe.backendUrl) werte.backendUrl = AC.ausgabe.backendUrl;
+    return werte;
   }
 
   const speichere = (werte) => api.storage.local.set(werte);

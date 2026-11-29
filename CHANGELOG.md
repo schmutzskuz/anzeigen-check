@@ -2,6 +2,19 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 1.0.0, Backend 1.0.0 – 29.11.2026
+
+- Vorbereitung der Veröffentlichung (nicht gelistet) im Chrome Web Store und bei addons.mozilla.org.
+- `build.mjs` erzeugt Store-Fassungen mit fest eingebauter Server-Adresse und die ZIPs
+  `dist/tagcheck-chrome.zip` und `dist/tagcheck-firefox.zip`.
+- Firefox: `data_collection_permissions` (websiteContent, browsingActivity), Mindestversion 140.
+- Einstellungen: Entwickleroptionen (Server, Verbindungstest, Zwischenspeicher, Kennung) unter
+  „Erweitert“; Link zur Datenschutzerklärung in Einstellungen und Popup.
+- Datenschutzerklärung aktualisiert (automatischer Preisvergleich, Marktpreis, Rechtsgrundlage,
+  Verantwortlicher) und als Webseite `backend/public/datenschutz.html` (Deutsch/Englisch).
+- Neu: `docs/STORE.md` (Store-Texte), `docs/VEROEFFENTLICHEN.md` (Anleitung), Screenshots in `docs/store/`.
+- Englische Kurzbeschreibung auf höchstens 132 Zeichen gekürzt (Chrome Web Store).
+
 ## Erweiterung 0.27.1 – 29.11.2026
 
 - Satz-Fingerabdrücke ohne Produktangaben: Wörter des eigenen Titels fallen vor dem Hashen weg

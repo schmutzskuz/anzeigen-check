@@ -1,0 +1,212 @@
+# Privacy policy – TagCheck
+
+Last updated: 29 November 2026
+
+TagCheck is a browser extension that checks an ad you have opened on kleinanzeigen.de for typical
+signs of fraud. This policy describes which data is processed. TagCheck is a private project and
+is not affiliated with Kleinanzeigen.
+
+## Controller
+
+[NAME OF THE CONTROLLER]\
+[STREET AND NUMBER]\
+[POSTCODE AND CITY]\
+Email: [EMAIL ADDRESS]
+
+The controller is the operator of the server `check.qrwa.de`, which the extension uses to compare
+checksums.
+
+## Summary
+
+- The extension reads the ad you have opened yourself. For the **price check** it reads one page
+  of Kleinanzeigen search results once when you open an ad. It reads the page with the **seller's
+  other ads** only on a **warning sign** or when you click. You can switch the automatic requests
+  off (see below).
+- Photos, ad texts and seller names are **not** sent to the server, only checksums (hashes) and a
+  few details such as price and category.
+- There is no user account, no advertising and no tracking. Data is not sold and not passed on to
+  third parties.
+- Stored ad data is deleted when the ad has not been checked for **365 days**.
+
+## What happens in your browser
+
+On the open ad page the extension reads: ad ID, page address, title, price (including an earlier,
+reduced price), description, photo addresses, category, postcode and town, date of posting, the
+seller's name and user number, type of seller, "active since" date, number of ads, badges and
+ratings, as well as shipping and "Sicher bezahlen" (secure payment) details. The assessment takes
+place in your browser.
+
+For the photo comparison the extension loads the ad's photos from `img.kleinanzeigen.de` (without
+cookies) and calculates a checksum (hash) in your browser. If an ad above 300 € has only one photo,
+it also checks in your browser whether it is a product shot with a plain background. The result is
+not transmitted.
+
+The extension's local storage contains:
+
+- your settings (language, "share anonymous hashes", automatic price check on or off, the server
+  address in the developer version) and which panel sections are expanded,
+- the results of the server comparison per ad ID (24 hours),
+- the results of the search for similar ads per ad ID (search words as well as number, title,
+  price, town, link and preview address of the matches and comparison offers, the matching photo
+  hashes and a sequence number showing which matches come from the same seller, plus the
+  comparison price as a median with the number of offers; 60 days),
+- per search query the results of the first page (number, title, price, town, user number, link,
+  image addresses, text excerpt), so that the same search is not requested again for another ad
+  (24 hours),
+- the time of the last search, to keep the minimum interval between two searches,
+- per ad ID a note that an automatic search has already been made (60 days),
+- for a seller's other ads per user number: number, price and date of each ad, whether it is
+  offered as new, whether the title names a device, the checksum of its preview image, sentence
+  checksums of its text excerpt and the matches reported by the server – no titles, texts or image
+  addresses (24 hours), plus a note about an automatic request (24 hours),
+- per ad ID the result of the sentence comparison (checksums and numbers of matches, 24 hours).
+
+Expired entries are removed during a later check or search. You can delete the results at once in
+the settings under **Advanced** with **Clear cache**. When you remove the extension, the browser
+deletes all of this data.
+
+## Price check (searching for similar ads)
+
+The extension calls the Kleinanzeigen search in your browser with a few words from the title,
+
+- **automatically** once when you open an ad (only for the visible tab, at most once per ad, even
+  if the attempt fails), or
+- when you click **Search similar listings** in the panel.
+
+You can switch the automatic request off in the settings with **Run the price check
+automatically** (default: on); the search then only runs when you click.
+
+To keep requests to a minimum, the extension remembers each search for 24 hours and reuses it for
+ads with the same search. It also asks the server for a **market price** that other users have
+determined for the same search (see below); if one is available, no request to Kleinanzeigen is
+needed.
+
+The request works like your own search: with your Kleinanzeigen cookies, i.e. including your login
+there. Kleinanzeigen can therefore associate it with you; the Kleinanzeigen privacy policy applies.
+
+The extension reads the first results page, loads the first photo of each result (without
+cookies) and compares it in your browser with the photos of the open ad. There are at least 10
+seconds between two searches.
+
+## Checking the seller's other ads
+
+When you click **Check the seller’s other listings** – or automatically once on a warning sign, which
+can be switched off with the same setting – the extension calls the seller's public "all ads"
+page in your browser (first page, with your Kleinanzeigen cookies). Warning signs are "friends and
+family" in the text, an account younger than 30 days, contact details in the text, a sob story, a
+generic seller name such as "Privat", a withheld pickup address with shipping as an alternative,
+or suspicious phrases. The extension evaluates the number of ads, prices, dates, whether items are
+offered as new and whether they are devices – in your browser. Each seller is requested at most
+once in 24 hours; the same minimum interval as for the search applies.
+
+The extension also loads the preview image of each of these ads from `img.kleinanzeigen.de`
+(without cookies), calculates a checksum in your browser and asks the server **in a single
+request** whether these photos appear with other sellers. Only the following is sent: platform,
+number of the open ad, seller hash (see below), up to 50 photo checksums and the numbers of the
+listed ads so that they do not count as matches. **The server stores none of this.** Prices, dates
+and texts of the list are not transmitted.
+
+## What is sent to the server
+
+The store version of the extension compares with the server `https://check.qrwa.de` (encrypted
+connection). For an open ad it sends:
+
+| Data | Explanation |
+|---|---|
+| Platform and ad ID | e.g. "kleinanzeigen" and the number of the ad |
+| Seller hash | SHA-256 of platform, seller name and "active since" date |
+| Title hash and description hash | checksums from which the text cannot be recovered |
+| Title word hashes | one checksum per word of the ad title (at most 20), without order |
+| Sentence checksums | one checksum per longer sentence of the description (8 words or more, without numbers, title words, specification lines and common phrases, at most 30), plus a checksum of the seller's user number (SHA-256). With "share anonymous hashes" also the same checksums from the text excerpts of similar ads found and of the seller's other ads (at most 8 sentences per ad) – without additional requests. The text itself is not transmitted |
+| Market price | a checksum of the search query and category; with "share anonymous hashes", after your own search, also the median found (in cents) and the number of comparison offers |
+| Variant and exclusion words | only if a variant was detected in the description: checksums of the search words and of words such as "Tausch" (swap) or "Hülle" (case); not stored |
+| Photo hashes | a short checksum per photo (at most 20) |
+| Price | in cents |
+| Category | e.g. "Elektronik > Konsolen" |
+| Postcode | only the first two digits |
+| Share yes/no | your "share anonymous hashes" setting |
+
+The hashes are **pseudonyms**, not complete anonymisation: anyone who already knows a seller's
+name and "active since" date can recalculate the corresponding hash. Likewise it can be checked
+whether an already known photo or sentence matches a stored hash; a photo or sentence cannot be
+recovered from the checksums alone. The title word hashes can be reversed with a word list; they
+reveal which words the (already public) ad title contains, but not their order.
+
+The **Test connection** button in the settings only sends a test request without ad data.
+
+## What the server stores
+
+**"Share anonymous hashes" switched on (default):** the server stores the ad data listed above as
+well as the time of the first and last check. It stores a market price report together with the
+IP hash (see below), so that it only counts once a second user has reported a similar value; per
+search query and user only the latest report counts.
+
+**Switched off:** the server only uses the data for the comparison and does not store it.
+
+The request about a seller's other ads (see above) is never stored.
+
+Anyone checking an ad receives from the server the numbers of other ads with similar photos or
+texts, for similar photos also their stored price, which of their own photos they match, whether
+they come from the same seller as the checked ad or from each other (without the seller hash),
+whether the checked ad has been known for longer, and a comparison price. If a variant was
+detected, it also returns the number and price of up to 50 ads in the same category whose title
+contains all words of the variant. For sentence checksums, you receive how many other sellers use
+the same sentence and up to three ad numbers. The server only returns a market price once at least
+two different users have reported matching values, and then only their average.
+
+### IP address
+
+To protect against abuse (at most 60 requests per minute) and for the market price reports, the
+software stores a hash of your IP address and a secret value, never the IP address itself. The
+entries for the request limit are deleted during the daily clean-up once they are older than one
+hour. They are not linked to the ad data.
+
+Independently of this, the web server running the software may keep the usual access and error
+logs containing the IP address, time, requested address and browser identification. They serve
+secure operation.
+
+## Legal basis
+
+Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buyers about fraud and
+to protect the service from abuse. Only checksums and a few details needed for this purpose are
+stored; individuals cannot readily be identified from them.
+
+## Retention
+
+| Data | Deletion |
+|---|---|
+| Ad data and photo hashes | 365 days after the last check with sharing switched on |
+| Sentence checksums | 365 days after the sentence was last transmitted |
+| Market price reports (with IP hash) | count for 24 hours, deleted after 2 days |
+| IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |
+| Server comparison results in the browser | invalid after 24 hours, see above |
+| Search results in the browser | invalid after 60 days, see above |
+
+## Disclosure to third parties
+
+The server only passes stored data on to users of the extension as a check result in the form
+described above. No data is sold or used for advertising.
+
+**Reverse image search:** only when you click **Lens**, **TinEye** or **Bing** does a new tab open
+at the respective provider (Google, TinEye or Microsoft) and the photo address is sent there. Their
+privacy policies then apply.
+
+**Support the project:** the link in the settings and the popup only opens
+https://ko-fi.com/tagcheck when clicked. No extension data is transmitted; the Ko-fi privacy
+policy applies.
+
+## Extension permissions
+
+| Permission | Purpose |
+|---|---|
+| Access to `www.kleinanzeigen.de` | read the open ad, show the check result, search for similar ads for the price check, read the seller's other ads on a warning sign |
+| Access to `img.kleinanzeigen.de` | load photos to calculate their checksums |
+| Storage (`storage`) | settings, cache and search results |
+
+## Your rights
+
+Under the General Data Protection Regulation you have the right of access, rectification, erasure,
+restriction of processing and objection, as well as the right to lodge a complaint with a data
+protection supervisory authority. The server does not know any users; stored entries can only be
+associated via the ad ID. You can stop the storage at any time by switching off "share anonymous
+hashes".

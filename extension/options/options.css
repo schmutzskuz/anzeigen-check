@@ -94,3 +94,13 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
 footer { margin-top: 28px; }
 footer a { color: var(--leise); text-decoration: underline; text-decoration-color: var(--rand); text-underline-offset: 2px; }
 footer a:hover { color: var(--akzent); text-decoration-color: currentColor; }
+
+/* "Erweitert": Entwickleroptionen eingeklappt */
+.erweitert summary { cursor: pointer; color: var(--leise); font-weight: 600; list-style: none; }
+.erweitert summary::-webkit-details-marker { display: none; }
+.erweitert summary::after { content: " ▾"; font-size: 10px; }
+.erweitert[open] summary::after { content: " ▴"; }
+.erweitert[open] summary { margin-bottom: 12px; }
+.erweitert .kennung { margin-top: 20px; }
+input[readonly] { color: var(--leise); background: var(--flaeche); }
+footer { display: flex; gap: 20px; flex-wrap: wrap; }

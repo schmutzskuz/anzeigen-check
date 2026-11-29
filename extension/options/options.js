@@ -101,6 +101,15 @@
     i18n.uebersetzeSeite();
 
     element('origin').textContent = eigeneOrigin;
+    const { ausgabe } = globalThis.AnzeigenCheck;
+    element('datenschutz').href = ausgabe.datenschutzUrl;
+    // Store-Fassung: Server fest eingebaut, keine Kennung nötig (sie steht beim Server)
+    if (ausgabe.store) {
+      element('backend').readOnly = true;
+      element('backendhilfe').dataset.i18n = 'backendFest';
+      element('backendhilfe').textContent = t('backendFest');
+      element('kennung').hidden = true;
+    }
     element('formular').noValidate = true;
     element('formular').addEventListener('submit', speichern);
     element('sprache').addEventListener('change', spracheWechseln);

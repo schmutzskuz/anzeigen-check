@@ -41,11 +41,7 @@
       </section>
 
       <section class="abschnitt">
-        <h2 data-i18n="abschnittServer"></h2>
-        <label for="backend" data-i18n="backendLabel"></label>
-        <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
-        <p class="erklaerung" data-i18n="backendHilfe"></p>
-
+        <h2 data-i18n="abschnittDatenbank"></h2>
         <label class="haken">
           <input type="checkbox" id="teilen">
           <span data-i18n="teilenLabel"></span>
@@ -55,27 +51,39 @@
 
       <div class="knoepfe">
         <button type="submit" class="haupt" data-i18n="speichern"></button>
-        <button type="button" id="testen" data-i18n="verbindungTesten"></button>
-        <button type="button" id="leeren" data-i18n="cacheLeeren"></button>
       </div>
       <p id="status" role="status"></p>
+
+      <!-- Entwickleroptionen: Server-Adresse, Verbindungstest, Zwischenspeicher, Kennung -->
+      <details class="abschnitt erweitert" id="erweitert">
+        <summary data-i18n="abschnittErweitert"></summary>
+        <label for="backend" data-i18n="backendLabel"></label>
+        <input type="url" id="backend" placeholder="https://check.example.de" spellcheck="false" autocomplete="off">
+        <p class="erklaerung" id="backendhilfe" data-i18n="backendHilfe"></p>
+        <div class="knoepfe">
+          <button type="button" id="testen" data-i18n="verbindungTesten"></button>
+          <button type="button" id="leeren" data-i18n="cacheLeeren"></button>
+        </div>
+
+        <div class="kennung" id="kennung">
+          <h2 data-i18n="abschnittKennung"></h2>
+          <p class="erklaerung" data-i18n="kennungHilfe"></p>
+          <div class="kennungzeile">
+            <code id="origin"></code>
+            <button type="button" id="kopieren" data-i18n="kopieren"></button>
+          </div>
+        </div>
+      </details>
     </form>
 
-    <section class="abschnitt kennung">
-      <h2 data-i18n="abschnittKennung"></h2>
-      <p class="erklaerung" data-i18n="kennungHilfe"></p>
-      <div class="kennungzeile">
-        <code id="origin"></code>
-        <button type="button" id="kopieren" data-i18n="kopieren"></button>
-      </div>
-    </section>
-
     <footer>
+      <a id="datenschutz" href="https://check.qrwa.de/datenschutz.html" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
       <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer" data-i18n="unterstuetzen"></a>
     </footer>
   </main>
 
   <script src="../src/i18n.js"></script>
+  <script src="../src/ausgabe.js"></script>
   <script src="../src/einstellungen.js"></script>
   <script src="options.js"></script>
 </body>
