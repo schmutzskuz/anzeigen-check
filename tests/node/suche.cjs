@@ -1,0 +1,73 @@
+// Prüft Suchwort-Auswahl, Titelvergleich und Ergebnis-Parser gegen die gespeicherte Ergebnisseite.
+const HILFE = require('../hilfe.cjs');
+const fs = require('fs');
+const vm = require('vm');
+const SRC = `${HILFE.WURZEL}/core/`;
+const ctx = { TextEncoder, URL };
+vm.createContext(ctx);
+for (const f of ['selectors.js', 'parser.js', 'hash-text.js', 'hash-image.js', 'suche.js']) vm.runInContext(fs.readFileSync(SRC + f, 'utf8'), ctx);
+const AC = ctx.AnzeigenCheck;
+const S = AC.suche;
+let n = 0;
+let bad = 0;
+const gleich = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stringify(soll)) { bad++; console.log('FEHLER', name, JSON.stringify(ist), 'soll', JSON.stringify(soll)); } };
+const w = (t) => [...S.suchwoerter(t)];
+
+gleich('beispiel', w('Nintendo Switch, Zelda Tears of the Kingdom'), ['Nintendo', 'Switch', 'Zelda', 'Tears', 'Kingdom']);
+gleich('füllwörter', w('Verkaufe iPhone 12 128GB wie neu, TOP Zustand, OVP!'), ['iPhone', '12', '128GB']);
+gleich('umlaute bleiben', w('Küchentisch Eiche massiv, sehr schön'), ['Küchentisch', 'Eiche', 'massiv']);
+gleich('bindestrich', w('Joy-Con Paar für Switch 2'), ['Joy-Con', 'Paar', 'Switch', '2']);
+gleich('doppelte', w('Switch Konsole Switch Oled Konsole Switch Lite'), ['Switch', 'Konsole', 'Oled', 'Lite']);
+const viele = w('Apple MacBook Pro 14 Zoll M3 512GB Space Grau mit Ladegerät und Hülle');
+gleich('höchstens 6', viele.length, 6);
+gleich('modelle zuerst', ['14', 'M3', '512GB'].every((x) => viele.includes(x)), true);
+gleich('nur füllwörter', w('Zu verschenken! Neu ✨'), []);
+gleich('emoji', w('🔥 PS5 🔥 Konsole'), ['PS5', 'Konsole']);
+gleich('leer', w(null), []);
+
+const a = (x, y) => S.titelAehnlich(x, y);
+gleich('identisch', a('Nintendo Switch, Zelda Tears of the Kingdom', 'nintendo switch zelda tears of the kingdom'), true);
+gleich('füllwörter egal', a('Nintendo Switch Zelda Tears of the Kingdom', 'Nintendo Switch, Zelda Tears of the Kingdom sehr guter Zustand'), true);
+gleich('wortfolge egal', a('Zelda Tears of the Kingdom Nintendo Switch', 'Nintendo Switch Zelda Tears Kingdom'), true);
+gleich('anderes spiel', a('Nintendo Switch Zelda Tears of the Kingdom', 'Nintendo Switch Zelda Breath of the Wild'), false);
+gleich('andere zahl', a('Apple iPhone 12 128GB schwarz', 'Apple iPhone 15 128GB schwarz'), false);
+gleich('switch 2', a('Nintendo Switch Zelda Edition', 'Nintendo Switch 2 Zelda Edition'), false);
+gleich('zu kurz', a('iPhone 12', 'iPhone 12'), false);
+gleich('wenig gemeinsam', a('Sofa grau Leder Ecksofa', 'Sofa blau Stoff Schlafsofa'), false);
+
+const html = HILFE.beispiel('suche1.html', 'die Prüfungen an der echten Ergebnisseite');
+if (html) {
+  var e = S.leseErgebnisse(html);
+  const artikel = [...html.matchAll(/<article\b[^>]*data-adid="(\d+)"/g)].map((m) => m[1]);
+  gleich('anzahl wie artikel', e.length, artikel.length);
+  gleich('ids wie artikel', [...e].map((x) => x.adId).sort(), artikel.sort());
+  gleich('alle vollständig', e.every((x) => x.titel && x.verkaeuferId && x.link.startsWith('https://www.kleinanzeigen.de/s-anzeige/') && x.bildUrl.includes('$_59') && x.vorschauUrl.includes('$_2')), true);
+  console.log(JSON.stringify({ ...e[1], bildUrl: e[1].bildUrl.slice(-30), vorschauUrl: e[1].vorschauUrl.slice(-30), link: e[1].link.slice(0, 60) }));
+  gleich('titel ohne entities', e.some((x) => /&(amp|quot|lt|gt|#\d+);/.test(x.titel)), false);
+}
+gleich('leere seite', [...S.leseErgebnisse('<div id="srchrslt-content"></div>')], []);
+gleich('leere liste', [...S.leseErgebnisse('<x props="{&quot;resultAds&quot;:[1,[]]}">')], []);
+gleich('struktur geändert', S.leseErgebnisse('<ul id="srchrslt-adtable"><article class="a" data-adid="123456">'), null);
+gleich('bot-seite', S.leseErgebnisse('<html><body>Bitte bestätige, dass du ein Mensch bist</body></html>'), null);
+gleich('kaputtes json', S.leseErgebnisse('<x props="{&quot;resultAds&quot;:">'), null);
+const boese = '<x props="' + JSON.stringify({ resultAds: [1, [[0, { organicAdPreview: [0, { id: [0, 1234567], title: [0, 'A &amp; B'], seoLink: [0, 'https://boese.example/x'], userId: [0, 5], imageList: [1, [[0, { xLargeUrl: [0, 'https://boese.example/b.jpg'] }]]] }] }]]] }).replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">';
+const b = S.leseErgebnisse(boese)[0];
+gleich('fremde adressen verworfen', [b.link, b.bildUrl, b.vorschauUrl, b.titel], [null, null, null, 'A &amp; B']);
+gleich('distanz', AC.bildHash.distanz('ffffffffffffffff', 'fffffffffffffff0'), 4);
+gleich('nur die genannten', w('Händler NEU OVP VB Festpreis Top Zustand original versiegelt Rechnung Garantie'), []);
+gleich('Varianten', w('HAENDLER Neuware Originalverpackt Top-Zustand Topzustand Neu&OVP versiegelte originales Restgarantie Kassenbon VHB FP'), []);
+gleich('Händlertitel', w('Händler! Apple iPhone 13 128GB NEU & OVP versiegelt mit Rechnung und Garantie, VB'), ['Apple', 'iPhone', '13', '128GB']);
+gleich('Super Mario bleibt', w('Super Mario Odyssey wie neu'), ['Super', 'Mario', 'Odyssey']);
+gleich('Super Nintendo bleibt', w('Original Super Nintendo Konsole OVP'), ['Super', 'Nintendo', 'Konsole']);
+gleich('super als Lob', w('Sofa super Zustand, super erhalten, super!'), ['Sofa']);
+gleich('Super-Zustand', w('Lampe Super-Zustand'), ['Lampe']);
+gleich('Plus bleibt', w('iPhone 8 Plus OVP'), ['iPhone', '8', 'Plus']);
+gleich('Verpackung bleibt', w('Nur Verpackung iPhone 13'), ['Verpackung', 'iPhone', '13']);
+gleich('Euro bleibt', w('VW Golf Euro 6'), ['VW', 'Golf', 'Euro', '6']);
+gleich('Plus zählt beim Vergleich', a('Apple iPhone 8 Plus 64GB', 'Apple iPhone 8 64GB'), true);
+gleich('Super Mario ≠ Mario Kart', a('Super Mario Odyssey Switch', 'Mario Kart Odyssey Switch'), false);
+gleich('Füllwörter beim Vergleich', a('Nintendo Switch OLED Konsole', 'Händler Nintendo Switch OLED Konsole versiegelt Garantie'), true);
+if (html) for (const x of e) console.log('  ' + x.titel.slice(0, 62).padEnd(62), '→', w(x.titel).join(' '));
+console.log('Suchbegriff Beispiel:', AC.selectors.suche.url(w('Küchentisch & Stühle 50%').join(' ')));
+console.log(n - bad, '/', n, 'bestanden');
+process.exitCode = bad ? 1 : 0;

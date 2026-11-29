@@ -1,0 +1,209 @@
+// Testet die App-Oberfläche (app/www) in Chrome ohne Fenster mit Handy-Größe.
+// CapacitorHttp und die nativen Plugins werden ersetzt: Abrufe gehen an einen lokalen Server,
+// der die gespeicherten Beispielseiten ausliefert. Kein Zugriff aufs Internet.
+const HILFE = require('../hilfe.cjs');
+HILFE.brauche('anzeige1.html', 'suche1.html', 'verkaeufer1.html');
+if (!require('fs').existsSync(`${HILFE.WURZEL}/app/www/capacitor.js`) || !require('fs').existsSync(`${HILFE.WURZEL}/app/www/core/dienst.js`)) {
+  HILFE.ueberspringe('App nicht vorbereitet: im Ordner app einmal "npm install", danach node build.mjs');
+}
+const { spawn } = require('child_process');
+const http = require('http');
+const path = require('path');
+const fs = require('fs');
+const S = HILFE.tempOrdner('chrome');
+const WWW = `${HILFE.WURZEL}/app/www`;
+const SAMPLES = HILFE.SAMPLES;
+const PORT = 3917;
+const SCHOTS = path.join(S, 'app-shots');
+fs.mkdirSync(SCHOTS, { recursive: true });
+
+const bereinige = (html) => html.replace(/<script(?![^>]*astro)[\s\S]*?<\/script>/g, '').replace(/<link\b[^>]*>/g, '')
+  .replace(/(<img\b[^>]*?\s)src=/g, '$1data-src=').replace(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi, 'test@example.invalid');
+const anzeige = bereinige(fs.readFileSync(SAMPLES + 'anzeige1.html', 'utf8'));
+const suchseite = bereinige(fs.readFileSync(SAMPLES + 'suche1.html', 'utf8'));
+const verkaeuferseite = bereinige(fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8'));
+const ID = '3582865528';
+const BILDER = ['gruen-128.png', 'gelb-128.png', 'rot-128.png', 'neutral-128.png', 'icon-128.png'].map((d) => fs.readFileSync(`${WWW}/icons/${d}`).toString('base64'));
+
+const anfragen = [];
+function antworte(o) {
+  const url = o.url;
+  anfragen.push({ url, method: o.method, headers: o.headers, data: o.data });
+  const html = (daten, ziel = url, status = 200) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8' }, data: daten, url: ziel });
+  if (url.startsWith('https://api.tagcheck.info/api.php?action=')) {
+    const aktion = url.split('action=')[1];
+    const daten = { check: { imageMatches: [], textMatches: [], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] } }[aktion];
+    return { status: 200, headers: { 'Content-Type': 'application/json' }, data: { ok: true, data: daten }, url };
+  }
+  if (url.startsWith('https://img.kleinanzeigen.de/')) {
+    let h = 0; for (const z of url) h = (h * 31 + z.charCodeAt(0)) >>> 0;
+    return { status: 200, headers: { 'Content-Type': 'image/png' }, data: BILDER[h % BILDER.length], url };
+  }
+  if (url === 'https://www.kleinanzeigen.de/s-anzeige/9999999999') return html('nicht da', url, 404);
+  if (url === `https://www.kleinanzeigen.de/s-anzeige/${ID}`) return html(anzeige, `https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916`);
+  if (url.startsWith('https://www.kleinanzeigen.de/s-anzeige/')) return html(anzeige);
+  if (url.startsWith('https://www.kleinanzeigen.de/s-suchanfrage.html')) return html(suchseite);
+  if (url.startsWith('https://www.kleinanzeigen.de/s-bestandsliste.html')) return html(verkaeuferseite);
+  return html('unbekannt', url, 404);
+}
+
+const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const server = http.createServer((req, res) => {
+  if (req.url === '/proxy' && req.method === 'POST') {
+    let body = ''; req.on('data', (d) => { body += d; });
+    req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(antworte(JSON.parse(body)))); });
+    return;
+  }
+  const datei = path.join(WWW, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!datei.startsWith(path.normalize(WWW)) || !fs.existsSync(datei)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPEN[path.extname(datei)] || 'application/octet-stream' });
+  res.end(fs.readFileSync(datei));
+}).listen(PORT, '127.0.0.1');
+
+// Ersetzt CapacitorHttp und die nativen Plugins, sobald capacitor.js geladen ist
+const ERSATZ = `(() => {
+  window.__geoeffnet = []; window.__teile = null; window.__zurueck = null; window.__beendet = false;
+  const tagcheck = { geteilterText: async () => ({ text: null }), addListener: (n, f) => { window.__teile = f; return Promise.resolve({ remove() {} }); }, oeffne: async ({ url }) => { window.__geoeffnet.push(url); } };
+  const app = { getInfo: async () => ({ version: '0.1.0' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
+  const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
+  let echt;
+  Object.defineProperty(window, 'capacitorExports', { configurable: true, get: () => echt, set: (wert) => {
+    const original = wert.registerPlugin;
+    wert.registerPlugin = (name, ...rest) => (name === 'TagCheck' ? tagcheck : name === 'App' ? app : original(name, ...rest));
+    wert.CapacitorHttp = httpErsatz; echt = wert;
+  } });
+})();`;
+
+const chrome = spawn(HILFE.chrome(), [
+  '--headless=new', `--user-data-dir=${path.join(S, 'chrome-app-' + Date.now())}`, '--remote-debugging-pipe',
+  '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--lang=de-DE',
+  '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
+], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+let nummer = 0; const offen = new Map(); let puffer = ''; const fehlerListe = [];
+chrome.stdio[4].on('data', (d) => {
+  puffer += d.toString('utf8'); let i;
+  while ((i = puffer.indexOf('\0')) >= 0) {
+    const m = JSON.parse(puffer.slice(0, i)); puffer = puffer.slice(i + 1);
+    if (m.id) { offen.get(m.id)?.(m); offen.delete(m.id); }
+    if (m.method === 'Runtime.exceptionThrown') fehlerListe.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') fehlerListe.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  }
+});
+const cdp = (method, params = {}, sessionId) => new Promise((ok, nein) => {
+  const id = ++nummer; const zeit = setTimeout(() => nein(new Error('Timeout ' + method)), 60000);
+  offen.set(id, (m) => { clearTimeout(zeit); m.error ? nein(new Error(method + ': ' + m.error.message)) : ok(m.result); });
+  chrome.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
+});
+const warte = (ms) => new Promise((f) => setTimeout(f, ms));
+const werte = async (s, a) => { const r = await cdp('Runtime.evaluate', { expression: a, awaitPromise: true, returnByValue: true }, s); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+let n = 0; let bad = 0;
+const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok    ' : 'FEHLER', name, ok || info === undefined ? '' : JSON.stringify(info).slice(0, 500)); };
+const foto = async (s, name) => { const { data } = await cdp('Page.captureScreenshot', { captureBeyondViewport: true }, s); fs.writeFileSync(path.join(SCHOTS, name + '.png'), Buffer.from(data, 'base64')); };
+
+(async () => {
+  try {
+    const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+    const { sessionId: s } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+    await cdp('Runtime.enable', {}, s);
+    await cdp('Page.enable', {}, s);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ERSATZ }, s);
+    await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
+    await warte(1500);
+
+    pruefe('Start: deutsch übersetzt', await werte(s, "document.querySelector('#ansicht-start button.haupt').textContent") === 'Anzeige prüfen');
+    pruefe('Start: Versionszeile', await werte(s, "document.getElementById('version').textContent") === 'TagCheck-App Version 0.1.0');
+    pruefe('Start: Teilen-Listener angemeldet', await werte(s, 'typeof window.__teile') === 'function');
+    await foto(s, '1-start');
+
+    // Ungültige Eingabe
+    await werte(s, "document.getElementById('link').value = 'https://example.com/irgendwas'; document.querySelector('#eingabe button').click(); 'ok'");
+    await warte(300);
+    pruefe('Ungültiger Link: Meldung', await werte(s, "!document.getElementById('eingabe-fehler').hidden && document.getElementById('eingabe-fehler').textContent.startsWith('Keine Kleinanzeigen-Anzeige')"));
+
+    // Teilen aus der Kleinanzeigen-App
+    await werte(s, `window.__teile({ text: 'Schau dir das an: https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916?utm_source=sharesheet&utm_medium=social' }); 'ok'`);
+    await warte(800);
+    pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
+    pruefe('Geteilt: Score und Titel', await werte(s, "/^\\d+$/.test(document.querySelector('#ac-panel .ac-zahl').textContent) && document.querySelector('#ac-panel .ac-titel').textContent.length > 3"));
+    pruefe('Bildersuche-Buttons', await werte(s, "document.querySelectorAll('#bilder .ac-knoepfe a').length >= 3"));
+    pruefe('Status-Icon groß und eigen', await werte(s, "document.querySelector('#ac-panel .ac-status').getAttribute('src').includes('/icons/') && document.querySelector('#ac-panel .ac-status').getAttribute('src').endsWith('-128.png')"));
+    await warte(7000);
+    const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('.ac-kurz')].map((e) => e.textContent) })");
+    pruefe('Datenbank-Abgleich fertig', /Datenbank/.test(nachAbgleich.abgleich || '') && !/läuft/.test(nachAbgleich.abgleich || ''), nachAbgleich);
+    const suchAnfragen = anfragen.filter((a) => a.url.includes('s-suchanfrage.html'));
+    pruefe('Preisvergleich automatisch gesucht (genau 1 Abruf)', suchAnfragen.length === 1, anfragen.map((a) => a.url));
+    pruefe('Kurzzeile Preisvergleich', nachAbgleich.kurz.some((k) => /Preisvergleich/.test(k)), nachAbgleich);
+    await foto(s, '2-ergebnis');
+
+    const ka = anfragen.filter((a) => a.url.startsWith('https://www.kleinanzeigen.de/'));
+    pruefe('Kleinanzeigen: Desktop-Kennung, keine Cookies', ka.every((a) => /X11; Linux x86_64/.test(a.headers['User-Agent']) && !a.headers.Cookie), ka.map((a) => a.headers));
+    const server = anfragen.filter((a) => a.url.startsWith('https://api.tagcheck.info/'));
+    pruefe('Server: Origin der App', server.length >= 2 && server.every((a) => a.headers.Origin === 'android-app://info.tagcheck.app'), server.map((a) => [a.url, a.headers.Origin]));
+    const check = server.find((a) => a.url.endsWith('action=check'));
+    pruefe('Server: check ohne Klartext', check && Object.keys(check.data).sort().join() === 'adId,category,descHash,excludeWords,imageHashes,platform,plz2,priceCents,sellerHash,share,titleHash,titleWords,variantWords' && check.data.imageHashes.length > 0, check?.data);
+    pruefe('Server: keine Beschreibung im Klartext', !JSON.stringify(server.map((a) => a.data)).includes('funktionsf'));
+    const bilder = anfragen.filter((a) => a.url.startsWith('https://img.kleinanzeigen.de/'));
+    pruefe('Fotos ohne doppelte Abrufe', new Set(bilder.map((a) => a.url)).size === bilder.length, bilder.length);
+
+    // Aufklappen und Link öffnen: nicht in der App, sondern über das Plugin
+    await werte(s, "document.querySelectorAll('.ac-klapp').forEach((d) => { d.open = true; }); 'ok'");
+    await warte(300);
+    const link = await werte(s, "(() => { const a = document.querySelector('#ac-panel a[href], #bilder a[href]'); a.click(); return a.href; })()");
+    await warte(200);
+    pruefe('Link geht nach außen, Seite bleibt', (await werte(s, 'window.__geoeffnet')).includes(link) && (await werte(s, 'location.pathname')) === '/index.html', link);
+    await foto(s, '3-aufgeklappt');
+    pruefe('Klappzustand gemerkt', await werte(s, "AnzeigenCheck.speicher.get('klappzustand').then((w) => w.klappzustand?.suche === true)"));
+
+    // Zweites Öffnen: aus dem Speicher, kein neuer Abruf der Suche
+    const vorher = anfragen.length;
+    await werte(s, "document.getElementById('neue-pruefung').click(); document.getElementById('link').value = 'https://kleinanzeigen.de/s-anzeige/test/" + ID + "-227-1916'; document.querySelector('#eingabe button').click(); 'ok'");
+    await warte(4500);
+    const neu = anfragen.slice(vorher).map((a) => a.url);
+    pruefe('Zweites Öffnen: Suche aus dem Speicher', !neu.some((u) => u.includes('s-suchanfrage')) && neu.some((u) => u.includes('/s-anzeige/')), neu);
+
+    // Nur die Nummer (Weiterleitung) und gelöschte Anzeige
+    await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = 'Anzeigennr.: ${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);
+    await warte(1200);
+    pruefe('Nur Nummer: Anzeige gelesen', await werte(s, "!!document.querySelector('#ac-panel .ac-titel')"));
+    await werte(s, "document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '9999999999'; document.querySelector('#eingabe button').click(); 'ok'");
+    await warte(800);
+    pruefe('Gelöscht: Meldung', /nicht gefunden/.test(await werte(s, "document.querySelector('#ac-panel .ac-leer')?.textContent || ''")));
+
+    // Einstellungen, Sprache, Zurück-Taste
+    await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
+    await warte(300);
+    pruefe('Einstellungen: Server fest', await werte(s, "document.getElementById('server').textContent") === 'https://api.tagcheck.info');
+    pruefe('Einstellungen: Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
+    await foto(s, '4-einstellungen');
+    await werte(s, "const w = document.getElementById('sprache'); w.value = 'en'; w.dispatchEvent(new Event('change')); 'ok'");
+    await warte(600);
+    pruefe('Sprache englisch', await werte(s, "document.querySelector('#ansicht-einstellungen h1').textContent") === 'Settings', await werte(s, "document.querySelector('#ansicht-einstellungen h1').textContent"));
+    await werte(s, "document.getElementById('teilen').click(); 'ok'");
+    await warte(300);
+    pruefe('Teilen aus gespeichert', await werte(s, "AnzeigenCheck.einstellungen.lade().then((w) => w.teilen === false && w.backendUrl === 'https://api.tagcheck.info')"));
+    await werte(s, "document.getElementById('leeren').click(); 'ok'");
+    await warte(400);
+    pruefe('Zwischenspeicher geleert, Einstellungen bleiben', await werte(s, "AnzeigenCheck.speicher.get(null).then((w) => !Object.keys(w).some((k) => k.startsWith('suche:') || k.startsWith('check:')) && w.sprache === 'en' && w.teilen === false)"));
+    await werte(s, 'window.__zurueck(); "ok"');
+    await warte(200);
+    pruefe('Zurück: aus Einstellungen zur vorigen Ansicht', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden"));
+    pruefe('Panel jetzt englisch', await werte(s, "document.querySelector('#ac-panel').getAttribute('lang') === 'en'"));
+    await werte(s, 'window.__zurueck(); window.__zurueck(); "ok"');
+    pruefe('Zurück auf Start beendet die App', await werte(s, 'window.__beendet'));
+
+    // Neue Prüfung auf Englisch: Panel mit Ergebnis
+    await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
+    await warte(2500);
+    await foto(s, '5-englisch');
+    pruefe('Kein waagerechtes Scrollen', await werte(s, 'document.documentElement.scrollWidth <= window.innerWidth'), await werte(s, '[document.documentElement.scrollWidth, window.innerWidth]'));
+    pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
+  } catch (fehler) {
+    console.log('ABBRUCH', fehler.stack);
+    bad++;
+  }
+  console.log(`${n - bad} / ${n} bestanden`);
+  chrome.kill();
+  server.close();
+  process.exit(bad ? 1 : 0);
+})();

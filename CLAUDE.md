@@ -58,6 +58,13 @@ anzeigen-check/
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
 ├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz
+├── tests/                       # ALLE Tests (siehe tests/LIESMICH.md)
+│   ├── alle.mjs                 # node tests/alle.mjs – Build + alle schnellen Tests
+│   ├── chrome.mjs               # node tests/chrome.mjs – Chrome-Gesamttest (~10 min)
+│   ├── hilfe.cjs                # Pfade, Beispielseiten, Chrome, Temp-Ordner
+│   ├── node/                    # Regeln, Suche, Verkäuferliste, Sätze, Einstellungen
+│   ├── api/                     # Backend gegen eigene MySQL-Instanz + PHP-Server
+│   └── chrome/                  # gesamt, xss, store, app
 └── docs/
     ├── INSTALL.md               # einsteigerfreundlich
     ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
@@ -586,9 +593,13 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
   nur über die Liste in `app/www/netz.js`.
 - Antworte immer auf Deutsch, auch nach dem Komprimieren der Sitzung.
 - Jede Änderung an Suche oder Preisvergleich vor dem Push live an mindestens einer echten Anzeige prüfen.
-- Chrome-Tests nur einmal vor dem Push und nur, wenn sich Panel, Popup, Einstellungen, Content
-  Script oder Background geändert haben. Bei reinen Regel-, Text- oder Backend-Änderungen reichen
-  die Node- und API-Tests.
+- Tests liegen in `tests/` (siehe `tests/LIESMICH.md`). Vor jedem Push `node tests/alle.mjs`
+  (Node, API, XSS, Store, App). Den Chrome-Gesamttest `node tests/chrome.mjs` nur einmal vor dem
+  Push und nur, wenn sich Panel, Popup, Einstellungen, Content Script oder Background (bzw.
+  `core/ablauf.js`, `core/ansicht.js`, `core/dienst.js`) geändert haben.
+- Neue Tests landen immer in `tests/` (Node-Tests in `tests/node/*.cjs`, Browser-Tests in
+  `tests/chrome/`), nie nur im Scratchpad. Pfade über `tests/hilfe.cjs`, fehlende Beispielseiten
+  überspringen statt abbrechen, keine Inhalte aus `docs/samples/` in Tests kopieren.
 - Vor jedem Push die Version erhöhen: Erweiterung in `manifest.json`, Backend in der
   Health-Antwort, App in `app/android/app/build.gradle` (`versionName`, `versionCode` + 1), jeweils
   nur wenn sich dieser Teil geändert hat; Änderungen in `core/` betreffen Erweiterung und App. Schema: dritte Stelle bei

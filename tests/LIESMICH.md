@@ -1,0 +1,45 @@
+# Tests
+
+Alle Tests laufen mit Node (ab 22) ohne zusätzliche Pakete. Beide Befehle führen vorher
+`node build.mjs` aus.
+
+```powershell
+node tests/alle.mjs
+```
+
+Die schnellen Tests, zusammen rund eine Minute:
+
+- `node/`: Regeln, Suche, Preisvergleich, Verkäuferliste, Sätze, Einstellungen.
+- `api/`: das Backend, mit eigener MySQL-Instanz und PHP-Server im Temp-Ordner.
+- `chrome/xss.cjs`, `chrome/store.cjs`, `chrome/app.cjs`: XSS, Store-Fassung, App-Oberfläche.
+
+```powershell
+node tests/chrome.mjs
+```
+
+Der Chrome-Gesamttest der Erweiterung, rund 10 Minuten.
+
+Nur einzelne Tests: `node tests/alle.mjs node api` (Teil des Pfads). Einzeln geht auch
+`node tests/node/suche.cjs`.
+
+## Was übersprungen wird
+
+- **Beispielseiten** (`docs/samples/`, nicht im Git, enthalten echte Anzeigen): Node-Tests lassen die
+  Prüfungen an den echten Seiten weg. XSS-, App- und Gesamttest werden ganz übersprungen.
+- **Chrome** fehlt: Chrome-Tests übersprungen (Pfad über `TAGCHECK_CHROME`).
+- **PHP/MySQL** fehlen: API-Test übersprungen. Gesucht wird unter `C:/laragon/bin`. Andere Orte:
+  `TAGCHECK_PHP` (php.exe), `TAGCHECK_MYSQL` (bin-Ordner mit mysqld.exe und mysql.exe). Der Test
+  legt eine eigene Datenbank im Temp-Ordner an (Ports 33999 und 3988), nie die bestehende.
+- **App** nicht vorbereitet: App-Test übersprungen; vorher im Ordner `app` einmal `npm install`.
+
+Übersprungene Tests beenden sich mit Exit-Code 77 und zählen nicht als Fehler.
+
+## Neue Tests
+
+- Neue Tests immer hier ablegen: Node-Tests in `node/*.cjs`, Browser-Tests in `chrome/`.
+  `alle.mjs` findet Dateien in `node/` von selbst; neue Chrome-Tests dort in die Liste eintragen.
+- Pfade nur über `hilfe.cjs` (`HILFE.WURZEL`, `HILFE.SAMPLES`, `HILFE.tempOrdner()`), nie fest.
+- Beispielseiten mit `HILFE.beispiel(name)` laden (liefert `null`, wenn sie fehlt) bzw. mit
+  `HILFE.brauche(...)` den ganzen Test überspringen. Nie Inhalte aus Beispielseiten in Tests kopieren.
+- Am Ende `X / Y bestanden` ausgeben und bei Fehlern mit Exit-Code 1 enden.
+- Versionsnummern nicht fest eintragen: `HILFE.erweiterungsVersion()`, `HILFE.backendVersion()`.
