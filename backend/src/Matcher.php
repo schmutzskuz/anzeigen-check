@@ -330,40 +330,66 @@ final class Matcher
         ], $abfrage->fetchAll());
     }
 
-    /** Marktpreise gelten so lange (danach sucht die Erweiterung wieder selbst) */
+    /** Meldungen gelten so lange (danach sucht die Erweiterung wieder selbst) */
     public const MARKT_GUELTIG_STUNDEN = 24;
+    /** Ausgeliefert wird erst ab so vielen verschiedenen Nutzern … */
+    public const MARKT_MIN_MELDER = 2;
+    /** … deren Mediane höchstens so weit auseinanderliegen (Größter zum Kleinsten, ganzzahlig gerechnet) */
+    public const MARKT_MAX_ABWEICHUNG_PROZENT = 15;
 
-    /** Speichert einen selbst ermittelten Marktpreis (überschreibt den bisherigen). */
-    public function speichereMarktpreis(array $a): void
+    /** Speichert die Meldung eines Nutzers (je Nutzer und Anfrage zählt nur die letzte). */
+    public function speichereMarktpreis(array $a, string $melder): void
     {
         $this->pdo->prepare(
-            'INSERT INTO market_prices (platform, query_hash, median_cents, price_count)
-             VALUES (?, ' . self::HEX . ', ?, ?)
+            'INSERT INTO market_reports (platform, query_hash, reporter_hash, median_cents, price_count)
+             VALUES (?, ' . self::HEX . ', ?, ?, ?)
              ON DUPLICATE KEY UPDATE median_cents = VALUES(median_cents), price_count = VALUES(price_count),
-                updated_at = CURRENT_TIMESTAMP'
-        )->execute([$a['platform'], $a['queryHash'], $a['median'], $a['count']]);
+                reported_at = CURRENT_TIMESTAMP'
+        )->execute([$a['platform'], $a['queryHash'], $melder, $a['median'], $a['count']]);
     }
 
     /**
-     * Frischer Marktpreis zu einer Anfrage oder null.
+     * Marktpreis zu einer Anfrage oder null: Mittelwert der größten Gruppe frischer Meldungen
+     * verschiedener Nutzer, deren Mediane höchstens 15 % auseinanderliegen – erst ab 2 Nutzern.
+     * Eine einzelne (womöglich falsche) Meldung wird so nie ausgeliefert.
      *
-     * @return array{median:int, count:int, ageSeconds:int}|null
+     * @return array{median:int, count:int, reporters:int, ageSeconds:int}|null
      */
     public function marktpreis(array $a): ?array
     {
         $abfrage = $this->pdo->prepare(
-            'SELECT median_cents, price_count, TIMESTAMPDIFF(SECOND, updated_at, CURRENT_TIMESTAMP) AS alter_s
-             FROM market_prices
+            'SELECT median_cents, price_count, TIMESTAMPDIFF(SECOND, reported_at, CURRENT_TIMESTAMP) AS alter_s
+             FROM market_reports
              WHERE platform = ? AND query_hash = ' . self::HEX . '
-               AND updated_at >= CURRENT_TIMESTAMP - INTERVAL ' . self::MARKT_GUELTIG_STUNDEN . ' HOUR'
+               AND reported_at >= CURRENT_TIMESTAMP - INTERVAL ' . self::MARKT_GUELTIG_STUNDEN . ' HOUR
+             ORDER BY median_cents'
         );
         $abfrage->execute([$a['platform'], $a['queryHash']]);
-        $zeile = $abfrage->fetch();
-        return $zeile ? [
-            'median' => (int) $zeile['median_cents'],
-            'count' => (int) $zeile['price_count'],
-            'ageSeconds' => max(0, (int) $zeile['alter_s']),
-        ] : null;
+        $meldungen = array_map(static fn (array $z): array => [
+            'median' => (int) $z['median_cents'], 'count' => (int) $z['price_count'], 'alter' => max(0, (int) $z['alter_s']),
+        ], $abfrage->fetchAll());
+
+        // Größte Gruppe: je Meldung als kleinster Wert alle bis +15 % (bei Gleichstand die frischere)
+        $beste = [];
+        foreach ($meldungen as $i => $unten) {
+            $gruppe = [];
+            for ($j = $i; $j < count($meldungen) && $meldungen[$j]['median'] * 100 <= $unten['median'] * (100 + self::MARKT_MAX_ABWEICHUNG_PROZENT); $j++) {
+                $gruppe[] = $meldungen[$j];
+            }
+            $frischer = static fn (array $g): int => min(array_column($g, 'alter'));
+            if (count($gruppe) > count($beste) || (count($gruppe) === count($beste) && $beste !== [] && $frischer($gruppe) < $frischer($beste))) {
+                $beste = $gruppe;
+            }
+        }
+        if (count($beste) < self::MARKT_MIN_MELDER) {
+            return null;
+        }
+        return [
+            'median' => (int) round(array_sum(array_column($beste, 'median')) / count($beste)),
+            'count' => (int) round(array_sum(array_column($beste, 'count')) / count($beste)),
+            'reporters' => count($beste),
+            'ageSeconds' => min(array_column($beste, 'alter')),
+        ];
     }
 
     /** @param list<int> $werte */

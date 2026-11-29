@@ -11,11 +11,12 @@
  *        Satz-Hashes der Anzeige (und aus Textauszügen anderer Anzeigen) abgleichen, mit
  *        share auch speichern.
  *   POST api.php?action=market → { ok: true, data: { market } }
- *        Marktpreis je Suchanfrage (24 h); mit share und median/count auch speichern.
+ *        Marktpreis je Suchanfrage (24 h, erst ab 2 übereinstimmenden Nutzern); mit share und
+ *        median/count wird die Meldung dieses Nutzers (IP-Hash) gespeichert.
  */
 declare(strict_types=1);
 
-const VERSION = '0.9.0';
+const VERSION = '0.10.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
@@ -110,7 +111,7 @@ try {
             $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
                          LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
             $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
-            $pdo->query('SELECT 1 FROM market_prices LIMIT 1');
+            $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
@@ -152,7 +153,7 @@ try {
     }
     if ($aktion === 'market') {
         if ($anzeige['share'] && $anzeige['median'] !== null) {
-            $matcher->speichereMarktpreis($anzeige);
+            $matcher->speichereMarktpreis($anzeige, RateLimit::ipHash($_SERVER['REMOTE_ADDR'] ?? '', (string) $config['salt']));
         }
         antworte(200, ['ok' => true, 'data' => ['market' => $matcher->marktpreis($anzeige)]]);
     }

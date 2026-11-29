@@ -2,6 +2,15 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.27.0, Backend 0.10.0 – 29.11.2026
+
+- Preisalarm ab −20 zählt wieder als starkes Signal für den Kombi-Deckel (Fall A und Testfall B
+  wieder rot).
+- Marktpreis-Austausch abgesichert: Der Server liefert einen Marktpreis erst aus, wenn mindestens
+  2 verschiedene Nutzer (IP-Hash) Mediane gemeldet haben, die höchstens 15 % auseinanderliegen,
+  und dann deren Mittelwert. Neue Tabelle `market_reports`; **schema.sql neu importieren**.
+  `market_prices` wird nicht mehr genutzt.
+
 ## Erweiterung 0.26.0, Backend 0.9.0 – 29.11.2026
 
 - Preisstufen verschärft: gebraucht < 70 % −10, < 60 % −20, < 45 % −35, < 30 % −50; Neuware

@@ -63,15 +63,19 @@ CREATE TABLE IF NOT EXISTS ad_sentences (
     KEY idx_ad_sentences_last_seen (last_seen)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Marktpreis je Suchanfrage: Median und Zahl der vergleichbaren Angebote, die ein Nutzer bei
--- Kleinanzeigen gefunden hat. query_hash = FNV-1a-64 aus normalisierter Suchanfrage und
--- Kategorie (kein Klartext). Andere Nutzer mit derselben Anfrage sparen sich 24 h die Suche.
-CREATE TABLE IF NOT EXISTS market_prices (
-    platform      VARCHAR(20) CHARACTER SET ascii NOT NULL,
-    query_hash    BIGINT UNSIGNED NOT NULL,
-    median_cents  INT UNSIGNED NOT NULL,
-    price_count   SMALLINT UNSIGNED NOT NULL,
-    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (platform, query_hash),
-    KEY idx_market_prices_updated (updated_at)
+-- Marktpreis je Suchanfrage: Meldungen einzelner Nutzer (Median und Zahl der Vergleichsangebote).
+-- query_hash = FNV-1a-64 aus normalisierter Suchanfrage und Kategorie, reporter_hash = SHA-256 aus
+-- IP und Salt (wie rate_limit, keine IP im Klartext). Ausgeliefert wird ein Marktpreis erst, wenn
+-- mindestens 2 verschiedene Nutzer innerhalb von 24 h Mediane gemeldet haben, die höchstens 15 %
+-- auseinanderliegen (dann deren Mittelwert). Die Tabelle market_prices (Backend 0.9.0) wird nicht
+-- mehr genutzt und kann gelöscht werden.
+CREATE TABLE IF NOT EXISTS market_reports (
+    platform       VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    query_hash     BIGINT UNSIGNED NOT NULL,
+    reporter_hash  CHAR(64) CHARACTER SET ascii NOT NULL,
+    median_cents   INT UNSIGNED NOT NULL,
+    price_count    SMALLINT UNSIGNED NOT NULL,
+    reported_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (platform, query_hash, reporter_hash),
+    KEY idx_market_reports_reported (reported_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -36,9 +36,9 @@
     preisStufen: [{ anteil: 0.3, punkte: 50 }, { anteil: 0.45, punkte: 35 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
     // Neuware (neu, versiegelt, OVP …) wird selten weit unter Marktpreis verkauft: strengere Stufen
     preisStufenNeuware: [{ anteil: 0.45, punkte: 50 }, { anteil: 0.6, punkte: 35 }, { anteil: 0.75, punkte: 20 }, { anteil: 0.85, punkte: 10 }],
-    // Starkes Signal (Kombi-Deckel) erst ab −35. Die Regeln "Mögliches gehacktes Konto" und
-    // "Konto jünger als 30 Tage + Preisalarm" greifen weiter ab der −20-Stufe (preisMittelAb).
-    preisStarkAb: 35,
+    // Starkes Signal (Kombi-Deckel) ab −20, ebenso "Mögliches gehacktes Konto" und
+    // "Konto jünger als 30 Tage + Preisalarm" (preisMittelAb).
+    preisStarkAb: 20,
     preisMittelAb: 20,
     // Ab −50: Deckel 35 auch ohne weiteres Signal ("Preis extrem weit unter Marktwert")
     preisExtremAb: 50,

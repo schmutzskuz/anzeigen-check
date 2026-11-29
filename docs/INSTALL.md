@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.9.0"}
+{"ok":true,"version":"0.10.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -199,7 +199,7 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 ### Nach einer Aktualisierung
 
 Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
-0.7.0, 0.8.0 und 0.9.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+0.7.0, 0.8.0, 0.9.0 und 0.10.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
 Wenn sich Dateien im Ordner `extension` geändert haben:
@@ -231,7 +231,7 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.9.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.10.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
@@ -304,7 +304,7 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    Der **Preisvergleich läuft bei jeder Anzeige von selbst**. Damit Kleinanzeigen nicht ständig
    abgefragt wird, merkt sich TagCheck jede Suche 24 Stunden und nutzt sie für Anzeigen mit
    derselben Suche weiter; hat ein anderer Nutzer den Marktpreis in den letzten 24 Stunden
-   ermittelt, kommt er vom Server und es wird gar nicht gesucht (dann steht „von anderen
+   ermittelt – mindestens zwei Nutzer mit ähnlichem Ergebnis –, kommt er vom Server und es wird gar nicht gesucht (dann steht „von anderen
    Nutzern“ dabei – ein Klick auf **Ähnliche Anzeigen suchen** sucht trotzdem selbst).
    Zugeklappt zeigt der Abschnitt nur eine Zeile, z. B. „Preisvergleich durchgeführt ·
    Marktpreis Ø 622 € · 16 vergleichbare Angebote“; grün heißt, der Vergleich hat geklappt.

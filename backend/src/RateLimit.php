@@ -13,10 +13,16 @@ final class RateLimit
     ) {
     }
 
+    /** Pseudonym einer IP-Adresse (auch für Marktpreis-Meldungen). */
+    public static function ipHash(string $ip, string $salt): string
+    {
+        return hash('sha256', $ip . $salt);
+    }
+
     /** Zählt die Anfrage mit. false, wenn das Limit überschritten ist. */
     public function erlaubt(string $ip): bool
     {
-        $ipHash = hash('sha256', $ip . $this->salt);
+        $ipHash = self::ipHash($ip, $this->salt);
         $fenster = intdiv(time(), self::FENSTER_SEKUNDEN) * self::FENSTER_SEKUNDEN;
 
         $this->pdo->prepare(
