@@ -52,9 +52,13 @@
           <a class="knopf primaer" href="#soon">For Chrome &amp; Edge</a>
           <!-- STORE-LINK FIREFOX: nach der Freigabe die Adresse der .xpi-Datei eintragen (statt #soon) -->
           <a class="knopf zweit" href="#soon">For Firefox</a>
+          <!-- APP-LINK: zeigt auf die APK des neuesten GitHub-Releases (siehe docs/APP.md) -->
+          <a class="knopf zweit" href="https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk">Android app (APK)<!-- beta:schild --><span class="beta-schild">Beta</span><!-- /beta:schild --></a>
         </div>
         <!-- STORE-HINWEIS: diesen Absatz löschen, sobald beide Links eingetragen sind -->
         <p class="hinweis" id="soon">The extension is currently being reviewed by the stores. Links will follow shortly.</p>
+        <p class="hinweis">Android app: when installing, “allow installation from unknown sources”. <a href="app.html">Step-by-step guide</a></p>
+        <!-- beta:hinweis --><p class="hinweis">The Android app is in testing – please report bugs to <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p><!-- /beta:hinweis -->
         <ul class="fakten">
           <li>Free</li>
           <li>No account</li>
@@ -204,7 +208,7 @@
           </details>
           <details>
             <summary>Does TagCheck work on my phone?</summary>
-            <p>Not yet. The Kleinanzeigen app does not allow extensions, and mobile browsers are not supported so far.</p>
+            <p>On Android, yes: with the TagCheck app<!-- beta:wort --> (Beta)<!-- /beta:wort --> you send a listing from the Kleinanzeigen app via “Share → TagCheck” to be checked. <a href="app.html">How to install it</a>. There is no TagCheck for the iPhone yet.</p>
           </details>
           <details>
             <summary>Is TagCheck made by Kleinanzeigen?</summary>
@@ -228,6 +232,7 @@
 
   <footer class="wrap fuss">
     <nav aria-label="Legal">
+      <a href="app.html">Android app</a>
       <a href="../impressum.html#en">Legal notice</a>
       <a href="../datenschutz.html#en">Privacy</a>
       <a href="mailto:info@tagcheck.info">Contact: info@tagcheck.info</a>

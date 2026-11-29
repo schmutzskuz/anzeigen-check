@@ -45,7 +45,34 @@ body {
 }
 .kopfleiste .logo { width: 28px; height: 28px; }
 .kopfleiste .name { font-weight: 700; font-size: 17px; }
-.kopfleiste .textknopf { margin-left: auto; }
+.kopfleiste .hilfe { margin-left: auto; }
+
+.beta-schild {
+  padding: 0 5px;
+  border: 1px solid var(--rand);
+  border-radius: 4px;
+  color: var(--leise);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.hilfe {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1.5px solid var(--akzent);
+  border-radius: 50%;
+  background: none;
+  color: var(--akzent);
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (max-width: 380px) {
+  .kopfleiste { gap: 7px; }
+  .kopfleiste .logo { display: none; }
+}
 .symbol {
   display: grid;
   place-items: center;
@@ -112,6 +139,8 @@ button.zweit { border: 1px solid var(--rand); background: #fff; color: var(--akz
 .knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
 .knoepfe button { flex: 1 1 150px; }
 .hinweis { margin: 0; color: var(--leise); font-size: 14px; }
+.beta-hinweis { font-size: 13px; }
+.beta-hinweis a { color: var(--akzent); }
 
 /* ---------- Einstellungen ---------- */
 
@@ -143,3 +172,86 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 #ac-bildersuche { margin: 0; zoom: 1.15; }
 #ac-bildersuche .ac-raster { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
 #ac-bildersuche .ac-knoepfe a { padding: 4px 0; }
+
+/* ---------- Einführung ---------- */
+
+#einfuehrung {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: var(--flaeche);
+}
+body.intro-offen { overflow: hidden; }
+.intro-kopf { display: flex; justify-content: flex-end; padding: calc(10px + env(safe-area-inset-top)) 12px 0; }
+#intro-bahn {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+#intro-bahn::-webkit-scrollbar { display: none; }
+.intro-seite {
+  flex: 0 0 100%;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  padding: 4px 24px 8px;
+}
+.intro-seite > * { max-width: 420px; margin-left: auto; margin-right: auto; }
+.intro-seite h2 { margin-top: 20px; margin-bottom: 10px; color: var(--text); font-size: 21px; font-weight: 700; text-transform: none; letter-spacing: normal; }
+.intro-seite p { margin-top: 10px; margin-bottom: 0; }
+.intro-seite ol, .intro-seite .punkteliste { margin-top: 0; margin-bottom: 0; padding-left: 22px; }
+.intro-seite li + li { margin-top: 6px; }
+.intro-seite a { color: var(--akzent); }
+
+.intro-fuss { width: 100%; max-width: 468px; margin: 0 auto; padding: 8px 24px calc(16px + env(safe-area-inset-bottom)); text-align: center; }
+.intro-fuss .hinweis { margin-top: 10px; }
+.punkte { display: flex; justify-content: center; gap: 8px; }
+.punkte span { width: 8px; height: 8px; border-radius: 50%; background: var(--rand); }
+.punkte span.aktiv { background: var(--akzent); }
+
+/* Abbildungen: einfache Formen im Stil der App, keine Fotos */
+.bild { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 310px; user-select: none; }
+.miniaturkarte { width: 100%; max-width: 270px; padding: 14px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+.miniaturkarte .foto { display: block; height: 64px; border-radius: 8px; background: var(--flaeche); }
+.miniaturkarte .zeile { display: block; height: 8px; margin-top: 10px; border-radius: 4px; background: var(--rand); }
+.miniaturkarte .zeile.lang { width: 85%; }
+.miniaturkarte .zeile.kurz { width: 45%; }
+.teilenknopf { display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; margin: 12px 0 0 auto; padding: 6px 12px; border: 1.5px solid var(--akzent); border-radius: 8px; color: var(--akzent); font-size: 13px; font-weight: 600; }
+.pfeil-unten { color: var(--leise); font-size: 20px; line-height: 1; }
+.teilenblatt { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; max-width: 270px; padding: 14px 18px 10px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+.appkreis { width: 44px; height: 44px; border-radius: 12px; background: var(--rand); opacity: 0.6; }
+.teilenblatt .ziel { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; }
+.teilenblatt .ziel img { border-radius: 12px; outline: 2px solid var(--akzent); outline-offset: 2px; }
+.ergebniskopf { display: flex; align-items: center; gap: 12px; }
+.ergebniskopf img { border-radius: 8px; }
+.ergebniskopf .zahl { display: block; font-size: 24px; font-weight: 700; line-height: 1.1; }
+.ergebniskopf small { color: var(--leise); font-size: 13px; font-weight: 400; }
+.urteil { display: block; font-size: 13px; font-weight: 600; }
+.grund { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; }
+.grund b { color: var(--rot); font-weight: 600; white-space: nowrap; }
+.ampeln { width: 100%; max-width: 270px; margin: 4px 0 0; padding: 0 4px; list-style: none; font-size: 13px; }
+.ampeln li { display: flex; gap: 10px; }
+.ampeln li + li { margin-top: 2px; }
+.ampeln b { min-width: 52px; font-weight: 600; }
+.urteil.rot, .ampeln .rot { color: var(--rot); }
+.ampeln .gruen { color: #2e7d4f; }
+.ampeln .gelb { color: #8a6000; }
+.bild-daten { flex-direction: row; gap: 6px; }
+.kasten { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; padding: 14px 8px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); color: var(--akzent); text-align: center; font-size: 12px; }
+.kasten span { color: var(--leise); }
+.leitung { display: flex; flex-direction: column; align-items: center; min-width: 76px; color: var(--leise); text-align: center; font-size: 11px; line-height: 1.3; }
+.pfeil-rechts { color: var(--akzent); font-size: 24px; line-height: 1.2; }
+.leitung code { font-size: 11px; }
+
+@media (max-height: 660px) {
+  .bild { min-height: 0; zoom: 0.8; }
+}
+@media (max-height: 600px) {
+  .bild { zoom: 0.62; }
+}

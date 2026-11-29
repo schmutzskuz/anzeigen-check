@@ -1,4 +1,9 @@
 backend/config.php
+# Signaturschlüssel und Passwörter der Android-App: nie ins Repo
+*.jks
+*.keystore
+keystore.properties
+*.apk
 docs/samples/
 dist/
 node_modules/
@@ -10,3 +15,4 @@ app/www/core/
 app/www/_locales/
 app/www/icons/
 app/www/capacitor.js
+app/www/fassung.js

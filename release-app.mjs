@@ -1,0 +1,246 @@
+/**
+ * Baut die signierte Release-APK der Android-App und kann sie auf GitHub veröffentlichen.
+ *
+ *   node release-app.mjs                baut dist/tagcheck.apk
+ *   node release-app.mjs --pruefen      prüft nur die Voraussetzungen (nichts wird gebaut)
+ *   node release-app.mjs --github       baut und legt das GitHub-Release app-v<Version> an
+ *                                       (braucht die GitHub-CLI "gh", sonst Anleitung für den Browser)
+ *   node release-app.mjs --signatur <datei>
+ *                                       Probebuild mit anderer Signaturdatei; die APK heißt dann
+ *                                       tagcheck-probe.apk und liegt neben dieser Datei
+ *
+ * Version und Beta-Schalter: app/version.json. Signatur: app/android/keystore.properties (nicht im Git).
+ * Das Skript gibt nie Passwörter aus; gelesen werden sie von Gradle direkt aus der Datei.
+ * Java: ein JDK 17 bis 24 (TAGCHECK_JAVA, JAVA_HOME oder ein Ordner unter ~/.jdks bzw. Android Studio).
+ */
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const WURZEL = dirname(fileURLToPath(import.meta.url));
+const APP = join(WURZEL, 'app');
+const ANDROID = join(APP, 'android');
+const WINDOWS = process.platform === 'win32';
+const REPO = 'schmutzskuz/anzeigen-check';
+export const APK_NAME = 'tagcheck.apk';
+export const DOWNLOAD_URL = `https://github.com/${REPO}/releases/latest/download/${APK_NAME}`;
+
+class Abbruch extends Error {}
+const abbrechen = (meldung) => { throw new Abbruch(meldung); };
+
+/** Version und Beta-Schalter aus app/version.json, geprüft. */
+export function leseVersion(datei = join(APP, 'version.json')) {
+  const v = JSON.parse(readFileSync(datei, 'utf8'));
+  if (!/^\d+\.\d+\.\d+$/.test(v.versionName ?? '')) abbrechen('app/version.json: versionName muss wie 1.0.0 aussehen.');
+  if (!Number.isInteger(v.versionCode) || v.versionCode < 1) abbrechen('app/version.json: versionCode muss eine ganze Zahl ab 1 sein.');
+  if (typeof v.beta !== 'boolean') abbrechen('app/version.json: beta muss true oder false sein.');
+  return v;
+}
+
+/** Liest eine Java-.properties-Datei (Schlüssel=Wert, Kommentare, Backslash-Escapes). */
+export function leseProperties(text) {
+  const werte = {};
+  const entfessle = (s) => s.replace(/\\(u[0-9a-fA-F]{4}|.)/g, (_, z) => (z.length > 1
+    ? String.fromCharCode(parseInt(z.slice(1), 16)) : ({ t: '\t', n: '\n', r: '\r', f: '\f' }[z] ?? z)));
+  for (const zeile of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    const t = zeile.replace(/^\s+/, '');
+    if (!t || t.startsWith('#') || t.startsWith('!')) continue;
+    const treffer = t.match(/^((?:\\.|[^=:\s\\])+)\s*[=:\s]\s*(.*)$/);
+    if (treffer) werte[entfessle(treffer[1])] = entfessle(treffer[2]);
+  }
+  return werte;
+}
+
+/** Prüft die Signaturdatei; wirft mit verständlicher Meldung. Gibt keine Passwörter zurück. */
+export function pruefeSignatur(datei) {
+  if (!existsSync(datei)) abbrechen(`Signaturdatei fehlt: ${datei}\nVorlage: app/android/keystore.properties.beispiel`);
+  const werte = leseProperties(readFileSync(datei, 'utf8'));
+  const felder = ['storeFile', 'keyAlias', 'storePassword', 'keyPassword'];
+  const offen = felder.filter((f) => !werte[f] || werte[f].startsWith('HIER-'));
+  if (offen.length) abbrechen(`In ${datei} fehlt noch: ${offen.join(', ')}`);
+  // Relative Pfade löst Gradle vom Modulordner app/android/app aus auf
+  const keystore = isAbsolute(werte.storeFile.trim()) ? werte.storeFile.trim() : resolve(ANDROID, 'app', werte.storeFile.trim());
+  if (!existsSync(keystore)) abbrechen(`Keystore nicht gefunden: ${keystore}`);
+  const imProjekt = relative(WURZEL, keystore);
+  if (imProjekt && !imProjekt.startsWith('..') && !isAbsolute(imProjekt)) abbrechen('Der Keystore liegt im Projektordner. Er gehört nach außerhalb, z. B. F:\\Keys.');
+  return { keystore, alias: werte.keyAlias.trim() };
+}
+
+/** Hauptversion eines JDK (aus der Datei "release") oder null. */
+function javaVersion(ordner) {
+  try {
+    return Number(readFileSync(join(ordner, 'release'), 'utf8').match(/^JAVA_VERSION="(\d+)/m)?.[1]) || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Gradle läuft mit JDK 17 bis 24; neuere (z. B. aus aktuellem Android Studio) kann es noch nicht. */
+function findeJdk() {
+  const jdks = join(homedir(), '.jdks');
+  const kandidaten = [
+    process.env.TAGCHECK_JAVA,
+    process.env.JAVA_HOME,
+    ...(existsSync(jdks) ? readdirSync(jdks).sort().reverse().map((d) => join(jdks, d)) : []),
+    'C:/Program Files/Android/Android Studio/jbr',
+    '/Applications/Android Studio.app/Contents/jbr/Contents/Home',
+  ].filter(Boolean);
+  const gefunden = kandidaten.find((k) => {
+    const v = javaVersion(k);
+    return v !== null && v >= 17 && v <= 24;
+  });
+  if (!gefunden) abbrechen('Kein passendes Java gefunden (JDK 17 bis 24). Setze TAGCHECK_JAVA auf den Ordner eines JDK 21.');
+  return gefunden;
+}
+
+/** Neueste build-tools mit apksigner. */
+function findeApksigner() {
+  const lokal = join(ANDROID, 'local.properties');
+  const sdk = (existsSync(lokal) && leseProperties(readFileSync(lokal, 'utf8'))['sdk.dir']) || process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
+  if (!sdk || !existsSync(sdk)) abbrechen('Android-SDK nicht gefunden. Öffne app/android einmal in Android Studio (legt local.properties an).');
+  const basis = join(sdk, 'build-tools');
+  const version = existsSync(basis) && readdirSync(basis).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    .find((v) => existsSync(join(basis, v, 'lib', 'apksigner.jar')));
+  if (!version) abbrechen('apksigner fehlt: In Android Studio unter SDK Manager die "Android SDK Build-Tools" installieren.');
+  return join(basis, version, 'lib', 'apksigner.jar');
+}
+
+function fuehreAus(programm, argumente, optionen, was) {
+  console.log(`\n> ${was}`);
+  const lauf = spawnSync(programm, argumente, { stdio: 'inherit', ...optionen });
+  if (lauf.status !== 0) abbrechen(`${was} ist fehlgeschlagen (siehe Meldung oben).`);
+}
+
+/** Text der GitHub-Release-Beschreibung. */
+export function releaseNotizen({ versionName, beta }) {
+  return [
+    `Android-App TagCheck ${versionName}${beta ? ' (Beta)' : ''}.`,
+    '',
+    ...(beta ? ['Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.', ''] : []),
+    `Installation Schritt für Schritt: https://tagcheck.info/app.html (English: https://tagcheck.info/en/app.html)`,
+    '',
+    'Datei `tagcheck.apk` herunterladen, auf dem Handy öffnen und die Installation aus dieser Quelle erlauben.',
+  ].join('\n');
+}
+
+/** Anleitung, wenn "gh" fehlt. */
+function anleitungBrowser({ versionName, beta }, apk) {
+  return `
+GitHub-Release im Browser anlegen:
+  1. https://github.com/${REPO}/releases/new öffnen (angemeldet).
+  2. "Choose a tag": app-v${versionName} eintippen, "Create new tag … on publish". Target: main.
+  3. Titel: TagCheck Android ${versionName}${beta ? ' (Beta)' : ''}
+  4. Beschreibung einfügen:
+${releaseNotizen({ versionName, beta }).split('\n').map((z) => `       ${z}`).join('\n')}
+  5. Datei in den Anhang-Bereich ziehen: ${apk}
+     (der Name muss genau ${APK_NAME} sein) und warten, bis der Upload fertig ist.
+  6. "Set as a pre-release" NICHT ankreuzen (sonst findet der Download-Link die Datei nicht),
+     "Set as the latest release" angekreuzt lassen.
+  7. "Publish release", danach testen: ${DOWNLOAD_URL}
+`;
+}
+
+function veroeffentliche(version, apk) {
+  const gh = spawnSync('gh', ['--version'], { stdio: 'ignore' });
+  if (gh.status !== 0) {
+    console.log('\nDie GitHub-CLI "gh" ist nicht installiert (winget install GitHub.cli, danach gh auth login).');
+    console.log(anleitungBrowser(version, apk));
+    return;
+  }
+  if (spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status !== 0) abbrechen('gh ist nicht angemeldet: gh auth login');
+  const git = (...a) => execFileSync('git', a, { cwd: WURZEL, encoding: 'utf8' }).trim();
+  git('fetch', '--quiet', 'origin', 'main');
+  if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main') || git('status', '--porcelain')) {
+    abbrechen('Der Stand auf diesem Rechner entspricht nicht dem auf GitHub. Erst committen und pushen, dann erneut.');
+  }
+  const tag = `app-v${version.versionName}`;
+  if (spawnSync('gh', ['release', 'view', tag, '--repo', REPO], { stdio: 'ignore' }).status === 0) {
+    abbrechen(`Das Release ${tag} gibt es schon. Version in app/version.json erhöhen.`);
+  }
+  const notizen = join(tmpdir(), `tagcheck-${tag}.md`);
+  writeFileSync(notizen, releaseNotizen(version));
+  // Kein "Pre-release": Nur normale Releases findet der Link releases/latest/download/…
+  fuehreAus('gh', ['release', 'create', tag, apk, '--repo', REPO, '--target', git('rev-parse', 'HEAD'),
+    '--title', `TagCheck Android ${version.versionName}${version.beta ? ' (Beta)' : ''}`, '--notes-file', notizen, '--latest'],
+  { cwd: WURZEL }, `GitHub-Release ${tag} anlegen`);
+  console.log(`\nFertig. Download: ${DOWNLOAD_URL}`);
+}
+
+function hauptprogramm(argumente) {
+  const nurPruefen = argumente.includes('--pruefen');
+  const github = argumente.includes('--github');
+  const i = argumente.indexOf('--signatur');
+  const probe = i >= 0;
+  const bekannt = new Set(['--pruefen', '--github', '--signatur']);
+  const unbekannt = argumente.filter((a, n) => !bekannt.has(a) && !(probe && n === i + 1));
+  if (unbekannt.length) abbrechen(`Unbekannte Angabe: ${unbekannt.join(' ')}`);
+  if (probe && !argumente[i + 1]) abbrechen('Hinter --signatur fehlt die Datei.');
+  if (probe && github) abbrechen('Ein Probebuild (--signatur) wird nicht veröffentlicht.');
+
+  const version = leseVersion();
+  const signaturDatei = probe ? resolve(argumente[i + 1]) : join(ANDROID, 'keystore.properties');
+  const { keystore, alias } = pruefeSignatur(signaturDatei);
+  const jdk = findeJdk();
+  const apksigner = findeApksigner();
+  const capacitor = join(APP, 'node_modules', '@capacitor', 'cli', 'bin', 'capacitor');
+  if (!existsSync(capacitor)) abbrechen('Im Ordner app einmal "npm install" ausführen.');
+
+  console.log(`TagCheck-App ${version.versionName} (versionCode ${version.versionCode}${version.beta ? ', Beta' : ''})`);
+  console.log(`  Keystore: ${keystore} (Alias ${alias})`);
+  console.log(`  Java:     ${jdk}`);
+  if (nurPruefen) {
+    console.log('\nVoraussetzungen sind erfüllt. Die Passwörter prüft erst der Build.');
+    return;
+  }
+
+  const start = Date.now();
+  fuehreAus(process.execPath, ['build.mjs'], { cwd: WURZEL }, 'node build.mjs');
+  fuehreAus(process.execPath, [capacitor, 'sync', 'android'], { cwd: APP }, 'Capacitor sync');
+  const gradleArgumente = ['assembleRelease', `-PtagcheckSignatur=${signaturDatei}`, '--console=plain'];
+  const umgebung = { ...process.env, JAVA_HOME: jdk };
+  fuehreAus(WINDOWS ? 'cmd.exe' : './gradlew', WINDOWS ? ['/d', '/c', '.\\gradlew.bat', ...gradleArgumente] : gradleArgumente,
+    { cwd: ANDROID, env: umgebung }, 'Gradle assembleRelease');
+
+  const gebaut = join(ANDROID, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+  if (!existsSync(gebaut) || statSync(gebaut).mtimeMs < start - 24 * 60 * 60 * 1000) abbrechen(`Keine signierte APK gefunden: ${gebaut}`);
+  const meta = JSON.parse(readFileSync(join(dirname(gebaut), 'output-metadata.json'), 'utf8')).elements?.[0];
+  if (meta?.versionName !== version.versionName || meta?.versionCode !== version.versionCode) {
+    abbrechen('Die gebaute APK hat eine andere Version als app/version.json.');
+  }
+
+  // Signatur prüfen: nur mit eigenem Schlüssel weitergeben
+  const java = join(jdk, 'bin', WINDOWS ? 'java.exe' : 'java');
+  let zertifikat;
+  try {
+    zertifikat = execFileSync(java, ['-jar', apksigner, 'verify', '--print-certs', gebaut], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (fehler) {
+    abbrechen(`Die Signatur der APK ist ungültig:\n${fehler.stderr || fehler.message}`);
+  }
+  if (!probe && /CN=Android Debug/i.test(zertifikat)) abbrechen('Die APK ist mit dem Debug-Schlüssel unterschrieben – so nicht weitergeben.');
+  const fingerabdruck = zertifikat.match(/certificate SHA-256 digest:\s*([0-9a-f]+)/i)?.[1] ?? 'unbekannt';
+
+  const ziel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.apk') : join(WURZEL, 'dist', APK_NAME);
+  mkdirSync(dirname(ziel), { recursive: true });
+  copyFileSync(gebaut, ziel);
+  const inhalt = readFileSync(ziel);
+  console.log(`\nSignierte APK: ${ziel} (${(inhalt.length / 1048576).toFixed(1)} MB)`);
+  console.log(`  SHA-256 der Datei:       ${createHash('sha256').update(inhalt).digest('hex')}`);
+  console.log(`  Fingerabdruck Schlüssel: ${fingerabdruck}`);
+
+  if (github) veroeffentliche(version, ziel);
+  else if (!probe) console.log(`\nVeröffentlichen: node release-app.mjs --github (oder siehe docs/APP.md)`);
+}
+
+// Nur als Programm ausführen; die Tests binden einzelne Funktionen ein
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    hauptprogramm(process.argv.slice(2));
+  } catch (fehler) {
+    if (!(fehler instanceof Abbruch)) throw fehler;
+    console.error(`\nAbgebrochen: ${fehler.message}`);
+    process.exit(1);
+  }
+}

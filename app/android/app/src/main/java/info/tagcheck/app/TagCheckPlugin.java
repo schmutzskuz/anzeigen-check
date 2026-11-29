@@ -12,10 +12,14 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Kleine Brücke zwischen Android und der Web-Oberfläche der App:
  * - nimmt Text aus "Teilen → TagCheck" an (beim Start und während die App läuft),
- * - öffnet Links im Browser bzw. in der Kleinanzeigen-App statt in der App selbst.
+ * - öffnet Links im Browser bzw. in der Kleinanzeigen-App statt in der App selbst,
+ *   dazu die Kontakt-Adresse im Mailprogramm.
  */
 @CapacitorPlugin(name = "TagCheck")
 public class TagCheckPlugin extends Plugin {
+
+    /** Einzige erlaubte Adresse außer https: Fehler melden. */
+    private static final String KONTAKT = "mailto:info@tagcheck.info";
 
     /** Geteilter Text aus dem Start-Intent, bis die Oberfläche ihn abholt. */
     private String wartenderText = null;
@@ -56,16 +60,17 @@ public class TagCheckPlugin extends Plugin {
         call.resolve(antwort);
     }
 
-    /** Öffnet eine https-Adresse in der passenden App (Browser, Kleinanzeigen). */
+    /** Öffnet eine https-Adresse (Browser, Kleinanzeigen) oder die Kontakt-Mail. */
     @PluginMethod
     public void oeffne(PluginCall call) {
         String url = call.getString("url");
-        if (url == null || !url.startsWith("https://")) {
+        boolean mail = KONTAKT.equals(url);
+        if (url == null || (!mail && !url.startsWith("https://"))) {
             call.reject("Nur https-Adressen");
             return;
         }
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            Intent intent = new Intent(mail ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, Uri.parse(url));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(intent);
             call.resolve();

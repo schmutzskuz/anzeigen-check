@@ -14,7 +14,8 @@ const S = HILFE.tempOrdner('chrome');
 const WWW = `${HILFE.WURZEL}/app/www`;
 const SAMPLES = HILFE.SAMPLES;
 const PORT = 3917;
-const SCHOTS = path.join(S, 'app-shots');
+// TAGCHECK_SCHOTS=<ordner> legt die Bildschirmfotos dort ab
+const SCHOTS = process.env.TAGCHECK_SCHOTS || path.join(S, 'app-shots');
 fs.mkdirSync(SCHOTS, { recursive: true });
 
 const bereinige = (html) => html.replace(/<script(?![^>]*astro)[\s\S]*?<\/script>/g, '').replace(/<link\b[^>]*>/g, '')
@@ -111,6 +112,69 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
     await warte(1500);
 
+    // ---------- Einführung beim ersten Start ----------
+    const intro = () => werte(s, "({ offen: !document.getElementById('einfuehrung').hidden, seite: [...document.querySelectorAll('.punkte span')].findIndex((p) => p.classList.contains('aktiv')), knopf: document.getElementById('intro-weiter').textContent, titel: [...document.querySelectorAll('.intro-seite h2')].map((h) => h.textContent), links: Math.round(document.getElementById('intro-bahn').scrollLeft / document.getElementById('intro-bahn').clientWidth) })");
+    const klick = (id) => werte(s, `document.getElementById('${id}').click(); 'ok'`);
+    let e = await intro();
+    pruefe('Einführung: beim ersten Start offen, Seite 1', e.offen && e.seite === 0 && e.knopf === 'Weiter', e);
+    pruefe('Einführung: drei Überschriften', e.titel.join('|') === 'So prüfst du eine Anzeige|So liest du das Ergebnis|Deine Daten', e.titel);
+    pruefe('Einführung: Kopfzeile und Inhalt gesperrt', await werte(s, "document.querySelector('body > header').inert && document.querySelector('body > main').inert"));
+    pruefe('Einführung: keine leeren Texte', await werte(s, "[...document.querySelectorAll('#einfuehrung [data-i18n]')].every((el) => el.textContent.trim() && !/^[a-z]+[A-Z]\\w+$/.test(el.textContent))"));
+    await foto(s, 'intro-1');
+    // Geteilter Link während des ersten Starts: wartet, nichts wird abgerufen
+    await werte(s, "window.__teile({ text: 'https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
+    await warte(700);
+    pruefe('Einführung: geteilter Link wartet', anfragen.length === 0 && await werte(s, "!document.getElementById('intro-wartet').hidden"), anfragen.map((a) => a.url));
+    await werte(s, 'window.__zurueck(); "ok"');
+    pruefe('Einführung: Zurück auf Seite 1 beim ersten Start beendet die App', await werte(s, 'window.__beendet'));
+    await werte(s, "window.__beendet = false; 'ok'");
+    await klick('intro-weiter');
+    await warte(900);
+    e = await intro();
+    pruefe('Einführung: Weiter → Seite 2', e.seite === 1 && e.links === 1, e);
+    await foto(s, 'intro-2');
+    pruefe('Einführung: Ampel erklärt', await werte(s, "[...document.querySelectorAll('.ampeln li')].map((l) => l.textContent.trim()).join('|') === '70–100 Unauffällig|41–69 Vorsicht|0–40 Hohes Risiko'"));
+    await klick('intro-weiter');
+    await warte(900);
+    e = await intro();
+    pruefe('Einführung: Seite 3 mit „Los geht’s“', e.seite === 2 && e.knopf === 'Los geht’s', e);
+    await foto(s, 'intro-3');
+    await werte(s, 'window.__zurueck(); "ok"');
+    await warte(900);
+    pruefe('Einführung: Zurück → Seite 2', (await intro()).seite === 1);
+    // Wischen: die Bahn selbst scrollen
+    await werte(s, "const b = document.getElementById('intro-bahn'); b.scrollTo({ left: 2 * b.clientWidth }); 'ok'");
+    await warte(600);
+    pruefe('Einführung: Wischen setzt Punkte und Knopf', (await intro()).knopf === 'Los geht’s');
+    await klick('intro-weiter');
+    await warte(1200);
+    pruefe('Einführung: geschlossen, wartender Link geprüft', !(await intro()).offen && anfragen.some((a) => a.url.endsWith('/s-anzeige/9999999999')), anfragen.map((a) => a.url));
+    pruefe('Einführung: gemerkt, Inhalt wieder bedienbar', await werte(s, "AnzeigenCheck.speicher.get('einfuehrungGesehen').then((w) => w.einfuehrungGesehen === true && !document.querySelector('body > main').inert)"));
+    await werte(s, "document.getElementById('neue-pruefung').click(); 'ok'");
+
+    // ---------- Beta-Kennzeichnung ----------
+    pruefe('Beta: Schild in der Kopfzeile', await werte(s, "!document.getElementById('beta-schild').hidden && document.getElementById('beta-schild').textContent === 'Beta'"));
+    pruefe('Beta: Hinweissatz mit Adresse', await werte(s, "(() => { const p = document.querySelector('.beta-hinweis'); return !p.hidden && p.textContent.replace(/\\s+/g, ' ').trim() === 'Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.'; })()"), await werte(s, "document.querySelector('.beta-hinweis').textContent"));
+    await werte(s, "document.querySelector('.beta-hinweis a').click(); 'ok'");
+    await warte(200);
+    pruefe('Beta: Adresse öffnet das Mailprogramm', (await werte(s, 'window.__geoeffnet')).includes('mailto:info@tagcheck.info'));
+    for (const breite of [320, 360, 390]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: breite, height: 740, deviceScaleFactor: 2, mobile: true }, s);
+      await warte(200);
+      const kopf = await werte(s, "(() => { const k = document.querySelector('.kopfleiste'); return { breit: k.scrollWidth, platz: k.clientWidth, hoch: k.getBoundingClientRect().height, rechts: document.getElementById('zu-einstellungen').getBoundingClientRect().right, seite: document.documentElement.scrollWidth }; })()");
+      pruefe(`Kopfzeile passt bei ${breite} px`, kopf.breit <= kopf.platz && kopf.hoch < 70 && kopf.rechts <= breite && kopf.seite <= breite, kopf);
+      await foto(s, `kopf-${breite}`);
+    }
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true }, s);
+    await klick('hilfe');
+    await warte(300);
+    pruefe('Einführung klein (320×568): Knopf sichtbar, kein Querscrollen', await werte(s, "(() => { const r = document.getElementById('intro-weiter').getBoundingClientRect(); const seite = document.querySelector('.intro-seite'); return r.bottom <= window.innerHeight && seite.scrollWidth <= seite.clientWidth; })()"));
+    await foto(s, 'intro-klein');
+    await klick('intro-ueberspringen');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
+    await werte(s, "window.__geoeffnet.length = 0; 'ok'");
+    anfragen.length = 0;
+
     pruefe('Start: deutsch übersetzt', await werte(s, "document.querySelector('#ansicht-start button.haupt').textContent") === 'Anzeige prüfen');
     pruefe('Start: Versionszeile', await werte(s, "document.getElementById('version').textContent") === 'TagCheck-App Version 0.1.0');
     pruefe('Start: Teilen-Listener angemeldet', await werte(s, 'typeof window.__teile') === 'function');
@@ -197,6 +261,33 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(2500);
     await foto(s, '5-englisch');
     pruefe('Kein waagerechtes Scrollen', await werte(s, 'document.documentElement.scrollWidth <= window.innerWidth'), await werte(s, '[document.documentElement.scrollWidth, window.innerWidth]'));
+    // ---------- Zweiter Start: keine Einführung; "?" öffnet sie wieder ----------
+    await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
+    await warte(1500);
+    pruefe('Zweiter Start: keine Einführung', !(await intro()).offen);
+    await klick('hilfe');
+    await warte(300);
+    e = await intro();
+    pruefe('„?“ öffnet die Einführung (englisch)', e.offen && e.seite === 0 && e.knopf === 'Next' && e.titel[0] === 'How to check a listing', e);
+    await foto(s, 'intro-en-1');
+    await klick('intro-weiter');
+    await warte(900);
+    await foto(s, 'intro-en-2');
+    await klick('intro-weiter');
+    await warte(900);
+    await foto(s, 'intro-en-3');
+    pruefe('Letzte Seite: „Get started“', (await intro()).knopf === 'Get started');
+    await werte(s, 'window.__zurueck(); window.__beendet = false; "ok"');
+    await warte(900);
+    await werte(s, 'window.__zurueck(); "ok"');
+    await warte(900);
+    await werte(s, 'window.__zurueck(); "ok"');
+    await warte(300);
+    pruefe('Über „?“ geöffnet: Zurück auf Seite 1 schließt nur die Einführung', !(await intro()).offen && !(await werte(s, 'window.__beendet')));
+    await klick('hilfe');
+    await klick('intro-ueberspringen');
+    pruefe('„Skip“ schließt', !(await intro()).offen);
+
     pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
   } catch (fehler) {
     console.log('ABBRUCH', fehler.stack);

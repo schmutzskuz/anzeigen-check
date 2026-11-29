@@ -28,6 +28,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
+import { leseVersion } from './release-app.mjs';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
@@ -103,6 +104,10 @@ function kopiereKern() {
     }
     cpSync(join(kern, '_locales'), locales, { recursive: true, force: true });
   }
+  if (existsSync(APP_WWW)) {
+    ergaenzeAppTexte();
+    schreibeAppFassung();
+  }
   // Status- und App-Icons der Erweiterung auch für die App
   if (existsSync(APP_WWW)) {
     mkdirSync(join(APP_WWW, 'icons'), { recursive: true });
@@ -117,6 +122,35 @@ function kopiereKern() {
   return kernDateien.length;
 }
 
+/* ---------- Nur für die App: eigene Texte, Beta-Schalter ---------- */
+
+/**
+ * Texte, die nur die App braucht (app/texte/<sprache>.json), an die Kopie der gemeinsamen Texte
+ * anhängen. So ändern sie die Erweiterung nicht. Beide Sprachen müssen dieselben Schlüssel haben.
+ */
+function ergaenzeAppTexte() {
+  const lies = (pfad) => JSON.parse(readFileSync(pfad, 'utf8'));
+  const sprachen = ['de', 'en'].map((s) => [s, lies(join(WURZEL, 'app', 'texte', `${s}.json`))]);
+  const [de, en] = sprachen.map(([, texte]) => Object.keys(texte).sort().join());
+  if (de !== en) abbrechen('app/texte/de.json und en.json haben nicht dieselben Schlüssel.');
+  for (const [sprache, texte] of sprachen) {
+    const ziel = join(APP_WWW, '_locales', sprache, 'messages.json');
+    writeFileSync(ziel, `${JSON.stringify({ ...lies(ziel), ...texte }, null, 2)}\n`);
+  }
+}
+
+/** app/www/fassung.js aus app/version.json: Beta-Schalter der App. */
+function schreibeAppFassung() {
+  writeFileSync(join(APP_WWW, 'fassung.js'), `/* Erzeugt von build.mjs aus app/version.json – dort ändern. */
+(() => {
+  'use strict';
+  const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+  AC.appFassung = Object.freeze({ beta: ${APP_VERSION.beta} });
+})();
+`);
+}
+
+const APP_VERSION = leseVersion();
 const anzahlKern = kopiereKern();
 
 const manifest = JSON.parse(readFileSync(join(QUELLE, 'manifest.json'), 'utf8'));
@@ -361,6 +395,34 @@ function datenschutzSeite() {
   });
 }
 
+/* ---------- Beta-Kennzeichnung der Android-App auf der Webseite ---------- */
+
+/**
+ * Füllt die Markierungen <!-- beta:ART --> … <!-- /beta:ART --> (Schild, Wort, Hinweissatz) aus
+ * app/version.json: bei "beta": false bleiben sie leer. Texte und Aussehen nur hier ändern.
+ */
+function schreibeBeta(datei, sprache) {
+  const mail = html(ANBIETER.email);
+  const link = `<a href="mailto:${mail}">${mail}</a>`;
+  const bloecke = {
+    schild: '<span class="beta-schild">Beta</span>',
+    wort: ' (Beta)',
+    hinweis: sprache === 'de'
+      ? `<p class="hinweis">Die Android-App ist in der Testphase – Fehler bitte an ${link} melden.</p>`
+      : `<p class="hinweis">The Android app is in testing – please report bugs to ${link}.</p>`,
+  };
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  let anzahl = 0;
+  const neu = text.replace(/<!-- beta:(\w+) -->[\s\S]*?<!-- \/beta:\1 -->/g, (_, art) => {
+    if (!(art in bloecke)) abbrechen(`website/${datei}: unbekannte Markierung beta:${art}`);
+    anzahl++;
+    return `<!-- beta:${art} -->${APP_VERSION.beta ? bloecke[art] : ''}<!-- /beta:${art} -->`;
+  });
+  if (!anzahl) abbrechen(`website/${datei}: Markierungen <!-- beta:… --> fehlen.`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
 function impressumSeite() {
   const a = Object.fromEntries(Object.entries(ANBIETER).map(([k, v]) => [k, html(v)]));
   const anschrift = (land) => `<p>${a.name}<br>${a.strasse}<br>${a.ort}<br>${land}</p>`;
@@ -406,6 +468,7 @@ writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
 mkdirSync(join(WURZEL, 'website'), { recursive: true });
 writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
 writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
+for (const [datei, sprache] of [['index.html', 'de'], ['app.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en']]) schreibeBeta(datei, sprache);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

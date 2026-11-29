@@ -173,8 +173,8 @@ secure operation.
 
 The website https://tagcheck.info sets no cookies, contains no tracking or analytics and loads
 nothing from other servers (no external fonts, scripts or images). Visiting it only produces the
-usual web server access logs described above. Links to the stores or to Ko-fi only open the
-provider's page when clicked.
+usual web server access logs described above. Links to the stores, to GitHub (download of the Android
+app) or to Ko-fi only open the provider's page when clicked; their privacy policies then apply.
 
 ## Android app
 
@@ -196,7 +196,8 @@ Differences from the extension:
 - The server is fixed (`api.tagcheck.info`). The app identifies itself there with the ID
   `android-app://info.tagcheck.app`.
 - The app stores the same data locally on the phone as the extension does in the browser (see
-  “What happens in your browser”). The page of the checked ad itself is not stored. The app is
+  “What happens in your browser”). It also notes that you have seen the introduction. The page
+  of the checked ad itself is not stored. The app is
   excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
   uninstalling the app deletes all its data.
 - The app only needs the **Internet** permission.

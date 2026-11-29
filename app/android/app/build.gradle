@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Version der App: nur in app/version.json ändern
+def tagcheckVersion = new groovy.json.JsonSlurper().parse(rootProject.file('../version.json'))
+
+// Signatur der Release-APK aus der lokalen Datei app/android/keystore.properties (nicht im Git).
+// release-app.mjs kann mit -PtagcheckSignatur=<datei> eine andere angeben (Probebuild).
+def signaturDatei = project.hasProperty('tagcheckSignatur') ? file(project.property('tagcheckSignatur')) : rootProject.file('keystore.properties')
+def signatur = new Properties()
+if (signaturDatei.isFile()) signaturDatei.withReader('UTF-8') { signatur.load(it) }
+def signaturVollstaendig = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every { signatur[it] && !signatur[it].startsWith('HIER-') }
+
 android {
     namespace = "info.tagcheck.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +17,8 @@ android {
         applicationId "info.tagcheck.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode tagcheckVersion.versionCode as int
+        versionName tagcheckVersion.versionName as String
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,8 +26,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (signaturVollstaendig) {
+                storeFile file(signatur['storeFile'].trim())
+                storePassword signatur['storePassword']
+                keyAlias signatur['keyAlias'].trim()
+                keyPassword signatur['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (signaturVollstaendig) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
@@ -43,6 +64,14 @@ dependencies {
 }
 
 apply from: 'capacitor.build.gradle'
+
+// Ohne vollständige Signatur keine Release-APK bauen (sonst entstünde eine unsignierte Datei).
+// Debug-Builds brauchen keine keystore.properties.
+gradle.taskGraph.whenReady { graph ->
+    if (!signaturVollstaendig && graph.allTasks.any { it.project == project && it.name ==~ /(assemble|bundle|package)Release/ }) {
+        throw new GradleException('Release-Signatur fehlt: app/android/keystore.properties ausfüllen (siehe docs/APP.md).')
+    }
+}
 
 try {
     def servicesJSON = file('google-services.json')

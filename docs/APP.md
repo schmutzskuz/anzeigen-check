@@ -4,8 +4,10 @@ Die App prüft Kleinanzeigen-Anzeigen auf dem Handy, mit denselben Regeln wie di
 Browser-Erweiterung. Du öffnest eine Anzeige in der Kleinanzeigen-App, tippst auf **Teilen** und
 wählst **TagCheck**. Alternativ fügst du in der App einen Link oder die Anzeigennummer ein.
 
-Diese Anleitung zeigt, wie du die App baust, auf dein eigenes Handy bringst und eine Datei für
-Freunde erzeugst. Programmierkenntnisse brauchst du dafür nicht.
+Diese Anleitung zeigt, wie du die App baust, auf dein eigenes Handy bringst, eine signierte Datei
+für Freunde erzeugst und sie auf GitHub veröffentlichst. Programmierkenntnisse brauchst du dafür
+nicht. Die App ist in der Testphase (Beta). Wer sie nur installieren will, findet die Anleitung unter
+<https://tagcheck.info/app.html>.
 
 ---
 
@@ -90,50 +92,110 @@ Ohne diesen Eintrag funktioniert die App trotzdem, im Abschnitt „Datenbank“ 
 **Ausprobieren:** Öffne in der Kleinanzeigen-App eine Anzeige, tippe auf **Teilen** und wähle
 **TagCheck**. Taucht TagCheck nicht direkt auf, tippe auf **Mehr** bzw. scrolle in der Liste.
 
-## 6. APK für Freunde erzeugen
+## 6. Signierte Release-APK zum Weitergeben
 
-Eine APK ist die Installationsdatei einer Android-App.
+Die APK ist die Installationsdatei der App. Zum Weitergeben nimmst du immer die **Release-APK**,
+unterschrieben mit deinem eigenen Schlüssel.
 
-1. In Android Studio: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
-2. Unten rechts erscheint „APK(s) generated successfully“. Klicke dort auf **locate**.
-3. Die Datei heißt `app-debug.apk` und liegt in
-   `anzeigen-check\app\android\app\build\outputs\apk\debug\`.
-4. Schick sie deinen Freunden, z. B. per Messenger, E-Mail oder Cloud-Link.
+> ### ⚠ Den Keystore sicher aufbewahren – Verlust heißt: keine Updates mehr
+>
+> Android installiert eine neue Version nur dann über die alte, wenn beide mit **demselben
+> Schlüssel** unterschrieben sind. Geht die Datei `tagcheck-release.jks` verloren oder vergisst du
+> das Passwort, kann niemand mehr aktualisieren: Alle müssen die App löschen und neu installieren,
+> und du brauchst einen neuen Schlüssel. Niemand kann ihn wiederherstellen.
+>
+> - Kopiere Datei **und** Passwort an zwei sichere Orte (z. B. Passwortmanager und ein USB-Stick,
+>   der nicht am Computer steckt).
+> - Die Datei gehört **nie** in den Projektordner, ins Git, in eine E-Mail oder in einen Chat.
 
-**Ohne Android Studio** geht es auch im Terminal im Ordner `app`:
+### Einmalig: Schlüssel anlegen
+
+Falls es `F:\Keys\tagcheck-release.jks` noch nicht gibt, im Terminal (Pfad zu `keytool` ggf.
+anpassen, es liegt im Ordner `jbr\bin` von Android Studio):
 
 ```powershell
-npm run apk
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore F:\Keys\tagcheck-release.jks -alias tagcheck -keyalg RSA -keysize 4096 -validity 10000
 ```
 
-Dafür muss die Umgebungsvariable `JAVA_HOME` auf das Java von Android Studio zeigen
-(z. B. `C:\Program Files\Android\Android Studio\jbr`).
+`keytool` fragt nach einem Passwort (beim Tippen unsichtbar) und nach ein paar Angaben zu dir. Diese
+Angaben stehen später in der APK und sind für jeden lesbar; ein Spitzname oder „TagCheck“ reicht.
 
-**So installieren deine Freunde die App:**
+### Einmalig: Passwörter eintragen
 
-1. Die APK auf dem Handy antippen (z. B. im Download-Ordner oder im Messenger).
-2. Android fragt, ob die App (Browser, Messenger, Dateien) Apps installieren darf: **Einstellungen**
-   tippen, **Aus dieser Quelle zulassen** einschalten, zurück.
-3. **Installieren** tippen. Google Play Protect warnt eventuell vor einer unbekannten App; dann
-   **Weitere Details → Trotzdem installieren**.
+1. Öffne `anzeigen-check\app\android\keystore.properties` mit einem Texteditor. Fehlt die Datei,
+   kopiere `keystore.properties.beispiel` daneben und benenne die Kopie so um.
+2. Ersetze `HIER-KEYSTORE-PASSWORT` und `HIER-SCHLUESSEL-PASSWORT` durch dein Passwort (bei einem
+   neu mit `keytool` erzeugten Schlüssel zweimal dasselbe). Ohne Anführungszeichen; ein `\` im
+   Passwort schreibst du doppelt.
+3. Speichern. Die Datei steht in `.gitignore` und wird nie hochgeladen.
 
-> **Wichtig zu Updates:** Die Debug-APK ist mit einem Schlüssel unterschrieben, den Android Studio
-> auf deinem Computer erzeugt hat. Neue Versionen lassen sich nur über die alte Version
-> installieren, wenn sie vom **selben Computer** stammen. Sonst meldet Android „App nicht
-> installiert“; dann die alte App zuerst deinstallieren (die gespeicherten Ergebnisse gehen dabei
-> verloren, sonst nichts).
+### APK bauen
 
-## 7. Nach Änderungen am Code
+Im Terminal im Ordner `anzeigen-check`:
 
-Wenn sich etwas in `core`, `app\www` oder an den Texten geändert hat:
+```powershell
+node release-app.mjs
+```
 
-1. Im Terminal im Ordner `app`: `npm run sync`
-2. In Android Studio wieder auf **Run** (▶) klicken bzw. eine neue APK bauen.
+Das Skript baut die App, unterschreibt sie, prüft die Signatur und legt die Datei als
+`dist\tagcheck.apk` ab. Mit `node release-app.mjs --pruefen` prüfst du vorher nur, ob alles da ist.
+Es braucht ein Java der Version 17 bis 24 (z. B. JDK 21; Android Studio lädt eins über **Settings →
+Build Tools → Gradle → Gradle JDK** nach `%USERPROFILE%\.jdks`). Findet es keins, setze
+`TAGCHECK_JAVA` auf dessen Ordner.
 
-Die Versionsnummer der App steht in `app\android\app\build.gradle` (`versionName`, dazu
-`versionCode` um 1 erhöhen).
+Auf deinem eigenen Handy ist vielleicht noch die Testversion aus Abschnitt 5. Die ist anders
+unterschrieben: erst deinstallieren, dann die Release-APK installieren.
+
+## 7. Auf GitHub veröffentlichen
+
+Die Webseite verlinkt immer auf
+<https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk>, also auf die
+Datei `tagcheck.apk` im **neuesten Release** des Projekts.
+
+**Mit der GitHub-CLI** (einmalig `winget install GitHub.cli`, dann `gh auth login`):
+
+```powershell
+node release-app.mjs --github
+```
+
+Das baut die APK neu und legt das Release `app-v<Version>` mit der Datei an. Vorher müssen alle
+Änderungen committet und gepusht sein.
+
+**Ohne GitHub-CLI im Browser:**
+
+1. `node release-app.mjs` ausführen.
+2. <https://github.com/schmutzskuz/anzeigen-check/releases/new> öffnen (angemeldet).
+3. **Choose a tag:** `app-v1.0.0` eintippen (die Version aus `app/version.json`) und
+   **Create new tag** wählen. **Target:** `main`.
+4. **Titel:** `TagCheck Android 1.0.0 (Beta)`.
+5. **Beschreibung:** z. B. „Die Android-App ist in der Testphase – Fehler bitte an
+   info@tagcheck.info melden. Anleitung: https://tagcheck.info/app.html“.
+6. `dist\tagcheck.apk` in den Anhang-Bereich ziehen und warten, bis der Upload fertig ist. Der Name
+   muss genau `tagcheck.apk` sein.
+7. **Set as a pre-release** *nicht* ankreuzen, **Set as the latest release** angekreuzt lassen.
+8. **Publish release** und danach den Download-Link oben im Browser testen.
+
+> **Warum kein „Pre-release“?** Der Link `releases/latest/download/…` überspringt Pre-releases; er
+> liefe ins Leere. Die Testphase zeigt stattdessen der Zusatz „(Beta)“.
+> Legst du in diesem Projekt noch andere Releases an (z. B. für die Firefox-Datei), nimm dort den
+> Haken bei **Set as the latest release** heraus, sonst zeigt der Link auf ein Release ohne APK.
+
+Freunde und Tester schickst du auf <https://tagcheck.info/app.html>; dort steht die Anleitung zum
+Installieren. Die Webseite erst bereitstellen (Plesk), wenn das Release online ist.
+
+## 8. Neue Version, Beta-Schalter, Änderungen
+
+- **Version:** nur in `app\version.json` ändern: `versionName` (z. B. `1.0.1`) und `versionCode`
+  (immer um 1 höher, sonst verweigert Android das Update). Danach Abschnitt 6 und 7.
+- **Beta-Kennzeichnung abschalten:** in `app\version.json` `"beta": false` setzen und
+  `node build.mjs` ausführen. Das entfernt das Schild in der App und auf der Webseite samt Hinweissatz.
+- **Nach Änderungen am Code** (`core`, `app\www`, `app\texte`): im Ordner `app` `npm run sync`, dann in
+  Android Studio **Run** (▶) bzw. eine neue Release-APK bauen.
 
 ## Wie die App arbeitet
+
+- Beim ersten Start erklärt eine kurze Einführung (3 Seiten) das Teilen, die Ampel und die Daten.
+  Das **?** oben öffnet sie wieder. Ein beim ersten Start geteilter Link wird erst danach geprüft.
 
 - Die App lädt die geteilte Anzeige, die Suche für den Preisvergleich und bei Warnsignalen die
   weiteren Anzeigen des Verkäufers **direkt vom Handy**, ohne Cookies und ohne deine
@@ -151,7 +213,10 @@ Die Versionsnummer der App steht in `app\android\app\build.gradle` (`versionName
 |---|---|
 | Android Studio zeigt das Handy nicht an | Anderes USB-Kabel probieren (manche laden nur), am Handy die Meldung „USB-Debugging zulassen?“ bestätigen, beim Verbinden „Dateiübertragung“ wählen |
 | „SDK location not found“ | Android Studio einmal normal starten und das SDK installieren lassen, dann das Projekt neu öffnen |
-| „App nicht installiert“ beim Update | Alte Version deinstallieren (siehe Hinweis in Abschnitt 6) |
+| „App nicht installiert“ beim Update | Die alte Version ist anders unterschrieben (z. B. die Testversion aus Android Studio): deinstallieren, dann neu installieren. Bei neuen Releases auch prüfen, ob `versionCode` höher ist |
+| „Release-Signatur fehlt“ oder „In … fehlt noch: storePassword“ | Passwörter in `app\android\keystore.properties` eintragen (Abschnitt 6) |
+| „keystore password was incorrect“ | Passwort in `keystore.properties` prüfen; ein `\` muss doppelt stehen |
+| Der Download-Link der Webseite meldet „Not Found“ | Noch kein Release mit `tagcheck.apk`, oder es ist als Pre-release markiert (Abschnitt 7) |
 | Im Panel steht „Herkunft nicht erlaubt“ | Abschnitt 3: `android-app://info.tagcheck.app` in `config.php` eintragen |
 | TagCheck fehlt im Teilen-Menü | App einmal öffnen; im Teilen-Menü auf **Mehr** tippen |
 | „Kleinanzeigen hat die Anzeige nicht geliefert“ | Später noch einmal versuchen; bei Fehler 403 oder 429 hat Kleinanzeigen zu viele Abrufe von deinem Anschluss bemerkt |

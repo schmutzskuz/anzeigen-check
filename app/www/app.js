@@ -16,7 +16,8 @@
   const ANZEIGE_TIMEOUT_MS = 20000;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen und Klappzustand bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand']);
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand', 'einfuehrungGesehen']);
+  const KONTAKT = 'mailto:info@tagcheck.info';
 
   const $ = (id) => document.getElementById(id);
   let zustand = AC.ablauf.leererZustand(null);
@@ -67,11 +68,84 @@
   }
 
   function zurueck() {
+    if (!$('einfuehrung').hidden) return zurueckInEinfuehrung();
     if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
     else if (ansichtJetzt === 'ergebnis') zeige('start');
     else return false;
     return true;
   }
+
+  /* ---------- Einführung ---------- */
+
+  const bahn = $('intro-bahn');
+  const introSeiten = bahn.querySelectorAll('.intro-seite');
+  let introSeite = 0;
+  let erststart = false;
+  // Beim ersten Start geteilter Text: erst prüfen, wenn die Einführung (mit dem Datenhinweis) zu ist
+  let wartenderText = null;
+
+  function zeigeEinfuehrung(beimErststart = false) {
+    erststart = beimErststart;
+    $('einfuehrung').hidden = false;
+    document.body.classList.add('intro-offen');
+    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = true;
+    $('intro-wartet').hidden = true;
+    bahn.scrollLeft = 0;
+    setzeIntroSeite(0);
+  }
+
+  function setzeIntroSeite(nummer) {
+    introSeite = Math.max(0, Math.min(introSeiten.length - 1, nummer));
+    document.querySelectorAll('.punkte span').forEach((punkt, i) => punkt.classList.toggle('aktiv', i === introSeite));
+    introSeiten.forEach((seite, i) => seite.setAttribute('aria-hidden', String(i !== introSeite)));
+    $('intro-weiter').textContent = t(introSeite === introSeiten.length - 1 ? 'introLos' : 'introWeiter');
+  }
+
+  const geheZuIntroSeite = (nummer) => bahn.scrollTo({ left: nummer * bahn.clientWidth, behavior: 'smooth' });
+
+  function schliesseEinfuehrung() {
+    $('einfuehrung').hidden = true;
+    document.body.classList.remove('intro-offen');
+    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = false;
+    erststart = false;
+    AC.speicher.set({ einfuehrungGesehen: true }).catch(() => {});
+    const text = wartenderText;
+    wartenderText = null;
+    if (text !== null) pruefe(text);
+  }
+
+  /** Zurück-Taste: eine Seite zurück; auf der ersten Seite schließen bzw. beim ersten Start die App. */
+  function zurueckInEinfuehrung() {
+    if (introSeite > 0) geheZuIntroSeite(introSeite - 1);
+    else if (erststart) return false;
+    else schliesseEinfuehrung();
+    return true;
+  }
+
+  /** Geteilter Text aus einer anderen App. */
+  function empfange(text) {
+    if (!$('einfuehrung').hidden) {
+      if (erststart) {
+        wartenderText = text;
+        $('intro-wartet').hidden = false;
+        return;
+      }
+      schliesseEinfuehrung();
+    }
+    pruefe(text);
+  }
+
+  bahn.addEventListener('scroll', () => {
+    const nummer = Math.round(bahn.scrollLeft / (bahn.clientWidth || 1));
+    if (nummer !== introSeite) setzeIntroSeite(nummer);
+  }, { passive: true });
+  window.addEventListener('resize', () => { bahn.scrollLeft = introSeite * bahn.clientWidth; });
+  $('intro-weiter').addEventListener('click', () => {
+    if (introSeite < introSeiten.length - 1) geheZuIntroSeite(introSeite + 1);
+    else schliesseEinfuehrung();
+  });
+  $('intro-ueberspringen').addEventListener('click', schliesseEinfuehrung);
+  $('hilfe').addEventListener('click', () => zeigeEinfuehrung(false));
 
   /* ---------- Link erkennen ---------- */
 
@@ -192,9 +266,9 @@
 
   /* ---------- Links ---------- */
 
-  /** Links öffnen im Browser bzw. in der Kleinanzeigen-App, nie in der App selbst. */
+  /** Links öffnen im Browser, Mailprogramm bzw. in der Kleinanzeigen-App, nie in der App selbst. */
   function oeffneExtern(url) {
-    if (typeof url !== 'string' || !url.startsWith('https://')) return;
+    if (typeof url !== 'string' || !(url.startsWith('https://') || url === KONTAKT)) return;
     if (TagCheck) TagCheck.oeffne({ url }).catch((fehler) => console.warn('[TagCheck]', fehler));
     else window.open(url, '_blank', 'noopener');
   }
@@ -244,6 +318,9 @@
   function uebersetze() {
     AC.i18n.uebersetzeSeite(document);
     $('zurueck').setAttribute('aria-label', t('appZurueck'));
+    $('hilfe').setAttribute('aria-label', t('introHilfe'));
+    $('einfuehrung').setAttribute('aria-label', t('introTitel'));
+    setzeIntroSeite(introSeite);
     $('version').textContent = t('appVersion', appVersion);
   }
 
@@ -269,7 +346,7 @@
     };
     const [info, gemerkt] = await Promise.all([
       App ? App.getInfo().catch(() => null) : null,
-      AC.speicher.get('klappzustand').catch(() => ({})),
+      AC.speicher.get(['klappzustand', 'einfuehrungGesehen']).catch(() => ({})),
       AC.i18n.laden(),
     ]);
     const version = info?.version ?? '0';
@@ -278,7 +355,9 @@
     appVersion = version;
     if (gemerkt?.klappzustand && typeof gemerkt.klappzustand === 'object') ansicht.setzeKlappzustand(gemerkt.klappzustand);
     uebersetze();
+    for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');
+    if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
 
     // Zurück-Taste von Android: erst zur vorigen Ansicht, auf der Startseite App schließen
     App?.addListener('backButton', () => {
@@ -286,9 +365,9 @@
     });
     // "Teilen → TagCheck": Text beim Start und während die App läuft
     if (TagCheck) {
-      TagCheck.addListener('geteilt', (ereignis) => pruefe(ereignis?.text));
+      TagCheck.addListener('geteilt', (ereignis) => empfange(ereignis?.text));
       const geteilt = await TagCheck.geteilterText().catch(() => null);
-      if (geteilt?.text) pruefe(geteilt.text);
+      if (geteilt?.text) empfange(geteilt.text);
     }
   }
 

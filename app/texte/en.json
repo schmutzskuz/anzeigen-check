@@ -1,0 +1,92 @@
+{
+  "appDatenHinweis": {
+    "message": "TagCheck loads the listing directly from your phone. Photos and texts stay there; only checksums and a few details such as price and category go to the server."
+  },
+  "betaSchild": {
+    "message": "Beta"
+  },
+  "betaVorMail": {
+    "message": "The Android app is in testing – please report bugs to"
+  },
+  "betaNachMail": {
+    "message": "."
+  },
+  "introTitel": {
+    "message": "Introduction"
+  },
+  "introHilfe": {
+    "message": "Show introduction"
+  },
+  "introUeberspringen": {
+    "message": "Skip"
+  },
+  "introWeiter": {
+    "message": "Next"
+  },
+  "introLos": {
+    "message": "Get started"
+  },
+  "introLinkWartet": {
+    "message": "The shared link will be checked afterwards."
+  },
+  "introTeilenTitel": {
+    "message": "How to check a listing"
+  },
+  "introTeilenSchritt1": {
+    "message": "Open the listing in the Kleinanzeigen app"
+  },
+  "introTeilenSchritt2": {
+    "message": "Tap “Share”"
+  },
+  "introTeilenSchritt3": {
+    "message": "Choose TagCheck"
+  },
+  "introTeilenAlternative": {
+    "message": "Or paste the link to the listing here in the app."
+  },
+  "introBildAnzeige": {
+    "message": "Listing"
+  },
+  "introBildTeilen": {
+    "message": "Share"
+  },
+  "introErgebnisTitel": {
+    "message": "How to read the result"
+  },
+  "introErgebnisScore": {
+    "message": "The score goes from 0 to 100. The higher, the less suspicious."
+  },
+  "introErgebnisGruende": {
+    "message": "The reasons are listed below. A red light is a warning sign, not proof."
+  },
+  "introBildGrund1": {
+    "message": "Same photo used by another seller"
+  },
+  "introBildGrund2": {
+    "message": "Price far below comparable offers"
+  },
+  "introDatenTitel": {
+    "message": "Your data"
+  },
+  "introDatenFotos": {
+    "message": "Photos and texts stay on your phone."
+  },
+  "introDatenPruefsummen": {
+    "message": "Only checksums and a few details such as price and category go to the server."
+  },
+  "introDatenKonto": {
+    "message": "No account, no tracking."
+  },
+  "introBildHandy": {
+    "message": "Your phone"
+  },
+  "introBildInhalte": {
+    "message": "Photos, texts"
+  },
+  "introBildNur": {
+    "message": "checksums only"
+  },
+  "introBildServer": {
+    "message": "Server"
+  }
+}

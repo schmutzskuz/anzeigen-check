@@ -10,7 +10,9 @@ Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Beg
 - Kompletter, lauffähiger Code ohne Platzhalter oder TODO-Stubs.
 - Kommentare auf Deutsch. UI-Texte zweisprachig über `core/_locales` (Englisch = `default_locale`,
   Deutsch); geladen von `core/i18n.js`, damit sich die Sprache in den Einstellungen wählen lässt
-  (Automatisch / English / Deutsch). Neue Texte immer in **beiden** `messages.json` anlegen.
+  (Automatisch / English / Deutsch). Neue Texte immer in **beiden** `messages.json` anlegen;
+  Texte, die nur die App braucht, in `app/texte/{de,en}.json` (build.mjs hängt sie nur an die
+  App-Kopie an, so bleibt die Erweiterung unverändert).
   Erkennungsregeln und Suchwörter bleiben deutsch.
 
 ---
@@ -46,6 +48,8 @@ anzeigen-check/
 │   └── icons/
 ├── app/                         # Android-App (Capacitor 8), siehe docs/APP.md
 │   ├── capacitor.config.json    # App-ID info.tagcheck.app
+│   ├── version.json             # versionName, versionCode, beta – einzige Quelle
+│   ├── texte/{de,en}.json       # Texte nur für die App
 │   ├── www/                     # Oberfläche: index.html, app.js, netz.js (CapacitorHttp),
 │   │                            # speicher.js (IndexedDB), einstellungen.js, app.css
 │   │                            # + core/, _locales/, icons/, capacitor.js (Kopien, nicht im Git)
@@ -58,6 +62,7 @@ anzeigen-check/
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
 ├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz
+├── release-app.mjs              # signierte Release-APK dist/tagcheck.apk, GitHub-Release
 ├── tests/                       # ALLE Tests (siehe tests/LIESMICH.md)
 │   ├── alle.mjs                 # node tests/alle.mjs – Build + alle schnellen Tests
 │   ├── chrome.mjs               # node tests/chrome.mjs – Chrome-Gesamttest (~10 min)
@@ -262,7 +267,7 @@ Umgesetzt so:
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
 
-### Android-App (App 0.1.0, 29.11.2026)
+### Android-App (seit 0.1.0, aktuell 1.0.0 Beta, 29.11.2026)
 - Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
   `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
 - Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
@@ -282,9 +287,25 @@ Umgesetzt so:
   `Origin: android-app://info.tagcheck.app` → in `config.php` unter `allowed_origins` eintragen.
 - Speicher: IndexedDB (`app/www/speicher.js`), `allowBackup="false"`. Einstellungen: Sprache,
   Preisvergleich automatisch, Anonyme Hashes teilen, Zwischenspeicher leeren, Datenschutz, Ko-fi.
-- Getestet im Browser mit nachgebildetem CapacitorHttp gegen `docs/samples` (31/31) und als
+- Getestet im Browser mit nachgebildetem CapacitorHttp gegen `docs/samples` (56/56) und als
   Debug-APK gebaut; auf einem echten Handy noch nicht geprüft.
-- Noch offen: Release-Signatur, Play Store, iOS.
+- **Release (App 1.0.0, 29.11.2026):** `node release-app.mjs` (bzw. `npm run release` in `app/`)
+  baut `dist/tagcheck.apk`. Signatur aus `app/android/keystore.properties` (nicht im Git, Vorlage
+  `.beispiel`); Keystore `F:\Keys\tagcheck-release.jks`, Alias `tagcheck`. **Diese Datei und den
+  Keystore nie lesen, ausgeben oder committen.** Probebuild mit anderer Signaturdatei:
+  `--signatur <datei>`. Braucht JDK 17–24 (nicht das JBR 25 aus Android Studio).
+- **GitHub-Release:** Tag `app-v<Version>`, Datei `tagcheck.apk`, **kein Pre-release** und „latest“:
+  Die Webseite verlinkt `releases/latest/download/tagcheck.apk`. Andere Releases im Repo nie als
+  „latest“ markieren. `--github` nutzt `gh` (auf diesem Rechner noch nicht installiert); Anleitung
+  für den Browser in `docs/APP.md`. Webseite erst bereitstellen, wenn das Release online ist.
+- **Version:** nur `app/version.json` (`versionCode` bei jedem Release + 1). **Beta:** `beta` dort;
+  `build.mjs` erzeugt `app/www/fassung.js` und füllt auf der Webseite die Markierungen
+  `<!-- beta:schild|wort|hinweis -->` (Texte in `build.mjs` → `schreibeBeta`).
+- **Einführung:** 3 Wischseiten in `app/www/index.html` (`#einfuehrung`), beim ersten Start
+  (`einfuehrungGesehen`) und über „?“; geteilte Links warten beim ersten Start. Die Hilfeseiten
+  `website/app.html` und `website/en/app.html` entsprechen ihr inhaltlich (Bilder
+  `website/assets/app-*.webp` sind Bildschirmfotos davon) – bei Änderungen beides anpassen.
+- Noch offen: Play Store, automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
@@ -601,7 +622,7 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
   `tests/chrome/`), nie nur im Scratchpad. Pfade über `tests/hilfe.cjs`, fehlende Beispielseiten
   überspringen statt abbrechen, keine Inhalte aus `docs/samples/` in Tests kopieren.
 - Vor jedem Push die Version erhöhen: Erweiterung in `manifest.json`, Backend in der
-  Health-Antwort, App in `app/android/app/build.gradle` (`versionName`, `versionCode` + 1), jeweils
+  Health-Antwort, App in `app/version.json` (`versionName`, `versionCode` + 1), jeweils
   nur wenn sich dieser Teil geändert hat; Änderungen in `core/` betreffen Erweiterung und App. Schema: dritte Stelle bei
   Fehlerbehebungen (0.11.0 → 0.11.1), zweite Stelle bei neuen Funktionen oder Regeln
   (0.11.1 → 0.12.0). Dazu einen Eintrag in `CHANGELOG.md` mit Datum und kurzer Beschreibung auf

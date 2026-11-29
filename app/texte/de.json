@@ -1,0 +1,92 @@
+{
+  "appDatenHinweis": {
+    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. Fotos und Texte bleiben dort; an den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie."
+  },
+  "betaSchild": {
+    "message": "Beta"
+  },
+  "betaVorMail": {
+    "message": "Die Android-App ist in der Testphase – Fehler bitte an"
+  },
+  "betaNachMail": {
+    "message": "melden."
+  },
+  "introTitel": {
+    "message": "Einführung"
+  },
+  "introHilfe": {
+    "message": "Einführung anzeigen"
+  },
+  "introUeberspringen": {
+    "message": "Überspringen"
+  },
+  "introWeiter": {
+    "message": "Weiter"
+  },
+  "introLos": {
+    "message": "Los geht’s"
+  },
+  "introLinkWartet": {
+    "message": "Der geteilte Link wird danach geprüft."
+  },
+  "introTeilenTitel": {
+    "message": "So prüfst du eine Anzeige"
+  },
+  "introTeilenSchritt1": {
+    "message": "In der Kleinanzeigen-App die Anzeige öffnen"
+  },
+  "introTeilenSchritt2": {
+    "message": "Auf „Teilen“ tippen"
+  },
+  "introTeilenSchritt3": {
+    "message": "TagCheck auswählen"
+  },
+  "introTeilenAlternative": {
+    "message": "Oder füge den Link der Anzeige hier in der App ein."
+  },
+  "introBildAnzeige": {
+    "message": "Anzeige"
+  },
+  "introBildTeilen": {
+    "message": "Teilen"
+  },
+  "introErgebnisTitel": {
+    "message": "So liest du das Ergebnis"
+  },
+  "introErgebnisScore": {
+    "message": "Der Score geht von 0 bis 100. Je höher, desto unauffälliger."
+  },
+  "introErgebnisGruende": {
+    "message": "Darunter stehen die Gründe. Eine rote Ampel ist ein Warnzeichen, kein Beweis."
+  },
+  "introBildGrund1": {
+    "message": "Gleiches Foto bei anderem Verkäufer"
+  },
+  "introBildGrund2": {
+    "message": "Preis weit unter Vergleichsangeboten"
+  },
+  "introDatenTitel": {
+    "message": "Deine Daten"
+  },
+  "introDatenFotos": {
+    "message": "Fotos und Texte bleiben auf dem Handy."
+  },
+  "introDatenPruefsummen": {
+    "message": "An den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie."
+  },
+  "introDatenKonto": {
+    "message": "Kein Konto, kein Tracking."
+  },
+  "introBildHandy": {
+    "message": "Dein Handy"
+  },
+  "introBildInhalte": {
+    "message": "Fotos, Texte"
+  },
+  "introBildNur": {
+    "message": "nur Prüfsummen"
+  },
+  "introBildServer": {
+    "message": "Server"
+  }
+}

@@ -184,7 +184,8 @@ enthalten. Sie dienen dem sicheren Betrieb.
 Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking und keine
 Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
 Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
-an. Links zu den Stores oder zu Ko-fi öffnen erst beim Klick die Seite des jeweiligen Anbieters.
+an. Links zu den Stores, zu GitHub (Download der Android-App) oder zu Ko-fi öffnen erst beim Klick die
+Seite des jeweiligen Anbieters; dann gelten dessen Datenschutzbestimmungen.
 
 ## Android-App
 
@@ -206,7 +207,8 @@ Unterschiede zur Erweiterung:
 - Der Server ist fest eingestellt (`api.tagcheck.info`). Die App weist sich dort mit der Kennung
   `android-app://info.tagcheck.app` aus.
 - Lokal im App-Speicher des Handys liegt dasselbe wie im Browser (siehe „Was in deinem Browser
-  passiert“). Die Seite der geprüften Anzeige selbst wird nicht gespeichert. Die App ist von der
+  passiert“), dazu der Vermerk, dass du die Einführung gesehen hast. Die Seite der geprüften Anzeige
+  selbst wird nicht gespeichert. Die App ist von der
   Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
   die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
 - Die App braucht nur die Berechtigung **Internet**.

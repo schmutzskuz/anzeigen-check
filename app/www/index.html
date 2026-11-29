@@ -14,6 +14,8 @@
     <button type="button" id="zurueck" class="symbol" hidden data-i18n-title="appZurueck" aria-label="">‹</button>
     <img src="icons/icon.svg" width="28" height="28" alt="" class="logo">
     <span class="name">TagCheck</span>
+    <span id="beta-schild" class="beta-schild" data-i18n="betaSchild" hidden></span>
+    <button type="button" id="hilfe" class="hilfe" data-i18n-title="introHilfe">?</button>
     <button type="button" id="zu-einstellungen" class="textknopf" data-i18n="einstellungen"></button>
   </header>
 
@@ -29,6 +31,7 @@
       </form>
       <p class="hinweis" data-i18n="appTeilenHinweis"></p>
       <p class="hinweis" data-i18n="appDatenHinweis"></p>
+      <p class="hinweis beta-hinweis" hidden><span data-i18n="betaVorMail"></span> <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> <span data-i18n="betaNachMail"></span></p>
     </section>
 
     <!-- Ergebnis: dasselbe Panel wie in der Erweiterung (core/ansicht.js) -->
@@ -81,7 +84,98 @@
     </section>
   </main>
 
+  <!-- Einführung: beim ersten Start und über "?" in der Kopfleiste, drei Seiten zum Wischen -->
+  <section id="einfuehrung" role="dialog" aria-modal="true" hidden>
+    <div class="intro-kopf">
+      <button type="button" id="intro-ueberspringen" class="textknopf" data-i18n="introUeberspringen"></button>
+    </div>
+
+    <div id="intro-bahn">
+      <article class="intro-seite">
+        <div class="bild bild-teilen" aria-hidden="true">
+          <div class="miniaturkarte">
+            <span class="foto"></span>
+            <span class="zeile lang"></span>
+            <span class="zeile kurz"></span>
+            <span class="teilenknopf">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.6l6.8-4.2M8.6 13.4l6.8 4.2"/></svg>
+              <span data-i18n="introBildTeilen"></span>
+            </span>
+          </div>
+          <span class="pfeil-unten">↓</span>
+          <div class="teilenblatt">
+            <span class="appkreis"></span>
+            <span class="appkreis"></span>
+            <span class="ziel"><img src="icons/icon-128.png" alt="" width="44" height="44"><span>TagCheck</span></span>
+            <span class="appkreis"></span>
+          </div>
+        </div>
+        <h2 data-i18n="introTeilenTitel"></h2>
+        <ol>
+          <li data-i18n="introTeilenSchritt1"></li>
+          <li data-i18n="introTeilenSchritt2"></li>
+          <li data-i18n="introTeilenSchritt3"></li>
+        </ol>
+        <p data-i18n="introTeilenAlternative"></p>
+      </article>
+
+      <article class="intro-seite">
+        <div class="bild bild-ergebnis" aria-hidden="true">
+          <div class="miniaturkarte">
+            <div class="ergebniskopf">
+              <img src="icons/rot-128.png" alt="" width="40" height="40">
+              <span><span class="zahl">35<small>/100</small></span><span class="urteil rot" data-i18n="ampelRot"></span></span>
+            </div>
+            <div class="grund"><span data-i18n="introBildGrund1"></span><b>−35</b></div>
+            <div class="grund"><span data-i18n="introBildGrund2"></span><b>−30</b></div>
+          </div>
+          <ul class="ampeln">
+            <li class="gruen"><b>70–100</b> <span data-i18n="ampelGruen"></span></li>
+            <li class="gelb"><b>41–69</b> <span data-i18n="ampelGelb"></span></li>
+            <li class="rot"><b>0–40</b> <span data-i18n="ampelRot"></span></li>
+          </ul>
+        </div>
+        <h2 data-i18n="introErgebnisTitel"></h2>
+        <p data-i18n="introErgebnisScore"></p>
+        <p data-i18n="introErgebnisGruende"></p>
+      </article>
+
+      <article class="intro-seite">
+        <div class="bild bild-daten" aria-hidden="true">
+          <div class="kasten">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+            <b data-i18n="introBildHandy"></b>
+            <span data-i18n="introBildInhalte"></span>
+          </div>
+          <div class="leitung">
+            <span data-i18n="introBildNur"></span>
+            <span class="pfeil-rechts">→</span>
+            <code>9f3a…c1</code>
+          </div>
+          <div class="kasten">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/></svg>
+            <b data-i18n="introBildServer"></b>
+          </div>
+        </div>
+        <h2 data-i18n="introDatenTitel"></h2>
+        <ul class="punkteliste">
+          <li data-i18n="introDatenFotos"></li>
+          <li data-i18n="introDatenPruefsummen"></li>
+          <li data-i18n="introDatenKonto"></li>
+        </ul>
+        <p><a href="https://tagcheck.info/datenschutz.html" data-i18n="datenschutzLink"></a></p>
+      </article>
+    </div>
+
+    <div class="intro-fuss">
+      <div class="punkte" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p id="intro-wartet" class="hinweis" data-i18n="introLinkWartet" hidden></p>
+      <button type="button" id="intro-weiter" class="haupt"></button>
+    </div>
+  </section>
+
   <script src="capacitor.js"></script>
+  <script src="fassung.js"></script>
   <script src="core/i18n.js"></script>
   <script src="core/selectors.js"></script>
   <script src="core/parser.js"></script>

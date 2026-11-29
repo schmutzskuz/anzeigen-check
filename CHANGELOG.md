@@ -1,7 +1,21 @@
 # Changelog
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
-App = `versionName` in `app/android/app/build.gradle`.
+App = `versionName` in `app/version.json`.
+
+## App 1.0.0 (Beta), Backend 1.2.0 (Webseite) – 29.11.2026
+
+- Release-Build der App mit eigenem Signaturschlüssel: `node release-app.mjs` baut, prüft die
+  Signatur und legt `dist/tagcheck.apk` ab, mit `--github` auch das Release `app-v<Version>`.
+  Passwörter stehen nur in der lokalen `app/android/keystore.properties` (nicht im Git).
+- Version und Versionscode der App zentral in `app/version.json`.
+- App: Einführung beim ersten Start (3 Seiten zum Wischen, „Überspringen“, „Los geht’s“), über „?“
+  in der Kopfleiste wieder aufrufbar; ein dabei geteilter Link wird erst danach geprüft.
+- App und Webseite: dezentes „Beta“-Schild mit Hinweis auf info@tagcheck.info, zentral abschaltbar
+  (`beta` in `app/version.json`). Texte nur für die App in `app/texte/`.
+- Webseite: Knopf „Android-App (APK)“, Hilfeseite `app.html` (Deutsch) und `en/app.html` (Englisch),
+  FAQ zum Handy angepasst. Datenschutzerklärung nennt den Download über GitHub.
+- Browser-Erweiterung unverändert (1.0.4).
 
 ## Erweiterung 1.0.4 – 29.11.2026
 

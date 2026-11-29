@@ -1,13 +1,13 @@
 {
   "name": "tagcheck-app",
   "private": true,
-  "version": "0.1.0",
   "description": "TagCheck als Android-App (Capacitor) – nutzt denselben Kern (../core) wie die Browser-Erweiterung",
   "license": "UNLICENSED",
   "scripts": {
     "vorbereiten": "node ../build.mjs",
     "sync": "node ../build.mjs && cap sync android",
     "apk": "node ../build.mjs && cap sync android && cd android && gradlew.bat assembleDebug",
+    "release": "node ../release-app.mjs",
     "oeffnen": "cap open android"
   },
   "dependencies": {

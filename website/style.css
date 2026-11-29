@@ -80,6 +80,21 @@ p { margin: 0; }
 .knopf.zweit { background: var(--karte); color: var(--akzent); box-shadow: inset 0 0 0 1px var(--rand); }
 .knopf.zweit:hover { box-shadow: inset 0 0 0 1px var(--akzent); }
 .hinweis { margin-top: 14px; font-size: 14px; color: var(--leise); }
+.hinweis + .hinweis { margin-top: 8px; }
+/* Dezentes Schild für die Testphase der Android-App (zentral in app/version.json abschaltbar) */
+.beta-schild {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 5px;
+  border: 1px solid var(--rand);
+  border-radius: 4px;
+  color: var(--leise);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 18px;
+  vertical-align: middle;
+}
 .fakten { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 26px 0 0; padding: 0; list-style: none; font-size: 15px; color: var(--leise); }
 .fakten li::before { content: "✓"; color: var(--gruen); font-weight: 700; margin-right: 7px; }
 
@@ -186,6 +201,32 @@ figcaption { margin-top: 12px; font-size: 14px; color: var(--leise); }
 /* Unterstützen */
 .unterstuetzen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
 .unterstuetzen p { max-width: 36em; color: var(--leise); }
+
+/* ---------- Seite zur Android-App (app.html) ---------- */
+
+.app-kopf { padding-block: 40px 56px; }
+.app-kopf, .app-abschnitt, .app-fragen { max-width: 960px; }
+.app-kopf h1 { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; font-size: clamp(34px, 5vw, 46px); letter-spacing: -0.02em; }
+.app-kopf h1 .beta-schild { margin-left: 0; font-size: 14px; }
+.app-kopf .nutzen { margin-top: 16px; }
+.app-abschnitt { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 48px; align-items: start; }
+.app-abschnitt h2 { margin-bottom: 20px; }
+.app-abschnitt h3 { margin-top: 24px; margin-bottom: 8px; }
+.app-abschnitt ol, .app-abschnitt ul { margin: 0; padding-left: 22px; }
+.app-abschnitt li + li { margin-top: 10px; }
+.app-abschnitt p, .app-abschnitt p + ol, .app-abschnitt p + ul { margin-top: 14px; }
+.app-abschnitt.breit { grid-template-columns: minmax(0, 1fr); }
+.app-abschnitt figure { margin: 0; }
+.app-abschnitt figure img { border-radius: 16px; box-shadow: var(--schatten); }
+.ampelliste { list-style: none; padding-left: 0 !important; }
+.ampelliste b { display: inline-block; min-width: 68px; }
+.ampelliste .gruen { color: var(--gruen); }
+.ampelliste .gelb { color: var(--gelb); }
+.ampelliste .rot { color: var(--rot); }
+@media (max-width: 760px) {
+  .app-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .app-abschnitt figure { max-width: 260px; }
+}
 
 /* ---------- Fuß ---------- */
 
