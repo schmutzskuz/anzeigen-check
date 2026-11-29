@@ -3,6 +3,13 @@
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
 App = `versionName` in `app/android/app/build.gradle`.
 
+## Erweiterung 1.0.4 – 29.11.2026
+
+- Die Entwicklerfassung (`extension/`) nutzt als Standard-Server jetzt ebenfalls
+  `https://api.tagcheck.info`. Eine gespeicherte frühere Standardadresse wird beim Laden der
+  Einstellungen automatisch umgestellt; eine selbst eingetragene andere Adresse bleibt.
+- Doku: Installationsanleitung und Veröffentlichungsanleitung nennen `api.tagcheck.info`.
+
 ## Erweiterung 1.0.3, Backend 1.1.2, App 0.1.0 – 29.11.2026
 
 - Neu: Android-App „TagCheck“ (Capacitor 8, Ordner `app/`, App-ID `info.tagcheck.app`). Nimmt Links

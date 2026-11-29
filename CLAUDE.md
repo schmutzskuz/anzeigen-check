@@ -227,7 +227,8 @@ Umgesetzt so:
     in `background.js`, `browser_specific_settings.gecko`),
   - `dist/store/chrome/`, `dist/store/firefox/` – Store-Fassungen: `src/ausgabe.js` wird durch eine
     Fassung mit `store: true` und fester Server-Adresse `https://api.tagcheck.info` ersetzt
-    (gleiche Installation wie `check.qrwa.de`, das für die Entwicklerfassung erreichbar bleibt)
+    (seit 1.0.4 auch Standard der Entwicklerfassung in `extension/src/einstellungen.js`; dort
+    änderbar, eine gespeicherte frühere Standardadresse wird beim Laden umgestellt)
     (`einstellungen.lade()` ignoriert dann gespeicherte Adressen; Adresse unter „Erweitert“ nur
     lesbar, Block „Kennung“ ausgeblendet),
   - `dist/tagcheck-chrome.zip`, `dist/tagcheck-firefox.zip` (eigener ZIP-Schreiber mit zlib),

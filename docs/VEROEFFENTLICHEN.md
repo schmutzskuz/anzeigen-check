@@ -30,7 +30,7 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
    braucht die Domain einmalig den Ordner `website` als Dokumentstamm:
    - **Liegt `tagcheck.info` im selben Abonnement wie das Backend** (Normalfall): In Plesk bei
      `tagcheck.info` auf **Hosting-Einstellungen** klicken und als **Dokumentenstamm** den Ordner
-     `website` im Repository-Ordner des Backends eintragen, z. B. `check.qrwa.de/website`.
+     `website` im Repository-Ordner des Backends eintragen, z. B. `api.tagcheck.info/website`.
      Speichern. Ab dann aktualisiert jedes **Bereitstellen** auch die Datenschutz-Seite.
    - **Liegt `tagcheck.info` in einem eigenen Abonnement:** Dort bei `tagcheck.info` unter **Git**
      dasselbe Repository noch einmal hinzufügen (Bereitstellungspfad `tagcheck.info`) und als
@@ -43,9 +43,10 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
 
 > Die Store-Fassung hat die Server-Adresse `https://api.tagcheck.info` fest eingebaut. In den
 > Einstellungen steht sie unter **Erweitert** nur noch zum Ansehen. Die Entwicklerfassung
-> (Ordner `extension/`) nutzt weiter `https://check.qrwa.de` – das ist dieselbe Installation mit
-> derselben Datenbank. `config.php` und die erlaubten Kennungen (`allowed_origins`) gelten für
-> beide Adressen, weil der Server nur die Kennung der Erweiterung prüft, nicht die Domain.
+> (Ordner `extension/`) nutzt dieselbe Adresse als Standard, lässt sie dort aber ändern.
+> `config.php` und die erlaubten Kennungen (`allowed_origins`) gelten für alle Adressen, unter denen
+> die Installation erreichbar ist, weil der Server nur die Kennung der Erweiterung prüft, nicht die
+> Domain.
 
 ---
 

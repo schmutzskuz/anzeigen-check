@@ -19,7 +19,7 @@ Die Erweiterung funktioniert auch ohne Server, dann entfällt nur der Datenbank-
 
 ## Teil A: Server in Plesk einrichten
 
-Die Anleitung benutzt die Adresse `check.qrwa.de`. Je nach Plesk-Version heißen einzelne
+Die Anleitung benutzt die Adresse `api.tagcheck.info`. Je nach Plesk-Version heißen einzelne
 Menüpunkte etwas anders.
 
 **Voraussetzungen:** Der aktuelle Stand des Projekts ist zu GitHub hochgeladen (Branch `main`),
@@ -28,15 +28,15 @@ und in Plesk gibt es PHP 8.2 oder neuer, MySQL oder MariaDB und die Erweiterung 
 ### 1. Subdomain anlegen
 
 1. Öffne in Plesk **Websites & Domains** → **Subdomain hinzufügen**.
-2. Name: `check`, übergeordnete Domain: `qrwa.de`.
-3. Den vorgeschlagenen Ordner (`check.qrwa.de`) lässt du so und bestätigst mit **OK**.
+2. Name: `api`, übergeordnete Domain: `tagcheck.info`.
+3. Den vorgeschlagenen Ordner (`api.tagcheck.info`) lässt du so und bestätigst mit **OK**.
 
 Wird deine Domain bei einem anderen Anbieter verwaltet, muss dort zusätzlich ein DNS-Eintrag für
-`check` auf die IP-Adresse deines Servers zeigen.
+`api` auf die IP-Adresse deines Servers zeigen.
 
 ### 2. HTTPS einschalten
 
-1. Bei `check.qrwa.de` auf **SSL/TLS-Zertifikate** klicken.
+1. Bei `api.tagcheck.info` auf **SSL/TLS-Zertifikate** klicken.
 2. Ein kostenloses Zertifikat von **Let's Encrypt** ausstellen.
 3. **Von HTTP auf HTTPS weiterleiten** einschalten.
 
@@ -44,12 +44,12 @@ Ohne gültiges Zertifikat verbindet sich die Erweiterung nicht.
 
 ### 3. PHP-Version wählen
 
-Bei `check.qrwa.de` auf **PHP** (bzw. **PHP-Einstellungen**) klicken, **8.2 oder neuer** wählen
+Bei `api.tagcheck.info` auf **PHP** (bzw. **PHP-Einstellungen**) klicken, **8.2 oder neuer** wählen
 und speichern. Die PHP-Erweiterung `pdo_mysql` ist normalerweise schon aktiv.
 
 ### 4. Programm per Git auf den Server holen
 
-1. Bei `check.qrwa.de` auf **Git** → **Repository hinzufügen** klicken.
+1. Bei `api.tagcheck.info` auf **Git** → **Repository hinzufügen** klicken.
 2. Wähle **Remote-Repository** und trage die Adresse ein:
    - **Öffentliches** GitHub-Repository: `https://github.com/schmutzskuz/anzeigen-check.git`
    - **Privates** Repository: `git@github.com:schmutzskuz/anzeigen-check.git`.
@@ -57,17 +57,17 @@ und speichern. Die PHP-Erweiterung `pdo_mysql` ist normalerweise schon aktiv.
      Repository unter **Settings → Deploy keys → Add deploy key** (Schreibzugriff **nicht**
      ankreuzen).
 3. Branch: `main`.
-4. Zielordner (Bereitstellungspfad): der Ordner der Subdomain, also `check.qrwa.de`.
+4. Zielordner (Bereitstellungspfad): der Ordner der Subdomain, also `api.tagcheck.info`.
 5. Bestätigen. Falls Plesk nicht sofort bereitstellt, klicke auf **Jetzt abrufen** und
    **Bereitstellen**.
 
-Im **Dateimanager** müssen jetzt im Ordner `check.qrwa.de` die Ordner `backend`, `docs` und
+Im **Dateimanager** müssen jetzt im Ordner `api.tagcheck.info` die Ordner `backend`, `docs` und
 `extension` liegen.
 
 ### 5. Document Root setzen
 
-1. Bei `check.qrwa.de` auf **Hosting-Einstellungen** (bzw. **Hosting**) klicken.
-2. Als **Dokumentenstamm** eintragen: `check.qrwa.de/backend/public`
+1. Bei `api.tagcheck.info` auf **Hosting-Einstellungen** (bzw. **Hosting**) klicken.
+2. Als **Dokumentenstamm** eintragen: `api.tagcheck.info/backend/public`
 3. Speichern.
 
 Das ist wichtig: Von außen darf nur der Ordner `public` erreichbar sein. Die Datei mit deinem
@@ -76,7 +76,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 ### 6. Datenbank anlegen
 
 1. **Websites & Domains** → **Datenbanken** → **Datenbank hinzufügen**.
-2. Datenbankname z. B. `anzeigencheck`, zugehörige Website: `check.qrwa.de`.
+2. Datenbankname z. B. `anzeigencheck`, zugehörige Website: `api.tagcheck.info`.
 3. Einen Datenbankbenutzer anlegen und ein starkes Passwort erzeugen lassen.
    Notiere **Datenbankname, Benutzername und Passwort**.
 4. **OK**.
@@ -90,7 +90,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 
 ### 8. config.php anlegen
 
-1. Öffne im **Dateimanager** den Ordner `check.qrwa.de/backend`.
+1. Öffne im **Dateimanager** den Ordner `api.tagcheck.info/backend`.
 2. Kopiere `config.example.php` und nenne die Kopie `config.php`.
 3. Öffne `config.php` zum Bearbeiten und trage ein:
 
@@ -116,7 +116,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 
 ### 9. Prüfen
 
-Öffne im Browser: <https://check.qrwa.de/api.php?action=health>
+Öffne im Browser: <https://api.tagcheck.info/api.php?action=health>
 
 Richtig ist diese Antwort:
 
@@ -139,9 +139,9 @@ Richtig ist diese Antwort:
 
 Er löscht Anzeigen, die seit 365 Tagen niemand mehr geöffnet hat.
 
-1. Bei `check.qrwa.de` auf **Geplante Aufgaben** → **Aufgabe hinzufügen**.
+1. Bei `api.tagcheck.info` auf **Geplante Aufgaben** → **Aufgabe hinzufügen**.
 2. Aufgabentyp: **PHP-Skript ausführen**.
-3. Skriptpfad: `check.qrwa.de/backend/cron/cleanup.php` (am besten über das Ordner-Symbol
+3. Skriptpfad: `api.tagcheck.info/backend/cron/cleanup.php` (am besten über das Ordner-Symbol
    auswählen).
 4. PHP-Version: dieselbe wie in Schritt 3.
 5. Ausführen: **täglich**, zum Beispiel um 03:15 Uhr.
@@ -237,7 +237,7 @@ Lade danach die geöffnete Anzeige neu.
    Die Zeile `moz-extension://*` ist für Firefox, dort musst du nichts kopieren. Für Edge oder
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen unter **Erweitert**: Die **Server-Adresse** ist mit
-   `https://check.qrwa.de` vorausgefüllt. Klicke auf **Verbindung testen**.
+   `https://api.tagcheck.info` vorausgefüllt. Klicke auf **Verbindung testen**.
 
 > Die Store-Fassung (Chrome Web Store, signierte Firefox-Datei) hat die Server-Adresse fest
 > eingebaut und zeigt keine Kennung; ihre Kennung trägst du einmalig beim Veröffentlichen ein,

@@ -5,11 +5,14 @@
   const api = globalThis.browser ?? globalThis.chrome;
 
   const STANDARD = Object.freeze({
-    backendUrl: 'https://check.qrwa.de', // leer = kein Datenbank-Abgleich
+    backendUrl: 'https://api.tagcheck.info', // leer = kein Datenbank-Abgleich
     teilen: true, // anonyme Hashes in der Datenbank speichern
     autoSuche: true, // bei Warnsignalen von selbst nach ähnlichen Anzeigen suchen
     sprache: 'auto', // 'auto' (Browsersprache), 'en' oder 'de'
   });
+  // Frühere Standardadresse (bis 1.0.3): gespeicherte Werte zeigen auf denselben Server, sie werden
+  // beim Laden auf die neue Adresse umgestellt
+  const FRUEHERER_STANDARD = 'https://check.qrwa.de';
 
   /**
    * "https://example.de/api.php/" → "https://example.de"
@@ -31,6 +34,7 @@
   async function lade() {
     const gespeichert = await api.storage.local.get(Object.keys(STANDARD));
     const werte = { ...STANDARD, ...gespeichert };
+    if (normalisiereUrl(werte.backendUrl) === FRUEHERER_STANDARD) werte.backendUrl = STANDARD.backendUrl;
     // Store-Fassung: Server-Adresse fest eingebaut (gespeicherte Werte zählen nicht)
     if (AC.ausgabe?.store && AC.ausgabe.backendUrl) werte.backendUrl = AC.ausgabe.backendUrl;
     return werte;

@@ -35,7 +35,6 @@ const APP_WWW = join(WURZEL, 'app', 'www');
 const DIST = join(WURZEL, 'dist');
 
 // Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten.
-// check.qrwa.de ist dieselbe Installation und bleibt für die Entwicklerfassung erreichbar.
 const STORE_BACKEND = 'https://api.tagcheck.info';
 // Datenschutzerklärung auf der Projekt-Domain (Dokumentstamm = Ordner website/)
 const DATENSCHUTZ_URL = 'https://tagcheck.info/datenschutz.html';
