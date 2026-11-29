@@ -2,6 +2,11 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Backend 1.1.1 (Webseite) – 29.11.2026
+
+- Link-Vorschau: eigenes Vorschaubild `website/assets/og.png` in 1200 × 630, Größenangaben und
+  Bildbeschreibung in beiden Sprachversionen angepasst.
+
 ## Backend 1.1.0 (Webseite) – 29.11.2026
 
 - Landingpage für https://tagcheck.info in `website/` (Deutsch, Englisch unter `/en/`): statisches
