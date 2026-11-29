@@ -442,13 +442,13 @@
     "message": "Suche läuft …"
   },
   "sucheAutoStart": {
-    "message": "Warnsignal gefunden – die Suche startet von selbst."
+    "message": "Der Preisvergleich startet von selbst."
   },
   "sucheUeberschrift": {
     "message": "Ähnliche Anzeigen"
   },
   "sucheAutomatisch": {
-    "message": "Wegen eines Warnsignals automatisch gesucht."
+    "message": "Automatisch gesucht (Preisvergleich)."
   },
   "sucheZusammenfassung": {
     "message": "Gesucht nach „$P1$“ am $P2$, $P3$ Ergebnisse geprüft.",
@@ -508,7 +508,7 @@
     }
   },
   "wartenAuto": {
-    "message": "Warnsignal gefunden – die Suche startet in $P1$ Sekunden.",
+    "message": "Die Suche startet in $P1$ Sekunden.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -836,10 +836,10 @@
     "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos und Texte selbst werden nie übertragen."
   },
   "autosucheLabel": {
-    "message": "Bei Warnsignalen automatisch nach ähnlichen Anzeigen und weiteren Anzeigen des Verkäufers suchen"
+    "message": "Preisvergleich automatisch durchführen"
   },
   "autosucheHilfe": {
-    "message": "Warnsignale sind „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ (Initialen zählen nicht) oder verdächtige Formulierungen. Die Abrufe laufen dann ohne Klick auf Kleinanzeigen, mit deinen dortigen Cookies, höchstens einmal je Anzeige bzw. Verkäufer. Ausgeschaltet wird nur auf deinen Klick gesucht."
+    "message": "Bei jeder geöffneten Anzeige sucht TagCheck einmal nach ähnlichen Anzeigen, um den Preis zu vergleichen – auf Kleinanzeigen, mit deinen dortigen Cookies. Dieselbe Suche wird 24 Stunden lang wiederverwendet; liegt ein frischer Marktpreis anderer Nutzer vor, entfällt sie ganz. Die weiteren Anzeigen des Verkäufers werden nur bei einem Warnsignal von selbst geprüft („Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“ oder verdächtige Formulierungen). Ausgeschaltet wird nur auf deinen Klick gesucht."
   },
   "speichern": {
     "message": "Speichern"
@@ -1049,5 +1049,107 @@
   },
   "abholVersandZeitdruck": {
     "message": "Dazu Zeitdruck („solange das Inserat aktiv ist“, „zeitnah“, „ohne Reservierung“)."
+  },
+  "kurzPreisOk": {
+    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ vergleichbare Angebote",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisAndere": {
+    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ vergleichbare Angebote (von anderen Nutzern)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisFoto": {
+    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ Anzeigen mit gleichem Foto",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisZuWenige": {
+    "message": "Preisvergleich: nur $P1$ vergleichbare Angebote, zu wenige",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzPreisUnsicher": {
+    "message": "Preisvergleich: Vergleich unsicher – andere Produkte gefunden"
+  },
+  "kurzPreisLaeuft": {
+    "message": "Preisvergleich läuft …"
+  },
+  "kurzPreisOffen": {
+    "message": "Preisvergleich noch nicht durchgeführt"
+  },
+  "kurzPreisMeldung": {
+    "message": "Preisvergleich nicht möglich: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzVerkaeuferGeprueft": {
+    "message": "$P1$ weitere Anzeigen des Verkäufers geprüft",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzVerkaeuferLaeuft": {
+    "message": "Weitere Anzeigen des Verkäufers werden geprüft …"
+  },
+  "kurzVerkaeuferOffen": {
+    "message": "$P1$ – nicht geprüft",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "marktVonAnderen": {
+    "message": "Marktpreis von anderen Nutzern (vor etwa $P1$ Std. ermittelt) – ohne eigene Suche. Für die Vergleichsangebote und den Foto-Abgleich selbst suchen:",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deckelPreisExtrem": {
+    "message": "Preis extrem weit unter Marktwert – Score höchstens $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzPreisWartet": {
+    "message": "Preisvergleich startet gleich …"
+  },
+  "kurzVerkaeuferKeine": {
+    "message": "Keine weiteren Anzeigen des Verkäufers"
+  },
+  "kurzVerkaeuferEine": {
+    "message": "1 weitere Anzeige des Verkäufers geprüft"
   }
 }

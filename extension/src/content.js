@@ -21,6 +21,8 @@
   const LESE_TIMEOUT_MS = 6000;
   // Kurz warten, bis die Seite vollständig gelesen ist, bevor der Server gefragt wird
   const ABGLEICH_VERZOEGERUNG_MS = 1500;
+  // Die automatische Verkäuferliste startet so viel später, damit der Preisvergleich zuerst sucht
+  const VERKAEUFER_NACHLAUF_MS = 2000;
 
   const BILDSUCHEN = [
     { name: 'Lens', titel: 'bildsucheLens', url: (b) => `https://lens.google.com/uploadbyurl?url=${b}` },
@@ -44,7 +46,7 @@
     return {
       anzeigenId, titel: null, daten: null, ergebnis: null, signatur: null, wartetSeit: Date.now(),
       abgleichGeplant: false, abgleich: null, suche: null, autoOffen: false,
-      verkaeufer: null, verkaeuferAutoOffen: false, verkaeuferOffen: true,
+      verkaeufer: null, verkaeuferAutoOffen: false,
     };
   }
 
@@ -167,6 +169,38 @@
   const abschnitt = (klasse, ueberschrift, ...inhalt) =>
     h('section', { class: `ac-abschnitt ${klasse}` }, h('h3', {}, ueberschrift), ...inhalt);
 
+  // Klappzustand von "Ähnliche Anzeigen" und "Weitere Anzeigen": Standard zu, gemerkt im Browser
+  let klappzustand = { suche: false, verkaeufer: false };
+
+  /** Gemerkten Klappzustand laden (beim Start). */
+  function ladeKlappzustand() {
+    Promise.resolve(mitApi(() => api.storage.local.get('klappzustand')))
+      .then((werte) => {
+        if (beendet || !werte?.klappzustand || typeof werte.klappzustand !== 'object') return;
+        klappzustand = { ...klappzustand, ...werte.klappzustand };
+        neuZeichnen();
+      })
+      .catch(() => {});
+  }
+
+  /**
+   * Einklappbarer Abschnitt: zugeklappt nur eine Zeile (Kurzfassung), aufgeklappt der Inhalt.
+   * @param art 'suche' | 'verkaeufer' (Schlüssel im Klappzustand)
+   * @param status 'ok' (grün: hat geklappt) oder 'grau' (nicht möglich bzw. nur Information)
+   */
+  function klappAbschnitt(art, klasse, kurzzeile, status, ...inhalt) {
+    const bereich = h('details', { class: `ac-abschnitt ac-klapp ${klasse}` },
+      h('summary', {}, h('span', { class: `ac-kurz ac-kurz-${status}` }, kurzzeile)),
+      h('div', { class: 'ac-klapp-inhalt' }, ...inhalt));
+    bereich.open = klappzustand[art] === true;
+    bereich.addEventListener('toggle', () => {
+      if (klappzustand[art] === bereich.open) return;
+      klappzustand = { ...klappzustand, [art]: bereich.open };
+      Promise.resolve(mitApi(() => api.storage.local.set({ klappzustand }))).catch(() => {});
+    });
+    return bereich;
+  }
+
   // Angezeigt wird aus Sicht des Vertrauens-Scores: Risikopunkte ziehen ab
   const punkteText = (risiko) => (risiko > 0 ? `−${risiko}` : risiko < 0 ? `+${-risiko}` : t('info'));
   const grundArt = (risiko) => (risiko > 0 ? 'ac-risiko' : risiko < 0 ? 'ac-entlastung' : 'ac-info');
@@ -251,7 +285,25 @@
    * Abschnitt mit Button bzw. Ergebnis der Suche nach ähnlichen Anzeigen.
    * @param preis Vergleichspreise aus Suche und Datenbank (vereintePreise)
    */
-  function suchAbschnitt(suche, preisBasis, preis) {
+  /** Kurzzeile "Ähnliche Anzeigen": [Text, 'ok' | 'grau']. Farbe zeigt nur, ob der Vergleich geklappt hat. */
+  function sucheKurz(suche, preisBasis, preis, unsicher) {
+    const benoetigt = AC.rules.GRENZEN.preisMinVergleichswerte;
+    if (preisBasis?.art === 'foto') {
+      return [t('kurzPreisFoto', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]), 'ok'];
+    }
+    if (suche?.status === 'laeuft') return [t('kurzPreisLaeuft'), 'grau'];
+    // Automatische Suche wartet nur auf den Mindestabstand: kein Fehler
+    if (suche?.status === 'meldung' && suche.meldung?.schluessel === 'wartenAuto') return [t('kurzPreisWartet'), 'grau'];
+    if (suche?.status === 'meldung') return [t('kurzPreisMeldung', meldungText(suche.meldung)), 'grau'];
+    if (unsicher) return [t('kurzPreisUnsicher'), 'grau'];
+    if (preis?.anzahl >= benoetigt) {
+      return [t(preis.vonAnderen ? 'kurzPreisAndere' : 'kurzPreisOk', [AC.i18n.euro(preis.median), preis.anzahl]), 'ok'];
+    }
+    if (suche?.status === 'fertig' || preis) return [t('kurzPreisZuWenige', [preis?.anzahl ?? 0]), 'grau'];
+    return [t('kurzPreisOffen'), 'grau'];
+  }
+
+  function suchAbschnitt(suche, preisBasis, preis, unsicher = false) {
     const variante = zustand.daten
       ? AC.suche.varianteAusBeschreibung(zustand.daten.titel, zustand.daten.beschreibung)?.text : null;
     const varianteZeile = variante ? h('p', { class: 'ac-eckdaten' }, t('varianteErkannt', variante)) : null;
@@ -264,7 +316,8 @@
       element.addEventListener('click', () => sucheAehnliche(zustand));
       return element;
     };
-    const teil = (...inhalt) => abschnitt('ac-suche', t('sucheUeberschrift'), ...inhalt);
+    const [kurz, status] = sucheKurz(suche, preisBasis, preis, unsicher);
+    const teil = (...inhalt) => klappAbschnitt('suche', 'ac-suche', kurz, status, ...inhalt);
 
     // Vor der Suche: Variante und ggf. Preise aus der Datenbank
     if (!suche) return teil(varianteZeile, preisAbsatz, preisBasis?.art === 'foto' ? null : angebotListe(preis), knopf(t('sucheKnopf')));
@@ -278,6 +331,12 @@
     }
 
     const d = suche.daten;
+    // Marktpreis anderer Nutzer: keine eigene Liste; auf Klick wird selbst gesucht
+    if (d.marktVonAnderen) {
+      return teil(
+        h('p', { class: 'ac-eckdaten' }, t('marktVonAnderen', Math.max(1, Math.round((d.marktAlterSekunden ?? 0) / 3600)))),
+        varianteZeile, preisAbsatz, knopf(t('sucheKnopf')));
+    }
     const hinweise = [
       !d.fotosVerglichen && t('fotosNichtVerglichen'),
       d.fotosVerglichen && d.fehlendeFotos > 0 && t('nichtVerglicheneFotos', d.fehlendeFotos),
@@ -355,12 +414,13 @@
       ];
     }
 
-    const bereich = h('details', { class: 'ac-abschnitt ac-verkaeufer' },
-      h('summary', {}, h('h3', {}, ueberschrift)),
-      h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
-    bereich.open = zustand.verkaeuferOffen;
-    bereich.addEventListener('toggle', () => { zustand.verkaeuferOffen = bereich.open; });
-    return bereich;
+    // Gezählt werden die anderen Anzeigen (ohne die geöffnete)
+    const weitere = liste ? liste.anzeigen.filter((a) => String(a.adId) !== String(daten.anzeigenId)).length : 0;
+    const kurz = liste ? (weitere > 1 ? t('kurzVerkaeuferGeprueft', weitere) : weitere === 1 ? t('kurzVerkaeuferEine') : t('kurzVerkaeuferKeine'))
+      : verkaeufer?.status === 'laeuft' ? t('kurzVerkaeuferLaeuft')
+        : verkaeufer?.status === 'meldung' ? t('kurzPreisMeldung', meldungText(verkaeufer.meldung))
+          : t('kurzVerkaeuferOffen', ueberschrift);
+    return klappAbschnitt('verkaeufer', 'ac-verkaeufer', kurz, 'grau', h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
   }
 
   function zeigePanel(ergebnis, abgleich, suche) {
@@ -381,7 +441,7 @@
       abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
         liste,
         ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
-      suchAbschnitt(suche, ergebnis.preisBasis, vereintePreise(zustand)),
+      suchAbschnitt(suche, ergebnis.preisBasis, vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
       verkaeuferAbschnitt(zustand.daten, zustand.verkaeufer),
       abgleichAbschnitt(abgleich),
       h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
@@ -469,7 +529,8 @@
       setTimeout(() => gleicheAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => gleicheSaetzeAb(ziel), ABGLEICH_VERZOEGERUNG_MS);
       setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
-      setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS);
+      // Die Verkäuferliste etwas später: Der Preisvergleich soll den Mindestabstand zuerst bekommen
+      setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS + VERKAEUFER_NACHLAUF_MS);
     }
   }
 
@@ -490,6 +551,8 @@
    */
   function vereintePreise({ abgleich, suche, anzeigenId }) {
     const pv = suche?.daten?.preisvergleich;
+    // Marktpreis anderer Nutzer: nur Median und Anzahl, keine einzelnen Angebote
+    if (pv?.vonAnderen) return pv.anzahl ? { median: pv.median, anzahl: pv.anzahl, ausDatenbank: 0, angebote: [], kategorie: pv.kategorie, vonAnderen: true } : null;
     const datenbank = abgleich?.treffer?.variantPrices ?? [];
     // Ältere gespeicherte Suchen haben keine Einzelpreise
     if (!Array.isArray(pv?.preise) && !datenbank.length) return pv?.anzahl ? pv : null;
@@ -576,11 +639,12 @@
     return antwort;
   }
 
-  /** Beim Öffnen: Gespeichertes anzeigen, sonst bei einem Warnsignal einmal selbst suchen. */
+  /** Beim Öffnen: Gespeichertes anzeigen, sonst einmal selbst suchen (Preisvergleich). */
   async function ladeSuche(ziel) {
     const antwort = await sucheAehnliche(ziel, { nurGespeichert: true });
     if (beendet || ziel !== zustand || !antwort?.keine) return;
-    ziel.autoOffen = AC.rules.bewerte(ziel.daten).warnsignal;
+    // Der Preisvergleich läuft bei jeder Anzeige von selbst (abschaltbar in den Einstellungen)
+    ziel.autoOffen = true;
     starteAutoSuche(ziel);
   }
 
@@ -748,6 +812,8 @@
       if (beendet || bereich !== 'local' || !('sprache' in aenderungen)) return;
       AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
     });
+
+    ladeKlappzustand();
 
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich
     beobachter = new MutationObserver(plane);

@@ -39,6 +39,10 @@ Lokal im Speicher der Erweiterung liegen:
   laufende Nummer, die zeigt, welche Treffer vom selben Verkäufer stammen, außerdem der
   Vergleichspreis als Median mit der Anzahl der Angebote). Sie gelten 60 Tage,
 - der Zeitpunkt der letzten Suche, um den Mindestabstand zwischen zwei Suchen einzuhalten,
+- je Suchanfrage die Ergebnisse der ersten Seite (Nummer, Titel, Preis, Ort, Nutzernummer, Link,
+  Bildadressen, Textauszug), damit dieselbe Suche bei einer weiteren Anzeige nicht erneut abgerufen
+  wird (24 Stunden),
+- welche Abschnitte im Panel aufgeklappt sind,
 - je Anzeigen-ID ein Vermerk, dass schon einmal automatisch gesucht wurde (60 Tage),
 - zu den weiteren Anzeigen eines Verkäufers je Nutzernummer: Nummer, Preis und Datum jeder
   Anzeige, ob sie als Neuware angeboten wird, ob der Titel ein Gerät nennt (Konsole, Handy …), die Prüfsumme ihres Vorschaubilds und die dazu vom
@@ -105,6 +109,7 @@ Folgendes gesendet:
 | Titel-Hash und Beschreibungs-Hash | Prüfsummen, aus denen sich der Text nicht zurücklesen lässt |
 | Titelwort-Hashes | eine Prüfsumme je Wort des Anzeigentitels (höchstens 20), ohne Reihenfolge |
 | Satz-Prüfsummen | eine Prüfsumme je längerem Satz der Beschreibung (ab 8 Wörtern, ohne Zahlen und übliche Floskeln, höchstens 30), dazu eine Prüfsumme der Nutzernummer des Verkäufers (SHA-256). Mit „Anonyme Hashes teilen“ außerdem dieselben Prüfsummen aus den Textauszügen der gefundenen ähnlichen Anzeigen und der weiteren Anzeigen des Verkäufers (je Anzeige höchstens 8 Sätze) – ohne zusätzliche Abrufe. Der Text selbst wird nicht übertragen |
+| Marktpreis | bei der automatischen Suche eine Prüfsumme der Suchanfrage und Kategorie (z. B. aus „Ps5 Digital Slim Edition“); mit „Anonyme Hashes teilen“ nach einer eigenen Suche außerdem der ermittelte Median (in Cent) und die Zahl der Vergleichsangebote. Der Server speichert je Prüfsumme nur den letzten Wert |
 | Varianten- und Ausschlusswörter | nur bei einer in der Beschreibung erkannten Variante: Prüfsummen der Suchwörter (z. B. „switch 2 zelda edition“) und von Wörtern wie „Tausch“ oder „Hülle“; werden nicht gespeichert |
 | Foto-Hashes | eine kurze Prüfsumme je Foto (höchstens 20) |
 | Preis | in Cent |
@@ -161,6 +166,7 @@ enthalten. Sie dienen dem sicheren Betrieb.
 |---|---|
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
 | Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
+| Marktpreise | wird nach 24 Stunden nicht mehr ausgeliefert, nach 2 Tagen gelöscht |
 | IP-Hash | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
 | Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
 | Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |

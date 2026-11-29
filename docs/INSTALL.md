@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"0.8.0"}
+{"ok":true,"version":"0.9.0"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -199,7 +199,7 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 ### Nach einer Aktualisierung
 
 Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
-0.7.0 und 0.8.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+0.7.0, 0.8.0 und 0.9.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
 Wenn sich Dateien im Ordner `extension` geändert haben:
@@ -231,7 +231,7 @@ Lade danach die geöffnete Anzeige neu.
    einen zweiten Rechner kommt je eine weitere Zeile dazu, wenn dort eine andere Kennung steht.
 4. Zurück in den Einstellungen: Die **Server-Adresse** ist mit `https://check.qrwa.de`
    vorausgefüllt. Klicke auf **Verbindung testen**.
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.8.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 0.9.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
@@ -300,13 +300,16 @@ Server für kurze Zeit einen Hash deiner IP-Adresse.
    genauer als der Titel. Nennt nur die **Beschreibung** die genaue Variante („Switch 2 in der
    Zelda Edition“, „Digital Edition“, „256 GB“), sucht TagCheck nach dieser Variante, vergleicht
    nur mit Anzeigen, die sie ebenfalls nennen, und zeigt „Variante aus Beschreibung erkannt: …“.
-   Mit Server kommen Preise solcher Anzeigen aus der Datenbank dazu. **Klicke deshalb bei teuren Käufen immer auf
-   die Suche**, vorher kennt das Panel den üblichen Preis meist nicht.
-   Gesucht wird auf deinen Klick. **Von selbst** startet die Suche, wenn die Anzeige ein
-   Warnsignal zeigt: „Freunde und Familie“, ein Konto jünger als 30 Tage, Kontaktdaten im Text,
-   eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“, „Anbieter“ oder „ich“ (Initialen zählen nicht) oder verdächtige Formulierungen („Spedition“ und „Zoll“ allein genügen nicht). Möchtest du das
-   nicht, entferne in den Einstellungen den Haken **Bei Warnsignalen automatisch nach ähnlichen
-   Anzeigen und weiteren Anzeigen des Verkäufers suchen** und klicke auf **Speichern**. Es bleibt bei höchstens einer Suche je Anzeige
+   Mit Server kommen Preise solcher Anzeigen aus der Datenbank dazu.
+   Der **Preisvergleich läuft bei jeder Anzeige von selbst**. Damit Kleinanzeigen nicht ständig
+   abgefragt wird, merkt sich TagCheck jede Suche 24 Stunden und nutzt sie für Anzeigen mit
+   derselben Suche weiter; hat ein anderer Nutzer den Marktpreis in den letzten 24 Stunden
+   ermittelt, kommt er vom Server und es wird gar nicht gesucht (dann steht „von anderen
+   Nutzern“ dabei – ein Klick auf **Ähnliche Anzeigen suchen** sucht trotzdem selbst).
+   Zugeklappt zeigt der Abschnitt nur eine Zeile, z. B. „Preisvergleich durchgeführt ·
+   Marktpreis Ø 622 € · 16 vergleichbare Angebote“; grün heißt, der Vergleich hat geklappt.
+   Möchtest du das nicht, entferne in den Einstellungen den Haken **Preisvergleich automatisch
+   durchführen** und klicke auf **Speichern**; dann wird nur auf Klick gesucht. Es bleibt bei höchstens einer Suche je Anzeige
    und mindestens 10 Sekunden Abstand; dann wartet das Panel kurz. Verglichen wird die erste Seite der Suchergebnisse und je
    Ergebnis das erste Foto. Kein Treffer heißt also nicht, dass es keine Kopie gibt.
 6. Im Abschnitt **Weitere Anzeigen (X)** prüft **Weitere Anzeigen des Verkäufers prüfen** die

@@ -62,3 +62,16 @@ CREATE TABLE IF NOT EXISTS ad_sentences (
     KEY idx_ad_sentences_hash (sentence_hash),
     KEY idx_ad_sentences_last_seen (last_seen)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Marktpreis je Suchanfrage: Median und Zahl der vergleichbaren Angebote, die ein Nutzer bei
+-- Kleinanzeigen gefunden hat. query_hash = FNV-1a-64 aus normalisierter Suchanfrage und
+-- Kategorie (kein Klartext). Andere Nutzer mit derselben Anfrage sparen sich 24 h die Suche.
+CREATE TABLE IF NOT EXISTS market_prices (
+    platform      VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    query_hash    BIGINT UNSIGNED NOT NULL,
+    median_cents  INT UNSIGNED NOT NULL,
+    price_count   SMALLINT UNSIGNED NOT NULL,
+    updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (platform, query_hash),
+    KEY idx_market_prices_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -442,13 +442,13 @@
     "message": "Searching …"
   },
   "sucheAutoStart": {
-    "message": "Warning sign found – the search starts automatically."
+    "message": "The price check starts automatically."
   },
   "sucheUeberschrift": {
     "message": "Similar listings"
   },
   "sucheAutomatisch": {
-    "message": "Searched automatically because of a warning sign."
+    "message": "Searched automatically (price check)."
   },
   "sucheZusammenfassung": {
     "message": "Searched for “$P1$” on $P2$, $P3$ results checked.",
@@ -508,7 +508,7 @@
     }
   },
   "wartenAuto": {
-    "message": "Warning sign found – the search starts in $P1$ seconds.",
+    "message": "The search starts in $P1$ seconds.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -836,10 +836,10 @@
     "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos and texts themselves are never transmitted."
   },
   "autosucheLabel": {
-    "message": "Automatically search for similar listings and the seller’s other listings when there are warning signs"
+    "message": "Run the price check automatically"
   },
   "autosucheHilfe": {
-    "message": "Warning signs are “Friends and Family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name such as “Private” (initials do not count) or suspicious phrases. The searches then run on Kleinanzeigen without a click, with your cookies there, at most once per listing or seller. When off, they only run when you click."
+    "message": "For every ad you open, TagCheck searches once for similar ads to compare the price – on Kleinanzeigen, with your cookies there. The same search is reused for 24 hours; if a recent market price from other users is available, no search is needed. The seller's other ads are only checked automatically on a warning sign (“friends and family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name like “Privat” or suspicious phrases). When switched off, searches only run when you click."
   },
   "speichern": {
     "message": "Save"
@@ -1049,5 +1049,107 @@
   },
   "abholVersandZeitdruck": {
     "message": "Plus time pressure (“as long as the ad is active”, “promptly”, “no reservations”)."
+  },
+  "kurzPreisOk": {
+    "message": "Price check done · market price Ø $P1$ · $P2$ comparable offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisAndere": {
+    "message": "Price check done · market price Ø $P1$ · $P2$ comparable offers (from other users)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisFoto": {
+    "message": "Price check done · market price Ø $P1$ · $P2$ ads with the same photo",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "kurzPreisZuWenige": {
+    "message": "Price check: only $P1$ comparable offers, too few",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzPreisUnsicher": {
+    "message": "Price check: comparison uncertain – other products found"
+  },
+  "kurzPreisLaeuft": {
+    "message": "Price check running …"
+  },
+  "kurzPreisOffen": {
+    "message": "Price check not done yet"
+  },
+  "kurzPreisMeldung": {
+    "message": "Price check not possible: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzVerkaeuferGeprueft": {
+    "message": "$P1$ more ads by this seller checked",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzVerkaeuferLaeuft": {
+    "message": "Checking more ads by this seller …"
+  },
+  "kurzVerkaeuferOffen": {
+    "message": "$P1$ – not checked",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "marktVonAnderen": {
+    "message": "Market price from other users (determined about $P1$ h ago) – without own search. Search yourself for the comparison offers and the photo check:",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deckelPreisExtrem": {
+    "message": "Price extremely far below market value – score at most $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "kurzPreisWartet": {
+    "message": "Price check starting shortly …"
+  },
+  "kurzVerkaeuferKeine": {
+    "message": "No other ads by this seller"
+  },
+  "kurzVerkaeuferEine": {
+    "message": "1 more ad by this seller checked"
   }
 }

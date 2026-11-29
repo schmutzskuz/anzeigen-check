@@ -330,6 +330,42 @@ final class Matcher
         ], $abfrage->fetchAll());
     }
 
+    /** Marktpreise gelten so lange (danach sucht die Erweiterung wieder selbst) */
+    public const MARKT_GUELTIG_STUNDEN = 24;
+
+    /** Speichert einen selbst ermittelten Marktpreis (überschreibt den bisherigen). */
+    public function speichereMarktpreis(array $a): void
+    {
+        $this->pdo->prepare(
+            'INSERT INTO market_prices (platform, query_hash, median_cents, price_count)
+             VALUES (?, ' . self::HEX . ', ?, ?)
+             ON DUPLICATE KEY UPDATE median_cents = VALUES(median_cents), price_count = VALUES(price_count),
+                updated_at = CURRENT_TIMESTAMP'
+        )->execute([$a['platform'], $a['queryHash'], $a['median'], $a['count']]);
+    }
+
+    /**
+     * Frischer Marktpreis zu einer Anfrage oder null.
+     *
+     * @return array{median:int, count:int, ageSeconds:int}|null
+     */
+    public function marktpreis(array $a): ?array
+    {
+        $abfrage = $this->pdo->prepare(
+            'SELECT median_cents, price_count, TIMESTAMPDIFF(SECOND, updated_at, CURRENT_TIMESTAMP) AS alter_s
+             FROM market_prices
+             WHERE platform = ? AND query_hash = ' . self::HEX . '
+               AND updated_at >= CURRENT_TIMESTAMP - INTERVAL ' . self::MARKT_GUELTIG_STUNDEN . ' HOUR'
+        );
+        $abfrage->execute([$a['platform'], $a['queryHash']]);
+        $zeile = $abfrage->fetch();
+        return $zeile ? [
+            'median' => (int) $zeile['median_cents'],
+            'count' => (int) $zeile['price_count'],
+            'ageSeconds' => max(0, (int) $zeile['alter_s']),
+        ] : null;
+    }
+
     /** @param list<int> $werte */
     private static function median(array $werte): ?int
     {

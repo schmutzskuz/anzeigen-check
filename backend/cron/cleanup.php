@@ -27,6 +27,8 @@ try {
     $saetze = $pdo->exec(
         'DELETE FROM ad_sentences WHERE last_seen < (CURRENT_TIMESTAMP - INTERVAL ' . AUFBEWAHRUNG_TAGE . ' DAY)'
     );
+    // Marktpreise gelten 24 Stunden; nach 2 Tagen werden sie entfernt
+    $pdo->exec('DELETE FROM market_prices WHERE updated_at < (CURRENT_TIMESTAMP - INTERVAL 2 DAY)');
     $abfrage = $pdo->prepare('DELETE FROM rate_limit WHERE window_start < ?');
     $abfrage->execute([time() - RATE_LIMIT_SEKUNDEN]);
 

@@ -10,10 +10,12 @@
  *   POST api.php?action=sentences → { ok: true, data: { sentenceMatches } }
  *        Satz-Hashes der Anzeige (und aus Textauszügen anderer Anzeigen) abgleichen, mit
  *        share auch speichern.
+ *   POST api.php?action=market → { ok: true, data: { market } }
+ *        Marktpreis je Suchanfrage (24 h); mit share und median/count auch speichern.
  */
 declare(strict_types=1);
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
@@ -84,7 +86,7 @@ try {
         exit;
     }
 
-    $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST'];
+    $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST', 'market' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
         fehler(404, 'Unbekannte Aktion');
     }
@@ -108,6 +110,7 @@ try {
             $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
                          LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
             $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
+            $pdo->query('SELECT 1 FROM market_prices LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
@@ -136,6 +139,7 @@ try {
         $anzeige = match ($aktion) {
             'checkImages' => Validator::checkImages($eingabe),
             'sentences' => Validator::sentences($eingabe),
+            'market' => Validator::market($eingabe),
             default => Validator::check($eingabe),
         };
     } catch (ValidierungsFehler $e) {
@@ -145,6 +149,12 @@ try {
     $matcher = new Matcher($pdo);
     if ($aktion === 'checkImages') {
         antworte(200, ['ok' => true, 'data' => ['imageMatches' => $matcher->sammelTreffer($anzeige)]]);
+    }
+    if ($aktion === 'market') {
+        if ($anzeige['share'] && $anzeige['median'] !== null) {
+            $matcher->speichereMarktpreis($anzeige);
+        }
+        antworte(200, ['ok' => true, 'data' => ['market' => $matcher->marktpreis($anzeige)]]);
     }
     if ($aktion === 'sentences') {
         if ($anzeige['share']) {

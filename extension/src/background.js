@@ -50,6 +50,12 @@ if (typeof importScripts === 'function') {
   // Satz-Fingerabdrücke: Ergebnis 24 h je Anzeige; Textauszüge anderer Anzeigen (Suche,
   // Verkäuferliste) gehen nur mit "Anonyme Hashes teilen" mit, je Anfrage höchstens 40
   const SAETZE_PRAEFIX = 'saetze:';
+  // Preisvergleich automatisch: Suchergebnisse je Anfrage (normalisierte Suchwörter + Kategorie)
+  // 24 h lokal; weitere Anzeigen mit derselben Anfrage nutzen sie ohne neuen Abruf
+  const ANFRAGE_PRAEFIX = 'anfrage:';
+  const ANFRAGE_MERKEN_MS = 24 * 60 * 60 * 1000;
+  // Ab so vielen Vergleichspreisen wird der eigene Marktpreis mit anderen geteilt
+  const MARKT_MIN_ANZAHL = 5;
   const MAX_ANDERE_AUSZUEGE = 40;
   const MAX_SAETZE_JE_AUSZUG = 8;
 
@@ -174,7 +180,8 @@ if (typeof importScripts === 'function') {
   /** Entfernt abgelaufene Einträge aus dem Zwischenspeicher. */
   async function raeumeCacheAuf() {
     const alles = await api.storage.local.get(null);
-    const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) || schluessel.startsWith(SAETZE_PRAEFIX) ? CACHE_DAUER_MS
+    const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) || schluessel.startsWith(SAETZE_PRAEFIX)
+      || schluessel.startsWith(ANFRAGE_PRAEFIX) ? CACHE_DAUER_MS
       : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS
         : schluessel.startsWith(VERKAEUFER_PRAEFIX) || schluessel.startsWith(AUTO_VERKAEUFER_PRAEFIX) ? VERKAEUFER_MERKEN_MS
           : null);
@@ -307,12 +314,46 @@ if (typeof importScripts === 'function') {
    * @param nurGespeichert nur ein früheres Ergebnis liefern, niemals suchen
    * @param automatisch ohne Klick (Warnsignal): je Anzeige nur ein einziger Versuch
    */
+  /** Schlüssel einer Suchanfrage: normalisierte Suchwörter und Kategorie (16 Hex-Zeichen). */
+  const anfrageSchluessel = (woerter, kategorie) => AC.textHash
+    .fnv1a64(`m:${AC.textHash.normalisiere(woerter.join(' '), { zahlenBehalten: true })}|${kategorie ?? ''}`)
+    .toString(16).padStart(16, '0');
+
+  /** Frischer Marktpreis anderer Nutzer zu dieser Anfrage oder null (auch bei Serverfehlern). */
+  async function marktVomServer(schluessel) {
+    const einstellungen = await AC.einstellungen.lade();
+    const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
+    if (!backendUrl) return null;
+    try {
+      const daten = await frageBackend(backendUrl, 'market', { platform: PLATTFORM, queryHash: schluessel, share: false });
+      return daten?.market?.count >= MARKT_MIN_ANZAHL ? daten.market : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Teilt den selbst ermittelten Marktpreis (nur mit "Anonyme Hashes teilen"). */
+  async function teileMarktpreis(schluessel, { median, anzahl }) {
+    const einstellungen = await AC.einstellungen.lade();
+    const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
+    if (!backendUrl || einstellungen.teilen === false || !(median > 0) || anzahl < MARKT_MIN_ANZAHL) return;
+    await frageBackend(backendUrl, 'market', {
+      platform: PLATTFORM, queryHash: schluessel, share: true, median, count: Math.min(anzahl, 500),
+    }).catch((fehler) => console.warn('[TagCheck] Marktpreis nicht geteilt:', fehler?.message ?? fehler));
+  }
+
+  /** Für den Anfrage-Cache nötige Felder eines Suchergebnisses. */
+  const fuerAnfrageCache = ({ adId, titel, preis, ort, verkaeuferId, link, bildUrl, vorschauUrl, beschreibung }) => (
+    { adId, titel, preis, ort, verkaeuferId, link, bildUrl, vorschauUrl, beschreibung });
+
   async function sucheAehnliche(anzeige, { nurGespeichert, automatisch }) {
     const schluessel = SUCHE_PRAEFIX + anzeige.anzeigenId;
     const eintrag = (await api.storage.local.get(schluessel))[schluessel];
     // Preisvergleich und Treffer werden beim Suchen berechnet. Ergebnisse einer älteren
     // Version gelten deshalb nicht mehr; eine Suche von Hand ist dann wieder möglich.
-    if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS && eintrag.stand === STAND) {
+    // Nur ein Marktpreis anderer Nutzer: Auf Klick wird trotzdem selbst gesucht (Liste, Fotos).
+    if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS && eintrag.stand === STAND
+      && !(eintrag.marktVonAnderen && !nurGespeichert && !automatisch)) {
       return { ok: true, daten: eintrag };
     }
     if (nurGespeichert) return { ok: false, keine: true };
@@ -326,21 +367,54 @@ if (typeof importScripts === 'function') {
       const frueher = (await api.storage.local.get(merker))[merker];
       if (frueher && Date.now() - frueher.zeit < SUCHE_MERKEN_MS) return { ok: false, schonVersucht: true };
     }
-    const wartenSekunden = await reserviereSuche();
-    if (wartenSekunden) return { ok: false, wartenSekunden };
-    // Vor dem Aufruf merken, damit eine abgelehnte Suche nicht bei jedem Besuch wiederholt wird
-    if (automatisch) await api.storage.local.set({ [merker]: { zeit: Date.now() } });
-
-    const ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorieVon(anzeige));
+    const kategorie = kategorieVon(anzeige);
     const ziel = AC.suche.zielKategorie(anzeige);
-    const daten = {
+    const basis = {
       zeit: Date.now(), stand: STAND, woerter, automatisch,
       // Gerät in untypischer Kategorie: Im Panel steht, in welcher Kategorie gesucht wurde
       geraeteKategorie: ziel.geaendert ? ziel.geraet : null,
-      ...(await vergleiche(anzeige, ergebnisse)),
     };
+    const anfrage = anfrageSchluessel(woerter, kategorie);
+    const merkeVersuch = () => (automatisch ? api.storage.local.set({ [merker]: { zeit: Date.now() } }) : null);
+
+    // 1. Dieselbe Anfrage wurde in den letzten 24 h schon gestellt: kein neuer Abruf
+    const gemerkt = (await api.storage.local.get(ANFRAGE_PRAEFIX + anfrage))[ANFRAGE_PRAEFIX + anfrage];
+    let ergebnisse = gemerkt && Date.now() - gemerkt.zeit < ANFRAGE_MERKEN_MS ? gemerkt.ergebnisse : null;
+    const ausAnfrageCache = Boolean(ergebnisse);
+
+    // 2. Automatisch: Marktpreis, den andere Nutzer in den letzten 24 h ermittelt haben
+    if (!ergebnisse && automatisch) {
+      const markt = await marktVomServer(anfrage);
+      if (markt) {
+        await merkeVersuch();
+        const daten = {
+          ...basis, marktVonAnderen: true, marktAlterSekunden: markt.ageSeconds,
+          geprueft: 0, treffer: [], satzQuellen: [], verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
+          fotosVerglichen: false, fehlendeFotos: 0,
+          preisvergleich: { median: markt.median, anzahl: markt.count, preise: [], variante: null, kategorie, vonAnderen: true },
+        };
+        await api.storage.local.set({ [schluessel]: daten });
+        return { ok: true, daten };
+      }
+    }
+
+    // 3. Selbst bei Kleinanzeigen suchen (Mindestabstand)
+    if (!ergebnisse) {
+      const wartenSekunden = await reserviereSuche();
+      if (wartenSekunden) return { ok: false, wartenSekunden };
+      // Vor dem Aufruf merken, damit eine abgelehnte Suche nicht bei jedem Besuch wiederholt wird
+      await merkeVersuch();
+      ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorie);
+      await api.storage.local.set({ [ANFRAGE_PRAEFIX + anfrage]: { zeit: Date.now(), ergebnisse: ergebnisse.map(fuerAnfrageCache) } });
+    } else {
+      await merkeVersuch();
+    }
+
+    const daten = { ...basis, ausAnfrageCache, ...(await vergleiche(anzeige, ergebnisse)) };
     await api.storage.local.set({ [schluessel]: daten });
     await raeumeCacheAuf();
+    // Eigene Suche: Marktpreis für andere Nutzer mit derselben Anfrage
+    if (!ausAnfrageCache) teileMarktpreis(anfrage, daten.preisvergleich);
     return { ok: true, daten };
   }
 

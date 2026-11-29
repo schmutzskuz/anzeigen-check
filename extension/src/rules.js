@@ -33,10 +33,15 @@
     nurHerstellerfoto: 10,     // einziges Foto ist ein Produktbild, teurer Artikel
     // Preisalarm gestaffelt nach Anteil am Median (härteste Stufe zuerst). Mit zusätzlichem
     // Zubehör eine Stufe härter. Erst ab preisStarkAb zählt er als starkes Signal.
-    preisStufen: [{ anteil: 0.45, punkte: 30 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
+    preisStufen: [{ anteil: 0.3, punkte: 50 }, { anteil: 0.45, punkte: 35 }, { anteil: 0.6, punkte: 20 }, { anteil: 0.7, punkte: 10 }],
     // Neuware (neu, versiegelt, OVP …) wird selten weit unter Marktpreis verkauft: strengere Stufen
-    preisStufenNeuware: [{ anteil: 0.6, punkte: 30 }, { anteil: 0.75, punkte: 20 }, { anteil: 0.85, punkte: 10 }],
-    preisStarkAb: 20,
+    preisStufenNeuware: [{ anteil: 0.45, punkte: 50 }, { anteil: 0.6, punkte: 35 }, { anteil: 0.75, punkte: 20 }, { anteil: 0.85, punkte: 10 }],
+    // Starkes Signal (Kombi-Deckel) erst ab −35. Die Regeln "Mögliches gehacktes Konto" und
+    // "Konto jünger als 30 Tage + Preisalarm" greifen weiter ab der −20-Stufe (preisMittelAb).
+    preisStarkAb: 35,
+    preisMittelAb: 20,
+    // Ab −50: Deckel 35 auch ohne weiteres Signal ("Preis extrem weit unter Marktwert")
+    preisExtremAb: 50,
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
     gehacktesKonto: 20,        // altes Konto und sehr niedriger Preis oder nur ganz neue Anzeigen
     allgemeinerName: 5,        // "Privat", "Anbieter", Initialen …
@@ -306,6 +311,20 @@
     return versandImText || (ad.versandMoeglich === true && !KEIN_VERSAND.test(text));
   }
 
+  // Defekt, Bastler, für Teile, Ersatzteilspender – nicht bei "nicht defekt", "kein Defekt"
+  const DEFEKT = /(?<!\p{L})(?:defekt\p{L}*|kaputt\p{L}*|bastler\p{L}*|f(?:ü|ue)r\s+(?:die\s+)?(?:teile|ersatzteile)|als\s+ersatzteil\p{L}*|ersatzteilspender|teilespender|ohne\s+funktion|nicht\s+funktionsf(?:ä|ae)hig|funktioniert\s+nicht)(?!\p{L})/giu;
+  const NICHT_DEFEKT_DAVOR = /(?:nicht|kein\p{L}*|ohne)\s*$/iu;
+
+  /** Wird die Ware als defekt, für Bastler oder als Ersatzteil angeboten? */
+  function istDefekt(ad) {
+    const text = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
+    for (const treffer of text.matchAll(DEFEKT)) {
+      const davor = text.slice(Math.max(0, treffer.index - 15), treffer.index);
+      if (!/^(?:defekt|kaputt)/i.test(treffer[0]) || !NICHT_DEFEKT_DAVOR.test(davor)) return true;
+    }
+    return false;
+  }
+
   /** Satz für den Grund im Panel kürzen. */
   const kurzerSatz = (satz) => (satz.length > 140 ? `${satz.slice(0, 137).trimEnd()}…` : satz);
 
@@ -547,12 +566,13 @@
     const preisGrund = gruende.find((g) => g.id === 'preis-auffaellig');
     const preisAlarm = Boolean(preisGrund);
     const preisStark = preisAlarm && preisGrund.punkte >= PUNKTE.preisStarkAb;
+    const preisMittel = preisAlarm && preisGrund.punkte >= PUNKTE.preisMittelAb;
 
     // Übernommene Konten: altes Konto mit kaum Anzeigen und sehr niedrigem Preis – oder altes
     // Konto, dessen aktive Anzeigen alle erst in den letzten Tagen eingestellt wurden.
     // Zählt einmal; "Plötzlich viele neue Anzeigen" sagt schon dasselbe.
     const altesKonto = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt);
-    const gehacktPreis = preisStark && altesKonto
+    const gehacktPreis = preisMittel && altesKonto
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
     // Nur neue Anzeigen allein sind bei alten Konten häufig harmlos (Gelegenheitsverkäufer):
     // Das zählt erst zusammen mit Preisalarm, allgemeinem Verkäufernamen oder "Freunde und Familie".
@@ -619,11 +639,15 @@
     // Zusätzlich: junges Konto ohne Abzeichen + nur Herstellerfoto + Preisalarm (jede Stufe)
     const fakeShop = jungOhneAbzeichen && preisAlarm && gruende.some((g) => g.id === 'nur-herstellerfoto');
     // … und Konto jünger als 30 Tage ohne Abzeichen + starker Preisalarm (ab der +20-Stufe)
-    const sehrNeuMitPreis = preisStark && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
+    const sehrNeuMitPreis = preisMittel && ohneAbzeichen && Boolean(verkaeufer.aktivSeit)
       && kontoAlter(verkaeufer.aktivSeit, jetzt) === 'sehrNeu';
     if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop || sehrNeuMitPreis) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
+    } else if (preisAlarm && preisGrund.punkte >= PUNKTE.preisExtremAb) {
+      // Preis extrem weit unter Marktwert: allein schon rot
+      risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
+      regel('deckel-preis-extrem', 0, t('deckelPreisExtrem', GRENZEN.maxVertrauenKombi));
     }
     // Konto jünger als 30 Tage ohne Abzeichen, Preis über 150 €: höchstens gelb
     const jungTeuer = ohneAbzeichen && verkaeufer.aktivSeit && kontoAlter(verkaeufer.aktivSeit, jetzt) === 'sehrNeu'
@@ -848,7 +872,9 @@
     // Editionen), sonst Suche und Datenbank über den Titel; zählt höchstens einmal
     let preisBasis = null;
     const fotoGruppe = fotoPreise(ad, treffer);
-    if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken' && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
+    // Defekte Ware, für Bastler oder als Ersatzteil ist zu Recht billig: kein Preisalarm
+    const preisPruefbar = ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken' && !istDefekt(ad);
+    if (preisPruefbar && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
       preisBasis = { art: 'foto', ...fotoGruppe };
       const stufen = preisStufenFuer(ad);
       const stufe = stufen.findIndex((s) => ad.preisCent < fotoGruppe.median * s.anteil);
@@ -857,7 +883,7 @@
         regel('preis-auffaellig', stufen[zubehoer ? Math.max(0, stufe - 1) : stufe].punkte,
           t(zubehoer ? 'preisAuffaelligFotoBundle' : 'preisAuffaelligFoto', [AC.i18n.euro(fotoGruppe.median), fotoGruppe.anzahl]));
       }
-    } else if (ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken') {
+    } else if (preisPruefbar) {
       const genug = (q) => q && q.anzahl >= GRENZEN.preisMinVergleichswerte && q.median > 0;
       // Plausibilität der Suche: viel teurer (oder ohne Kategorie viel billiger) als der Median
       // heißt, die Suche hat andere Produkte gefunden (z. B. das Spiel statt der Konsole)

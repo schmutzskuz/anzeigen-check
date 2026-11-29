@@ -2,6 +2,18 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.26.0, Backend 0.9.0 – 29.11.2026
+
+- Preisstufen verschärft: gebraucht < 70 % −10, < 60 % −20, < 45 % −35, < 30 % −50; Neuware
+  < 85 % −10, < 75 % −20, < 60 % −35, < 45 % −50. Starkes Signal erst ab −35, ab −50 Deckel 35
+  („Preis extrem weit unter Marktwert“). Kein Preisalarm bei Defekt/Bastler/„für Teile“.
+- Preisvergleich bei jeder Anzeige automatisch: Suchergebnisse je Anfrage 24 h lokal, Marktpreis
+  anderer Nutzer vom Server (24 h); Verkäuferliste weiter nur bei Warnsignal. Einstellung heißt
+  jetzt „Preisvergleich automatisch durchführen“.
+- Suchanfrage ohne Zubehörwörter bei Geräten; Speichergröße filtert nur, wenn danach ≥ 5 Preise bleiben.
+- Panel: „Ähnliche Anzeigen“ und „Weitere Anzeigen“ zugeklappt mit Kurzzeile, Klappzustand gemerkt.
+- Backend: Tabelle `market_prices` und Aktion `market`; **schema.sql neu importieren**.
+
 ## Erweiterung 0.25.0, Backend 0.8.0 – 28.11.2026
 
 - Satz-Fingerabdrücke: Jeder längere Satz der Beschreibung (ab 8 Wörtern, ohne Floskeln) wird

@@ -118,7 +118,11 @@
 
   /** Die bis zu 6 markantesten Wörter in der Reihenfolge des Titels (bei Bundles des Hauptartikels). */
   function titelSuchwoerter(titel) {
+    // Bei einem Gerät kommt Zubehör nie in die Suche ("Ps5 + Controller Digital Slim Edition"
+    // sucht nach "Ps5 Digital Slim Edition"), sonst fände die Suche vor allem Controller
+    const geraet = geraeteTyp(titel);
     return titelWoerter(hauptartikel(titel))
+      .filter((eintrag) => !geraet || !geraeteZubehoer(eintrag.wort).length)
       .map((eintrag, position) => ({ ...eintrag, position, gewicht: gewicht(eintrag) }))
       .sort((a, b) => b.gewicht - a.gewicht || a.position - b.position)
       .slice(0, MAX_SUCHWOERTER)
@@ -260,6 +264,8 @@
 
   /* ---------- Preisvergleich ---------- */
 
+  // Ab so vielen Preisen gilt der Vergleich (wie GRENZEN.preisMinVergleichswerte in rules.js)
+  const MIN_VERGLEICHSPREISE = 5;
   // Mindestzahl an Kernwörtern, damit "enthält alle Kernwörter" etwas bedeutet
   const MIN_KERNWOERTER = 2;
   // Varianten, die ein anderes (meist teureres) Modell bezeichnen: "iPhone 13" ≠ "iPhone 13 Pro"
@@ -329,7 +335,7 @@
   // einem Hinweis auf die Hardware
   const HARDWARE = /\b(?:konsole|console|slim|digital|disc|pro|series [xs]|one [xs]|oled|lite|\d{2,4} ?gb|\d ?tb|bundle)\b/;
   // Zubehör und Spiele zu einem Gerät, erkannt am Wortende ("Ladekabel", "Konsolenspiel")
-  const GERAETE_ZUBEHOER = /(controller|joycon|aufsteller|ladestation|ladestaender|staender|standfuss|halterung|spiel|game|amiibo|figur|headset|kopfhoerer|lenkrad|fernbedienung|skin|sticker|tasche|huelle|case|cover|folie|panzerglas|schutzglas|kabel|netzteil|ladegeraet|adapter|dock|dockingstation|akku|ersatzteil|attrappe|dummy|tastatur|maus|stift|pencil|zubehoer|tisch|stuhl|monitor)(?:n|s|e|en)?$/;
+  const GERAETE_ZUBEHOER = /(controller|dualsense|joycon|aufsteller|ladestation|ladestaender|staender|standfuss|halterung|spiel|game|amiibo|figur|headset|kopfhoerer|lenkrad|fernbedienung|skin|sticker|tasche|huelle|case|cover|folie|panzerglas|schutzglas|kabel|netzteil|ladegeraet|adapter|dock|dockingstation|akku|ersatzteil|attrappe|dummy|tastatur|maus|stift|pencil|zubehoer|tisch|stuhl|monitor)(?:n|s|e|en)?$/;
 
   /** Zubehör-Arten in einem Text (am Wortende erkannt, normalisiert). */
   const geraeteZubehoer = (text) => normal(text).replace(/\bjoy con/g, 'joycon').split(' ')
@@ -417,17 +423,17 @@
    * Eine Variante aus der Beschreibung zählt wie ein Teil des eigenen Titels und muss in
    * der Vergleichsanzeige stehen; eine andere Speichergröße passt nicht.
    */
-  function gleichesProdukt(eigenerTitel, titel, variante = null) {
+  function gleichesProdukt(eigenerTitel, titel, variante = null, { speicherEgal = false } = {}) {
     const kern = pflichtwoerter(eigenerTitel, variante);
     if (kern.length < MIN_KERNWOERTER) return false;
     const teile = teileVon(titel);
     // Speicher: nennt die Vergleichsanzeige eine Größe, muss es die eigene sein
     const eigenerSpeicher = speicherVon(eigenerTitel);
     const andererSpeicher = speicherVon(titel);
-    if (eigenerSpeicher.length && andererSpeicher.length && !andererSpeicher.some((s) => eigenerSpeicher.includes(s))) return false;
+    if (!speicherEgal && eigenerSpeicher.length && andererSpeicher.length && !andererSpeicher.some((s) => eigenerSpeicher.includes(s))) return false;
     if (!kern.every((teil) => teile.has(teil))) return false;
     if (variante?.pflicht?.some((teil) => !teile.has(teil))) return false;
-    if (variante?.speicher) {
+    if (variante?.speicher && !speicherEgal) {
       const andere = speicherVon(titel);
       if (andere.length && !andere.includes(variante.speicher)) return false;
     }
@@ -454,17 +460,27 @@
   function preisVergleich(anzeige, ergebnisse) {
     const eigeneId = anzeige.verkaeufer?.id;
     const variante = varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
-    const preise = ergebnisse
+    const auswahl = (optionen) => ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
-        && (variante ? gleichesProdukt(anzeige.titel, e.titel, variante)
-          : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel))
+        && (variante ? gleichesProdukt(anzeige.titel, e.titel, variante, optionen)
+          : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel, null, optionen))
         && !istUnvergleichbar(e.titel, anzeige.titel) && !istFuerPlattform(e.titel, anzeige.titel))
       // Für die Liste der Vergleichsangebote im Panel (bleibt im Browser)
       .map(({ adId, titel, preis, ort, link, vorschauUrl }) => ({
         adId, titel, preis, ort, link, vorschauUrl, cent: preis ? AC.parser.euroTextZuCent(preis) : null,
       }))
       .filter((p) => p.cent > 0);
-    return { ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null };
+    // Die Speichergröße filtert nur, wenn danach noch genug Preise übrig bleiben
+    let preise = auswahl({});
+    let speicherIgnoriert = false;
+    if (preise.length < MIN_VERGLEICHSPREISE) {
+      const ohneSpeicher = auswahl({ speicherEgal: true });
+      if (ohneSpeicher.length > preise.length) {
+        preise = ohneSpeicher;
+        speicherIgnoriert = true;
+      }
+    }
+    return { ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null, speicherIgnoriert };
   }
 
   /**

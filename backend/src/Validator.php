@@ -22,6 +22,9 @@ final class Validator
     public const MAX_SAETZE = 30;
     public const MAX_ANDERE_ANZEIGEN = 40;
     public const MAX_SAETZE_JE_AUSZUG = 8;
+    /** Marktpreis: nur mit genug Vergleichsangeboten (wie in der Erweiterung) */
+    public const MIN_MARKT_ANZAHL = 5;
+    public const MAX_MARKT_ANZAHL = 500;
     private const MAX_KATEGORIE = 100;
     private const MAX_PREIS_CENT = 2_000_000_000;
 
@@ -134,6 +137,38 @@ final class Validator
                     'sentences' => array_values(array_unique(self::liste($eintrag['sentences'] ?? null, self::HEX16, self::MAX_SAETZE_JE_AUSZUG, 'others.sentences'))),
                 ];
             }, $andere),
+        ];
+    }
+
+    /**
+     * Inhalt von action=market: Anfrage-Hash, optional (mit share) ein selbst ermittelter Marktpreis.
+     *
+     * @return array{platform:string, queryHash:string, share:bool, median:?int, count:?int}
+     */
+    public static function market(mixed $eingabe): array
+    {
+        $eingabe = self::objekt($eingabe);
+        $share = $eingabe['share'] ?? null;
+        if (!is_bool($share)) {
+            throw new ValidierungsFehler('share muss true oder false sein');
+        }
+        $median = $eingabe['median'] ?? null;
+        $anzahl = $eingabe['count'] ?? null;
+        if (($median === null) !== ($anzahl === null)) {
+            throw new ValidierungsFehler('median und count nur zusammen');
+        }
+        if ($median !== null && (!is_int($median) || $median < 1 || $median > self::MAX_PREIS_CENT)) {
+            throw new ValidierungsFehler('median ist ungültig');
+        }
+        if ($anzahl !== null && (!is_int($anzahl) || $anzahl < self::MIN_MARKT_ANZAHL || $anzahl > self::MAX_MARKT_ANZAHL)) {
+            throw new ValidierungsFehler('count ist ungültig');
+        }
+        return [
+            'platform' => self::plattform($eingabe['platform'] ?? null),
+            'queryHash' => self::muster($eingabe['queryHash'] ?? null, self::HEX16, 'queryHash'),
+            'share' => $share,
+            'median' => $median,
+            'count' => $anzahl,
         ];
     }
 

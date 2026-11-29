@@ -159,11 +159,16 @@
 #ac-panel .ac-merkmale strong { color: var(--ac-text); font-weight: 600; }
 
 /* Weitere Anzeigen: einklappbar, Überschrift wie die anderen Abschnitte */
-#ac-panel .ac-verkaeufer summary { display: flex; align-items: center; gap: 6px; list-style: none; cursor: pointer; }
-#ac-panel .ac-verkaeufer summary::-webkit-details-marker { display: none; }
-#ac-panel .ac-verkaeufer summary::after { content: "▾"; margin-bottom: 8px; color: var(--ac-grau); font-size: 10px; }
-#ac-panel .ac-verkaeufer[open] summary::after { content: "▴"; }
-#ac-panel .ac-verkaeufer summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
+/* Einklappbare Abschnitte: zugeklappt nur die Kurzzeile (grün = hat geklappt, grau = nicht möglich) */
+#ac-panel .ac-klapp summary { display: flex; align-items: baseline; gap: 6px; list-style: none; cursor: pointer; }
+#ac-panel .ac-klapp summary::-webkit-details-marker { display: none; }
+#ac-panel .ac-klapp summary::after { content: "▾"; margin-left: auto; color: var(--ac-grau); font-size: 10px; }
+#ac-panel .ac-klapp[open] summary::after { content: "▴"; }
+#ac-panel .ac-klapp summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
+#ac-panel .ac-kurz { font-size: 12px; }
+#ac-panel .ac-kurz-ok { color: var(--ac-gruen); }
+#ac-panel .ac-kurz-grau { color: var(--ac-leise); }
+#ac-panel .ac-klapp-inhalt { margin-top: 8px; }
 #ac-panel .ac-verkaeufer-inhalt p + p { margin-top: 4px; }
 #ac-panel .ac-listenfotos { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; list-style: none; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
