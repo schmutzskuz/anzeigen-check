@@ -3,3 +3,10 @@ docs/samples/
 dist/
 node_modules/
 *.zip
+# Kopien des gemeinsamen Kerns (erzeugt von build.mjs aus core/)
+extension/core/
+extension/_locales/
+app/www/core/
+app/www/_locales/
+app/www/icons/
+app/www/capacitor.js

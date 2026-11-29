@@ -7,7 +7,7 @@ die gesamte Git-Historie. Gefundene Lücken sind behoben; zusätzliche Absicheru
 ## 1. XSS: Anzeigeninhalte und Server-Antworten im Panel, Popup und in den Einstellungen
 
 **Befund:** Kein `innerHTML`, `insertAdjacentHTML`, `outerHTML` oder `document.write` im ganzen
-Projekt. Das Panel baut alles über den Helfer `h()` in `content.js` (`createElement`,
+Projekt. Das Panel baut alles über den Helfer `h()` in `core/ansicht.js` (`createElement`,
 `setAttribute`, Textknoten). Popup und Einstellungen nutzen nur `textContent`. Links in den
 Suchergebnissen kamen schon vorher nur aus `seoLink`, wenn er mit `/s-anzeige/` beginnt, Bilder nur
 über `bildUrlMitRegel` (Host `img.kleinanzeigen.de`). Lücke: `h()` hätte jeden Wert als `href` oder
@@ -34,7 +34,7 @@ und Bilder lagen auf erlaubten Hosts, und die Payloads erschienen nur als sichtb
 zwar nur als Text, aber falsche Typen hätten Regeln verfälschen oder sehr große Listen das Panel
 aufblähen können.
 
-**Maßnahme:** `bereinigeAntwort()` in `background.js` lässt je Aktion (`check`, `checkImages`,
+**Maßnahme:** `bereinigeAntwort()` in `core/dienst.js` lässt je Aktion (`check`, `checkImages`,
 `sentences`, `market`) nur bekannte Felder mit passendem Typ durch:
 - Anzeigennummern nur als 6 bis 20 Ziffern, Hashes nur als 16 Hex-Zeichen.
 - Ganze Zahlen nur in festen Bereichen, Listen gekürzt (z. B. höchstens 50 Variantenpreise und
@@ -114,7 +114,7 @@ war sauber kodiert.
 ## Regeln für künftige Änderungen
 
 - Fremde Daten nur als Text ins DOM bringen: im Panel über `h()`, sonst `textContent`.
-- Neue Link- oder Bildziele nur über die Listen in `content.js` freigeben (`ERLAUBTE_LINKS`,
+- Neue Link- oder Bildziele nur über die Listen in `core/ansicht.js` freigeben (`ERLAUBTE_LINKS`,
   `sicheresBild`).
 - Neue Felder in Server-Antworten zuerst in `bereinigeAntwort()` eintragen, sonst kommen sie
   nicht an.

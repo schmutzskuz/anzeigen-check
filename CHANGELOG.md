@@ -1,6 +1,26 @@
 # Changelog
 
-Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
+Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
+App = `versionName` in `app/android/app/build.gradle`.
+
+## Erweiterung 1.0.3, Backend 1.1.2, App 0.1.0 – 29.11.2026
+
+- Neu: Android-App „TagCheck“ (Capacitor 8, Ordner `app/`, App-ID `info.tagcheck.app`). Nimmt Links
+  über „Teilen → TagCheck“ aus der Kleinanzeigen-App oder per Eingabefeld an, lädt Anzeige, Suche,
+  Verkäuferliste und Fotos über die native HTTP-Schnittstelle direkt vom Handy (ohne Cookies) und
+  zeigt dasselbe Panel wie die Erweiterung. Einstellungen: Sprache, Preisvergleich automatisch,
+  Anonyme Hashes teilen, Zwischenspeicher leeren, Datenschutz- und Unterstützen-Link. Anleitung:
+  `docs/APP.md`.
+- Gemeinsamer Kern `core/`: Parser, Selektoren, Regeln, Hashes, Suche/Preisvergleich,
+  Verkäuferliste, Server-Client mit Sperren und Zwischenspeichern (`dienst.js`, vorher in
+  `background.js`), Ablauf der Prüfung (`ablauf.js`) und Darstellung des Panels (`ansicht.js`,
+  beide vorher in `content.js`), `panel.css` und die Texte (`_locales`). `node build.mjs` kopiert
+  den Kern nach `extension/` und `app/www/`; die Erweiterung verhält sich unverändert.
+- Build: In die Store-ZIPs kommen nur noch Dateien, die es in `extension/` gibt (alte Reste in
+  `dist/` bleiben liegen, werden aber nicht mehr eingepackt).
+- Backend: `config.example.php` nennt die Kennung der App (`android-app://info.tagcheck.app`);
+  sonst unverändert.
+- Datenschutzerklärung (DE/EN): Abschnitt „Android-App“.
 
 ## Backend 1.1.1 (Webseite) – 29.11.2026
 

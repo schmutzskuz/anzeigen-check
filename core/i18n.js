@@ -41,17 +41,22 @@
    * @returns {Promise<string>} die verwendete Sprache
    */
   async function laden(einstellung) {
+    // Erweiterung: chrome.storage und Dateien der Erweiterung; die App setzt AC.i18nQuelle
+    const quelle = AC.i18nQuelle ?? {
+      sprache: async () => (await api.storage.local.get('sprache')).sprache,
+      url: (ziel) => api.runtime.getURL(`_locales/${ziel}/messages.json`),
+    };
     let wahl = einstellung;
     if (wahl === undefined) {
       try {
-        wahl = (await api.storage.local.get('sprache')).sprache;
+        wahl = await quelle.sprache();
       } catch {
         wahl = 'auto';
       }
     }
     const ziel = ermittle(wahl);
     try {
-      const antwort = await fetch(api.runtime.getURL(`_locales/${ziel}/messages.json`));
+      const antwort = await fetch(quelle.url(ziel));
       setze(ziel, await antwort.json());
     } catch {
       setze(ziel, {});

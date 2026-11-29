@@ -2,8 +2,8 @@
 
 Stand: 29.11.2026
 
-TagCheck ist eine Browser-Erweiterung, die eine geöffnete Anzeige auf kleinanzeigen.de auf
-typische Betrugsmerkmale prüft. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
+TagCheck ist eine Browser-Erweiterung und eine Android-App, die eine Anzeige auf kleinanzeigen.de
+auf typische Betrugsmerkmale prüfen. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
 TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen verbunden.
 
 ## Verantwortlicher
@@ -15,8 +15,8 @@ Westweg 2B\
 E-Mail: info@tagcheck.info
 <!-- /anbieter -->
 
-Verantwortlich ist der Betreiber des Servers `api.tagcheck.info`, mit dem die Erweiterung Prüfsummen
-abgleicht.
+Verantwortlich ist der Betreiber des Servers `api.tagcheck.info`, mit dem Erweiterung und App
+Prüfsummen abgleichen.
 
 ## Das Wichtigste in Kürze
 
@@ -30,6 +30,8 @@ abgleicht.
   nicht an Dritte weitergegeben.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
   geprüft wurde.
+- Die **Android-App** überträgt dasselbe wie die Erweiterung; was dort anders ist, steht im
+  Abschnitt „Android-App“.
 
 ## Was in deinem Browser passiert
 
@@ -183,6 +185,34 @@ Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking u
 Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
 Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
 an. Links zu den Stores oder zu Ko-fi öffnen erst beim Klick die Seite des jeweiligen Anbieters.
+
+## Android-App
+
+Die Android-App „TagCheck“ prüft eine Anzeige, die du ihr aus der Kleinanzeigen-App über
+**Teilen → TagCheck** schickst oder deren Link bzw. Nummer du einfügst. Sie nutzt dieselben Regeln
+und überträgt an den Server **dasselbe wie die Erweiterung**: nur Prüfsummen und die oben genannten
+wenigen Angaben, keine Fotos, Texte oder Verkäufernamen. Es gibt kein Konto, keine Werbung, kein
+Tracking und keine Analyse- oder Absturzdienste.
+
+Unterschiede zur Erweiterung:
+
+- Die App lädt die Seite der geteilten Anzeige selbst von `www.kleinanzeigen.de`, direkt von deinem
+  Handy und damit mit deiner IP-Adresse, und liest sie auf dem Handy aus. Suchergebnisse und die
+  Seite „Alle Anzeigen“ des Verkäufers ruft sie genauso ab wie die Erweiterung, mit denselben
+  Abständen und Zwischenspeichern.
+- Diese Abrufe laufen **ohne Cookies** und ohne deine Kleinanzeigen-Anmeldung. Kleinanzeigen sieht
+  deine IP-Adresse und eine Browserkennung. Damit Kleinanzeigen die vollständige Seite liefert,
+  meldet sich die App dabei wie ein Desktop-Browser.
+- Der Server ist fest eingestellt (`api.tagcheck.info`). Die App weist sich dort mit der Kennung
+  `android-app://info.tagcheck.app` aus.
+- Lokal im App-Speicher des Handys liegt dasselbe wie im Browser (siehe „Was in deinem Browser
+  passiert“). Die Seite der geprüften Anzeige selbst wird nicht gespeichert. Die App ist von der
+  Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
+  die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
+- Die App braucht nur die Berechtigung **Internet**.
+- Links (Anzeige öffnen, Vergleichsangebote, Fotos rückwärts suchen, Datenschutz, Ko-fi) öffnen sich
+  erst beim Antippen im Browser bzw. in der Kleinanzeigen-App; dann gelten deren
+  Datenschutzbestimmungen.
 
 ## Rechtsgrundlage
 

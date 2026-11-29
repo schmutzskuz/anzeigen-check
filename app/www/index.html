@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://img.kleinanzeigen.de; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light">
+  <title>TagCheck</title>
+  <link rel="stylesheet" href="core/panel.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="kopfleiste">
+    <button type="button" id="zurueck" class="symbol" hidden data-i18n-title="appZurueck" aria-label="">‹</button>
+    <img src="icons/icon.svg" width="28" height="28" alt="" class="logo">
+    <span class="name">TagCheck</span>
+    <button type="button" id="zu-einstellungen" class="textknopf" data-i18n="einstellungen"></button>
+  </header>
+
+  <main>
+    <!-- Start: Link einfügen oder über "Teilen" aus der Kleinanzeigen-App -->
+    <section id="ansicht-start" class="ansicht">
+      <p class="untertitel" data-i18n="appUntertitel"></p>
+      <form id="eingabe" class="karte" autocomplete="off">
+        <label for="link" data-i18n="appEingabeLabel"></label>
+        <textarea id="link" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appEingabePlatzhalter"></textarea>
+        <p id="eingabe-fehler" class="fehler" role="alert" hidden></p>
+        <button type="submit" class="haupt" data-i18n="appPruefen"></button>
+      </form>
+      <p class="hinweis" data-i18n="appTeilenHinweis"></p>
+      <p class="hinweis" data-i18n="appDatenHinweis"></p>
+    </section>
+
+    <!-- Ergebnis: dasselbe Panel wie in der Erweiterung (core/ansicht.js) -->
+    <section id="ansicht-ergebnis" class="ansicht" hidden>
+      <div id="ergebnis"></div>
+      <div class="knoepfe">
+        <button type="button" id="anzeige-oeffnen" class="zweit" data-i18n="appOeffnen"></button>
+        <button type="button" id="neue-pruefung" class="zweit" data-i18n="appNeuePruefung"></button>
+      </div>
+      <div id="bilder"></div>
+    </section>
+
+    <section id="ansicht-einstellungen" class="ansicht" hidden>
+      <h1 data-i18n="einstellungen"></h1>
+      <div class="karte">
+        <label for="sprache" data-i18n="spracheLabel"></label>
+        <select id="sprache">
+          <option value="auto" data-i18n="appSpracheAuto"></option>
+          <!-- Sprachnamen stehen immer in der eigenen Sprache -->
+          <option value="en">English</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <p class="erklaerung" data-i18n="spracheHilfe"></p>
+
+        <label class="haken">
+          <input type="checkbox" id="autosuche">
+          <span data-i18n="autosucheLabel"></span>
+        </label>
+        <p class="erklaerung" data-i18n="appAutosucheHilfe"></p>
+
+        <label class="haken">
+          <input type="checkbox" id="teilen">
+          <span data-i18n="teilenLabel"></span>
+        </label>
+        <p class="erklaerung" data-i18n="teilenHilfe"></p>
+        <p id="einstellungen-status" class="erklaerung" role="status"></p>
+      </div>
+
+      <div class="karte">
+        <h2 data-i18n="abschnittErweitert"></h2>
+        <p class="erklaerung"><span data-i18n="appServer"></span> <code id="server"></code></p>
+        <p class="erklaerung" id="version"></p>
+        <button type="button" id="leeren" class="zweit" data-i18n="cacheLeeren"></button>
+      </div>
+
+      <nav class="links">
+        <a id="datenschutz" href="https://tagcheck.info/datenschutz.html" data-i18n="datenschutzLink"></a>
+        <a href="https://ko-fi.com/tagcheck" data-i18n="unterstuetzen"></a>
+      </nav>
+    </section>
+  </main>
+
+  <script src="capacitor.js"></script>
+  <script src="core/i18n.js"></script>
+  <script src="core/selectors.js"></script>
+  <script src="core/parser.js"></script>
+  <script src="core/verkaeufer.js"></script>
+  <script src="core/hash-text.js"></script>
+  <script src="core/hash-image.js"></script>
+  <script src="core/suche.js"></script>
+  <script src="core/rules.js"></script>
+  <script src="core/dienst.js"></script>
+  <script src="core/ablauf.js"></script>
+  <script src="core/ansicht.js"></script>
+  <script src="speicher.js"></script>
+  <script src="einstellungen.js"></script>
+  <script src="netz.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+/**
+ * Android-App: nimmt einen Link aus "Teilen → TagCheck" oder dem Eingabefeld an, lädt die
+ * Anzeige direkt vom Handy (netz.js), liest sie mit demselben Parser wie die Erweiterung und
+ * zeigt dasselbe Panel. Preisvergleich, Verkäuferliste, Datenbank-Abgleich und Sätze laufen über
+ * den gemeinsamen Dienst (core/dienst.js) mit denselben Sperren und Zwischenspeichern.
+ */
+(() => {
+  'use strict';
+  const AC = globalThis.AnzeigenCheck;
+  const t = (schluessel, werte) => AC.i18n.t(schluessel, werte);
+  const cap = globalThis.capacitorExports;
+  const App = cap?.registerPlugin('App');
+  const TagCheck = cap?.registerPlugin('TagCheck');
+
+  const DROSSELUNG_MS = 150;
+  const ANZEIGE_TIMEOUT_MS = 20000;
+  const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
+  // Einstellungen und Klappzustand bleiben beim Leeren des Zwischenspeichers erhalten
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand']);
+
+  const $ = (id) => document.getElementById(id);
+  let zustand = AC.ablauf.leererZustand(null);
+  let ladeNummer = 0;
+  let geplant = false;
+  let ansichtJetzt = 'start';
+  let ansichtVorher = 'start';
+  let dienst = null;
+  let appVersion = '';
+
+  /* ---------- Plattform: Dienst, Ablauf, Darstellung ---------- */
+
+  const sende = async (nachricht) => (await dienst?.bearbeite(nachricht)) ?? null;
+
+  const ablauf = AC.ablauf.erzeuge({
+    sende,
+    plane: () => plane(),
+    gueltig: (ziel) => ziel === zustand,
+    sichtbar: () => document.visibilityState === 'visible',
+    autoSucheErlaubt: async () => (await AC.einstellungen.lade()).autoSuche !== false,
+  });
+
+  const eigeneBilder = () => new URL('icons/', location.href).href;
+  const ansicht = AC.ansicht.erzeuge({
+    // Auf dem Handy das große Icon, damit es auch bei hoher Pixeldichte scharf ist
+    statusBild: (ampel) => new URL(`icons/${STATUS[ampel] || 'neutral'}-128.png`, location.href).href,
+    eigeneBilder,
+    aktionen: {
+      suchen: () => ablauf.sucheAehnliche(zustand),
+      verkaeufer: () => ablauf.pruefeVerkaeufer(zustand),
+      einstellungen: () => zeige('einstellungen'),
+    },
+    einklappbar: false,
+    eingeklappt: { lies: () => false, setze: () => {} },
+    speichereKlappzustand: (klappzustand) => { AC.speicher.set({ klappzustand }).catch(() => {}); },
+  });
+
+  /* ---------- Ansichten ---------- */
+
+  function zeige(name) {
+    if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
+    ansichtJetzt = name;
+    for (const art of ['start', 'ergebnis', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
+    $('zurueck').hidden = name === 'start';
+    $('zu-einstellungen').hidden = name === 'einstellungen';
+    if (name === 'einstellungen') fuelleEinstellungen();
+    window.scrollTo(0, 0);
+  }
+
+  function zurueck() {
+    if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
+    else if (ansichtJetzt === 'ergebnis') zeige('start');
+    else return false;
+    return true;
+  }
+
+  /* ---------- Link erkennen ---------- */
+
+  /**
+   * Findet die Anzeige in einem geteilten Text oder einer Eingabe: Link auf kleinanzeigen.de
+   * (mit oder ohne www, auch die alte Adresse ebay-kleinanzeigen.de) oder nur die Anzeigennummer.
+   * @returns {{ id, url }|null}
+   */
+  function findeAnzeige(eingabe) {
+    const text = String(eingabe ?? '');
+    for (const roh of text.match(/https?:\/\/[^\s<>"'„“]+/gi) || []) {
+      let adresse;
+      try {
+        adresse = new URL(roh);
+      } catch {
+        continue;
+      }
+      if (!/^(?:(?:www|m)\.)?(?:ebay-)?kleinanzeigen\.de$/i.test(adresse.hostname)) continue;
+      const url = `https://www.kleinanzeigen.de${adresse.pathname}`;
+      const id = AC.parser.anzeigenIdAusUrl(url);
+      if (id) return { id, url };
+    }
+    // Nur die Nummer (z. B. "Anzeigennr.: 3123456789")
+    const nummer = text.match(/(?:^|\D)(\d{8,12})(?:\D|$)/);
+    if (nummer && !/https?:\/\//i.test(text)) return { id: nummer[1], url: `https://www.kleinanzeigen.de/s-anzeige/${nummer[1]}` };
+    return null;
+  }
+
+  /* ---------- Anzeige laden und prüfen ---------- */
+
+  /** Meldung statt Ergebnis (Laden, Fehler); wird bei einem Sprachwechsel neu übersetzt. */
+  function zeigeMeldung(schluessel, werte) {
+    zustand.meldung = { schluessel, werte };
+    $('ergebnis').replaceChildren(ansicht.lesefehler(t(schluessel, werte)));
+    $('bilder').replaceChildren();
+    $('anzeige-oeffnen').hidden = true;
+  }
+
+  async function pruefe(eingabe) {
+    const fund = findeAnzeige(eingabe);
+    if (!fund) {
+      zeige('start');
+      $('link').value = String(eingabe ?? '').trim().slice(0, 500);
+      $('eingabe-fehler').textContent = t('appKeinLink');
+      $('eingabe-fehler').hidden = false;
+      return;
+    }
+    $('eingabe-fehler').hidden = true;
+    const nummer = ++ladeNummer;
+    zustand = AC.ablauf.leererZustand(fund.id);
+    zeige('ergebnis');
+    zeigeMeldung('appLaedt');
+
+    let antwort;
+    try {
+      antwort = await AC.netz.holen(fund.url, { art: 'text', timeoutMs: ANZEIGE_TIMEOUT_MS });
+    } catch (fehler) {
+      console.warn('[TagCheck]', fehler);
+      if (nummer === ladeNummer) zeigeMeldung('fehlerKleinanzeigenNichtErreichbar');
+      return;
+    }
+    if (nummer !== ladeNummer) return;
+    if (antwort.status === 404 || antwort.status === 410) return zeigeMeldung('appAnzeigeWeg');
+    if (!antwort.ok) return zeigeMeldung('appAnzeigeFehler', antwort.status);
+
+    const url = antwort.url || fund.url;
+    const doc = new DOMParser().parseFromString(antwort.daten, 'text/html');
+    const daten = AC.parser.leseAnzeige(doc, url);
+    // Eine gelöschte Anzeige leitet oft auf eine Übersichtsseite um
+    if (!daten) return zeigeMeldung(AC.parser.anzeigenIdAusUrl(url) ? 'appLesefehler' : 'appAnzeigeWeg');
+
+    zustand = AC.ablauf.leererZustand(daten.anzeigenId);
+    zustand.daten = daten;
+    zustand.link = daten.url || url;
+    $('anzeige-oeffnen').hidden = false;
+    aktualisiere();
+  }
+
+  /** Bewertet mit allem, was bisher bekannt ist, und zeichnet bei Änderungen neu. */
+  function aktualisiere() {
+    const daten = zustand.daten;
+    if (!daten) return;
+    const ergebnis = AC.ablauf.bewerte(zustand);
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel, AC.i18n.sprache]);
+    Object.assign(zustand, { titel: daten.titel, ergebnis });
+    if (signatur !== zustand.signatur) {
+      zustand.signatur = signatur;
+      $('ergebnis').replaceChildren(ansicht.panel(zustand));
+    }
+    if (zustand.bilderSprache !== AC.i18n.sprache) {
+      zustand.bilderSprache = AC.i18n.sprache;
+      $('bilder').replaceChildren(...(daten.bilder?.length ? [ansicht.bilderleiste(daten.bilder)] : []));
+    }
+    // Produktbild prüfen und einmalig Abgleich, Sätze, Suche und Verkäuferliste anstoßen
+    ablauf.nachLesen(zustand);
+  }
+
+  function plane() {
+    if (geplant) return;
+    geplant = true;
+    setTimeout(() => {
+      geplant = false;
+      try {
+        aktualisiere();
+      } catch (fehler) {
+        console.warn('[TagCheck]', fehler);
+      }
+    }, DROSSELUNG_MS);
+  }
+
+  /** Alles neu zeichnen (nach einem Sprachwechsel). */
+  function neuZeichnen() {
+    if (!zustand.daten && zustand.meldung) zeigeMeldung(zustand.meldung.schluessel, zustand.meldung.werte);
+    zustand.signatur = null;
+    zustand.bilderSprache = null;
+    plane();
+  }
+
+  /* ---------- Links ---------- */
+
+  /** Links öffnen im Browser bzw. in der Kleinanzeigen-App, nie in der App selbst. */
+  function oeffneExtern(url) {
+    if (typeof url !== 'string' || !url.startsWith('https://')) return;
+    if (TagCheck) TagCheck.oeffne({ url }).catch((fehler) => console.warn('[TagCheck]', fehler));
+    else window.open(url, '_blank', 'noopener');
+  }
+
+  document.addEventListener('click', (ereignis) => {
+    const link = ereignis.target.closest?.('a[href]');
+    if (!link) return;
+    ereignis.preventDefault();
+    oeffneExtern(link.href);
+  });
+
+  /* ---------- Einstellungen ---------- */
+
+  async function fuelleEinstellungen() {
+    const werte = await AC.einstellungen.lade();
+    $('sprache').value = AC.i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
+    $('autosuche').checked = werte.autoSuche !== false;
+    $('teilen').checked = werte.teilen !== false;
+    $('server').textContent = AC.einstellungen.SERVER;
+    $('einstellungen-status').textContent = '';
+  }
+
+  async function speichere(werte) {
+    await AC.einstellungen.speichere(werte);
+    $('einstellungen-status').textContent = t('gespeichert');
+  }
+
+  $('autosuche').addEventListener('change', () => speichere({ autoSuche: $('autosuche').checked }));
+  $('teilen').addEventListener('change', () => speichere({ teilen: $('teilen').checked }));
+  $('sprache').addEventListener('change', async () => {
+    const sprache = $('sprache').value;
+    await speichere({ sprache });
+    await AC.i18n.laden(sprache);
+    uebersetze();
+    $('einstellungen-status').textContent = t('gespeichert');
+    neuZeichnen();
+  });
+  $('leeren').addEventListener('click', async () => {
+    const alles = await AC.speicher.get(null);
+    const weg = Object.keys(alles).filter((schluessel) => !BLEIBT.has(schluessel));
+    if (weg.length) await AC.speicher.remove(weg);
+    $('einstellungen-status').textContent = t('cacheGeleert', weg.length);
+  });
+
+  /* ---------- Start ---------- */
+
+  function uebersetze() {
+    AC.i18n.uebersetzeSeite(document);
+    $('zurueck').setAttribute('aria-label', t('appZurueck'));
+    $('version').textContent = t('appVersion', appVersion);
+  }
+
+  $('eingabe').addEventListener('submit', (ereignis) => {
+    ereignis.preventDefault();
+    pruefe($('link').value);
+  });
+  $('link').addEventListener('input', () => { $('eingabe-fehler').hidden = true; });
+  $('zu-einstellungen').addEventListener('click', () => zeige('einstellungen'));
+  $('zurueck').addEventListener('click', zurueck);
+  $('neue-pruefung').addEventListener('click', () => {
+    $('link').value = '';
+    zeige('start');
+    $('link').focus();
+  });
+  $('anzeige-oeffnen').addEventListener('click', () => oeffneExtern(zustand.link));
+  document.addEventListener('visibilitychange', () => ablauf.beiSichtbarkeit(zustand));
+
+  async function start() {
+    AC.i18nQuelle = {
+      sprache: async () => (await AC.speicher.get('sprache')).sprache,
+      url: (ziel) => `_locales/${ziel}/messages.json`,
+    };
+    const [info, gemerkt] = await Promise.all([
+      App ? App.getInfo().catch(() => null) : null,
+      AC.speicher.get('klappzustand').catch(() => ({})),
+      AC.i18n.laden(),
+    ]);
+    const version = info?.version ?? '0';
+    // Gespeicherte Such- und Prüfergebnisse gelten nur für dieselbe App-Version
+    dienst = AC.dienst.erzeuge({ speicher: AC.speicher, holen: AC.netz.holen, stand: `app-${version}` });
+    appVersion = version;
+    if (gemerkt?.klappzustand && typeof gemerkt.klappzustand === 'object') ansicht.setzeKlappzustand(gemerkt.klappzustand);
+    uebersetze();
+    zeige('start');
+
+    // Zurück-Taste von Android: erst zur vorigen Ansicht, auf der Startseite App schließen
+    App?.addListener('backButton', () => {
+      if (!zurueck()) App.exitApp();
+    });
+    // "Teilen → TagCheck": Text beim Start und während die App läuft
+    if (TagCheck) {
+      TagCheck.addListener('geteilt', (ereignis) => pruefe(ereignis?.text));
+      const geteilt = await TagCheck.geteilterText().catch(() => null);
+      if (geteilt?.text) pruefe(geteilt.text);
+    }
+  }
+
+  start();
+})();

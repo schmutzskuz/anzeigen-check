@@ -1160,5 +1160,66 @@
   },
   "backendFest": {
     "message": "Fixed in this version. Checksums are compared with this server."
+  },
+  "appEingabeLabel": {
+    "message": "Link or number of the listing"
+  },
+  "appEingabePlatzhalter": {
+    "message": "https://www.kleinanzeigen.de/s-anzeige/…"
+  },
+  "appPruefen": {
+    "message": "Check listing"
+  },
+  "appTeilenHinweis": {
+    "message": "Tip: In the Kleinanzeigen app, open a listing and tap Share → TagCheck."
+  },
+  "appDatenHinweis": {
+    "message": "TagCheck loads the listing directly from your phone. Only checksums go to the server, never photos or texts."
+  },
+  "appKeinLink": {
+    "message": "No Kleinanzeigen listing found. Paste the link or the listing number."
+  },
+  "appLaedt": {
+    "message": "Loading listing …"
+  },
+  "appAnzeigeWeg": {
+    "message": "Listing not found – it may have been deleted or reserved."
+  },
+  "appAnzeigeFehler": {
+    "message": "Kleinanzeigen did not deliver the listing (HTTP $P1$). Try again later.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appLesefehler": {
+    "message": "The listing could not be read. Try again. If that does not help, Kleinanzeigen has probably changed its page layout."
+  },
+  "appOeffnen": {
+    "message": "Open listing"
+  },
+  "appNeuePruefung": {
+    "message": "Check another listing"
+  },
+  "appZurueck": {
+    "message": "Back"
+  },
+  "appSpracheAuto": {
+    "message": "Automatic (device language)"
+  },
+  "appAutosucheHilfe": {
+    "message": "For every listing, TagCheck searches Kleinanzeigen once for similar listings to compare the price – directly from your phone, without your login. The same search is reused for 24 hours; if other users have a fresh market price, it is skipped. The seller's other listings are only checked automatically when there is a warning sign. When turned off, searches only run when you tap."
+  },
+  "appServer": {
+    "message": "Server:"
+  },
+  "appVersion": {
+    "message": "TagCheck app version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

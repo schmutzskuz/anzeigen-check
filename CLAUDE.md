@@ -8,8 +8,8 @@ Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Beg
 - Keine Fotos und keine Volltexte speichern – nur Hashes und wenige Metadaten.
 - Nur die Anzeige auslesen, die der Nutzer gerade selbst geöffnet hat. Kein Crawling.
 - Kompletter, lauffähiger Code ohne Platzhalter oder TODO-Stubs.
-- Kommentare auf Deutsch. UI-Texte zweisprachig über `extension/_locales` (Englisch = `default_locale`,
-  Deutsch); geladen von `src/i18n.js`, damit sich die Sprache in den Einstellungen wählen lässt
+- Kommentare auf Deutsch. UI-Texte zweisprachig über `core/_locales` (Englisch = `default_locale`,
+  Deutsch); geladen von `core/i18n.js`, damit sich die Sprache in den Einstellungen wählen lässt
   (Automatisch / English / Deutsch). Neue Texte immer in **beiden** `messages.json` anlegen.
   Erkennungsregeln und Suchwörter bleiben deutsch.
 
@@ -20,22 +20,36 @@ Kleinanzeigen-Anzeige auf typische Betrugsmerkmale prüft und eine Ampel mit Beg
 ```
 anzeigen-check/
 ├── CLAUDE.md
+├── core/                        # GEMEINSAMER KERN von Erweiterung und App (nur hier ändern)
+│   ├── selectors.js             # ALLE DOM-Selektoren zentral an einer Stelle
+│   ├── parser.js                # liest Anzeige aus dem DOM → AdData-Objekt
+│   ├── rules.js                 # Bewertungsregeln → Punkte + Begründungen
+│   ├── hash-image.js            # dHash 64 Bit
+│   ├── hash-text.js             # SimHash 64 Bit, Satz-Hashes
+│   ├── suche.js                 # Suchwörter, Ergebnisseite lesen, Titelvergleich, Preisvergleich
+│   ├── verkaeufer.js            # Bestandsliste des Verkäufers lesen und auswerten
+│   ├── dienst.js                # Server-Client, Fotos/Hashes, Suche, Verkäuferliste, Sperren, Caches
+│   ├── ablauf.js                # Zustand je Anzeige, automatische Abrufe, Treffer zusammenführen
+│   ├── ansicht.js               # Panel und Bildersuche (h(), ERLAUBTE_LINKS, sicheresBild)
+│   ├── i18n.js, panel.css
+│   └── _locales/{en,de}/messages.json
 ├── extension/
 │   ├── manifest.json            # Manifest V3, Chrome + Firefox
 │   ├── src/
-│   │   ├── selectors.js         # ALLE DOM-Selektoren zentral an einer Stelle
-│   │   ├── parser.js            # liest Anzeige aus dem DOM → AdData-Objekt
-│   │   ├── rules.js             # Bewertungsregeln → Punkte + Begründungen
-│   │   ├── hash-image.js        # dHash 64 Bit
-│   │   ├── hash-text.js         # SimHash 64 Bit
-│   │   ├── suche.js             # Suchwörter, Ergebnisseite lesen, Titelvergleich
-│   │   ├── einstellungen.js     # Einstellungen laden/speichern
-│   │   ├── content.js           # Content Script, Panel einblenden
-│   │   ├── background.js        # Service Worker: Bilder laden, Hashes, API-Calls
-│   │   └── panel.css
+│   │   ├── ausgabe.js           # Entwickler- oder Store-Fassung
+│   │   ├── einstellungen.js     # Einstellungen laden/speichern (chrome.storage)
+│   │   ├── content.js           # Content Script: Seite lesen, Panel einblenden, SPA-Navigation
+│   │   └── background.js        # Service Worker: fetch/Storage für core/dienst.js, Status-Icon
+│   ├── core/, _locales/         # Kopien aus core/ (build.mjs, nicht im Git)
 │   ├── popup/                   # Kurzanzeige im Toolbar-Popup
 │   ├── options/                 # Backend-URL, Datenteilung und automatische Suche an/aus
 │   └── icons/
+├── app/                         # Android-App (Capacitor 8), siehe docs/APP.md
+│   ├── capacitor.config.json    # App-ID info.tagcheck.app
+│   ├── www/                     # Oberfläche: index.html, app.js, netz.js (CapacitorHttp),
+│   │                            # speicher.js (IndexedDB), einstellungen.js, app.css
+│   │                            # + core/, _locales/, icons/, capacitor.js (Kopien, nicht im Git)
+│   └── android/                 # natives Projekt: TagCheckPlugin.java (Teilen, Links), Icons
 ├── backend/
 │   ├── public/
 │   │   └── api.php              # einziger Einstiegspunkt, Routing über ?action=
@@ -46,6 +60,7 @@ anzeigen-check/
 ├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz
 └── docs/
     ├── INSTALL.md               # einsteigerfreundlich
+    ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
     ├── anbieter.json            # Name, Anschrift, E-Mail – einzige Quelle für Impressum/Datenschutz
     └── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
 ```
@@ -188,7 +203,7 @@ Umgesetzt so:
 ### Weitere Anzeigen des Verkäufers (umgesetzt)
 - Button „Weitere Anzeigen des Verkäufers prüfen“, bei Warnsignal automatisch (gleicher Schalter
   wie die Suche). Ruft `s-bestandsliste.html?userId=…` einmal ab (nur Seite 1, 25 Anzeigen),
-  Selektoren in `selectors.js` → `verkaeuferListe`, Parser `src/verkaeufer.js`.
+  Selektoren in `selectors.js` → `verkaeuferListe`, Parser `core/verkaeufer.js`.
 - Gleiche Sperren wie die Suche (gemeinsamer Mindestabstand 10 s), max. 1 Abruf je Verkäufer,
   Ergebnis 24 h lokal (`verkaeufer:<userId>`), automatischer Versuch nur einmal
   (`autoverkaeufer:<userId>`, 24 h). Gespeichert je Anzeige nur ID, Preis, Datum, Neuware ja/nein, Gerät ja/nein
@@ -205,7 +220,8 @@ Umgesetzt so:
 
 ### Phase 4 – Firefox + Veröffentlichung
 - Ein gemeinsamer Code-Stand. `extension/manifest.json` ist die Chrome-Fassung (nur
-  `background.service_worker`); Chrome lädt direkt `extension/`.
+  `background.service_worker`); Chrome lädt direkt `extension/` – nach `node build.mjs`, das
+  `core/` nach `extension/core/` und `extension/_locales/` kopiert.
 - **Erledigt (1.0.0, 29.11.2026):** `node build.mjs` (Node ≥ 22, ohne Abhängigkeiten) erzeugt
   - `dist/firefox/` – Entwicklerfassung für Firefox (`background.scripts` aus den `importScripts`
     in `background.js`, `browser_specific_settings.gecko`),
@@ -237,6 +253,30 @@ Umgesetzt so:
   AMO: „Auf eigene Faust“). Die Chrome-Artikel-ID muss vor dem Einreichen in `allowed_origins`.
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
+
+### Android-App (App 0.1.0, 29.11.2026)
+- Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
+  `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
+- Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
+  (`ablauf.js`), Panel (`ansicht.js`), `panel.css` und Texte liegen in `core/`. `node build.mjs`
+  kopiert sie nach `extension/` und `app/www/` (plus Icons und `capacitor.js`); `npm run sync` in
+  `app/` baut und überträgt ins Android-Projekt, `npm run apk` baut die Debug-APK.
+- `core/dienst.js` bekommt die Plattform von außen: `speicher` (wie `chrome.storage.local`), `holen`
+  (Erweiterung: `fetch` mit Cookies; App: `CapacitorHttp` in `app/www/netz.js`), `stand` (Version).
+  `core/ablauf.js` bekommt `sende` (Erweiterung: Nachricht an den Service Worker; App: direkt an den
+  Dienst). Gleiche Sperren und Caches in beiden.
+- Teilen-Ziel: Intent-Filter `ACTION_SEND` `text/plain` an `MainActivity`; `TagCheckPlugin.java`
+  liefert den Text (`geteilterText()`, Ereignis `geteilt`) und öffnet Links außerhalb (`oeffne`).
+  Erkannt werden Links auf (www.|m.)(ebay-)kleinanzeigen.de und reine Anzeigennummern.
+- Abrufe in der App: nur `www.kleinanzeigen.de`, `img.kleinanzeigen.de` und `api.tagcheck.info`
+  (fest), ohne Cookies. Kleinanzeigen bekommt eine Desktop-Browserkennung (`DESKTOP_UA` in
+  `netz.js`), weil die mobile Seite keine `resultAds`/Astro-Daten enthält. Der Server bekommt
+  `Origin: android-app://info.tagcheck.app` → in `config.php` unter `allowed_origins` eintragen.
+- Speicher: IndexedDB (`app/www/speicher.js`), `allowBackup="false"`. Einstellungen: Sprache,
+  Preisvergleich automatisch, Anonyme Hashes teilen, Zwischenspeicher leeren, Datenschutz, Ko-fi.
+- Getestet im Browser mit nachgebildetem CapacitorHttp gegen `docs/samples` (31/31) und als
+  Debug-APK gebaut; auf einem echten Handy noch nicht geprüft.
+- Noch offen: Release-Signatur, Play Store, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
@@ -529,22 +569,26 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 ## Arbeitsweise
 
 - Nach jeder Phase kurz zusammenfassen, was ich testen soll, und auf mein OK warten.
-- Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `selectors.js` soll angepasst werden müssen.
+- Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `core/selectors.js` soll angepasst werden müssen.
+- Gemeinsamen Code nur in `core/` ändern, nie die Kopien in `extension/core/` oder `app/www/core/`;
+  danach `node build.mjs`. Erweiterung und App müssen beide laufen.
 - Git-Commits nach jedem abgeschlossenen Schritt mit aussagekräftiger Nachricht.
 - Nie Dateien oder Ordner löschen, ohne vorher zu fragen.
 - Content Script: vor jedem `chrome.*`-Aufruf prüfen, ob `chrome.runtime?.id` existiert. Nach
   dem Neuladen der Erweiterung ist der Kontext verwaist; dann still beenden und Panel entfernen
   (keine Fehler wie „Extension context invalidated“).
 - Sicherheit (siehe `docs/SICHERHEIT.md`): fremde Daten nur als Text ins DOM (`h()` bzw. `textContent`),
-  neue Link-/Bildziele nur über `ERLAUBTE_LINKS`/`sicheresBild` in `content.js`, neue Felder in
-  Server-Antworten zuerst in `bereinigeAntwort()` (`background.js`) eintragen.
+  neue Link-/Bildziele nur über `ERLAUBTE_LINKS`/`sicheresBild` in `core/ansicht.js`, neue Felder in
+  Server-Antworten zuerst in `bereinigeAntwort()` (`core/dienst.js`) eintragen. App: neue Abrufziele
+  nur über die Liste in `app/www/netz.js`.
 - Antworte immer auf Deutsch, auch nach dem Komprimieren der Sitzung.
 - Jede Änderung an Suche oder Preisvergleich vor dem Push live an mindestens einer echten Anzeige prüfen.
 - Chrome-Tests nur einmal vor dem Push und nur, wenn sich Panel, Popup, Einstellungen, Content
   Script oder Background geändert haben. Bei reinen Regel-, Text- oder Backend-Änderungen reichen
   die Node- und API-Tests.
 - Vor jedem Push die Version erhöhen: Erweiterung in `manifest.json`, Backend in der
-  Health-Antwort, jeweils nur wenn sich dieser Teil geändert hat. Schema: dritte Stelle bei
+  Health-Antwort, App in `app/android/app/build.gradle` (`versionName`, `versionCode` + 1), jeweils
+  nur wenn sich dieser Teil geändert hat; Änderungen in `core/` betreffen Erweiterung und App. Schema: dritte Stelle bei
   Fehlerbehebungen (0.11.0 → 0.11.1), zweite Stelle bei neuen Funktionen oder Regeln
   (0.11.1 → 0.12.0). Dazu einen Eintrag in `CHANGELOG.md` mit Datum und kurzer Beschreibung auf
   Deutsch.

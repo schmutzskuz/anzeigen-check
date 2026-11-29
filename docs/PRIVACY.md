@@ -2,7 +2,7 @@
 
 Last updated: 29 November 2026
 
-TagCheck is a browser extension that checks an ad you have opened on kleinanzeigen.de for typical
+TagCheck is a browser extension and an Android app that check an ad on kleinanzeigen.de for typical
 signs of fraud. This policy describes which data is processed. TagCheck is a private project and
 is not affiliated with Kleinanzeigen.
 
@@ -15,8 +15,8 @@ Westweg 2B\
 Email: info@tagcheck.info
 <!-- /anbieter -->
 
-The controller is the operator of the server `api.tagcheck.info`, which the extension uses to compare
-checksums.
+The controller is the operator of the server `api.tagcheck.info`, which the extension and the app use
+to compare checksums.
 
 ## Summary
 
@@ -29,6 +29,8 @@ checksums.
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
   third parties.
 - Stored ad data is deleted when the ad has not been checked for **365 days**.
+- The **Android app** sends the same data as the extension; the differences are described in the
+  section “Android app”.
 
 ## What happens in your browser
 
@@ -173,6 +175,33 @@ The website https://tagcheck.info sets no cookies, contains no tracking or analy
 nothing from other servers (no external fonts, scripts or images). Visiting it only produces the
 usual web server access logs described above. Links to the stores or to Ko-fi only open the
 provider's page when clicked.
+
+## Android app
+
+The Android app “TagCheck” checks an ad that you send to it from the Kleinanzeigen app via
+**Share → TagCheck**, or whose link or number you paste. It uses the same rules and sends **the
+same data to the server as the extension**: only checksums and the few details listed above, no
+photos, texts or seller names. There is no account, no advertising, no tracking and no analytics or
+crash reporting service.
+
+Differences from the extension:
+
+- The app loads the page of the shared ad itself from `www.kleinanzeigen.de`, directly from your
+  phone and therefore with your IP address, and reads it on the phone. It fetches search results
+  and the seller's “all ads” page in the same way as the extension, with the same intervals and
+  caches.
+- These requests are made **without cookies** and without your Kleinanzeigen login. Kleinanzeigen
+  sees your IP address and a browser identifier. So that Kleinanzeigen delivers the complete page,
+  the app identifies itself as a desktop browser.
+- The server is fixed (`api.tagcheck.info`). The app identifies itself there with the ID
+  `android-app://info.tagcheck.app`.
+- The app stores the same data locally on the phone as the extension does in the browser (see
+  “What happens in your browser”). The page of the checked ad itself is not stored. The app is
+  excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
+  uninstalling the app deletes all its data.
+- The app only needs the **Internet** permission.
+- Links (open ad, comparison offers, reverse image search, privacy policy, Ko-fi) only open in the
+  browser or the Kleinanzeigen app when you tap them; their privacy policies then apply.
 
 ## Legal basis
 

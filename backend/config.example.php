@@ -23,9 +23,11 @@ return [
     // bzw. – für die Store-Fassung – im Chrome-Entwickler-Dashboard (32 Buchstaben, siehe docs/VEROEFFENTLICHEN.md).
     // Mehrere Kennungen untereinander eintragen.
     // Firefox: 'moz-extension://*', weil Firefox bei jeder Installation eine eigene Kennung vergibt.
+    // Android-App: 'android-app://info.tagcheck.app' (fest, siehe docs/APP.md).
     'allowed_origins' => [
         'chrome-extension://hier-die-32-buchstaben-eintragen',
         'moz-extension://*',
+        'android-app://info.tagcheck.app',
     ],
 
     // Anfragen pro Minute und IP-Adresse

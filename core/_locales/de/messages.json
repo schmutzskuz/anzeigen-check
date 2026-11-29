@@ -1160,5 +1160,66 @@
   },
   "backendFest": {
     "message": "In dieser Fassung fest eingestellt. Prüfsummen werden mit diesem Server abgeglichen."
+  },
+  "appEingabeLabel": {
+    "message": "Link oder Nummer der Anzeige"
+  },
+  "appEingabePlatzhalter": {
+    "message": "https://www.kleinanzeigen.de/s-anzeige/…"
+  },
+  "appPruefen": {
+    "message": "Anzeige prüfen"
+  },
+  "appTeilenHinweis": {
+    "message": "Tipp: In der Kleinanzeigen-App eine Anzeige öffnen und auf Teilen → TagCheck tippen."
+  },
+  "appDatenHinweis": {
+    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. An den Server gehen nur Prüfsummen, nie Fotos oder Texte."
+  },
+  "appKeinLink": {
+    "message": "Keine Kleinanzeigen-Anzeige erkannt. Füge den Link oder die Anzeigennummer ein."
+  },
+  "appLaedt": {
+    "message": "Anzeige wird geladen …"
+  },
+  "appAnzeigeWeg": {
+    "message": "Anzeige nicht gefunden – vielleicht wurde sie gelöscht oder ist reserviert."
+  },
+  "appAnzeigeFehler": {
+    "message": "Kleinanzeigen hat die Anzeige nicht geliefert (HTTP $P1$). Versuche es später noch einmal.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appLesefehler": {
+    "message": "Die Anzeige konnte nicht gelesen werden. Versuche es noch einmal. Hilft das nicht, hat Kleinanzeigen vermutlich den Seitenaufbau geändert."
+  },
+  "appOeffnen": {
+    "message": "Anzeige öffnen"
+  },
+  "appNeuePruefung": {
+    "message": "Andere Anzeige prüfen"
+  },
+  "appZurueck": {
+    "message": "Zurück"
+  },
+  "appSpracheAuto": {
+    "message": "Automatisch (Gerätesprache)"
+  },
+  "appAutosucheHilfe": {
+    "message": "Bei jeder Anzeige sucht TagCheck einmal auf Kleinanzeigen nach ähnlichen Anzeigen, um den Preis zu vergleichen – direkt von deinem Handy, ohne deine Anmeldung. Dieselbe Suche wird 24 Stunden lang wiederverwendet; liegt ein frischer Marktpreis anderer Nutzer vor, entfällt sie ganz. Die weiteren Anzeigen des Verkäufers werden nur bei einem Warnsignal von selbst geprüft. Ausgeschaltet wird nur auf dein Antippen gesucht."
+  },
+  "appServer": {
+    "message": "Server:"
+  },
+  "appVersion": {
+    "message": "TagCheck-App Version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

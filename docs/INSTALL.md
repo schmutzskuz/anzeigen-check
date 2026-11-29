@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"1.1.1"}
+{"ok":true,"version":"1.1.2"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -158,9 +158,25 @@ Neuen Stand zu GitHub hochladen, dann in Plesk bei **Git** auf **Jetzt abrufen**
 ## Teil B: Erweiterung installieren
 
 Du brauchst den Projektordner `anzeigen-check` auf deinem Computer. **Chrome und Edge** laden den
-Unterordner **`extension`**, **Firefox** den Ordner **`dist/firefox`**, den du vorher einmal
-erzeugst. Verschiebe oder lösche den geladenen Ordner danach nicht, der Browser liest die
-Erweiterung direkt von dort.
+Unterordner **`extension`**, **Firefox** den Ordner **`dist/firefox`**. Verschiebe oder lösche den
+geladenen Ordner danach nicht, der Browser liest die Erweiterung direkt von dort.
+
+### Vorbereitung (einmalig, für alle Browser)
+
+Erweiterung und Android-App teilen sich einen Teil des Codes (Ordner `core`). Ein kleines Skript
+kopiert ihn in den Ordner `extension`. Dafür muss einmalig **Node.js** installiert sein
+(kostenlos von <https://nodejs.org>, die „LTS“-Version).
+
+1. Öffne den Ordner `anzeigen-check` im Explorer, klicke mit der rechten Maustaste auf eine freie
+   Stelle und wähle **Im Terminal öffnen**.
+2. Gib diesen Befehl ein und drücke Enter:
+
+   ```powershell
+   node build.mjs
+   ```
+
+   Am Ende steht *TagCheck …* mit einer Liste der erzeugten Dateien. Danach gibt es im Ordner
+   `extension` die Unterordner `core` und `_locales` und den Ordner `dist/firefox`.
 
 ### Chrome (und Edge)
 
@@ -172,23 +188,14 @@ Erweiterung direkt von dort.
 5. Optional: Klicke auf das Puzzleteil-Symbol neben der Adresszeile und hefte
    „TagCheck“ an, damit das Symbol immer sichtbar ist.
 
-### Firefox (ab Version 128)
+### Firefox (ab Version 140)
 
-Firefox braucht eine leicht angepasste Fassung. Dafür muss einmalig **Node.js** installiert sein
-(kostenlos von <https://nodejs.org>, die „LTS“-Version).
+Firefox braucht eine leicht angepasste Fassung. Die hat `node build.mjs` in der Vorbereitung schon
+im Ordner `dist/firefox` erzeugt.
 
-1. Öffne den Ordner `anzeigen-check` im Explorer, klicke mit der rechten Maustaste auf eine freie
-   Stelle und wähle **Im Terminal öffnen**.
-2. Gib diesen Befehl ein und drücke Enter:
-
-   ```powershell
-   node build.mjs
-   ```
-
-   Am Ende steht *Firefox-Fassung … erstellt*.
-3. Gib in Firefox in die Adresszeile `about:debugging#/runtime/this-firefox` ein und drücke Enter.
-4. Klicke auf **Temporäres Add-on laden …**.
-5. Öffne den Ordner `dist/firefox` und wähle die Datei `manifest.json` aus. Nimm **nicht** die
+1. Gib in Firefox in die Adresszeile `about:debugging#/runtime/this-firefox` ein und drücke Enter.
+2. Klicke auf **Temporäres Add-on laden …**.
+3. Öffne den Ordner `dist/firefox` und wähle die Datei `manifest.json` aus. Nimm **nicht** die
    Datei aus `extension` – damit startet Firefox die Erweiterung nicht richtig.
 
 Firefox entfernt temporäre Add-ons beim Beenden. Nach einem Neustart wiederholst du die Schritte.
@@ -202,12 +209,12 @@ Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei
 0.7.0, 0.8.0, 0.9.0 und 0.10.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
-Wenn sich Dateien im Ordner `extension` geändert haben:
+Wenn sich Dateien in den Ordnern `extension` oder `core` geändert haben: Zuerst wieder
+`node build.mjs` ausführen (siehe Vorbereitung), dann
 
-- **Chrome/Edge:** Auf der Erweiterungsseite beim TagCheck auf **Neu laden** (Pfeil-Symbol)
+- **Chrome/Edge:** auf der Erweiterungsseite beim TagCheck auf **Neu laden** (Pfeil-Symbol)
   klicken.
-- **Firefox:** Zuerst wieder `node build.mjs` ausführen, dann beim TagCheck auf **Neu laden**
-  klicken.
+- **Firefox:** beim TagCheck auf **Neu laden** klicken.
 
 Lade danach die geöffnete Anzeige neu.
 
@@ -235,7 +242,7 @@ Lade danach die geöffnete Anzeige neu.
 > Die Store-Fassung (Chrome Web Store, signierte Firefox-Datei) hat die Server-Adresse fest
 > eingebaut und zeigt keine Kennung; ihre Kennung trägst du einmalig beim Veröffentlichen ein,
 > siehe [VEROEFFENTLICHEN.md](VEROEFFENTLICHEN.md).
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.1.1).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.1.2).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer

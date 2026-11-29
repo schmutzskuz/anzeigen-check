@@ -1,0 +1,145 @@
+/*
+ * App-Gestaltung, passend zur Erweiterung: Systemschrift, eine Akzentfarbe, weiche Schatten,
+ * runde Ecken (Karten 12 px, Bedienelemente 8 px), keine Verläufe oder bunten Kästen.
+ * Das Panel selbst kommt unverändert aus core/panel.css und wird hier nur ins Layout gesetzt.
+ */
+:root {
+  --akzent: #1e2b3c;
+  --akzent-hover: #2d3f56;
+  --text: #1c1f23;
+  --leise: #6b7076;
+  --flaeche: #f4f4f2;
+  --rand: #dcdcd8;
+  --rot: #c0392b;
+  --schatten: 0 4px 20px rgba(0, 0, 0, 0.08);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--flaeche);
+  color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[hidden] { display: none !important; }
+
+/* ---------- Kopfleiste ---------- */
+
+.kopfleiste {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  background: var(--flaeche);
+}
+.kopfleiste .logo { width: 28px; height: 28px; }
+.kopfleiste .name { font-weight: 700; font-size: 17px; }
+.kopfleiste .textknopf { margin-left: auto; }
+.symbol {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--akzent);
+  font-size: 28px;
+  line-height: 1;
+}
+.textknopf {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--akzent);
+  font: inherit;
+  font-weight: 600;
+}
+
+main { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+
+.ansicht > * + * { margin-top: 16px; }
+h1 { margin: 4px 0 0; font-size: 22px; }
+h2 { margin: 0 0 8px; color: var(--leise); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.untertitel { margin: 0; color: var(--leise); }
+
+.karte { padding: 16px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+
+/* ---------- Eingabe ---------- */
+
+label { display: block; font-weight: 600; }
+textarea, select {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rand);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 16px; /* verhindert Zoomen beim Antippen */
+  resize: vertical;
+}
+textarea:focus, select:focus { outline: 2px solid var(--akzent); outline-offset: -1px; border-color: transparent; }
+.fehler { margin: 8px 0 0; color: var(--rot); }
+
+button.haupt, button.zweit {
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 600;
+}
+button.haupt { display: block; width: 100%; margin-top: 12px; border: 0; background: var(--akzent); color: #fff; }
+button.haupt:active { background: var(--akzent-hover); }
+button.zweit { border: 1px solid var(--rand); background: #fff; color: var(--akzent); }
+.knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.knoepfe button { flex: 1 1 150px; }
+.hinweis { margin: 0; color: var(--leise); font-size: 14px; }
+
+/* ---------- Einstellungen ---------- */
+
+.karte label + select { margin-bottom: 4px; }
+.haken { display: flex; align-items: flex-start; gap: 10px; margin-top: 16px; font-weight: 600; }
+.haken input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--akzent); }
+.erklaerung { margin: 6px 0 0; color: var(--leise); font-size: 13px; }
+code { font-size: 13px; overflow-wrap: anywhere; }
+.karte .zweit { margin-top: 12px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 4px 0; }
+.links a { color: var(--akzent); font-weight: 600; text-underline-offset: 3px; }
+
+/* ---------- Panel aus der Erweiterung, hier als Karte im Fluss ---------- */
+
+#ac-panel {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  z-index: auto;
+  /* Die Erweiterung rechnet mit 13 px; auf dem Handy etwas größer */
+  zoom: 1.15;
+}
+#ac-panel .ac-kopf { cursor: default; }
+#ac-panel .ac-inhalt { overflow: visible; }
+#ac-panel .ac-suchen { min-height: 40px; }
+#ac-panel .ac-klapp summary { padding: 4px 0; }
+
+#ac-bildersuche { margin: 0; zoom: 1.15; }
+#ac-bildersuche .ac-raster { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+#ac-bildersuche .ac-knoepfe a { padding: 4px 0; }

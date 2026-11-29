@@ -4,7 +4,9 @@
  *   node build.mjs
  *
  * Erzeugt:
- *   dist/firefox/                 Entwicklerfassung für Firefox (zum Laden als temporäres Add-on)
+ *   extension/core/, extension/_locales/   Kopie des gemeinsamen Kerns aus core/ (nicht im Git)
+ *   app/www/core/, app/www/_locales/, app/www/icons/   dasselbe für die Android-App
+ *   dist/firefox/                Entwicklerfassung für Firefox (zum Laden als temporäres Add-on)
  *   dist/store/chrome/            Store-Fassung für den Chrome Web Store
  *   dist/store/firefox/           Store-Fassung für addons.mozilla.org
  *   dist/tagcheck-chrome.zip      zum Hochladen in den Chrome Web Store
@@ -29,6 +31,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
+const APP_WWW = join(WURZEL, 'app', 'www');
 const DIST = join(WURZEL, 'dist');
 
 // Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten.
@@ -75,6 +78,48 @@ function hintergrundSkripte(serviceWorker) {
   return [...importiert, serviceWorker];
 }
 
+/* ---------- Gemeinsamer Kern (core/) ---------- */
+
+/**
+ * Kopiert core/ in die Erweiterung und in die App. Parser, Regeln, Hashes, Suche, Server-Client,
+ * Ablauf, Darstellung und Texte gibt es so nur einmal. Die Kopien sind nicht im Git
+ * (siehe .gitignore); Chrome lädt extension/ also erst nach einem Lauf dieses Skripts.
+ */
+function kopiereKern() {
+  const kern = join(WURZEL, 'core');
+  const kopfzeile = (datei) => `/* Kopie von core/${datei} – erzeugt von build.mjs. Nur in core/ ändern. */\n`;
+  const ziele = [
+    { ordner: join(QUELLE, 'core'), locales: join(QUELLE, '_locales') },
+    { ordner: join(APP_WWW, 'core'), locales: join(APP_WWW, '_locales') },
+  ];
+  const kernDateien = readdirSync(kern, { withFileTypes: true }).filter((e) => e.isFile() && /\.(js|css)$/.test(e.name)).map((e) => e.name);
+  if (!kernDateien.length) abbrechen('core/ enthält keine Dateien.');
+  for (const { ordner, locales } of ziele) {
+    if (ordner.startsWith(APP_WWW) && !existsSync(APP_WWW)) continue;
+    mkdirSync(ordner, { recursive: true });
+    for (const datei of kernDateien) {
+      const neu = kopfzeile(datei) + readFileSync(join(kern, datei), 'utf8');
+      const pfad = join(ordner, datei);
+      if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== neu) writeFileSync(pfad, neu);
+    }
+    cpSync(join(kern, '_locales'), locales, { recursive: true, force: true });
+  }
+  // Status- und App-Icons der Erweiterung auch für die App
+  if (existsSync(APP_WWW)) {
+    mkdirSync(join(APP_WWW, 'icons'), { recursive: true });
+    for (const datei of readdirSync(join(QUELLE, 'icons')).filter((d) => /^(gruen|gelb|rot|neutral|icon)-(32|48|128)\.png$|\.svg$/.test(d))) {
+      cpSync(join(QUELLE, 'icons', datei), join(APP_WWW, 'icons', datei));
+    }
+    // Capacitor-Laufzeit für Seiten ohne Bundler (nach "npm install" in app/)
+    const capacitor = join(WURZEL, 'app', 'node_modules', '@capacitor', 'core', 'dist', 'capacitor.js');
+    if (existsSync(capacitor)) cpSync(capacitor, join(APP_WWW, 'capacitor.js'));
+    else console.warn('Hinweis: app/node_modules fehlt – für die App zuerst "npm install" im Ordner app/ ausführen.');
+  }
+  return kernDateien.length;
+}
+
+const anzahlKern = kopiereKern();
+
 const manifest = JSON.parse(readFileSync(join(QUELLE, 'manifest.json'), 'utf8'));
 const serviceWorker = manifest.background?.service_worker;
 if (!serviceWorker) abbrechen('extension/manifest.json enthält kein background.service_worker.');
@@ -116,21 +161,22 @@ function baue(ziel, zielManifest, { store }) {
   const veraltet = dateien(ziel).filter((datei) => !quellDateien.has(datei));
   if (veraltet.length) {
     console.warn(`Hinweis: In ${relative(WURZEL, ziel)} liegen Dateien, die es in extension/ nicht mehr gibt:\n  ${veraltet.join('\n  ')}`);
-    console.warn('Für einen sauberen Stand den Ordner löschen und neu bauen.');
+    console.warn('Für einen sauberen Stand den Ordner löschen und neu bauen. In die ZIP-Datei kommen sie nicht.');
   }
+  return dateien(ziel).filter((datei) => quellDateien.has(datei));
 }
 
 /* ---------- ZIP (ohne Abhängigkeiten) ---------- */
 
-/** Schreibt alle Dateien eines Ordners als ZIP (Deflate), Pfade mit "/", feste Zeitangabe. */
-function zippe(ordner, zipDatei) {
+/** Schreibt die genannten Dateien eines Ordners als ZIP (Deflate), Pfade mit "/", feste Zeitangabe. */
+function zippe(ordner, zipDatei, liste) {
   const lokal = [];
   const verzeichnis = [];
   let versatz = 0;
   // 01.01.2026 00:00 im DOS-Format; gleiche Eingabe ergibt so eine gleiche ZIP-Datei
   const zeit = 0;
   const datum = ((2026 - 1980) << 9) | (1 << 5) | 1;
-  for (const pfad of dateien(ordner).sort()) {
+  for (const pfad of [...liste].sort()) {
     const name = Buffer.from(pfad.split(sep).join('/'), 'utf8');
     const inhalt = readFileSync(join(ordner, pfad));
     const gepackt = deflateRawSync(inhalt, { level: 9 });
@@ -350,10 +396,10 @@ ${anschrift(a.land === 'Deutschland' ? 'Germany' : a.land)}
 
 const firefox = firefoxManifest();
 baue(join(DIST, 'firefox'), firefox, { store: false });
-baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
-baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
-const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'));
-const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'));
+const listeChrome = baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
+const listeFirefox = baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
+const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'), listeChrome);
+const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'), listeFirefox);
 schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
 schreibeAnbieter('PRIVACY.md', 'Email');
 const seite = datenschutzSeite();
@@ -363,6 +409,7 @@ writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
 writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
 
 console.log(`TagCheck ${manifest.version}`);
+console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);
 console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
 console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
 console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
