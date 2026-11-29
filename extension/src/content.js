@@ -574,7 +574,7 @@
   /** Satz-Treffer mit dem Satz aus der eigenen Anzeige (für den Grund im Panel). */
   function satzTreffer({ saetze, daten }) {
     if (!saetze?.length || !daten) return [];
-    const eigene = new Map(AC.textHash.saetze(daten.beschreibung).map((s) => [s.hash, s.satz]));
+    const eigene = new Map(AC.textHash.saetze(daten.beschreibung, { titel: daten.titel }).map((s) => [s.hash, s.satz]));
     return saetze.filter((s) => eigene.has(s.hash)).map((s) => ({ ...s, satz: eigene.get(s.hash) }));
   }
 

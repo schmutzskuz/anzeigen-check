@@ -84,7 +84,7 @@
         // auf die Hardware, damit Spiele ("Zelda … Nintendo Switch") nicht als Gerät zählen.
         geraet: Boolean(AC.suche?.geraeteTyp?.(titel, AC.selectors.kategorien?.videospiele)),
         // Satz-Hashes aus dem Textauszug (abgeschnitten: der letzte Satz zählt nicht)
-        saetze: (AC.textHash?.saetze?.(entschluessele((block.match(s.beschreibung) || [])[1]), { abgeschnitten: true }) ?? []).map((x) => x.hash).slice(0, 8),
+        saetze: (AC.textHash?.saetze?.(entschluessele((block.match(s.beschreibung) || [])[1]), { abgeschnitten: true, titel }) ?? []).map((x) => x.hash).slice(0, 8),
         // nur zum Hashen, in derselben Größe wie bei den eigenen Fotos; wird nicht gespeichert
         bildUrl: bild ? AC.parser?.bildUrlMitRegel(sauber(bild), AC.selectors.bild.hashRegel) ?? null : null,
       };

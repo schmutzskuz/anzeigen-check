@@ -2,6 +2,13 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 0.27.1 – 29.11.2026
+
+- Satz-Fingerabdrücke ohne Produktangaben: Wörter des eigenen Titels fallen vor dem Hashen weg
+  (danach mindestens 8 Wörter), Steckbrief-Zeilen „Bezeichnung: Wert“ und Aufzählungspunkte unter
+  12 Wörtern werden nicht gehasht. Behebt −25 bei „The Legend of Zelda: Tears of the Kingdom“.
+  Alte Hashes dieser Art werden nicht mehr gesendet.
+
 ## Erweiterung 0.27.0, Backend 0.10.0 – 29.11.2026
 
 - Preisalarm ab −20 zählt wieder als starkes Signal für den Kombi-Deckel (Fall A und Testfall B

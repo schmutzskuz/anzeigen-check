@@ -291,7 +291,7 @@ if (typeof importScripts === 'function') {
     const satzQuellen = [];
     for (const ergebnis of andere) {
       if (!ergebnis.verkaeuferId || satzQuellen.length >= MAX_ANDERE_AUSZUEGE) continue;
-      const saetze = AC.textHash.saetze(ergebnis.beschreibung, { abgeschnitten: true }).map((s) => s.hash);
+      const saetze = AC.textHash.saetze(ergebnis.beschreibung, { abgeschnitten: true, titel: ergebnis.titel }).map((s) => s.hash);
       if (saetze.length) {
         satzQuellen.push({ adId: ergebnis.adId, sellerKey: await nutzerSchluessel(ergebnis.verkaeuferId), sentences: saetze.slice(0, MAX_SAETZE_JE_AUSZUG) });
       }
@@ -574,7 +574,7 @@ if (typeof importScripts === 'function') {
     if (!backendUrl) return { ok: false, aus: true };
     if (!/^\d{1,15}$/.test(String(anzeige.verkaeufer?.id ?? ''))) return { ok: false, ohneVerkaeufer: true };
     const teilen = einstellungen.teilen !== false;
-    const eigene = AC.textHash.saetze(anzeige.beschreibung).map((s) => s.hash);
+    const eigene = AC.textHash.saetze(anzeige.beschreibung, { titel: anzeige.titel }).map((s) => s.hash);
     const sellerKey = await nutzerSchluessel(anzeige.verkaeufer.id);
     const andere = teilen ? await andereAuszuege(anzeige, sellerKey) : [];
     if (!eigene.length && !andere.length) return { ok: true, daten: { sentenceMatches: [] } };

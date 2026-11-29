@@ -164,7 +164,33 @@
    *   unvollständige Satz zählt nicht
    * @returns {{hash:string, satz:string}[]} ohne Doppelte, höchstens 30
    */
-  function saetze(text, { abgeschnitten = false } = {}) {
+  // Steckbrief-Zeilen "Bezeichnung: Wert" sind Produktangaben, keine Textbausteine
+  const STECKBRIEF = /^[-–•*·✓✔✅➤►▶]?\s*([\p{L}][\p{L} ./&()-]{0,30}?)\s*:\s*(\S.*)$/u;
+  const STECKBRIEF_BEZEICHNUNGEN = new Set(('titel name produkt artikel plattform system konsole zustand farbe groesse '
+    + 'modell marke hersteller typ speicher speicherplatz kapazitaet lieferumfang inhalt zubehoer version edition '
+    + 'genre sprache sprachen altersfreigabe usk pegi fsk erscheinungsjahr baujahr jahrgang region akku akkukapazitaet '
+    + 'display bildschirm prozessor cpu grafikkarte gpu ram arbeitsspeicher festplatte ssd hdd gewicht masse abmessungen '
+    + 'material laenge breite hoehe leistung anschluesse anschluss betriebssystem garantie rechnung ean isbn autor verlag '
+    + 'format laufzeit spieler kategorie').split(' '));
+  // Aufzählungspunkte unter 12 Wörtern ("- OVP vorhanden", "• 2 Controller")
+  const AUFZAEHLUNG = /^\s*(?:[-–•*·✓✔✅➤►▶]|\d{1,2}[.)])\s+/u;
+  const MAX_AUFZAEHLUNG_WOERTER = 12;
+
+  /** Steckbrief-Zeile: bekannte Bezeichnung oder kurze Angabe (unter 12 Wörtern) hinter höchstens 3 Wörtern. */
+  function istSteckbrief(zeile) {
+    const treffer = zeile.match(STECKBRIEF);
+    if (!treffer) return false;
+    const bezeichnung = normalisiere(treffer[1]);
+    if (!bezeichnung || bezeichnung.split(' ').length > 3) return false;
+    return bezeichnung.split(' ').some((wort) => STECKBRIEF_BEZEICHNUNGEN.has(wort))
+      || normalisiere(treffer[2]).split(' ').filter(Boolean).length < MAX_AUFZAEHLUNG_WOERTER;
+  }
+
+  /**
+   * @param {string} [optionen.titel] Titel der Anzeige: Seine Wörter zählen nicht (Produktangaben
+   *   wie "The Legend of Zelda: Tears of the Kingdom" sind kein Textbaustein) und fehlen im Hash
+   */
+  function saetze(text, { abgeschnitten = false, titel = '' } = {}) {
     let roh = String(text ?? '')
       .replace(/<br\s*\/?>/gi, '\n')
       // Der Punkt einer Abkürzung ("zzgl. Versand", "ca. 2 Jahre") beendet keinen Satz
@@ -174,17 +200,24 @@
       const ende = Math.max(roh.lastIndexOf('.'), roh.lastIndexOf('!'), roh.lastIndexOf('?'), roh.lastIndexOf('\n'));
       roh = ende >= 0 ? roh.slice(0, ende + 1) : '';
     }
+    const titelWoerter = new Set(normalisiere(titel).split(' ').filter(Boolean));
     const gesehen = new Set();
     const ergebnis = [];
-    for (const teil of roh.split(/(?<=[.!?])\s+|[\n\r•*|;]+/)) {
-      const satz = teil.replace(/\s+/g, ' ').trim();
-      const normal = ohneFloskelnImSatz(normalisiere(satz));
-      if (!normal || normal.split(' ').length < MIN_SATZ_WOERTER) continue;
-      const hash = fnv1a64(`s:${normal}`).toString(16).padStart(16, '0');
-      if (gesehen.has(hash)) continue;
-      gesehen.add(hash);
-      ergebnis.push({ hash, satz });
-      if (ergebnis.length >= MAX_SAETZE) break;
+    for (const zeile of roh.split(/[\n\r]+/)) {
+      if (!zeile.trim() || istSteckbrief(zeile.trim())) continue;
+      // Kurze Aufzählungspunkte sind meist Ausstattungsangaben
+      if (AUFZAEHLUNG.test(zeile) && normalisiere(zeile).split(' ').filter(Boolean).length < MAX_AUFZAEHLUNG_WOERTER) continue;
+      for (const teil of zeile.split(/(?<=[.!?])\s+|[•*|;]+/)) {
+        const satz = teil.replace(/\s+/g, ' ').trim();
+        // Wörter des Titels fallen weg, danach müssen noch 8 Wörter übrig sein
+        const woerter = ohneFloskelnImSatz(normalisiere(satz)).split(' ').filter((wort) => wort && !titelWoerter.has(wort));
+        if (woerter.length < MIN_SATZ_WOERTER) continue;
+        const hash = fnv1a64(`s:${woerter.join(' ')}`).toString(16).padStart(16, '0');
+        if (gesehen.has(hash)) continue;
+        gesehen.add(hash);
+        ergebnis.push({ hash, satz });
+        if (ergebnis.length >= MAX_SAETZE) return ergebnis;
+      }
     }
     return ergebnis;
   }

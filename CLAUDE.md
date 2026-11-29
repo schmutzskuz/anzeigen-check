@@ -265,7 +265,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
-| **Textbaustein:** ein Satz (normalisiert, ohne Floskeln, ab 8 Wörtern) identisch mit Anzeige eines anderen Verkäufers (Satz-Fingerabdrücke, Backend `sentences`); im Panel der eigene Satz. Sätze bei mehr als 10 anderen Verkäufern gelten als Floskel. Nicht zusätzlich zum fast gleichen Gesamttext | +15 |
+| **Textbaustein:** ein Satz (normalisiert, ohne Floskeln und ohne die Wörter des eigenen Titels, danach mindestens 8 Wörter; keine Steckbrief-Zeilen „Bezeichnung: Wert“ wie Titel, Plattform, Zustand, Farbe, Modell, Speicher, Lieferumfang …, keine Aufzählungspunkte unter 12 Wörtern) identisch mit Anzeige eines anderen Verkäufers (Satz-Fingerabdrücke, Backend `sentences`); im Panel der eigene Satz. Sätze bei mehr als 10 anderen Verkäufern gelten als Floskel. Nicht zusätzlich zum fast gleichen Gesamttext | +15 |
 | – ab 2 solchen Sätzen; **starkes Signal** für den Kombi-Deckel | +25 |
 | Gleiches Foto / gleicher Text beim selben Verkäufer in anderer Anzeige | +0, nur Hinweis |
 | Gewerblicher Anbieter mit Impressum (entfällt bei der +35-Foto-Regel und bei „Freunde und Familie“) | −10 |
@@ -326,6 +326,11 @@ bei einem fremden Verkäufer −25 → 65 (gelb). Fehlalarme: „Privatverkauf, 
 Rücknahme“ ergibt nie einen Satz-Hash; „Abholung in Celle, Versand gegen Aufpreis möglich“ und
 „Adresse gebe ich bei Abholung bekannt“ ohne Versand → kein Abzug.
 
+**Fehlalarm Zelda (0.27.1):** „The Legend of Zelda: Tears of the Kingdom – Nintendo Switch“ bekam −25,
+weil „- Titel: The Legend of Zelda: Tears of the Kingdom“ bei anderen Verkäufern vorkam. Jetzt werden
+Steckbrief-Zeilen, kurze Aufzählungen und Titelwörter nicht gehasht → kein Abzug (grün). Fall D
+wird bei einem anderen Verkäufer mit anderem Titel weiter erkannt (3 gleiche Sätze → −25).
+
 **Fehlalarme, die grün bzw. gelb bleiben müssen:** neues Konto mit gebrauchtem Fahrrad für 200 €
 (60, gelb); Händler mit mehreren Konsolen, altem Konto und Abzeichen (grün); normale Switch 2 für 450 € wird nicht mit der
 Zelda-Edition verglichen (grün); Händler mit Produktfoto und Abzeichen (grün);
@@ -363,7 +368,10 @@ IDs vergleichen lassen.
   für die Foto-Preisgruppe. Eine lockerere Grenze würde echte, verschiedene Fotos verwechseln.
 - **Textbausteine:** Auszüge aus Suche und Verkäuferliste enthalten nur die ersten 1–2 Sätze;
   eine Kopie wird also meist erst erkannt, wenn jemand die andere Anzeige selbst geöffnet hat.
-  Leicht umformulierte Sätze haben einen anderen Hash.
+  Leicht umformulierte Sätze haben einen anderen Hash, ebenso Sätze mit Titelwörtern, wenn die Kopie
+  einen anderen Titel hat (Titelwörter fallen vor dem Hashen weg). Hashes nach dem alten Verfahren
+  (bis 0.27.0, z. B. Steckbrief-Zeilen) bleiben bis zum Aufräumen nach 365 Tagen in der Datenbank,
+  werden aber nicht mehr gesendet und treffen deshalb nicht mehr.
 - **Variante nur in der Beschreibung:** Erkannt werden nur „… Edition“, Variantenwörter direkt
   hinter dem Produktnamen und Speichergrößen. Datenbank-Preise gibt es nur von Anzeigen, die seit
   Backend 0.7.0 mit Teilen geprüft wurden (ältere Einträge haben keine Titelwörter).
