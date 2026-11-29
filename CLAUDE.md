@@ -573,6 +573,8 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 - Selektoren ändern sich bei Kleinanzeigen gelegentlich → nur `core/selectors.js` soll angepasst werden müssen.
 - Gemeinsamen Code nur in `core/` ändern, nie die Kopien in `extension/core/` oder `app/www/core/`;
   danach `node build.mjs`. Erweiterung und App müssen beide laufen.
+- Nach jeder Änderung an `core/` oder `extension/` automatisch `node build.mjs` ausführen, bevor du
+  fertig meldest.
 - Git-Commits nach jedem abgeschlossenen Schritt mit aussagekräftiger Nachricht.
 - Nie Dateien oder Ordner löschen, ohne vorher zu fragen.
 - Content Script: vor jedem `chrome.*`-Aufruf prüfen, ob `chrome.runtime?.id` existiert. Nach
