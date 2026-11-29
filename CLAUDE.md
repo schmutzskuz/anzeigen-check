@@ -208,11 +208,14 @@ Umgesetzt so:
   - `dist/firefox/` – Entwicklerfassung für Firefox (`background.scripts` aus den `importScripts`
     in `background.js`, `browser_specific_settings.gecko`),
   - `dist/store/chrome/`, `dist/store/firefox/` – Store-Fassungen: `src/ausgabe.js` wird durch eine
-    Fassung mit `store: true` und fester Server-Adresse `https://check.qrwa.de` ersetzt
+    Fassung mit `store: true` und fester Server-Adresse `https://api.tagcheck.info` ersetzt
+    (gleiche Installation wie `check.qrwa.de`, das für die Entwicklerfassung erreichbar bleibt)
     (`einstellungen.lade()` ignoriert dann gespeicherte Adressen; Adresse unter „Erweitert“ nur
     lesbar, Block „Kennung“ ausgeblendet),
   - `dist/tagcheck-chrome.zip`, `dist/tagcheck-firefox.zip` (eigener ZIP-Schreiber mit zlib),
-  - `backend/public/datenschutz.html` aus `docs/DATENSCHUTZ.md` + `docs/PRIVACY.md` (DE/EN).
+  - `backend/public/datenschutz.html` und `website/datenschutz.html` aus `docs/DATENSCHUTZ.md` +
+    `docs/PRIVACY.md` (DE/EN); `website/` ist der Dokumentstamm von `https://tagcheck.info`
+    (Datenschutz-Link `https://tagcheck.info/datenschutz.html`, Kontakt `info@tagcheck.info`).
   Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
 - Firefox-Manifest: `gecko.id` `tagcheck@schmutzskuz`, `strict_min_version` 140.0,
   `data_collection_permissions.required: ["websiteContent", "browsingActivity"]` (Pflicht für neue

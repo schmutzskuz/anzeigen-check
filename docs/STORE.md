@@ -3,7 +3,7 @@
 Alles zum Reinkopieren in den Chrome Web Store und bei addons.mozilla.org (AMO). Wie man dort
 hinkommt, steht in [VEROEFFENTLICHEN.md](VEROEFFENTLICHEN.md).
 
-Datenschutzerklärung (Webseite): https://check.qrwa.de/datenschutz.html
+Datenschutzerklärung (Webseite): https://tagcheck.info/datenschutz.html
 Screenshots (1280 × 800): `docs/store/1-gruen.png`, `2-gelb.png`, `3-rot.png`. Die Anzeigen darauf
 sind unkenntlich gemacht (Fotos, Titel, Orte, Anzeigennummern, Verkäufer), damit kein echter
 Verkäufer öffentlich als verdächtig erscheint.
@@ -127,7 +127,7 @@ Kommunikation, Standort (die PLZ-Ziffern gehören zur Anzeige, nicht zum Nutzer)
 - Ich verwende oder übertrage keine Nutzerdaten, um die Kreditwürdigkeit festzustellen oder für
   Kreditzwecke.
 
-**Link zur Datenschutzerklärung:** https://check.qrwa.de/datenschutz.html
+**Link zur Datenschutzerklärung:** https://tagcheck.info/datenschutz.html
 
 Falls ein Freitext zur Datennutzung verlangt wird:
 ```
@@ -147,11 +147,11 @@ sie bei der Installation an. Mindestversion ist deshalb Firefox 140.
 
 Wird bei AMO eine Anmerkung für die Prüfer abgefragt:
 ```
-TagCheck only runs on www.kleinanzeigen.de. It reads the listing the user has opened, computes hashes in the browser and compares them with the developer's own server (https://check.qrwa.de, privacy policy at /datenschutz.html). The code is not minified or bundled; no build step except copying files and adjusting the manifest for Firefox. To test: install, open any listing on https://www.kleinanzeigen.de/ (e.g. a game console) – a panel with a score appears in the top right corner.
+TagCheck only runs on www.kleinanzeigen.de. It reads the listing the user has opened, computes hashes in the browser and compares them with the developer's own server (https://api.tagcheck.info, privacy policy at https://tagcheck.info/datenschutz.html). The code is not minified or bundled; no build step except copying files and adjusting the manifest for Firefox. To test: install, open any listing on https://www.kleinanzeigen.de/ (e.g. a game console) – a panel with a score appears in the top right corner.
 ```
 
 ## Support
 
 - **Webseite / Quellcode:** https://github.com/schmutzskuz/anzeigen-check
 - **Unterstützen:** https://ko-fi.com/tagcheck
-- **Support-E-Mail:** info@qrwa.de (dieselbe wie in der Datenschutzerklärung)
+- **Support-E-Mail:** info@tagcheck.info (dieselbe wie in der Datenschutzerklärung)

@@ -2,15 +2,13 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
-## Erweiterung 1.0.1, Backend 1.0.1 – 29.11.2026
+## Erweiterung 1.0.2, Backend 1.0.2 – 29.11.2026
 
-- Sicherheitsaudit vor der Veröffentlichung, Ergebnis in .
-- Panel: Links nur noch auf www.kleinanzeigen.de und die drei Bildersuchen, Bilder nur von
-  img.kleinanzeigen.de und aus der Erweiterung; on*-Attribute werden nie gesetzt.
-- Server-Antworten werden je Aktion auf Felder, Typen und Längen geprüft; Fehlertexte höchstens 200 Zeichen.
-- Background nimmt Nachrichten nur von Kleinanzeigen-Seiten und eigenen Seiten an.
-- Manifest mit ausdrücklicher Content-Security-Policy.
-- Backend: Kopfzeilen Content-Security-Policy und Referrer-Policy, X-Powered-By entfernt.
+- Eigene Domain: Die Store-Fassung nutzt den Server `https://api.tagcheck.info` (gleiche
+  Installation wie `check.qrwa.de`, das für die Entwicklerfassung erreichbar bleibt).
+- Datenschutzerklärung unter `https://tagcheck.info/datenschutz.html` (Popup, Einstellungen,
+  Store-Texte); `node build.mjs` schreibt sie zusätzlich nach `website/` (Dokumentstamm von
+  tagcheck.info). Kontakt überall `info@tagcheck.info`.
 
 ## Erweiterung 1.0.1, Backend 1.0.1 – 29.11.2026
 

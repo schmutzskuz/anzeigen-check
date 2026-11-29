@@ -11,9 +11,9 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
 
 ## Vorbereitung (einmalig)
 
-1. **Datenschutzerklärung vervollständigen.** Öffne `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`
-   und ersetze die Platzhalter in eckigen Klammern (Name, Straße, PLZ und Ort, E-Mail) durch deine
-   Angaben. Ersetze dieselbe E-Mail-Adresse auch unten in `STORE.md`.
+1. **Datenschutzerklärung prüfen.** In `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md` stehen Name,
+   Anschrift und E-Mail (`info@tagcheck.info`). Ändern sich die Angaben, in beiden Dateien und
+   unten in `STORE.md` anpassen.
 2. **Bauen.** Öffne im Projektordner eine Eingabeaufforderung und gib ein:
    ```
    node build.mjs
@@ -21,13 +21,29 @@ Alle Texte zum Reinkopieren stehen in [STORE.md](STORE.md).
    Danach gibt es:
    - `dist/tagcheck-chrome.zip` – für den Chrome Web Store
    - `dist/tagcheck-firefox.zip` – für Firefox
-   - `backend/public/datenschutz.html` – die Datenschutzerklärung als Webseite
-3. **Webseite hochladen.** Die Datenschutz-Seite liegt im Backend-Ordner. Committe und pushe die
-   Änderungen und klicke in Plesk beim Repository auf **Jetzt abrufen** und **Bereitstellen**.
-   Prüfe im Browser, dass https://check.qrwa.de/datenschutz.html deine Angaben zeigt.
+   - `website/datenschutz.html` – die Datenschutzerklärung als Webseite für `tagcheck.info`
+     (eine gleiche Kopie liegt in `backend/public/`, also auch unter der Server-Adresse)
+3. **Webseite hochladen.** Committe und pushe die Änderungen und klicke in Plesk beim Repository
+   auf **Jetzt abrufen** und **Bereitstellen**. Damit die Seite unter `tagcheck.info` erscheint,
+   braucht die Domain einmalig den Ordner `website` als Dokumentstamm:
+   - **Liegt `tagcheck.info` im selben Abonnement wie das Backend** (Normalfall): In Plesk bei
+     `tagcheck.info` auf **Hosting-Einstellungen** klicken und als **Dokumentenstamm** den Ordner
+     `website` im Repository-Ordner des Backends eintragen, z. B. `check.qrwa.de/website`.
+     Speichern. Ab dann aktualisiert jedes **Bereitstellen** auch die Datenschutz-Seite.
+   - **Liegt `tagcheck.info` in einem eigenen Abonnement:** Dort bei `tagcheck.info` unter **Git**
+     dasselbe Repository noch einmal hinzufügen (Bereitstellungspfad `tagcheck.info`) und als
+     Dokumentenstamm `tagcheck.info/website` eintragen. Hier musst du nach Änderungen an der
+     Datenschutzerklärung auch dieses Repository abrufen und bereitstellen.
+   - SSL-Zertifikat (Let's Encrypt) für `tagcheck.info` **und** `api.tagcheck.info` ausstellen.
 
-> Die Store-Fassung hat die Server-Adresse `https://check.qrwa.de` fest eingebaut. In den
-> Einstellungen steht sie unter **Erweitert** nur noch zum Ansehen.
+   Prüfe im Browser, dass https://tagcheck.info/datenschutz.html deine Angaben zeigt und
+   https://api.tagcheck.info/api.php?action=health eine Versionsnummer meldet.
+
+> Die Store-Fassung hat die Server-Adresse `https://api.tagcheck.info` fest eingebaut. In den
+> Einstellungen steht sie unter **Erweitert** nur noch zum Ansehen. Die Entwicklerfassung
+> (Ordner `extension/`) nutzt weiter `https://check.qrwa.de` – das ist dieselbe Installation mit
+> derselben Datenbank. `config.php` und die erlaubten Kennungen (`allowed_origins`) gelten für
+> beide Adressen, weil der Server nur die Kennung der Erweiterung prüft, nicht die Domain.
 
 ---
 
@@ -80,7 +96,7 @@ Im linken Menü:
 - **Datenschutz**
   - Einzelzweck, Begründung jeder Berechtigung, „Remote-Code: Nein“, die angekreuzten Daten und
     die drei Bestätigungen: alles aus `STORE.md`.
-  - Datenschutzerklärung: https://check.qrwa.de/datenschutz.html
+  - Datenschutzerklärung: https://tagcheck.info/datenschutz.html
 - **Vertrieb**
   - **Sichtbarkeit: Nicht gelistet.**
   - Regionen: alle (oder nur Deutschland, Österreich, Schweiz).

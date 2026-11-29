@@ -11,9 +11,9 @@ is not affiliated with Kleinanzeigen.
 Florian Felsmann\
 Westweg 2B\
 85375 Neufahrn\
-Email: info@qrwa.de
+Email: info@tagcheck.info
 
-The controller is the operator of the server `check.qrwa.de`, which the extension uses to compare
+The controller is the operator of the server `api.tagcheck.info`, which the extension uses to compare
 checksums.
 
 ## Summary
@@ -108,7 +108,7 @@ and texts of the list are not transmitted.
 
 ## What is sent to the server
 
-The store version of the extension compares with the server `https://check.qrwa.de` (encrypted
+The store version of the extension compares with the server `https://api.tagcheck.info` (encrypted
 connection). For an open ad it sends:
 
 | Data | Explanation |

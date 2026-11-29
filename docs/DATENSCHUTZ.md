@@ -11,9 +11,9 @@ TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen verbunden.
 Florian Felsmann\
 Westweg 2B\
 85375 Neufahrn\
-E-Mail: info@qrwa.de
+E-Mail: info@tagcheck.info
 
-Verantwortlich ist der Betreiber des Servers `check.qrwa.de`, mit dem die Erweiterung Prüfsummen
+Verantwortlich ist der Betreiber des Servers `api.tagcheck.info`, mit dem die Erweiterung Prüfsummen
 abgleicht.
 
 ## Das Wichtigste in Kürze
@@ -113,7 +113,7 @@ Foto-Prüfsummen und die Nummern der aufgelisteten Anzeigen, damit diese nicht a
 
 ## Was an den Server übertragen wird
 
-Die Store-Fassung der Erweiterung gleicht mit dem Server `https://check.qrwa.de` ab
+Die Store-Fassung der Erweiterung gleicht mit dem Server `https://api.tagcheck.info` ab
 (verschlüsselte Verbindung). Zu einer geöffneten Anzeige wird gesendet:
 
 | Angabe | Erläuterung |

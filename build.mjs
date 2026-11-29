@@ -9,7 +9,8 @@
  *   dist/store/firefox/           Store-Fassung für addons.mozilla.org
  *   dist/tagcheck-chrome.zip      zum Hochladen in den Chrome Web Store
  *   dist/tagcheck-firefox.zip     zum Hochladen bei addons.mozilla.org
- *   backend/public/datenschutz.html  aus docs/DATENSCHUTZ.md und docs/PRIVACY.md
+ *   backend/public/datenschutz.html  aus docs/DATENSCHUTZ.md und docs/PRIVACY.md (für den Server)
+ *   website/datenschutz.html         dieselbe Seite für die Projekt-Domain tagcheck.info
  *
  * Chrome lädt zum Entwickeln direkt den Ordner extension/. Firefox kennt keinen Service Worker für
  * Erweiterungen; dort wird background.service_worker durch background.scripts ersetzt und
@@ -27,9 +28,11 @@ const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
 const DIST = join(WURZEL, 'dist');
 
-// Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten
-const STORE_BACKEND = 'https://check.qrwa.de';
-const DATENSCHUTZ_URL = `${STORE_BACKEND}/datenschutz.html`;
+// Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten.
+// check.qrwa.de ist dieselbe Installation und bleibt für die Entwicklerfassung erreichbar.
+const STORE_BACKEND = 'https://api.tagcheck.info';
+// Datenschutzerklärung auf der Projekt-Domain (Dokumentstamm = Ordner website/)
+const DATENSCHUTZ_URL = 'https://tagcheck.info/datenschutz.html';
 
 const GECKO = {
   id: 'tagcheck@schmutzskuz',
@@ -283,10 +286,13 @@ baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
 baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
 const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'));
 const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'));
-writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), datenschutzSeite());
+const seite = datenschutzSeite();
+writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
+mkdirSync(join(WURZEL, 'website'), { recursive: true });
+writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
 console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
 console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
-console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'backend', 'public', 'datenschutz.html')}`);
+console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'website', 'datenschutz.html')} (und backend/public/)`);

@@ -10,6 +10,6 @@
     store: false,
     // Fest eingebaute Server-Adresse (nur Store-Fassung); null = aus den Einstellungen
     backendUrl: null,
-    datenschutzUrl: 'https://check.qrwa.de/datenschutz.html',
+    datenschutzUrl: 'https://tagcheck.info/datenschutz.html',
   });
 })();

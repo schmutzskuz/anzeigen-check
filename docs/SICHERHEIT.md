@@ -82,7 +82,7 @@ Bildadressen in Nachrichten müssen mit `https://img.kleinanzeigen.de/` beginnen
 - `https://www.kleinanzeigen.de/s-suchanfrage.html` und `/s-bestandsliste.html`; alle Werte sind
   mit `encodeURIComponent` kodiert und `userId` muss aus Ziffern bestehen.
 - `https://img.kleinanzeigen.de/` (Prefix-Prüfung vor jedem Abruf).
-- Den Server: in der Store-Fassung fest `https://check.qrwa.de`, in der Entwicklerfassung nur
+- Den Server: in der Store-Fassung fest `https://api.tagcheck.info`, in der Entwicklerfassung nur
   `https://` oder `http://` auf localhost, geprüft durch `normalisiereUrl` vor jedem Aufruf.
 
 An den Server gehen keine Cookies (`credentials: 'omit'`); Cookies gibt es nur für Kleinanzeigen
