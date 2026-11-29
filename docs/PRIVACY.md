@@ -8,10 +8,10 @@ is not affiliated with Kleinanzeigen.
 
 ## Controller
 
-[NAME OF THE CONTROLLER]\
-[STREET AND NUMBER]\
-[POSTCODE AND CITY]\
-Email: [EMAIL ADDRESS]
+Florian Felsmann\
+Westweg 2B\
+85375 Neufahrn\
+Email: info@qrwa.de
 
 The controller is the operator of the server `check.qrwa.de`, which the extension uses to compare
 checksums.

@@ -154,4 +154,4 @@ TagCheck only runs on www.kleinanzeigen.de. It reads the listing the user has op
 
 - **Webseite / Quellcode:** https://github.com/schmutzskuz/anzeigen-check
 - **Unterstützen:** https://ko-fi.com/tagcheck
-- **Support-E-Mail:** [E-MAIL-ADRESSE] (dieselbe wie in der Datenschutzerklärung)
+- **Support-E-Mail:** info@qrwa.de (dieselbe wie in der Datenschutzerklärung)

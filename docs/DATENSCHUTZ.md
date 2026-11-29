@@ -8,10 +8,10 @@ TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen verbunden.
 
 ## Verantwortlicher
 
-[NAME DES VERANTWORTLICHEN]\
-[STRASSE UND HAUSNUMMER]\
-[PLZ UND ORT]\
-E-Mail: [E-MAIL-ADRESSE]
+Florian Felsmann\
+Westweg 2B\
+85375 Neufahrn\
+E-Mail: info@qrwa.de
 
 Verantwortlich ist der Betreiber des Servers `check.qrwa.de`, mit dem die Erweiterung Prüfsummen
 abgleicht.
