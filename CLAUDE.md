@@ -297,7 +297,8 @@ Umgesetzt so:
 - **GitHub-Release:** Tag `app-v<Version>`, Datei `tagcheck.apk`, **kein Pre-release** und „latest“:
   Die Webseite verlinkt `releases/latest/download/tagcheck.apk`. Andere Releases im Repo nie als
   „latest“ markieren. `--github` nutzt `gh` (auf diesem Rechner noch nicht installiert); Anleitung
-  für den Browser in `docs/APP.md`. Webseite erst bereitstellen, wenn das Release online ist.
+  für den Browser in `docs/APP.md`. Plesk stellt beim Push offenbar selbst bereit (beobachtet am
+  29.11.2026): Webseiten-Änderungen sind sofort live, auch Links auf noch nicht vorhandene Releases.
 - **Version:** nur `app/version.json` (`versionCode` bei jedem Release + 1). **Beta:** `beta` dort;
   `build.mjs` erzeugt `app/www/fassung.js` und füllt auf der Webseite die Markierungen
   `<!-- beta:schild|wort|hinweis -->` (Texte in `build.mjs` → `schreibeBeta`).

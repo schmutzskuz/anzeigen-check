@@ -181,7 +181,7 @@ Das baut die APK neu und legt das Release `app-v<Version>` mit der Datei an. Vor
 > Haken bei **Set as the latest release** heraus, sonst zeigt der Link auf ein Release ohne APK.
 
 Freunde und Tester schickst du auf <https://tagcheck.info/app.html>; dort steht die Anleitung zum
-Installieren. Die Webseite erst bereitstellen (Plesk), wenn das Release online ist.
+Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Release online ist.
 
 ## 8. Neue Version, Beta-Schalter, Änderungen
 
