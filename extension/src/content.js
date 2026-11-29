@@ -100,10 +100,32 @@
 
   /* ---------- DOM ---------- */
 
-  /** Kleiner DOM-Helfer. Texte landen immer als Textknoten im DOM, nie als HTML. */
+  // Erlaubte Ziele für Links und Bilder im Panel; alles andere (javascript:, data:, fremde Hosts) fällt weg
+  const ERLAUBTE_LINKS = [
+    /^https:\/\/www\.kleinanzeigen\.de\//,
+    /^https:\/\/lens\.google\.com\/uploadbyurl\?url=/,
+    /^https:\/\/tineye\.com\/search\?url=/,
+    /^https:\/\/www\.bing\.com\/images\/search\?/,
+  ];
+  const eigeneBilder = () => mitApi(() => api.runtime.getURL('icons/'), null);
+  const sichererLink = (url) => (typeof url === 'string' && ERLAUBTE_LINKS.some((m) => m.test(url)) ? url : null);
+  function sicheresBild(url) {
+    if (typeof url !== 'string') return null;
+    const eigene = eigeneBilder();
+    return /^https:\/\/img\.kleinanzeigen\.de\//.test(url) || (eigene && url.startsWith(eigene)) ? url : null;
+  }
+
+  /**
+   * Kleiner DOM-Helfer. Texte landen immer als Textknoten im DOM, nie als HTML.
+   * href und src gehen nur an erlaubte Adressen, sonst entfällt das Attribut.
+   */
   function h(tag, attribute = {}, ...kinder) {
     const element = document.createElement(tag);
-    for (const [name, wert] of Object.entries(attribute)) element.setAttribute(name, wert);
+    for (const [name, roh] of Object.entries(attribute)) {
+      const wert = name === 'href' ? sichererLink(roh) : name === 'src' ? sicheresBild(roh) : roh;
+      if (wert === null || wert === undefined || /^on/i.test(name)) continue;
+      element.setAttribute(name, String(wert));
+    }
     element.append(...kinder.filter((k) => k !== null && k !== false && k !== undefined));
     return element;
   }

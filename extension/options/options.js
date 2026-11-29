@@ -49,8 +49,10 @@
   async function holeJson(url, optionen) {
     const antwort = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(TIMEOUT_MS), ...optionen });
     const json = await antwort.json().catch(() => null);
-    if (!antwort.ok || !json?.ok) throw new Error(json?.error || `HTTP ${antwort.status}`);
-    return json;
+    // Antworten des Servers nur als kurzer Text (ohne Steuerzeichen), nie als HTML
+    const kurz = (wert) => (typeof wert === 'string' ? wert.replace(/[\p{C}]/gu, ' ').trim().slice(0, 200) : '');
+    if (!antwort.ok || json?.ok !== true) throw new Error(kurz(json?.error) || `HTTP ${antwort.status}`);
+    return { ...json, version: /^[\w.+-]{1,20}$/.test(json.version ?? '') ? json.version : '?' };
   }
 
   async function testen() {

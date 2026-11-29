@@ -2,6 +2,27 @@
 
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`).
 
+## Erweiterung 1.0.1, Backend 1.0.1 – 29.11.2026
+
+- Sicherheitsaudit vor der Veröffentlichung, Ergebnis in .
+- Panel: Links nur noch auf www.kleinanzeigen.de und die drei Bildersuchen, Bilder nur von
+  img.kleinanzeigen.de und aus der Erweiterung; on*-Attribute werden nie gesetzt.
+- Server-Antworten werden je Aktion auf Felder, Typen und Längen geprüft; Fehlertexte höchstens 200 Zeichen.
+- Background nimmt Nachrichten nur von Kleinanzeigen-Seiten und eigenen Seiten an.
+- Manifest mit ausdrücklicher Content-Security-Policy.
+- Backend: Kopfzeilen Content-Security-Policy und Referrer-Policy, X-Powered-By entfernt.
+
+## Erweiterung 1.0.1, Backend 1.0.1 – 29.11.2026
+
+- Sicherheitsaudit vor der Veröffentlichung, Ergebnis in `docs/SICHERHEIT.md`.
+- Panel: Links nur noch auf www.kleinanzeigen.de und die drei Bildersuchen, Bilder nur von
+  img.kleinanzeigen.de und aus der Erweiterung; on*-Attribute werden nie gesetzt.
+- Server-Antworten werden je Aktion auf Felder, Typen und Längen geprüft; Fehlertexte höchstens
+  200 Zeichen.
+- Background nimmt Nachrichten nur von Kleinanzeigen-Seiten und eigenen Seiten an.
+- Manifest mit ausdrücklicher Content-Security-Policy.
+- Backend: Kopfzeilen Content-Security-Policy und Referrer-Policy, X-Powered-By entfernt.
+
 ## Erweiterung 1.0.0, Backend 1.0.0 – 29.11.2026
 
 - Vorbereitung der Veröffentlichung (nicht gelistet) im Chrome Web Store und bei addons.mozilla.org.

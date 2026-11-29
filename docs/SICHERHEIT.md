@@ -1,0 +1,120 @@
+# Sicherheitsaudit TagCheck
+
+Stand: 29.11.2026, Erweiterung 1.0.1, Backend 1.0.1. Geprüft wurden Quellcode, Manifest, Backend und
+die gesamte Git-Historie. Gefundene Lücken sind behoben; zusätzliche Absicherungen sind als
+„gehärtet“ markiert.
+
+## 1. XSS: Anzeigeninhalte und Server-Antworten im Panel, Popup und in den Einstellungen
+
+**Befund:** Kein `innerHTML`, `insertAdjacentHTML`, `outerHTML` oder `document.write` im ganzen
+Projekt. Das Panel baut alles über den Helfer `h()` in `content.js` (`createElement`,
+`setAttribute`, Textknoten). Popup und Einstellungen nutzen nur `textContent`. Links in den
+Suchergebnissen kamen schon vorher nur aus `seoLink`, wenn er mit `/s-anzeige/` beginnt, Bilder nur
+über `bildUrlMitRegel` (Host `img.kleinanzeigen.de`). Lücke: `h()` hätte jeden Wert als `href` oder
+`src` gesetzt, falls künftig eine andere Quelle ungeprüfte Adressen liefert.
+
+**Maßnahme (gehärtet):** `h()` setzt `href` nur noch auf Adressen, die mit
+`https://www.kleinanzeigen.de/` beginnen, oder auf die drei festen Bildersuchen (Google Lens,
+TinEye, Bing). `src` erlaubt nur `https://img.kleinanzeigen.de/` und die eigenen Icons der
+Erweiterung. Alles andere fällt weg, ebenso jedes Attribut, das mit `on` beginnt.
+
+**Test:** `test-xss.js`, headless Chrome, 16/16 bestanden. Präpariert wurden:
+- Titel und Beschreibung `<img src=x onerror=…>`, Verkäufername `<b onmouseover=…>`.
+- Suchergebnisse mit `javascript:`-Link, `//evil.example`, `data:`-SVG und einem Bild von einem
+  fremden Host.
+- Ein feindlicher Server, der HTML in allen Feldern, falsche Typen, 2.000 Einträge und eine
+  1.000 Zeichen lange Fehlermeldung mit HTML liefert.
+
+Ergebnis: Kein Skript lief, es gab keine `on*`-Attribute und keine eingeschleusten Tags. Alle Links
+und Bilder lagen auf erlaubten Hosts, und die Payloads erschienen nur als sichtbarer Text.
+
+## 2. Server-Antworten als nicht vertrauenswürdig
+
+**Befund:** Die Antworten wurden ungeprüft an Regeln und Panel weitergereicht. Gerendert wurde
+zwar nur als Text, aber falsche Typen hätten Regeln verfälschen oder sehr große Listen das Panel
+aufblähen können.
+
+**Maßnahme:** `bereinigeAntwort()` in `background.js` lässt je Aktion (`check`, `checkImages`,
+`sentences`, `market`) nur bekannte Felder mit passendem Typ durch:
+- Anzeigennummern nur als 6 bis 20 Ziffern, Hashes nur als 16 Hex-Zeichen.
+- Ganze Zahlen nur in festen Bereichen, Listen gekürzt (z. B. höchstens 50 Variantenpreise und
+  3 Anzeigennummern je Satz).
+- Fehlermeldungen des Servers höchstens 200 Zeichen ohne Steuerzeichen, auch in den Einstellungen.
+- Die Server-Version in den Einstellungen nur, wenn sie wie eine Versionsnummer aussieht.
+
+## 3. Keine dynamische Code-Ausführung, CSP
+
+**Befund:** Kein `eval`, kein `new Function` und kein `setTimeout`/`setInterval` mit Text. Es gibt
+keine externen Skripte, keine Inline-Skripte und keine Inline-Handler in `popup.html` und
+`options.html`. JSON wird nur per `JSON.parse` gelesen.
+
+**Maßnahme (gehärtet):** Ausdrückliche CSP im Manifest:
+`script-src 'self'; object-src 'none'; base-uri 'none'`. Chrome lädt das Manifest ohne Warnungen
+(Chrome-Test und Ladetest der Store-Fassung).
+
+## 4. Berechtigungen
+
+**Befund:** In Ordnung, keine Änderung nötig.
+- `permissions`: nur `storage`.
+- `host_permissions`: nur `https://www.kleinanzeigen.de/*` und `https://img.kleinanzeigen.de/*`.
+- Kein `<all_urls>`, kein `tabs`, kein `scripting`, kein `externally_connectable`.
+- Der Server braucht keine Host-Berechtigung, weil er per CORS antwortet.
+- `web_accessible_resources` enthält nur die Sprachdateien und die Status-Icons, nur für
+  `www.kleinanzeigen.de`. Das Content Script lädt beides von dort.
+
+**Rest-Risiko:** Kleinanzeigen könnte über diese Dateien erkennen, dass TagCheck installiert ist.
+Das ist hingenommen; `use_dynamic_url` würde das verhindern, gibt es aber in Firefox nicht.
+
+## 5. Nachrichten an den Background
+
+**Befund:** `sender.id` wurde schon geprüft, ebenso die Anzeigen- und Verkäufernummer per
+Regex. Webseiten erreichen den Background nicht, weil es kein `externally_connectable` gibt. Im
+Test wurde eine Nachricht von der Seite abgelehnt.
+
+**Maßnahme (gehärtet):** `absenderErlaubt()` nimmt nur Nachrichten an, die von der eigenen
+Erweiterung kommen **und** von `https://www.kleinanzeigen.de/` (Content Script) oder von einer
+eigenen Seite (Popup, Einstellungen). Nachrichten, die keine Objekte sind, werden verworfen.
+Bildadressen in Nachrichten müssen mit `https://img.kleinanzeigen.de/` beginnen.
+
+## 6. Netzwerkzugriffe
+
+**Befund:** In Ordnung. `fetch` geht nur an:
+- `https://www.kleinanzeigen.de/s-suchanfrage.html` und `/s-bestandsliste.html`; alle Werte sind
+  mit `encodeURIComponent` kodiert und `userId` muss aus Ziffern bestehen.
+- `https://img.kleinanzeigen.de/` (Prefix-Prüfung vor jedem Abruf).
+- Den Server: in der Store-Fassung fest `https://check.qrwa.de`, in der Entwicklerfassung nur
+  `https://` oder `http://` auf localhost, geprüft durch `normalisiereUrl` vor jedem Aufruf.
+
+An den Server gehen keine Cookies (`credentials: 'omit'`); Cookies gibt es nur für Kleinanzeigen
+selbst. Im Test gingen alle Abrufe nur an diese Hosts, und der Suchbegriff mit `<`, `>` und `"`
+war sauber kodiert.
+
+## 7. Backend
+
+| Punkt | Befund | Maßnahme |
+|---|---|---|
+| SQL-Injection | Alles läuft über Prepared Statements (`ATTR_EMULATE_PREPARES = false`). In SQL eingesetzt werden nur Konstanten und `?`-Platzhalter. Der API-Test prüft `adId: "1' OR '1'='1"` und Ähnliches. | keine |
+| Eingabevalidierung | `Validator.php` ist streng: Hex-Längen, Ziffernmuster, Listen- und Zahlengrenzen, UTF-8 ohne Steuerzeichen. Die Anfrage darf höchstens 16 KB groß sein, JSON höchstens 8 Ebenen tief. | keine |
+| Rate-Limit | 60 Anfragen pro Minute je `SHA-256(IP + Salt)`, auch für `health`. IP-Adressen werden nie im Klartext gespeichert. | keine |
+| CORS | Erlaubt sind nur exakt eingetragene `chrome-extension://`-Kennungen und `moz-extension://*`, das per Regex geprüft wird. Andere Origins bekommen 403. Ohne Origin geht nur `health`. | keine |
+| Fehlermeldungen | Datenbank- und PHP-Fehler landen nur in `error_log`. Der Client sieht allgemeine Texte („Interner Fehler“, „Datenbankfehler – wurde schema.sql importiert?“) oder die Feldnamen bei Validierungsfehlern. Die Hinweise zu `config.php` („fehlt“, „salt zu kurz“) verraten weder Pfade noch Zugangsdaten und helfen bei der Einrichtung; deshalb bleiben sie. `display_errors` ist aus. | gehärtet: `X-Powered-By` entfernt |
+| Kopfzeilen | Es gab schon `nosniff` und `Cache-Control: no-store`. | gehärtet: `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Referrer-Policy: no-referrer` |
+| config.php | Liegt in `backend/`, außerhalb des Webroots `backend/public/`, und ist per `.gitignore` ausgeschlossen. Selbst bei falschem Webroot würde PHP die Datei ausführen und nichts ausgeben. | keine |
+| Cronjob | `cron/cleanup.php` liegt außerhalb des Webroots und bricht ohne CLI mit 403 ab. | keine |
+| Geheimnisse im Repo | Die gesamte Git-Historie (alle Branches) wurde durchsucht. `config.php` und `docs/samples/` wurden nie committet. Die einzigen Treffer zu `password`/`salt` sind die leeren Felder in `config.example.php`. Es gibt keine Schlüssel und keine Tokens. | keine |
+
+## Tests
+
+- XSS-Test (headless Chrome): 16/16.
+- Chrome-Gesamttest: 99/99.
+- Ladetest der Store-Fassung: 8/8.
+- API-Test gegen lokales MySQL: 184/184, neu mit Prüfung der Sicherheitskopfzeilen.
+- Node-Tests der Regeln, Suche und Verkäuferliste: alle grün.
+
+## Regeln für künftige Änderungen
+
+- Fremde Daten nur als Text ins DOM bringen: im Panel über `h()`, sonst `textContent`.
+- Neue Link- oder Bildziele nur über die Listen in `content.js` freigeben (`ERLAUBTE_LINKS`,
+  `sicheresBild`).
+- Neue Felder in Server-Antworten zuerst in `bereinigeAntwort()` eintragen, sonst kommen sie
+  nicht an.

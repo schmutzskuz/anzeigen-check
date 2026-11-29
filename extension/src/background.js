@@ -171,10 +171,85 @@ if (typeof importScripts === 'function') {
       throw new Meldung('fehlerServerNichtErreichbar');
     }
     const json = await antwort.json().catch(() => null);
-    if (!antwort.ok || !json?.ok) {
-      throw json?.error ? new Meldung(null, [], String(json.error)) : new Meldung('fehlerServerHttp', antwort.status);
+    if (!antwort.ok || json?.ok !== true) {
+      const text = serverText(json?.error);
+      throw text ? new Meldung(null, [], text) : new Meldung('fehlerServerHttp', antwort.status);
     }
-    return json.data;
+    return bereinigeAntwort(aktion, json.data);
+  }
+
+  /* ---------- Server-Antworten prüfen ---------- */
+  // Der Server gilt als nicht vertrauenswürdig: Nur bekannte Felder mit passendem Typ und
+  // begrenzter Länge kommen weiter, alles andere fällt weg.
+
+  /** Fehlermeldung des Servers: höchstens 200 Zeichen, ohne Steuerzeichen. */
+  const serverText = (wert) => (typeof wert === 'string' ? wert.replace(/[\p{C}]/gu, ' ').trim().slice(0, 200) : '');
+  const liste = (wert, max) => (Array.isArray(wert) ? wert.slice(0, max) : []);
+  const ganzzahl = (wert, min, max) => (Number.isInteger(wert) && wert >= min && wert <= max ? wert : null);
+  const anzeigenNr = (wert) => (typeof wert === 'string' && /^\d{6,20}$/.test(wert) ? wert : null);
+  const hex16 = (wert) => (typeof wert === 'string' && /^[0-9a-f]{16}$/.test(wert) ? wert : null);
+  const objekt = (wert) => (wert && typeof wert === 'object' && !Array.isArray(wert) ? wert : {});
+  const MAX_PREIS = 2_000_000_000;
+
+  function bildTreffer(roh, mitPreis) {
+    return liste(roh, 500).map(objekt).map((x) => {
+      const adId = anzeigenNr(x.adId);
+      const distance = ganzzahl(x.distance, 0, 64);
+      if (!adId || distance === null) return null;
+      const treffer = {
+        adId, distance, sameSeller: x.sameSeller === true,
+        sellerRef: ganzzahl(x.sellerRef, 0, 1_000_000) ?? 0,
+        photos: liste(x.photos, 50).map(hex16).filter(Boolean),
+      };
+      if (mitPreis) {
+        treffer.priceCents = ganzzahl(x.priceCents, 0, MAX_PREIS);
+        treffer.selfFirst = x.selfFirst === true;
+      }
+      return treffer;
+    }).filter(Boolean);
+  }
+
+  function bereinigeAntwort(aktion, roh) {
+    const d = objekt(roh);
+    if (aktion === 'checkImages') return { imageMatches: bildTreffer(d.imageMatches, false) };
+    if (aktion === 'sentences') {
+      return {
+        sentenceMatches: liste(d.sentenceMatches, 100).map(objekt).map((x) => (hex16(x.hash) ? {
+          hash: x.hash,
+          sellers: ganzzahl(x.sellers, 0, 1_000_000) ?? 0,
+          adIds: liste(x.adIds, 3).map(anzeigenNr).filter(Boolean),
+        } : null)).filter(Boolean),
+      };
+    }
+    if (aktion === 'market') {
+      const m = objekt(d.market);
+      const median = ganzzahl(m.median, 1, MAX_PREIS);
+      const count = ganzzahl(m.count, 0, 100_000);
+      return {
+        market: median && count !== null ? {
+          median, count,
+          reporters: ganzzahl(m.reporters, 0, 100_000) ?? 0,
+          ageSeconds: ganzzahl(m.ageSeconds, 0, 10_000_000) ?? 0,
+        } : null,
+      };
+    }
+    // action=check
+    const anzahl = ganzzahl(d.priceCount, 0, 1_000_000) ?? 0;
+    return {
+      imageMatches: bildTreffer(d.imageMatches, true),
+      textMatches: liste(d.textMatches, 500).map(objekt).map((x) => {
+        const adId = anzeigenNr(x.adId);
+        const distance = ganzzahl(x.distance, 0, 64);
+        return adId && distance !== null ? { adId, distance, sameSeller: x.sameSeller === true } : null;
+      }).filter(Boolean),
+      priceMedian: anzahl ? ganzzahl(d.priceMedian, 0, MAX_PREIS) : null,
+      priceCount: anzahl,
+      variantPrices: liste(d.variantPrices, 50).map(objekt).map((x) => {
+        const adId = anzeigenNr(x.adId);
+        const priceCents = ganzzahl(x.priceCents, 1, MAX_PREIS);
+        return adId && priceCents ? { adId, priceCents } : null;
+      }).filter(Boolean),
+    };
   }
 
   /** Entfernt abgelaufene Einträge aus dem Zwischenspeicher. */
@@ -656,8 +731,18 @@ if (typeof importScripts === 'function') {
     if (aenderung.status === 'loading') setzeStatusIcon(tabId, 'neutral');
   });
 
+  /**
+   * Nur eigene Content Scripts auf Kleinanzeigen und eigene Seiten (Popup, Einstellungen) dürfen
+   * Aufträge schicken. Webseiten erreichen den Background ohnehin nicht (kein externally_connectable).
+   */
+  function absenderErlaubt(absender) {
+    if (absender?.id !== api.runtime.id) return false;
+    const url = typeof absender.url === 'string' ? absender.url : '';
+    return url.startsWith('https://www.kleinanzeigen.de/') || url.startsWith(api.runtime.getURL(''));
+  }
+
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
-    if (absender.id !== api.runtime.id) return false;
+    if (!absenderErlaubt(absender) || !nachricht || typeof nachricht !== 'object') return false;
     const gueltig = /^\d{6,20}$/.test(nachricht?.anzeige?.anzeigenId);
     if (nachricht?.typ === 'ac:pruefen' && gueltig) {
       pruefeEinmal(nachricht.anzeige).then(antworte);

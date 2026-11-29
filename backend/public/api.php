@@ -16,13 +16,17 @@
  */
 declare(strict_types=1);
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const MAX_INHALT_BYTES = 16384;
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
+// Die Antwort ist reines JSON: nichts darin darf als Seite ausgeführt oder eingebettet werden
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'");
+header('Referrer-Policy: no-referrer');
+header_remove('X-Powered-By');
 
 require __DIR__ . '/../src/Db.php';
 require __DIR__ . '/../src/RateLimit.php';

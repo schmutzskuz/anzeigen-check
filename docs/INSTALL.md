@@ -121,7 +121,7 @@ Datenbank-Passwort liegt eine Ebene darüber.
 Richtig ist diese Antwort:
 
 ```json
-{"ok":true,"version":"1.0.0"}
+{"ok":true,"version":"1.0.1"}
 ```
 
 | Du siehst | Ursache und Lösung |
@@ -235,7 +235,7 @@ Lade danach die geöffnete Anzeige neu.
 > Die Store-Fassung (Chrome Web Store, signierte Firefox-Datei) hat die Server-Adresse fest
 > eingebaut und zeigt keine Kennung; ihre Kennung trägst du einmalig beim Veröffentlichen ein,
 > siehe [VEROEFFENTLICHEN.md](VEROEFFENTLICHEN.md).
-5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.0.0).* Steht dort eine ältere Version,
+5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.0.1).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
 Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
