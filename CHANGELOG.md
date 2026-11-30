@@ -3,6 +3,11 @@
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
 App = `versionName` in `app/version.json`.
 
+## Backend 1.2.1 (Webseite) – 30.11.2026
+
+- Webseite (DE/EN): Der Chrome-Knopf führt zum Eintrag im Chrome Web Store. Der Hinweis „Links folgen in Kürze“ gilt nur noch für Firefox.
+- Erweiterung und App unverändert.
+
 ## App 1.0.0 (Beta), Backend 1.2.0 (Webseite) – 29.11.2026
 
 - Release-Build der App mit eigenem Signaturschlüssel: `node release-app.mjs` baut, prüft die
