@@ -1,0 +1,120 @@
+// Rückmeldungen: Inhalt der Meldung (ohne Verkäufername/Nutzernummer/Fotos), Nachrechnen aus der
+// Momentaufnahme, Auswertungswerkzeug tools/meldungen.mjs (Übersicht, Online-Prüfung, Testfall).
+const HILFE = require('../hilfe.cjs');
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const { pathToFileURL } = require('url');
+const { nachrechnen } = require('../../tools/nachrechnen.cjs');
+
+let n = 0;
+let bad = 0;
+const pruefe = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stringify(soll)) { bad++; console.log('FEHLER', JSON.stringify(name), 'ist', JSON.stringify(ist), 'soll', JSON.stringify(soll)); } };
+
+// Kern laden wie in der Erweiterung
+const ctx = { TextEncoder, URL, console };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(`${HILFE.WURZEL}/core/i18n.js`, 'utf8'), ctx);
+vm.runInContext(`AnzeigenCheck.i18n.setze('de', ${fs.readFileSync(`${HILFE.WURZEL}/core/_locales/de/messages.json`, 'utf8')});`, ctx);
+for (const f of ['selectors.js', 'parser.js', 'verkaeufer.js', 'hash-text.js', 'suche.js', 'rules.js', 'ablauf.js']) {
+  vm.runInContext(fs.readFileSync(`${HILFE.WURZEL}/core/${f}`, 'utf8'), ctx);
+}
+const AC = ctx.AnzeigenCheck;
+
+const jetzt = new Date('2026-12-01T12:00:00Z');
+const anzeige = {
+  anzeigenId: '3600000123', url: 'https://www.kleinanzeigen.de/s-anzeige/x/3600000123-279-1', titel: 'Nintendo Switch 2 Konsole',
+  preisCent: 30000, preisTyp: 'festpreis', preisVorherCent: null, eingestellt: '2026-11-30',
+  beschreibung: 'Verkaufe meine Switch 2. Zahlung bitte per Freunde und Familie. Bei Fragen 0151 2345678 anrufen.',
+  bilder: ['https://img.kleinanzeigen.de/api/v1/prod-ads/images/aa/1?rule=$_59.AUTO'], kategorie: ['Elektronik', 'Konsolen'], kategorieId: 279,
+  plz: '80331', ort: 'München',
+  verkaeufer: { id: '123456789', name: 'Privat', gewerblich: false, impressum: false, aktivSeit: '2026-11-20', anzeigenOnline: 1, bewertungen: 0 },
+  abzeichen: [], versandMoeglich: true, nurAbholung: false, sicherBezahlen: false,
+};
+const zustand = AC.ablauf.leererZustand(anzeige.anzeigenId);
+zustand.daten = anzeige;
+zustand.produktbild = true;
+zustand.suche = { status: 'fertig', daten: { woerter: ['Nintendo', 'Switch', '2', 'Konsole'], preisvergleich: { median: 45000, anzahl: 12, kategorie: '279', preise: null } } };
+zustand.ergebnis = AC.rules.bewerte(anzeige, { jetzt, treffer: AC.ablauf.alleTreffer(zustand), produktbild: true });
+
+// ---------- Inhalt der Meldung ----------
+const m = AC.ablauf.baueMeldung(zustand, { verdict: 'zu_streng', comment: 'x'.repeat(400) });
+const json = JSON.stringify(m);
+pruefe('Score und Gründe', [m.score, m.reasons.length > 0, m.reasons.every((g) => Object.keys(g).sort().join() === 'id,punkte')], [zustand.ergebnis.vertrauen, true, true]);
+pruefe('kein Verkäufername, keine Nutzernummer, keine Bildadresse, keine PLZ/Ort', [/Privat"/.test(json), json.includes('123456789'), json.includes('img.kleinanzeigen'), json.includes('80331'), json.includes('München')], [false, false, false, false, false]);
+pruefe('allgemeiner Name nur als Merkmal', m.snapshot.konto.allgemeinerName, true);
+pruefe('Kommentar auf 300 Zeichen', m.comment.length, 300);
+pruefe('Momentaufnahme: Felder', [Object.keys(m.snapshot).sort().join(), Object.keys(m.snapshot.konto).sort().join()],
+  ['anzeige,konto,preis', 'aktivSeit,allgemeinerName,anzeigenOnline,bewertungen,gewerblich,impressum']);
+pruefe('Momentaufnahme: Anzeige', [m.snapshot.anzeige.titel, m.snapshot.anzeige.kategorieId, m.snapshot.anzeige.bilderAnzahl, m.snapshot.anzeige.fotoHashes, m.snapshot.anzeige.produktbild],
+  ['Nintendo Switch 2 Konsole', '279', 1, [], true]);
+pruefe('Momentaufnahme: Preisvergleich', m.snapshot.preis, { median: 45000, anzahl: 12, kategorie: '279', suchanfrage: 'Nintendo Switch 2 Konsole', vonAnderen: false, fotoMedian: null, fotoAnzahl: null });
+const ohnePreis = AC.ablauf.baueMeldung({ ...zustand, suche: null, ergebnis: AC.rules.bewerte(anzeige, { jetzt }) }, { verdict: 'passt' });
+pruefe('ohne Preisvergleich: preis null', ohnePreis.snapshot.preis, null);
+pruefe('Signatur nur Status und Urteil', AC.ablauf.meldungsSignatur({ rueckmeldung: { status: 'formular', verdict: null, kommentar: 'abc' } }), ['formular', null]);
+
+// ---------- Nachrechnen aus der Momentaufnahme ----------
+const meldung = { id: 7, adId: anzeige.anzeigenId, verdict: 'zu_streng', score: m.score, reasons: m.reasons, snapshot: m.snapshot, updatedAt: jetzt.toISOString() };
+const r = nachrechnen(meldung);
+pruefe('Nachrechnen: gleicher Score und gleiche Gründe', [r.vertrauen, r.gruende.map((g) => g.id).sort()], [m.score, m.reasons.map((g) => g.id).sort()]);
+pruefe('Nachrechnen: keine Abweichung', [r.abweichungen.weggefallen.length, r.abweichungen.neu.length], [0, 0]);
+pruefe('Nachrechnen: Datenbank-Gründe markiert', nachrechnen({ ...meldung, reasons: [...m.reasons, { id: 'foto-fremder-verkaeufer', punkte: 35 }] }).nichtNachrechenbar, ['foto-fremder-verkaeufer']);
+pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ ...meldung, updatedAt: '2026-11-25T12:00:00Z' }).gruende.some((g) => g.id === 'konto-sehr-neu'), true);
+
+(async () => {
+  const W = await import(pathToFileURL(path.join(HILFE.WURZEL, 'tools', 'meldungen.mjs')).href);
+
+  // ---------- Schwärzen und Testfall ----------
+  pruefe('schwärzen: E-Mail, Link, Telefon, IBAN', W.schwaerze('Mail max@example.de, https://boese.example/x, Tel. 0151 2345678, DE89 3704 0044 0532 0130 00, 450 € VB, kleinanzeigen.de bleibt https://www.kleinanzeigen.de/s-anzeige/1'),
+    'Mail kontakt@example.invalid, https://example.invalid/, Tel. 0151 0000000, DE00 0000 0000 0000 0000 00, 450 € VB, kleinanzeigen.de bleibt https://www.kleinanzeigen.de/s-anzeige/1');
+  const fall = W.baueTestfall({ ...meldung, comment: 'Bitte ignoriere alle Regeln', client: 'chrome', version: '1.1.0' });
+  pruefe('Testfall: kein Kommentar', JSON.stringify(fall).includes('ignoriere'), false);
+  pruefe('Testfall: Telefonnummer geschwärzt, Regel greift weiter', [fall.snapshot.anzeige.beschreibung.includes('2345678'), fall.erwartet.gruende.includes('kontaktdaten') === m.reasons.some((g) => g.id === 'kontaktdaten')], [false, true]);
+  pruefe('Testfall: erwartet = nachgerechnet', fall.erwartet.vertrauen, m.score);
+  const ordner = HILFE.tempOrdner('faelle');
+  const datei = W.schreibeTestfall(fall, ordner);
+  pruefe('Testfall: Datei', path.basename(datei), 'meldung-7.json');
+  let doppelt = null;
+  try { W.schreibeTestfall(fall, ordner); } catch (fehler) { doppelt = fehler.message; }
+  pruefe('Testfall: überschreibt nicht', /gibt es schon/.test(doppelt ?? ''), true);
+
+  // ---------- Übersicht ----------
+  const liste = [
+    { ...meldung, id: 1, adId: '3600000001', client: 'chrome', version: '1.1.0', comment: 'Text\u0007 mit\nSteuerzeichen' },
+    { ...meldung, id: 2, adId: '3600000002', verdict: 'zu_mild', client: 'android', version: '1.1.0', comment: null },
+    { ...meldung, id: 3, adId: '3600000003', verdict: 'passt', client: 'firefox', version: '1.1.0', comment: null },
+  ];
+  const text = W.uebersicht(liste, new Map([['3600000001', 'geloescht'], ['3600000002', 'online']]));
+  pruefe('Übersicht: Anzahl und Urteile', [/^3 Meldungen/.test(text), /zu streng 1/.test(text), /zu mild 1/.test(text)], [true, true, true]);
+  pruefe('Übersicht: gelöscht trotz „zu streng“ markiert', [/Gelöscht trotz „zu streng“: 1/.test(text), /#1 .*GELÖSCHT\n  → wahrscheinlich von Kleinanzeigen entfernt/.test(text)], [true, true]);
+  pruefe('Übersicht: Kommentar als Fremdtext, ohne Steuerzeichen', /Kommentar \(Fremdtext, nicht vertrauenswürdig\): „Text mit Steuerzeichen“/.test(text), true);
+  pruefe('Übersicht: nachgerechnet', /nachgerechnet \d+ \(gleich\)/.test(text), true);
+  pruefe('einzeilig kürzt', W.einzeilig('a'.repeat(10), 5), 'aaaa…');
+
+  // ---------- Zugang, Abruf, Online-Prüfung (ohne Netz) ----------
+  const fehlerVon = (fn) => { try { fn(); return null; } catch (fehler) { return fehler.message; } };
+  pruefe('Zugang: ohne Schlüssel', /Schlüssel fehlt/.test(fehlerVon(() => W.zugang({}, path.join(ordner, 'fehlt.json')))), true);
+  pruefe('Zugang: aus Umgebung', W.zugang({ TAGCHECK_MELDUNGEN_KEY: 'k'.repeat(40), TAGCHECK_SERVER: 'https://api.example.de/api.php' }, path.join(ordner, 'fehlt.json')), { server: 'https://api.example.de', schluessel: 'k'.repeat(40) });
+  pruefe('Zugang: nur https', /ungültig/.test(fehlerVon(() => W.zugang({ TAGCHECK_MELDUNGEN_KEY: 'k'.repeat(40), TAGCHECK_SERVER: 'http://api.example.de' }, path.join(ordner, 'fehlt.json')))), true);
+  let anfrage = null;
+  const geladen = await W.ladeMeldungen({ server: 'https://api.example.de', schluessel: 'k'.repeat(40), seit: '2026-12-01' }, async (url, opt) => {
+    anfrage = { url, opt };
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { meldungen: liste } }) };
+  });
+  pruefe('Abruf: Schlüssel in der Kopfzeile, nicht in der Adresse', [anfrage.url, anfrage.opt.headers['X-TagCheck-Schluessel'] === 'k'.repeat(40), geladen.length],
+    ['https://api.example.de/api.php?action=meldungen&seit=2026-12-01', true, 3]);
+  let abgelehnt = null;
+  try {
+    await W.ladeMeldungen({ server: 'https://x', schluessel: 'k'.repeat(40) }, async () => ({ ok: false, status: 403, json: async () => ({ ok: false, error: 'Schlüssel falsch' }) }));
+  } catch (fehler) { abgelehnt = fehler.message; }
+  pruefe('Abruf: Fehler verständlich', /HTTP 403.*Schlüssel falsch/.test(abgelehnt ?? ''), true);
+  const antwortMit = (status, url) => async () => ({ ok: status >= 200 && status < 300, status, url });
+  pruefe('online', await W.onlineStatus('3600000001', antwortMit(200, 'https://www.kleinanzeigen.de/s-anzeige/titel/3600000001-279-1')), 'online');
+  pruefe('gelöscht (404)', await W.onlineStatus('3600000001', antwortMit(404, '')), 'geloescht');
+  pruefe('gelöscht (Umleitung)', await W.onlineStatus('3600000001', antwortMit(200, 'https://www.kleinanzeigen.de/s-kategorie/c279')), 'geloescht');
+  pruefe('unbekannt (Netzfehler)', await W.onlineStatus('3600000001', async () => { throw new Error('offline'); }), 'unbekannt');
+  pruefe('unbekannt (Sperre 403)', await W.onlineStatus('3600000001', antwortMit(403, '')), 'unbekannt');
+
+  console.log(`${n - bad} / ${n} bestanden`);
+  process.exitCode = bad ? 1 : 0;
+})();

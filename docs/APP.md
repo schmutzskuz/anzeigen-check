@@ -187,6 +187,11 @@ Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Releas
 
 - **Version:** nur in `app\version.json` ändern: `versionName` (z. B. `1.0.1`) und `versionCode`
   (immer um 1 höher, sonst verweigert Android das Update). Danach Abschnitt 6 und 7.
+- **Hinweis „Update verfügbar“:** Die App vergleicht beim Start (höchstens alle 12 Stunden) ihre
+  Version mit `https://tagcheck.info/app-version.json`. Diese Datei schreibt `node build.mjs` aus
+  `app\version.json`, und sie geht mit dem Push sofort live. Deshalb die neue Version **erst pushen,
+  wenn du direkt danach** `node release-app.mjs --github` ausführst – sonst sehen Tester einen Hinweis,
+  dessen Download noch die alte Datei liefert.
 - **Beta-Kennzeichnung abschalten:** in `app\version.json` `"beta": false` setzen und
   `node build.mjs` ausführen. Das entfernt das Schild in der App und auf der Webseite samt Hinweissatz.
 - **Nach Änderungen am Code** (`core`, `app\www`, `app\texte`): im Ordner `app` `npm run sync`, dann in

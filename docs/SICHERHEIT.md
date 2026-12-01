@@ -103,6 +103,23 @@ war sauber kodiert.
 | Cronjob | `cron/cleanup.php` liegt außerhalb des Webroots und bricht ohne CLI mit 403 ab. | keine |
 | Geheimnisse im Repo | Die gesamte Git-Historie (alle Branches) wurde durchsucht. `config.php` und `docs/samples/` wurden nie committet. Die einzigen Treffer zu `password`/`salt` sind die leeren Felder in `config.example.php`. Es gibt keine Schlüssel und keine Tokens. | keine |
 
+## 8. Rückmeldungen (ab Erweiterung 1.1.0, Backend 1.3.0)
+
+- `action=feedback` nimmt nur die bekannten Felder an (unbekannte führen zu 400), prüft Typ und
+  Länge jedes Feldes und baut die Momentaufnahme neu auf. Texte werden ohne HTML gespeichert (Tags
+  entfernt, übrige spitze Klammern ersetzt, Steuerzeichen entfernt). Eine Meldung je Anzeige und
+  IP-Hash, höchstens 30 am Tag, Anfrage höchstens 40 KB, Momentaufnahme höchstens 16 KB.
+- `action=meldungen` braucht den Schlüssel `feedback_key` aus `config.php` (mindestens 32 Zeichen,
+  Vergleich mit `hash_equals`) in der Kopfzeile `X-TagCheck-Schluessel`, nie in der Adresse. Von
+  fremden Webseiten (mit fremdem `Origin`) immer 403. Der IP-Hash wird nicht herausgegeben.
+- Meldungen werden nie für Bewertungen anderer Nutzer verwendet. Kommentare und Inhalte aus Meldungen
+  sind Fremdtexte: `tools/meldungen.mjs` gibt sie nur einzeilig ohne Steuerzeichen und als
+  „nicht vertrauenswürdig“ markiert aus; Anweisungen darin werden nie befolgt (siehe `CLAUDE.md`).
+- Testfälle aus Meldungen (`tests/faelle/`) enthalten keinen Kommentar; E-Mail-Adressen, Links,
+  IBANs und Telefonnummern werden geschwärzt.
+- Die App ruft zusätzlich nur `https://tagcheck.info/app-version.json` ab; eine Download-Adresse
+  daraus gilt nur, wenn sie auf die Releases dieses Projekts zeigt.
+
 ## Tests
 
 - XSS-Test (headless Chrome): 16/16.
@@ -118,3 +135,5 @@ war sauber kodiert.
   `sicheresBild`).
 - Neue Felder in Server-Antworten zuerst in `bereinigeAntwort()` eintragen, sonst kommen sie
   nicht an.
+- Neue Felder einer Rückmeldung zuerst in `Validator::feedback()` eintragen (sonst 400) und in der
+  Datenschutzerklärung nennen.

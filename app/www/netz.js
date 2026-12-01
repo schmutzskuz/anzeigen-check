@@ -15,6 +15,8 @@
   const DESKTOP_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36';
   const SEITEN = 'https://www.kleinanzeigen.de/';
   const BILDER = 'https://img.kleinanzeigen.de/';
+  // Versionsdatei der Webseite für den Hinweis "Update verfügbar" (erzeugt von build.mjs)
+  const UPDATE_URL = 'https://tagcheck.info/app-version.json';
   // Fotos bleiben für die Sitzung im Arbeitsspeicher, damit Abgleich, Suche und Produktbild-Prüfung
   // dasselbe Foto nicht mehrfach laden (in der Erweiterung übernimmt das der Browser-Cache)
   const MAX_BILDER_IM_SPEICHER = 120;
@@ -51,12 +53,14 @@
     const server = AC.einstellungen.SERVER;
     const istServer = url.startsWith(`${server}/api.php?`);
     const istBild = url.startsWith(BILDER);
-    if (!istServer && !istBild && !url.startsWith(SEITEN)) throw new Error('Adresse nicht erlaubt');
+    const istUpdate = url === UPDATE_URL;
+    if (!istServer && !istBild && !istUpdate && !url.startsWith(SEITEN)) throw new Error('Adresse nicht erlaubt');
     if (art === 'blob' && zwischenspeicher && bildSpeicher.has(url)) return { ok: true, status: 200, daten: bildSpeicher.get(url), url };
 
     const headers = istServer
       ? { 'Content-Type': 'application/json', Accept: 'application/json', Origin: APP_ORIGIN }
-      : { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'de-DE,de;q=0.9' };
+      : istUpdate ? { Accept: 'application/json' }
+        : { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'de-DE,de;q=0.9' };
     const antwort = await mitZeitlimit(http().request({
       url,
       method: methode,
@@ -83,5 +87,5 @@
     return { ok, status: antwort.status, daten, url: ziel };
   }
 
-  AC.netz = { holen, APP_ORIGIN, DESKTOP_UA };
+  AC.netz = { holen, APP_ORIGIN, DESKTOP_UA, UPDATE_URL };
 })();

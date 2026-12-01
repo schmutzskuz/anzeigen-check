@@ -16,7 +16,11 @@
   const ANZEIGE_TIMEOUT_MS = 20000;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen und Klappzustand bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand', 'einfuehrungGesehen']);
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand', 'einfuehrungGesehen', 'updatePruefung']);
+  // Neue Version: höchstens alle 12 Stunden nachsehen; Download nur von den Releases dieses Projekts
+  const UPDATE_ABSTAND_MS = 12 * 60 * 60 * 1000;
+  const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk';
+  const DOWNLOAD_ERLAUBT = /^https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\//;
   const KONTAKT = 'mailto:info@tagcheck.info';
 
   const $ = (id) => document.getElementById(id);
@@ -48,6 +52,8 @@
     aktionen: {
       suchen: () => ablauf.sucheAehnliche(zustand),
       verkaeufer: () => ablauf.pruefeVerkaeufer(zustand),
+      melde: (urteil, kommentar) => ablauf.melde(zustand, urteil, kommentar),
+      meldeFormular: (offen) => ablauf.meldeFormular(zustand, offen),
       einstellungen: () => zeige('einstellungen'),
     },
     einklappbar: false,
@@ -229,11 +235,13 @@
     const daten = zustand.daten;
     if (!daten) return;
     const ergebnis = AC.ablauf.bewerte(zustand);
-    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel, AC.i18n.sprache]);
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel, AC.i18n.sprache, AC.ablauf.meldungsSignatur(zustand)]);
     Object.assign(zustand, { titel: daten.titel, ergebnis });
     if (signatur !== zustand.signatur) {
       zustand.signatur = signatur;
-      $('ergebnis').replaceChildren(ansicht.panel(zustand));
+      const neu = ansicht.panel(zustand);
+      $('ergebnis').replaceChildren(neu);
+      ansicht.nachEinfuegen(neu);
     }
     if (zustand.bilderSprache !== AC.i18n.sprache) {
       zustand.bilderSprache = AC.i18n.sprache;
@@ -322,6 +330,7 @@
     $('einfuehrung').setAttribute('aria-label', t('introTitel'));
     setzeIntroSeite(introSeite);
     $('version').textContent = t('appVersion', appVersion);
+    if (updateVersion) $('update-text').textContent = t('updateVerfuegbar', updateVersion);
   }
 
   $('eingabe').addEventListener('submit', (ereignis) => {
@@ -339,6 +348,48 @@
   $('anzeige-oeffnen').addEventListener('click', () => oeffneExtern(zustand.link));
   document.addEventListener('visibilitychange', () => ablauf.beiSichtbarkeit(zustand));
 
+  /* ---------- Neue Version ---------- */
+
+  /** Ist versionName a neuer als b? (1.10.0 > 1.9.3) */
+  function istNeuer(a, b) {
+    const teile = (v) => String(v).split('.').map((x) => Number.parseInt(x, 10) || 0);
+    const [x, y] = [teile(a), teile(b)];
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+    }
+    return false;
+  }
+
+  /**
+   * Vergleicht die eigene Version mit https://tagcheck.info/app-version.json und zeigt bei einer
+   * neueren den Hinweis "Update verfügbar". Fehler bleiben still; das Ergebnis gilt 12 Stunden.
+   */
+  async function pruefeUpdate(eigeneVersion, eigenerCode) {
+    let stand = (await AC.speicher.get('updatePruefung').catch(() => ({}))).updatePruefung;
+    if (!stand || !(Date.now() - stand.zeit < UPDATE_ABSTAND_MS)) {
+      try {
+        const antwort = await AC.netz.holen(AC.netz.UPDATE_URL, { art: 'json', timeoutMs: 10000 });
+        const d = antwort.ok && antwort.daten && typeof antwort.daten === 'object' ? antwort.daten : null;
+        if (!d || !/^\d+\.\d+\.\d+$/.test(d.versionName ?? '') || !Number.isInteger(d.versionCode)) return;
+        stand = {
+          zeit: Date.now(), versionName: d.versionName, versionCode: d.versionCode,
+          download: typeof d.download === 'string' && DOWNLOAD_ERLAUBT.test(d.download) ? d.download : DOWNLOAD_URL,
+        };
+        await AC.speicher.set({ updatePruefung: stand }).catch(() => {});
+      } catch (fehler) {
+        console.warn('[TagCheck] Update-Prüfung:', fehler?.message ?? fehler);
+        return;
+      }
+    }
+    const neuer = Number.isInteger(eigenerCode) ? stand.versionCode > eigenerCode : istNeuer(stand.versionName, eigeneVersion);
+    if (!neuer || !istNeuer(stand.versionName, eigeneVersion)) return;
+    updateVersion = stand.versionName;
+    $('update-link').setAttribute('href', stand.download);
+    $('update-text').textContent = t('updateVerfuegbar', stand.versionName);
+    $('update-hinweis').hidden = false;
+  }
+  let updateVersion = null;
+
   async function start() {
     AC.i18nQuelle = {
       sprache: async () => (await AC.speicher.get('sprache')).sprache,
@@ -349,15 +400,16 @@
       AC.speicher.get(['klappzustand', 'einfuehrungGesehen']).catch(() => ({})),
       AC.i18n.laden(),
     ]);
-    const version = info?.version ?? '0';
+    const version = info?.version ?? '0.0.0';
     // Gespeicherte Such- und Prüfergebnisse gelten nur für dieselbe App-Version
-    dienst = AC.dienst.erzeuge({ speicher: AC.speicher, holen: AC.netz.holen, stand: `app-${version}` });
+    dienst = AC.dienst.erzeuge({ speicher: AC.speicher, holen: AC.netz.holen, stand: `app-${version}`, client: 'android', version });
     appVersion = version;
     if (gemerkt?.klappzustand && typeof gemerkt.klappzustand === 'object') ansicht.setzeKlappzustand(gemerkt.klappzustand);
     uebersetze();
     for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');
     if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
+    pruefeUpdate(version, Number.parseInt(info?.build, 10) || null);
 
     // Zurück-Taste von Android: erst zur vorigen Ansicht, auf der Startseite App schließen
     App?.addListener('backButton', () => {

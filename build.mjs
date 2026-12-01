@@ -14,6 +14,7 @@
  *   backend/public/datenschutz.html  aus docs/DATENSCHUTZ.md und docs/PRIVACY.md (für den Server)
  *   website/datenschutz.html         dieselbe Seite für die Projekt-Domain tagcheck.info
  *   website/impressum.html           Impressum aus docs/anbieter.json
+ *   website/app-version.json         aktuelle App-Version für den Update-Hinweis der App
  * Name, Anschrift und E-Mail stehen nur in docs/anbieter.json; das Skript schreibt sie auch in
  * docs/DATENSCHUTZ.md und docs/PRIVACY.md (zwischen den Markierungen <!-- anbieter -->).
  *
@@ -28,7 +29,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
-import { leseVersion } from './release-app.mjs';
+import { DOWNLOAD_URL, leseVersion } from './release-app.mjs';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
@@ -107,6 +108,7 @@ function kopiereKern() {
   if (existsSync(APP_WWW)) {
     ergaenzeAppTexte();
     schreibeAppFassung();
+    schreibeAppVersionDatei();
   }
   // Status- und App-Icons der Erweiterung auch für die App
   if (existsSync(APP_WWW)) {
@@ -148,6 +150,23 @@ function schreibeAppFassung() {
   AC.appFassung = Object.freeze({ beta: ${APP_VERSION.beta} });
 })();
 `);
+}
+
+/**
+ * website/app-version.json aus app/version.json: Die App vergleicht beim Start ihre Version damit
+ * und zeigt bei einer neueren "Update verfügbar". Die Datei geht mit dem Push live – die neue
+ * Version also erst pushen, wenn das GitHub-Release gleich danach angelegt wird (docs/APP.md).
+ */
+function schreibeAppVersionDatei() {
+  const pfad = join(WURZEL, 'website', 'app-version.json');
+  const inhalt = `${JSON.stringify({
+    versionName: APP_VERSION.versionName,
+    versionCode: APP_VERSION.versionCode,
+    beta: APP_VERSION.beta,
+    download: DOWNLOAD_URL,
+    hilfe: 'https://tagcheck.info/app.html',
+  }, null, 2)}\n`;
+  if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== inhalt) writeFileSync(pfad, inhalt);
 }
 
 const APP_VERSION = leseVersion();

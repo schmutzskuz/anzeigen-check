@@ -25,7 +25,9 @@ to compare checksums.
   other ads** only on a **warning sign** or when you click. You can switch the automatic requests
   off (see below).
 - Photos, ad texts and seller names are **not** sent to the server, only checksums (hashes) and a
-  few details such as price and category.
+  few details such as price and category. Only when you actively choose **“Looks right”** or
+  **“Wrong assessment”** below the result is a snapshot of the ad sent along (without seller name and
+  photos, see “Feedback”).
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
   third parties.
 - Stored ad data is deleted when the ad has not been checked for **365 days**.
@@ -63,7 +65,8 @@ The extension's local storage contains:
   offered as new, whether the title names a device, the checksum of its preview image, sentence
   checksums of its text excerpt and the matches reported by the server – no titles, texts or image
   addresses (24 hours), plus a note about an automatic request (24 hours),
-- per ad ID the result of the sentence comparison (checksums and numbers of matches, 24 hours).
+- per ad ID the result of the sentence comparison (checksums and numbers of matches, 24 hours),
+- per ad ID, whether you gave feedback and which (180 days).
 
 Expired entries are removed during a later check or search. You can delete the results at once in
 the settings under **Advanced** with **Clear cache**. When you remove the extension, the browser
@@ -160,7 +163,8 @@ two different users have reported matching values, and then only their average.
 
 ### IP address
 
-To protect against abuse (at most 60 requests per minute) and for the market price reports, the
+To protect against abuse (at most 60 requests per minute), for the market price reports and for
+feedback (one per ad and user, at most 30 per day), the
 software stores a hash of your IP address and a secret value, never the IP address itself. The
 entries for the request limit are deleted during the daily clean-up once they are older than one
 hour. They are not linked to the ad data.
@@ -168,6 +172,33 @@ hour. They are not linked to the ad data.
 Independently of this, the web server running the software may keep the usual access and error
 logs containing the IP address, time, requested address and browser identification. They serve
 secure operation.
+
+## Feedback (“Looks right” / “Wrong assessment”)
+
+Below every result you can give feedback with **“Looks right”** or **“Wrong assessment”**; for
+“Wrong assessment” you choose “too strict”, “too lenient” or “other” and may add a comment (at most
+300 characters). Only then – that is, only when you click – the following is transmitted:
+
+- ad number, the score shown, the reasons (IDs and points), your choice and your comment,
+- platform (Chrome, Firefox or Android) and TagCheck version,
+- a **snapshot of the ad**, so that the assessment can be traced even after the ad has been
+  deleted: title, price (including an earlier one) and price type, posting date, category,
+  description, number of photos and their checksums, whether the only photo is a product image,
+  badges, shipping or pickup, “Sicher bezahlen”, the account's “active since” date, private or
+  commercial, imprint, number of ads and ratings, whether the seller name is generic (e.g. “Privat”),
+  and the result of the price check (median price, number of offers, search words).
+
+Seller name, user number, postcode, town and the photos themselves are not transmitted. The content
+comes from the publicly visible ad. Please do not write personal details in the comment.
+
+The server stores one feedback entry per ad and user together with the IP hash (see below); new
+feedback on the same ad replaces the old one. Texts are stored without HTML. Feedback is only used to
+find wrong assessments and to improve the rules by hand. It never changes an assessment
+automatically, is not delivered to other users and is only evaluated by the controller, who may
+check whether the reported ad is still online. It is deleted after **180 days**.
+
+The “share anonymous hashes” setting does not matter here: you explicitly send each feedback
+yourself.
 
 ## Website tagcheck.info
 
@@ -201,6 +232,9 @@ Differences from the extension:
   excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
   uninstalling the app deletes all its data.
 - The app only needs the **Internet** permission.
+- On start, the app requests the file `https://tagcheck.info/app-version.json` at most every 12
+  hours to tell you about a newer version. Nothing is transmitted; only the usual web server access
+  logs arise. The “Download” link only opens GitHub when you tap it.
 - Links (open ad, comparison offers, reverse image search, privacy policy, Ko-fi) only open in the
   browser or the Kleinanzeigen app when you tap them; their privacy policies then apply.
 
@@ -208,7 +242,8 @@ Differences from the extension:
 
 Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buyers about fraud and
 to protect the service from abuse. Only checksums and a few details needed for this purpose are
-stored; individuals cannot readily be identified from them.
+stored; individuals cannot readily be identified from them. You explicitly send feedback yourself;
+the legitimate interest is to detect wrong assessments and to improve the detection.
 
 ## Retention
 
@@ -217,6 +252,7 @@ stored; individuals cannot readily be identified from them.
 | Ad data and photo hashes | 365 days after the last check with sharing switched on |
 | Sentence checksums | 365 days after the sentence was last transmitted |
 | Market price reports (with IP hash) | count for 24 hours, deleted after 2 days |
+| Feedback with snapshot (with IP hash) | 180 days after the last change |
 | IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |
 | Server comparison results in the browser | invalid after 24 hours, see above |
 | Search results in the browser | invalid after 60 days, see above |

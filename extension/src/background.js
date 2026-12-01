@@ -42,6 +42,9 @@ if (typeof importScripts === 'function') {
     speicher: api.storage.local,
     holen,
     stand: api.runtime.getManifest().version,
+    // Für Rückmeldungen: Firefox erkennt man an der Adresse der Erweiterung, Edge zählt als Chrome
+    client: api.runtime.getURL('').startsWith('moz-extension:') ? 'firefox' : 'chrome',
+    version: api.runtime.getManifest().version,
   });
 
   /* ---------- Symbol in der Werkzeugleiste ---------- */

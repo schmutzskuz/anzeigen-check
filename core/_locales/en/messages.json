@@ -833,7 +833,7 @@
     "message": "Share anonymous hashes"
   },
   "teilenHilfe": {
-    "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos and texts themselves are never transmitted."
+    "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos are never transmitted; title and description only when you give feedback via “Looks right” or “Wrong assessment”."
   },
   "autosucheLabel": {
     "message": "Run the price check automatically"
@@ -1174,7 +1174,7 @@
     "message": "Tip: In the Kleinanzeigen app, open a listing and tap Share → TagCheck."
   },
   "appDatenHinweis": {
-    "message": "TagCheck loads the listing directly from your phone. Only checksums go to the server, never photos or texts."
+    "message": "TagCheck loads the listing directly from your phone. Only checksums and a few details such as price and category go to the server – title and description only when you report an assessment."
   },
   "appKeinLink": {
     "message": "No Kleinanzeigen listing found. Paste the link or the listing number."
@@ -1216,6 +1216,65 @@
   },
   "appVersion": {
     "message": "TagCheck app version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abschnittRueckmeldung": {
+    "message": "Feedback"
+  },
+  "meldenFrage": {
+    "message": "Is this assessment right?"
+  },
+  "meldenPasst": {
+    "message": "Looks right"
+  },
+  "meldenFalsch": {
+    "message": "Wrong assessment"
+  },
+  "meldenHinweis": {
+    "message": "The listing data is sent along for review."
+  },
+  "meldenArtLabel": {
+    "message": "What is wrong?"
+  },
+  "meldenZuStreng": {
+    "message": "too strict"
+  },
+  "meldenZuMild": {
+    "message": "too lenient"
+  },
+  "meldenSonstiges": {
+    "message": "other"
+  },
+  "meldenKommentarLabel": {
+    "message": "Comment (optional, max. 300 characters)"
+  },
+  "meldenSenden": {
+    "message": "Send"
+  },
+  "meldenAbbrechen": {
+    "message": "Cancel"
+  },
+  "meldenSendet": {
+    "message": "Sending …"
+  },
+  "meldenAuswahlFehlt": {
+    "message": "Please choose what is wrong."
+  },
+  "meldenDankePasst": {
+    "message": "Thanks for your feedback!"
+  },
+  "meldenDankeFalsch": {
+    "message": "Thanks! Your report helps to improve the rules."
+  },
+  "meldenAendern": {
+    "message": "Change"
+  },
+  "meldenFehler": {
+    "message": "Could not send: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"

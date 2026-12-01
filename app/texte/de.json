@@ -1,6 +1,6 @@
 {
   "appDatenHinweis": {
-    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. Fotos und Texte bleiben dort; an den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie."
+    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. An den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie – Titel und Beschreibung nur, wenn du eine Bewertung meldest."
   },
   "betaSchild": {
     "message": "Beta"
@@ -69,7 +69,7 @@
     "message": "Deine Daten"
   },
   "introDatenFotos": {
-    "message": "Fotos und Texte bleiben auf dem Handy."
+    "message": "Fotos und Texte bleiben auf dem Handy – außer du meldest eine Bewertung, dann gehen die Anzeigedaten zur Prüfung mit."
   },
   "introDatenPruefsummen": {
     "message": "An den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie."
@@ -88,5 +88,16 @@
   },
   "introBildServer": {
     "message": "Server"
+  },
+  "updateVerfuegbar": {
+    "message": "Update verfügbar: Version $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "updateLaden": {
+    "message": "Herunterladen"
   }
 }

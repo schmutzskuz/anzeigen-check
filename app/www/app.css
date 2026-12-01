@@ -100,6 +100,16 @@ body {
 
 main { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
 
+.update-hinweis {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: var(--schatten);
+  font-size: 14px;
+}
+.update-hinweis a { color: var(--akzent); font-weight: 600; }
+
 .ansicht > * + * { margin-top: 16px; }
 h1 { margin: 4px 0 0; font-size: 22px; }
 h2 { margin: 0 0 8px; color: var(--leise); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }

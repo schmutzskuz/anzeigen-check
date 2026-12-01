@@ -39,7 +39,7 @@
   /**
    * @param statusBild   (ampel, groesse) → Adresse des Status-Icons
    * @param eigeneBilder () → Adresspräfix der eigenen Bilder (Icons) oder null
-   * @param aktionen     { suchen(), verkaeufer(), einstellungen() } für die Buttons
+   * @param aktionen     { suchen(), verkaeufer(), einstellungen(), melde(urteil, kommentar), meldeFormular(offen) } für die Buttons
    * @param einklappbar  Kopf klappt das Panel ein und aus (Erweiterung); in der App immer offen
    * @param eingeklappt  { lies(), setze(wert) } gemerkter Zustand des ganzen Panels
    * @param speichereKlappzustand (zustand) → merkt "Ähnliche Anzeigen"/"Weitere Anzeigen" auf/zu
@@ -345,9 +345,108 @@
       return klappAbschnitt('verkaeufer', 'ac-verkaeufer', kurz, 'grau', h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
     }
 
+    const URTEILE_FALSCH = [['zu_streng', 'meldenZuStreng'], ['zu_mild', 'meldenZuMild'], ['sonstiges', 'meldenSonstiges']];
+    const MAX_KOMMENTAR = 300;
+    // Beim Neuzeichnen während des Tippens Fokus und Cursor im Kommentarfeld erhalten
+    let fokusMerker = null;
+
+    /** Knopf, der nur über die Aktion wirkt (Texte als Textknoten). */
+    function knopfMit(klasse, text, aktion, gesperrt = false) {
+      const element = h('button', { type: 'button', class: klasse }, text);
+      element.disabled = gesperrt;
+      element.addEventListener('click', aktion);
+      return element;
+    }
+
+    /** Abschnitt "Stimmt die Einschätzung?" mit "Passt" / "Falsch bewertet". Ohne Server nicht angezeigt. */
+    function meldenAbschnitt(zustand) {
+      if (zustand.abgleich?.status === 'aus' || typeof aktionen.melde !== 'function') return null;
+      const r = zustand.rueckmeldung;
+      const hinweis = h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis'));
+
+      if (r?.status === 'gesendet') {
+        return abschnitt('ac-melden', t('abschnittRueckmeldung'),
+          h('p', { class: 'ac-melde-danke', role: 'status' }, t(r.verdict === 'passt' ? 'meldenDankePasst' : 'meldenDankeFalsch')),
+          knopfMit('ac-link', t('meldenAendern'), () => aktionen.meldeFormular(true)));
+      }
+      if (r?.status === 'formular' || (['fehler', 'sendet'].includes(r?.status) && r.verdict !== 'passt')) {
+        const sendet = r.status === 'sendet';
+        const kommentar = h('textarea', {
+          class: 'ac-melde-text', rows: '3', maxlength: String(MAX_KOMMENTAR), 'aria-label': t('meldenKommentarLabel'),
+        });
+        kommentar.value = r.kommentar ?? '';
+        kommentar.disabled = sendet;
+        const zaehler = h('span', { class: 'ac-melde-zaehler', 'aria-hidden': 'true' }, `${kommentar.value.length}/${MAX_KOMMENTAR}`);
+        kommentar.addEventListener('input', () => {
+          r.kommentar = kommentar.value.slice(0, MAX_KOMMENTAR);
+          zaehler.textContent = `${r.kommentar.length}/${MAX_KOMMENTAR}`;
+        });
+        const fehlerZeile = h('p', { class: 'ac-meldung', role: 'alert' });
+        fehlerZeile.hidden = r.status !== 'fehler';
+        if (r.status === 'fehler') fehlerZeile.textContent = t('meldenFehler', meldungText(r.fehler));
+        const name = `ac-melde-art-${zustand.anzeigenId}`;
+        const auswahl = h('div', { class: 'ac-melde-auswahl', role: 'radiogroup', 'aria-label': t('meldenArtLabel') },
+          ...URTEILE_FALSCH.map(([wert, schluessel]) => {
+            const knopf = h('input', { type: 'radio', name, value: wert });
+            knopf.checked = r.auswahl === wert;
+            knopf.disabled = sendet;
+            knopf.addEventListener('change', () => {
+              r.auswahl = wert;
+              fehlerZeile.hidden = true;
+            });
+            return h('label', {}, knopf, ' ', t(schluessel));
+          }));
+        const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), () => {
+          if (!r.auswahl) {
+            fehlerZeile.textContent = t('meldenAuswahlFehlt');
+            fehlerZeile.hidden = false;
+            return;
+          }
+          aktionen.melde(r.auswahl, r.kommentar ?? '');
+        }, sendet);
+        const abbrechen = knopfMit('ac-link', t('meldenAbbrechen'), () => aktionen.meldeFormular(false), sendet);
+        return abschnitt('ac-melden', t('abschnittRueckmeldung'),
+          h('p', { class: 'ac-melde-frage' }, t('meldenArtLabel')),
+          auswahl,
+          h('label', { class: 'ac-melde-label' }, t('meldenKommentarLabel')),
+          kommentar,
+          zaehler,
+          fehlerZeile,
+          h('div', { class: 'ac-melde-knoepfe' }, senden, abbrechen),
+          hinweis);
+      }
+      const sendetPasst = r?.status === 'sendet';
+      return abschnitt('ac-melden', t('abschnittRueckmeldung'),
+        h('p', { class: 'ac-melde-frage' }, t('meldenFrage')),
+        r?.status === 'fehler' ? h('p', { class: 'ac-meldung', role: 'alert' }, t('meldenFehler', meldungText(r.fehler))) : null,
+        h('div', { class: 'ac-melde-knoepfe' },
+          knopfMit('ac-melde-knopf', t(sendetPasst ? 'meldenSendet' : 'meldenPasst'), () => aktionen.melde('passt'), sendetPasst),
+          knopfMit('ac-melde-knopf', t('meldenFalsch'), () => aktionen.meldeFormular(true), sendetPasst)),
+        hinweis);
+    }
+
+    /** Merkt Fokus und Cursor im Kommentarfeld des angezeigten Panels. */
+    function merkeFokus() {
+      const feld = document.activeElement;
+      fokusMerker = feld?.matches?.(`#${PANEL_ID} .ac-melde-text`)
+        ? { anfang: feld.selectionStart, ende: feld.selectionEnd } : null;
+    }
+
+    /** Nach dem Einfügen eines neu gezeichneten Panels: Fokus im Kommentarfeld wiederherstellen. */
+    function nachEinfuegen(panelElement) {
+      if (!fokusMerker) return;
+      const feld = panelElement.querySelector('.ac-melde-text');
+      if (feld && !feld.disabled) {
+        feld.focus({ preventScroll: true });
+        feld.setSelectionRange(fokusMerker.anfang, fokusMerker.ende);
+      }
+      fokusMerker = null;
+    }
+
     /** Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein). */
     function panel(zustand) {
       const { ergebnis, abgleich, suche } = zustand;
+      merkeFokus();
       const liste = ergebnis.gruende.length
         ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
           h('li', { class: grundArt(g.punkte) },
@@ -368,6 +467,7 @@
         suchAbschnitt(zustand, suche, ergebnis.preisBasis, AC.ablauf.vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
         verkaeuferAbschnitt(zustand.daten, zustand.verkaeufer),
         abgleichAbschnitt(abgleich),
+        meldenAbschnitt(zustand),
         h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
       ]);
     }
@@ -397,7 +497,7 @@
     }
 
     return {
-      h, panel, lesefehler, bilderleiste, sicheresBild,
+      h, panel, lesefehler, bilderleiste, sicheresBild, nachEinfuegen,
       setzeKlappzustand: (werte) => { klappzustand = { ...klappzustand, ...werte }; },
     };
   }

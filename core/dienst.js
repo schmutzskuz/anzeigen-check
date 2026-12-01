@@ -11,7 +11,9 @@
  *   speicher  – wie chrome.storage.local: get(schluessel|null), set(objekt), remove(liste)
  *   holen     – async (url, { methode, json, art: 'text'|'json'|'blob', cookies, zwischenspeicher, timeoutMs })
  *               → { ok, status, daten }; wirft bei Netzwerkfehlern
- *   stand     – Versionsnummer (gespeicherte Suchergebnisse gelten nur für dieselbe Version)
+ *   stand     – Versionsstand (gespeicherte Suchergebnisse gelten nur für dieselbe Version)
+ *   client    – 'chrome' | 'firefox' | 'android' (nur für Rückmeldungen)
+ *   version   – Versionsnummer wie 1.1.0 (nur für Rückmeldungen)
  * Die Einstellungen liest der Dienst über AC.einstellungen.lade() (je Plattform eigene Datei).
  */
 (() => {
@@ -54,6 +56,11 @@
   // Ab so vielen Vergleichspreisen wird der eigene Marktpreis mit anderen geteilt
   const MARKT_MIN_ANZAHL = 5;
   const MAX_ANDERE_AUSZUEGE = 40;
+  // Rückmeldungen ("Passt" / "Falsch bewertet"): je Anzeige gemerkt, so lange wie der Server sie aufhebt
+  const MELDUNG_PRAEFIX = 'meldung:';
+  const MELDUNG_MERKEN_MS = 180 * 24 * 60 * 60 * 1000;
+  const URTEILE = ['passt', 'zu_streng', 'zu_mild', 'sonstiges'];
+  const MAX_KOMMENTAR = 300;
   const MAX_SAETZE_JE_AUSZUG = 8;
 
   /**
@@ -116,6 +123,7 @@
         } : null)).filter(Boolean),
       };
     }
+    if (aktion === 'feedback') return { gespeichert: d.gespeichert === true };
     if (aktion === 'market') {
       const m = objekt(d.market);
       const median = ganzzahl(m.median, 1, MAX_PREIS);
@@ -148,7 +156,7 @@
   }
 
   /** Erzeugt den Dienst für eine Plattform (Erweiterung oder App). */
-  function erzeuge({ speicher, holen, stand }) {
+  function erzeuge({ speicher, holen, stand, client = 'chrome', version = '0.0.0' }) {
     // Version: gespeicherte Suchergebnisse gelten nur für dieselbe Version
     const STAND = stand;
     const lies = async (schluessel) => (await speicher.get(schluessel))[schluessel];
@@ -161,6 +169,8 @@
     const laufendeSaetze = new Map();
     // Reiht die Prüfung des Mindestabstands auf, damit zwei Klicks nicht gleichzeitig durchrutschen
     let suchSperre = Promise.resolve();
+    // Foto-Hashes der zuletzt geprüften Anzeigen (für die Momentaufnahme einer Rückmeldung)
+    const fotoHashesJeAnzeige = new Map();
 
     /** Lädt ein Foto von img.kleinanzeigen.de ohne Cookies. */
     async function ladeBild(url) {
@@ -207,6 +217,7 @@
     /** Baut den Anfrage-Inhalt von action=check. */
     async function baueAnfrage(anzeige, teilen) {
       const { hashes, fehlgeschlagen } = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
+      merkeFotoHashes(anzeige.anzeigenId, hashes);
       const kategorie = anzeige.kategorie?.join(' > ').replace(/\p{C}/gu, '') || null;
       // Variante aus der Beschreibung: Der Server liefert Preise von Anzeigen, deren Titel
       // alle Wörter der Variante enthält ("switch 2 zelda edition"), ohne Tausch, Zubehör …
@@ -252,13 +263,20 @@
     }
 
     /** Entfernt abgelaufene Einträge aus dem Zwischenspeicher. */
+    function merkeFotoHashes(adId, hashes) {
+      fotoHashesJeAnzeige.delete(String(adId));
+      fotoHashesJeAnzeige.set(String(adId), hashes);
+      if (fotoHashesJeAnzeige.size > 50) fotoHashesJeAnzeige.delete(fotoHashesJeAnzeige.keys().next().value);
+    }
+
     async function raeumeCacheAuf() {
       const alles = await speicher.get(null);
       const dauer = (schluessel) => (schluessel.startsWith(CACHE_PRAEFIX) || schluessel.startsWith(SAETZE_PRAEFIX)
         || schluessel.startsWith(ANFRAGE_PRAEFIX) ? CACHE_DAUER_MS
         : schluessel.startsWith(SUCHE_PRAEFIX) || schluessel.startsWith(AUTO_PRAEFIX) ? SUCHE_MERKEN_MS
           : schluessel.startsWith(VERKAEUFER_PRAEFIX) || schluessel.startsWith(AUTO_VERKAEUFER_PRAEFIX) ? VERKAEUFER_MERKEN_MS
-            : null);
+            : schluessel.startsWith(MELDUNG_PRAEFIX) ? MELDUNG_MERKEN_MS
+              : null);
       const alt = Object.keys(alles).filter((schluessel) => dauer(schluessel) !== null
         && !(Date.now() - alles[schluessel].zeit < dauer(schluessel)));
       if (alt.length) await speicher.remove(alt);
@@ -699,9 +717,51 @@
       return laufend.get(id);
     }
 
+    /* ---------- Rückmeldung ("Passt" / "Falsch bewertet") ---------- */
+
+    /** Früher gesendete Rückmeldung zu dieser Anzeige oder null. */
+    async function meldungsStand(adId) {
+      const eintrag = await lies(MELDUNG_PRAEFIX + adId);
+      return eintrag && Date.now() - eintrag.zeit < MELDUNG_MERKEN_MS ? { verdict: eintrag.verdict, zeit: eintrag.zeit } : null;
+    }
+
+    /**
+     * Sendet eine Rückmeldung (nur auf Klick). Die Momentaufnahme baut core/ablauf.js
+     * (baueMeldung); hier kommen Plattform, Version und die Foto-Hashes dazu.
+     * @param bilder Bildadressen in Hash-Größe, falls die Hashes noch nicht bekannt sind
+     */
+    async function melde(adId, meldung, bilder) {
+      const backendUrl = await backendAdresse();
+      if (!backendUrl) return { ok: false, aus: true };
+      if (!URTEILE.includes(meldung?.verdict)) return { ok: false, fehler: { text: 'Ungültige Auswahl' } };
+      const kommentar = typeof meldung.comment === 'string' ? meldung.comment.trim().slice(0, MAX_KOMMENTAR) : '';
+      let fotoHashes = fotoHashesJeAnzeige.get(String(adId));
+      if (!fotoHashes && Array.isArray(bilder)) {
+        fotoHashes = (await bildHashes(bilder.filter((u) => typeof u === 'string').slice(0, MAX_BILDER))).hashes;
+        merkeFotoHashes(adId, fotoHashes);
+      }
+      const snapshot = meldung.snapshot ?? {};
+      const inhalt = {
+        platform: PLATTFORM,
+        adId: String(adId),
+        client,
+        version,
+        verdict: meldung.verdict,
+        score: meldung.score,
+        reasons: meldung.reasons,
+        comment: kommentar || null,
+        snapshot: { ...snapshot, anzeige: { ...snapshot.anzeige, fotoHashes: (fotoHashes ?? []).slice(0, MAX_BILDER) } },
+      };
+      await frageBackend(backendUrl, 'feedback', inhalt);
+      const eintrag = { zeit: Date.now(), verdict: meldung.verdict };
+      await speicher.set({ [MELDUNG_PRAEFIX + adId]: eintrag });
+      return { ok: true, daten: eintrag };
+    }
+
     /**
      * Bearbeitet einen Auftrag (Nachrichtentypen ac:pruefen, ac:saetze, ac:suchen, ac:verkaeufer,
-     * ac:produktbild). @returns Promise mit der Antwort oder null (unbekannt bzw. ungültig)
+     * ac:produktbild, ac:melden, ac:meldung-stand). @returns Promise mit der Antwort oder null
+     * (unbekannt bzw. ungültig)
      */
     function bearbeite(nachricht) {
       if (!nachricht || typeof nachricht !== 'object') return null;
@@ -713,6 +773,13 @@
       if (nachricht.typ === 'ac:verkaeufer' && gueltig) {
         if (!/^\d{1,15}$/.test(nachricht.anzeige.verkaeufer?.id)) return null;
         return verkaeuferEinmal(nachricht.anzeige, art);
+      }
+      if (nachricht.typ === 'ac:melden' && gueltig && nachricht.meldung && typeof nachricht.meldung === 'object') {
+        return melde(nachricht.anzeige.anzeigenId, nachricht.meldung, nachricht.bilder)
+          .catch((fehler) => ({ ok: false, fehler: alsMeldung(fehler) }));
+      }
+      if (nachricht.typ === 'ac:meldung-stand' && gueltig) {
+        return meldungsStand(nachricht.anzeige.anzeigenId).then((daten) => ({ ok: true, daten }), () => ({ ok: false }));
       }
       if (nachricht.typ === 'ac:produktbild' && typeof nachricht.url === 'string') {
         return pruefeProduktbild(nachricht.url).then((produktbild) => ({ ok: true, produktbild }), () => ({ ok: false }));

@@ -33,8 +33,12 @@ function antworte(o) {
   const html = (daten, ziel = url, status = 200) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8' }, data: daten, url: ziel });
   if (url.startsWith('https://api.tagcheck.info/api.php?action=')) {
     const aktion = url.split('action=')[1];
-    const daten = { check: { imageMatches: [], textMatches: [], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] } }[aktion];
+    const daten = { check: { imageMatches: [], textMatches: [], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] }, feedback: { gespeichert: true } }[aktion];
     return { status: 200, headers: { 'Content-Type': 'application/json' }, data: { ok: true, data: daten }, url };
+  }
+  // Neuere App-Version auf der Webseite; die fremde Download-Adresse muss die App verwerfen
+  if (url === 'https://tagcheck.info/app-version.json') {
+    return { status: 200, headers: { 'Content-Type': 'application/json' }, data: { versionName: '9.9.0', versionCode: 99, download: 'https://evil.example/tagcheck.apk' }, url };
   }
   if (url.startsWith('https://img.kleinanzeigen.de/')) {
     let h = 0; for (const z of url) h = (h * 31 + z.charCodeAt(0)) >>> 0;
@@ -65,7 +69,7 @@ const server = http.createServer((req, res) => {
 const ERSATZ = `(() => {
   window.__geoeffnet = []; window.__teile = null; window.__zurueck = null; window.__beendet = false;
   const tagcheck = { geteilterText: async () => ({ text: null }), addListener: (n, f) => { window.__teile = f; return Promise.resolve({ remove() {} }); }, oeffne: async ({ url }) => { window.__geoeffnet.push(url); } };
-  const app = { getInfo: async () => ({ version: '0.1.0' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
+  const app = { getInfo: async () => ({ version: '0.1.0', build: '2' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
   const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
   let echt;
   Object.defineProperty(window, 'capacitorExports', { configurable: true, get: () => echt, set: (wert) => {
@@ -124,7 +128,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     // Geteilter Link während des ersten Starts: wartet, nichts wird abgerufen
     await werte(s, "window.__teile({ text: 'https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
     await warte(700);
-    pruefe('Einführung: geteilter Link wartet', anfragen.length === 0 && await werte(s, "!document.getElementById('intro-wartet').hidden"), anfragen.map((a) => a.url));
+    pruefe('Einführung: geteilter Link wartet', anfragen.filter((a) => !a.url.includes('app-version.json')).length === 0 && await werte(s, "!document.getElementById('intro-wartet').hidden"), anfragen.map((a) => a.url));
     await werte(s, 'window.__zurueck(); "ok"');
     pruefe('Einführung: Zurück auf Seite 1 beim ersten Start beendet die App', await werte(s, 'window.__beendet'));
     await werte(s, "window.__beendet = false; 'ok'");
@@ -173,6 +177,17 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await klick('intro-ueberspringen');
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
+    // ---------- Update-Hinweis ----------
+    const update = anfragen.filter((a) => a.url === 'https://tagcheck.info/app-version.json');
+    pruefe('Update: Versionsdatei einmal abgefragt', update.length === 1, update.length);
+    pruefe('Update: Hinweis mit neuer Version', await werte(s, "!document.getElementById('update-hinweis').hidden && document.getElementById('update-text').textContent === 'Update verfügbar: Version 9.9.0.'"),
+      await werte(s, "document.getElementById('update-hinweis').textContent"));
+    pruefe('Update: fremde Download-Adresse verworfen', await werte(s, "document.getElementById('update-link').getAttribute('href')") === 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk');
+    await werte(s, "document.getElementById('update-link').click(); 'ok'");
+    await warte(200);
+    pruefe('Update: Link öffnet sich außerhalb', (await werte(s, 'window.__geoeffnet')).includes('https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk'));
+    await foto(s, 'update-hinweis');
+    await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     anfragen.length = 0;
 
     pruefe('Start: deutsch übersetzt', await werte(s, "document.querySelector('#ansicht-start button.haupt').textContent") === 'Anzeige prüfen');
@@ -210,6 +225,37 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const bilder = anfragen.filter((a) => a.url.startsWith('https://img.kleinanzeigen.de/'));
     pruefe('Fotos ohne doppelte Abrufe', new Set(bilder.map((a) => a.url)).size === bilder.length, bilder.length);
 
+    // ---------- Rückmeldung "Passt" / "Falsch bewertet" ----------
+    const melden = () => werte(s, "(() => { const a = document.querySelector('#ac-panel .ac-melden'); return a ? { text: a.textContent, knoepfe: [...a.querySelectorAll('button')].map((b) => b.textContent), formular: !!a.querySelector('textarea'), fehler: a.querySelector('[role=alert]:not([hidden])')?.textContent ?? null } : null; })()");
+    let mz = await melden();
+    pruefe('Melden: Abschnitt mit zwei Knöpfen und Hinweis', mz && mz.knoepfe.join('|') === 'Passt|Falsch bewertet' && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Falsch bewertet').click(); 'ok'");
+    await warte(400);
+    mz = await melden();
+    pruefe('Melden: Formular mit Auswahl und Kommentar', mz.formular && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    pruefe('Melden: Kommentar höchstens 300 Zeichen', await werte(s, "document.querySelector('#ac-panel .ac-melde-text').maxLength") === 300);
+    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Senden').click(); 'ok'");
+    await warte(200);
+    mz = await melden();
+    pruefe('Melden: ohne Auswahl nicht gesendet', mz.fehler === 'Bitte wähle aus, was nicht stimmt.' && !anfragen.some((a) => a.url.endsWith('action=feedback')), mz);
+    await werte(s, "document.querySelector('#ac-panel .ac-melden input[value=zu_streng]').click(); const k = document.querySelector('#ac-panel .ac-melde-text'); k.focus(); k.value = 'Der Verkäufer ist seit Jahren bekannt <b>!</b>'; k.dispatchEvent(new Event('input')); 'ok'");
+    pruefe('Melden: Zeichenzähler', await werte(s, "document.querySelector('#ac-panel .ac-melde-zaehler').textContent === document.querySelector('#ac-panel .ac-melde-text').value.length + '/300'"));
+    await foto(s, 'melden-formular');
+    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Senden').click(); 'ok'");
+    await warte(1200);
+    const gemeldet = anfragen.filter((a) => a.url.endsWith('action=feedback'));
+    const inhalt = gemeldet[0]?.data ?? {};
+    pruefe('Melden: genau eine Anfrage mit App-Kennung', gemeldet.length === 1 && gemeldet[0].headers.Origin === 'android-app://info.tagcheck.app', gemeldet.length);
+    pruefe('Melden: Inhalt', [inhalt.client, inhalt.version, inhalt.verdict, inhalt.comment, inhalt.adId, Number.isInteger(inhalt.score), Array.isArray(inhalt.reasons)],
+      ['android', '0.1.0', 'zu_streng', 'Der Verkäufer ist seit Jahren bekannt <b>!</b>', ID, true, true]);
+    const snap = inhalt.snapshot ?? {};
+    pruefe('Melden: Momentaufnahme ohne Name, Nutzernummer und Bildadressen', [Object.keys(snap.konto ?? {}).includes('name'), JSON.stringify(snap).includes('img.kleinanzeigen'), 'id' in (snap.konto ?? {})], [false, false, false]);
+    pruefe('Melden: Foto-Hashes aus der Prüfung', (snap.anzeige?.fotoHashes ?? []).length > 0 && snap.anzeige.fotoHashes.every((h) => /^[0-9a-f]{16}$/.test(h)), snap.anzeige?.fotoHashes);
+    pruefe('Melden: Titel, Beschreibung, Preisvergleich', Boolean(snap.anzeige?.titel) && typeof snap.anzeige?.beschreibung === 'string' && snap.preis?.anzahl > 0, snap.preis);
+    mz = await melden();
+    pruefe('Melden: Danke-Zeile und „Ändern“', /Danke! Deine Meldung hilft/.test(mz.text) && mz.knoepfe.join() === 'Ändern', mz);
+    await foto(s, 'melden-danke');
+
     // Aufklappen und Link öffnen: nicht in der App, sondern über das Plugin
     await werte(s, "document.querySelectorAll('.ac-klapp').forEach((d) => { d.open = true; }); 'ok'");
     await warte(300);
@@ -225,6 +271,14 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(4500);
     const neu = anfragen.slice(vorher).map((a) => a.url);
     pruefe('Zweites Öffnen: Suche aus dem Speicher', !neu.some((u) => u.includes('s-suchanfrage')) && neu.some((u) => u.includes('/s-anzeige/')), neu);
+    pruefe('Zweites Öffnen: Rückmeldung gemerkt', /Danke! Deine Meldung hilft/.test((await melden())?.text ?? ''));
+    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Ändern').click(); 'ok'");
+    await warte(300);
+    mz = await melden();
+    pruefe('Ändern: Formular wieder offen', mz.formular, mz);
+    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Abbrechen').click(); 'ok'");
+    await warte(300);
+    pruefe('Abbrechen: zurück zur Danke-Zeile, nichts gesendet', /Danke!/.test((await melden()).text) && anfragen.filter((a) => a.url.endsWith('action=feedback')).length === 1);
 
     // Nur die Nummer (Weiterleitung) und gelöschte Anzeige
     await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = 'Anzeigennr.: ${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);

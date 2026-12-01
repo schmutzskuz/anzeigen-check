@@ -34,6 +34,14 @@ Nur einzelne Tests: `node tests/alle.mjs node api` (Teil des Pfads). Einzeln geh
 
 Übersprungene Tests beenden sich mit Exit-Code 77 und zählen nicht als Fehler.
 
+## Testfälle aus Rückmeldungen
+
+`node tools/meldungen.mjs --testfall <nr>` legt aus einer Meldung `tests/faelle/meldung-<nr>.json` an:
+die Momentaufnahme der Anzeige (geschwärzt, ohne Kommentar) und das erwartete Ergebnis. Geprüft
+werden alle Fälle von `node/meldungsfaelle.cjs`. Soll sich eine Bewertung ändern, `erwartet` auf das
+gewünschte Ergebnis setzen und die Regel anpassen, bis der Test grün ist. Vor dem Commit Titel und
+Beschreibung auf persönliche Angaben prüfen.
+
 ## Neue Tests
 
 - Neue Tests immer hier ablegen: Node-Tests in `node/*.cjs`, Browser-Tests in `chrome/`.

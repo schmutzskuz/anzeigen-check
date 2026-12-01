@@ -79,3 +79,28 @@ CREATE TABLE IF NOT EXISTS market_reports (
     PRIMARY KEY (platform, query_hash, reporter_hash),
     KEY idx_market_reports_reported (reported_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rückmeldungen ("Passt" / "Falsch bewertet") aus Erweiterung und App, eine je Anzeige und Nutzer
+-- (reporter_hash = SHA-256 aus IP und Salt wie rate_limit); eine neue Meldung ersetzt die alte.
+-- reasons = Gründe als JSON (IDs und Punkte), snapshot = geprüftes JSON mit den ausgelesenen
+-- Anzeigedaten ohne Verkäufername, Nutzernummer und Fotos, damit sich der Fall nachrechnen lässt.
+-- Texte ohne HTML. Fließt nie automatisch in den Score ein; der Cronjob löscht nach 180 Tagen.
+CREATE TABLE IF NOT EXISTS feedback (
+    id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    platform       VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    ad_id          VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    reporter_hash  CHAR(64) CHARACTER SET ascii NOT NULL,
+    client         VARCHAR(10) CHARACTER SET ascii NOT NULL,
+    version        VARCHAR(20) CHARACTER SET ascii NOT NULL,
+    verdict        VARCHAR(12) CHARACTER SET ascii NOT NULL,
+    score          TINYINT UNSIGNED NOT NULL,
+    reasons        TEXT NOT NULL,
+    comment        VARCHAR(300) NULL,
+    snapshot       MEDIUMTEXT NOT NULL,
+    created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_feedback_anzeige_melder (platform, ad_id, reporter_hash),
+    KEY idx_feedback_melder (reporter_hash, updated_at),
+    KEY idx_feedback_updated (updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

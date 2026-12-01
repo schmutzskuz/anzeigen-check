@@ -29,6 +29,8 @@ const PORT_DB = 33999;
 const PORT_WEB = 3988;
 const DB = 'ac_test';
 const ORIGINS = ['chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh', 'moz-extension://*', 'android-app://info.tagcheck.app'];
+// Schlüssel für den Abruf der Rückmeldungen (action=meldungen)
+const FEEDBACK_KEY = 'f'.repeat(48);
 
 const prozesse = [];
 let ordner = null;
@@ -70,7 +72,7 @@ async function starte() {
   for (const teil of ['public', 'src', 'cron']) fs.cpSync(path.join(HILFE.WURZEL, 'backend', teil), path.join(backend, teil), { recursive: true });
   fs.writeFileSync(path.join(backend, 'config.php'), `<?php\nreturn ${phpWert({
     db: { host: '127.0.0.1', port: PORT_DB, name: DB, user: 'root', password: '' },
-    salt: 't'.repeat(40), allowed_origins: ORIGINS, rate_limit: 60,
+    salt: 't'.repeat(40), allowed_origins: ORIGINS, rate_limit: 60, feedback_key: FEEDBACK_KEY,
   })};\n`);
 
   // 3. PHP-Entwicklungsserver
@@ -103,4 +105,4 @@ async function beende() {
   await warte(1500);
 }
 
-module.exports = { starte, beende, mysql: (befehl) => mysql(befehl, DB), PHP: () => PHP, PORT_WEB, DB };
+module.exports = { starte, beende, mysql: (befehl) => mysql(befehl, DB), PHP: () => PHP, PORT_WEB, DB, FEEDBACK_KEY };

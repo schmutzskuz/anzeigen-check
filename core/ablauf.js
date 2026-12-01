@@ -88,6 +88,64 @@
   /** Bewertung der Anzeige mit allem, was bisher bekannt ist. */
   const bewerte = (zustand) => AC.rules.bewerte(zustand.daten, { treffer: alleTreffer(zustand), produktbild: zustand.produktbild });
 
+  /**
+   * Inhalt einer Rückmeldung: Score, Gründe (IDs und Punkte) und eine Momentaufnahme der
+   * ausgelesenen Anzeige, damit sich der Fall auch nach Löschung der Anzeige nachrechnen lässt.
+   * Nicht enthalten: Verkäufername, Nutzernummer, Fotos und Bildadressen (die Foto-Hashes ergänzt
+   * der Dienst). Vom Namen wird nur festgehalten, ob er allgemein ist ("Privat").
+   */
+  function baueMeldung(zustand, { verdict, comment = '' }) {
+    const { daten, ergebnis } = zustand;
+    const v = daten.verkaeufer || {};
+    const zahl = (wert) => (Number.isInteger(wert) ? wert : null);
+    const janein = (wert) => (typeof wert === 'boolean' ? wert : null);
+    const preis = vereintePreise(zustand);
+    const woerter = zustand.suche?.daten?.woerter;
+    const fotoGruppe = ergebnis.preisBasis?.art === 'foto' ? ergebnis.preisBasis : null;
+    return {
+      verdict,
+      comment: String(comment ?? '').slice(0, 300),
+      score: ergebnis.vertrauen,
+      reasons: ergebnis.gruende.slice(0, 40).map((g) => ({ id: g.id, punkte: g.punkte })),
+      snapshot: {
+        anzeige: {
+          titel: String(daten.titel ?? '').slice(0, 200),
+          preisCent: zahl(daten.preisCent),
+          preisTyp: daten.preisTyp ?? null,
+          preisVorherCent: zahl(daten.preisVorherCent),
+          eingestellt: daten.eingestellt ?? null,
+          kategorie: Array.isArray(daten.kategorie) ? daten.kategorie.slice(0, 8).map((k) => String(k).slice(0, 80)) : null,
+          kategorieId: daten.kategorieId != null ? String(daten.kategorieId) : null,
+          beschreibung: String(daten.beschreibung ?? '').slice(0, 6000),
+          bilderAnzahl: Math.min(daten.bilder?.length ?? 0, 100),
+          fotoHashes: [],
+          produktbild: janein(zustand.produktbild),
+          abzeichen: Array.isArray(daten.abzeichen) ? daten.abzeichen.slice(0, 10).map((a) => String(a).slice(0, 60)) : null,
+          versandMoeglich: janein(daten.versandMoeglich),
+          nurAbholung: janein(daten.nurAbholung),
+          sicherBezahlen: janein(daten.sicherBezahlen),
+        },
+        konto: {
+          aktivSeit: v.aktivSeit ?? null,
+          gewerblich: janein(v.gewerblich),
+          impressum: janein(v.impressum),
+          anzeigenOnline: zahl(v.anzeigenOnline),
+          bewertungen: zahl(v.bewertungen),
+          allgemeinerName: AC.rules.istAllgemeinerName(v.name),
+        },
+        preis: preis || fotoGruppe ? {
+          median: zahl(preis?.median),
+          anzahl: zahl(preis?.anzahl) ?? 0,
+          kategorie: preis?.kategorie != null ? String(preis.kategorie) : null,
+          suchanfrage: Array.isArray(woerter) ? woerter.join(' ').slice(0, 200) : '',
+          vonAnderen: preis?.vonAnderen === true,
+          fotoMedian: zahl(fotoGruppe?.median),
+          fotoAnzahl: zahl(fotoGruppe?.anzahl),
+        } : null,
+      },
+    };
+  }
+
   /** Anzeigendaten für den Hintergrunddienst, mit der Bildgröße zum Hashen. */
   const fuerHintergrund = (daten) => ({
     ...daten,
@@ -257,6 +315,41 @@
       plane();
     }
 
+    /* ---------- Rückmeldung ---------- */
+
+    /** Formular "Falsch bewertet" öffnen bzw. schließen (ohne zu senden). */
+    function meldeFormular(ziel, offen) {
+      if (!gueltig(ziel)) return;
+      const vorher = ziel.rueckmeldung;
+      ziel.rueckmeldung = offen
+        ? { status: 'formular', auswahl: vorher?.auswahl ?? null, kommentar: vorher?.kommentar ?? '', gesendet: vorher?.gesendet ?? vorher?.verdict ?? null }
+        : (vorher?.gesendet ? { status: 'gesendet', verdict: vorher.gesendet } : null);
+      plane();
+    }
+
+    /** Sendet "Passt" bzw. die Auswahl aus dem Formular mit Kommentar. */
+    async function melde(ziel, verdict, kommentar = '') {
+      if (!gueltig(ziel) || !ziel.daten || !ziel.ergebnis || ziel.rueckmeldung?.status === 'sendet') return;
+      const formular = ziel.rueckmeldung?.status === 'formular' || ziel.rueckmeldung?.status === 'fehler' ? ziel.rueckmeldung : null;
+      ziel.rueckmeldung = { ...formular, status: 'sendet', verdict };
+      plane();
+      const meldung = baueMeldung(ziel, { verdict, comment: kommentar });
+      const bilder = fuerHintergrund(ziel.daten).bilder;
+      const antwort = await sende({ typ: 'ac:melden', anzeige: { anzeigenId: ziel.daten.anzeigenId }, meldung, bilder });
+      if (!gueltig(ziel)) return;
+      ziel.rueckmeldung = antwort?.ok
+        ? { status: 'gesendet', verdict, neu: true }
+        : { ...formular, status: 'fehler', verdict, fehler: antwort?.aus ? { schluessel: 'abgleichAus', werte: [] } : antwort?.fehler ?? null };
+      plane();
+    }
+
+    async function ladeMeldungsStand(ziel) {
+      const antwort = await sende({ typ: 'ac:meldung-stand', anzeige: { anzeigenId: ziel.daten.anzeigenId } });
+      if (!gueltig(ziel) || !antwort?.ok || !antwort.daten || ziel.rueckmeldung) return;
+      ziel.rueckmeldung = { status: 'gesendet', verdict: antwort.daten.verdict };
+      plane();
+    }
+
     /**
      * Nach dem Lesen der Anzeige: Produktbild prüfen (nur ein Foto bei teurem Artikel) und
      * einmalig Abgleich, Sätze, Suche und Verkäuferliste anstoßen.
@@ -274,11 +367,15 @@
         setTimeout(() => ladeSuche(ziel), ABGLEICH_VERZOEGERUNG_MS);
         // Die Verkäuferliste etwas später: Der Preisvergleich soll den Mindestabstand zuerst bekommen
         setTimeout(() => ladeVerkaeufer(ziel), ABGLEICH_VERZOEGERUNG_MS + VERKAEUFER_NACHLAUF_MS);
+        ladeMeldungsStand(ziel);
       }
     }
 
-    return { nachLesen, sucheAehnliche, pruefeVerkaeufer, beiSichtbarkeit };
+    return { nachLesen, sucheAehnliche, pruefeVerkaeufer, beiSichtbarkeit, melde, meldeFormular };
   }
 
-  AC.ablauf = { erzeuge, leererZustand, vereintePreise, satzTreffer, alleTreffer, bewerte, fuerHintergrund };
+  /** Teil der Panel-Signatur: Neu zeichnen bei Statuswechsel der Rückmeldung, nicht beim Tippen. */
+  const meldungsSignatur = (zustand) => [zustand.rueckmeldung?.status ?? null, zustand.rueckmeldung?.verdict ?? null];
+
+  AC.ablauf = { erzeuge, leererZustand, vereintePreise, satzTreffer, alleTreffer, bewerte, fuerHintergrund, baueMeldung, meldungsSignatur };
 })();

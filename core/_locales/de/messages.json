@@ -833,7 +833,7 @@
     "message": "Anonyme Hashes teilen"
   },
   "teilenHilfe": {
-    "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos und Texte selbst werden nie übertragen."
+    "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos werden nie übertragen, Titel und Beschreibung nur, wenn du über „Passt“ oder „Falsch bewertet“ eine Rückmeldung gibst."
   },
   "autosucheLabel": {
     "message": "Preisvergleich automatisch durchführen"
@@ -1174,7 +1174,7 @@
     "message": "Tipp: In der Kleinanzeigen-App eine Anzeige öffnen und auf Teilen → TagCheck tippen."
   },
   "appDatenHinweis": {
-    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. An den Server gehen nur Prüfsummen, nie Fotos oder Texte."
+    "message": "TagCheck lädt die Anzeige direkt von deinem Handy. An den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie – Titel und Beschreibung nur, wenn du eine Bewertung meldest."
   },
   "appKeinLink": {
     "message": "Keine Kleinanzeigen-Anzeige erkannt. Füge den Link oder die Anzeigennummer ein."
@@ -1216,6 +1216,65 @@
   },
   "appVersion": {
     "message": "TagCheck-App Version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "abschnittRueckmeldung": {
+    "message": "Rückmeldung"
+  },
+  "meldenFrage": {
+    "message": "Stimmt die Einschätzung?"
+  },
+  "meldenPasst": {
+    "message": "Passt"
+  },
+  "meldenFalsch": {
+    "message": "Falsch bewertet"
+  },
+  "meldenHinweis": {
+    "message": "Die Anzeigedaten werden zur Prüfung mitgesendet."
+  },
+  "meldenArtLabel": {
+    "message": "Was stimmt nicht?"
+  },
+  "meldenZuStreng": {
+    "message": "zu streng"
+  },
+  "meldenZuMild": {
+    "message": "zu mild"
+  },
+  "meldenSonstiges": {
+    "message": "sonstiges"
+  },
+  "meldenKommentarLabel": {
+    "message": "Kommentar (freiwillig, max. 300 Zeichen)"
+  },
+  "meldenSenden": {
+    "message": "Senden"
+  },
+  "meldenAbbrechen": {
+    "message": "Abbrechen"
+  },
+  "meldenSendet": {
+    "message": "Wird gesendet …"
+  },
+  "meldenAuswahlFehlt": {
+    "message": "Bitte wähle aus, was nicht stimmt."
+  },
+  "meldenDankePasst": {
+    "message": "Danke für deine Rückmeldung!"
+  },
+  "meldenDankeFalsch": {
+    "message": "Danke! Deine Meldung hilft, die Regeln zu verbessern."
+  },
+  "meldenAendern": {
+    "message": "Ändern"
+  },
+  "meldenFehler": {
+    "message": "Senden nicht möglich: $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"

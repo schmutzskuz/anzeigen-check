@@ -1,0 +1,156 @@
+// API-Test für Rückmeldungen (action=feedback) und den geschützten Abruf (action=meldungen):
+// Validierung, eine Meldung je Anzeige und Nutzer, Tageslimit, Texte ohne HTML, Größe der
+// Momentaufnahme, Schlüssel, Aufräumen nach 180 Tagen. Eigene MySQL-Instanz (siehe umgebung.cjs).
+const HILFE = require('../hilfe.cjs');
+const UMGEBUNG = require('./umgebung.cjs');
+const { execFileSync } = require('child_process');
+
+const sql = UMGEBUNG.mysql;
+const B = `http://127.0.0.1:${UMGEBUNG.PORT_WEB}/api.php`;
+const O = 'chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh';
+let n = 0;
+let bad = 0;
+const ok = (name, c, info) => { n++; if (!c) { bad++; console.log('FEHLER', JSON.stringify(name), info === undefined ? '' : JSON.stringify(info).slice(0, 600)); } };
+const req = async (action, { method = 'GET', origin = O, body, type = 'application/json', kopf = {} } = {}) => {
+  const h = { ...kopf };
+  if (origin) h.Origin = origin;
+  if (body !== undefined) h['Content-Type'] = type;
+  const r = await fetch(`${B}?${action}`, { method, headers: h, body });
+  const t = await r.text();
+  let j = null;
+  try { j = JSON.parse(t); } catch {}
+  return { s: r.status, j, t, h: r.headers };
+};
+
+const snapshot = (o = {}) => ({
+  anzeige: {
+    titel: 'Nintendo Switch 2', preisCent: 30000, preisTyp: 'festpreis', preisVorherCent: null, eingestellt: '2026-11-30',
+    kategorie: ['Elektronik', 'Konsolen'], kategorieId: '279', beschreibung: 'Zeile 1\nZeile 2', bilderAnzahl: 3,
+    fotoHashes: ['00ff00ff00ff00ff'], produktbild: null, abzeichen: ['Freundlich'], versandMoeglich: true, nurAbholung: false, sicherBezahlen: true,
+    ...o.anzeige,
+  },
+  konto: { aktivSeit: '2020-01-01', gewerblich: false, impressum: false, anzeigenOnline: 3, bewertungen: 12, allgemeinerName: false, ...o.konto },
+  preis: 'preis' in o ? o.preis : { median: 45000, anzahl: 12, kategorie: '279', suchanfrage: 'Nintendo Switch 2', vonAnderen: false, fotoMedian: null, fotoAnzahl: null },
+});
+const meldung = (o = {}) => ({
+  platform: 'kleinanzeigen', adId: '3600000001', client: 'chrome', version: '1.1.0', verdict: 'zu_streng', score: 35,
+  reasons: [{ id: 'preis-auffaellig', punkte: 20 }, { id: 'freunde-familie', punkte: 20 }], comment: 'Ist ein ehrlicher Verkäufer',
+  snapshot: snapshot(), ...o,
+});
+const sende = (inhalt, origin = O) => req('action=feedback', { method: 'POST', origin, body: JSON.stringify(inhalt) });
+const abruf = (schluessel = UMGEBUNG.FEEDBACK_KEY, weiteres = '', origin = null) => req(`action=meldungen${weiteres}`, { origin, kopf: schluessel === null ? {} : { 'X-TagCheck-Schluessel': schluessel } });
+
+UMGEBUNG.starte().then(async (pfade) => {
+  sql('DELETE FROM rate_limit');
+  let r = await req('action=health', { origin: null });
+  ok('health mit Tabelle feedback', r.s === 200 && r.j.version === HILFE.backendVersion(), r.t);
+
+  // ---------- Speichern ----------
+  r = await sende(meldung());
+  ok('feedback gespeichert', r.s === 200 && r.j.ok && r.j.data.gespeichert === true, r.t);
+  ok('eine Zeile, IP nur gehasht', sql("SELECT COUNT(*), MIN(LENGTH(reporter_hash)) FROM feedback") === '1\t64');
+  r = await sende(meldung({ verdict: 'zu_mild', comment: null, score: 40 }));
+  ok('zweite Meldung derselben Anzeige ersetzt die erste', r.s === 200 && sql("SELECT COUNT(*), MAX(verdict), MAX(score), COUNT(comment) FROM feedback") === '1\tzu_mild\t40\t0', sql('SELECT verdict, score FROM feedback'));
+  r = await sende(meldung({ adId: '3600000002', verdict: 'passt', comment: '' }));
+  ok('andere Anzeige: eigene Zeile, leerer Kommentar = NULL', r.s === 200 && sql("SELECT COUNT(*) FROM feedback WHERE comment IS NULL") === '2');
+  r = await sende(meldung({ adId: '3600000003', client: 'android' }), 'android-app://info.tagcheck.app');
+  ok('aus der App', r.s === 200, r.t);
+  r = await sende(meldung({ adId: '3600000004', client: 'firefox' }), 'moz-extension://1b2c3d4e-aaaa-bbbb-cccc-1234567890ab');
+  ok('aus Firefox', r.s === 200, r.t);
+
+  // ---------- Texte ohne HTML ----------
+  r = await sende(meldung({ adId: '3600000005', comment: '<script>alert(1)</script>Hallo <b>fett</b> 3 < 5 > 2\u0007\r\nzweite Zeile', snapshot: snapshot({ anzeige: { titel: '<img src=x onerror=alert(1)>Titel', beschreibung: 'A<br>B\u0000C' } }) }));
+  ok('HTML-Text angenommen', r.s === 200, r.t);
+  // Als Hex abfragen: Der MySQL-Client maskiert sonst Zeilenumbrüche in der Ausgabe
+  const [hexKommentar, hexSnapshot] = sql("SELECT HEX(comment), HEX(snapshot) FROM feedback WHERE ad_id = '3600000005'").split('\t');
+  const gespeichert = { c: Buffer.from(hexKommentar, 'hex').toString('utf8') };
+  const s5 = JSON.parse(Buffer.from(hexSnapshot, 'hex').toString('utf8'));
+  ok('Kommentar ohne Tags und spitze Klammern', !/[<>]/.test(gespeichert.c) && gespeichert.c === 'alert(1) Hallo fett 3 ‹ 5 › 2\nzweite Zeile', gespeichert.c);
+  ok('Titel und Beschreibung ohne HTML/Steuerzeichen', s5.anzeige.titel === 'Titel' && s5.anzeige.beschreibung === 'A B C', s5.anzeige);
+  ok('Momentaufnahme neu aufgebaut (nur bekannte Felder)', Object.keys(s5).sort().join() === 'anzeige,konto,preis');
+
+  // ---------- Validierung ----------
+  const ungueltig = [
+    ['verdict', { verdict: 'super' }], ['client', { client: 'edge' }], ['version', { version: '1.1' + 'x' }], ['score', { score: 101 }],
+    ['adId', { adId: '12' }], ['platform', { platform: 'ebay' }], ['comment zu lang', { comment: 'x'.repeat(301) }],
+    ['reasons zu viele', { reasons: Array(41).fill({ id: 'a', punkte: 1 }) }], ['reasons id', { reasons: [{ id: 'A B', punkte: 1 }] }],
+    ['reasons Feld', { reasons: [{ id: 'a', punkte: 1, text: 'x' }] }], ['unbekanntes Feld', { sellerName: 'Max' }],
+    ['Name in Momentaufnahme', { snapshot: { ...snapshot(), konto: { ...snapshot().konto, name: 'Max' } } }],
+    ['Nutzernummer in Momentaufnahme', { snapshot: { ...snapshot(), anzeige: { ...snapshot().anzeige, verkaeuferId: '123' } } }],
+    ['Bildadresse in Momentaufnahme', { snapshot: { ...snapshot(), anzeige: { ...snapshot().anzeige, bilder: ['https://img.kleinanzeigen.de/x'] } } }],
+    ['Foto-Hash', { snapshot: snapshot({ anzeige: { fotoHashes: ['xyz'] } }) }], ['Datum', { snapshot: snapshot({ konto: { aktivSeit: 'gestern' } }) }],
+    ['Beschreibung zu lang', { snapshot: snapshot({ anzeige: { beschreibung: 'x'.repeat(6001) } }) }],
+    ['Preis kein int', { snapshot: snapshot({ anzeige: { preisCent: '300' } }) }],
+  ];
+  for (const [name, aenderung] of ungueltig) {
+    r = await sende(meldung({ adId: '3600000099', ...aenderung }));
+    ok(`abgelehnt: ${name}`, r.s === 400 && r.j?.ok === false, r.t);
+  }
+  ok('nichts Ungültiges gespeichert', sql("SELECT COUNT(*) FROM feedback WHERE ad_id = '3600000099'") === '0');
+  r = await sende(meldung({ adId: '3600000098', snapshot: snapshot({ anzeige: { beschreibung: 'ö'.repeat(6000), titel: 'ü'.repeat(200) }, preis: null }) }));
+  ok('große Momentaufnahme bis zur Grenze', r.s === 200 || (r.s === 400 && /snapshot ist zu groß/.test(r.t)), r.t);
+  r = await req('action=feedback', { method: 'POST', body: 'x'.repeat(41000) });
+  ok('Anfrage über 40 KB: 413', r.s === 413, r.s);
+  r = await sende(meldung({ adId: '3600000097' }), 'https://evil.example');
+  ok('fremde Herkunft: 403', r.s === 403);
+  r = await req('action=feedback', { method: 'POST', origin: null, body: JSON.stringify(meldung({ adId: '3600000096' })) });
+  ok('ohne Herkunft: 403', r.s === 403);
+  r = await req('action=feedback');
+  ok('GET: 405', r.s === 405);
+
+  // ---------- Tageslimit je Nutzer ----------
+  sql('DELETE FROM feedback; DELETE FROM rate_limit');
+  let letzte = null;
+  for (let i = 0; i < 31; i++) {
+    letzte = await sende(meldung({ adId: String(3700000000 + i), comment: null }));
+    if (i === 29) ok('30. Meldung am Tag erlaubt', letzte.s === 200, letzte.t);
+  }
+  ok('31. Meldung am Tag: 429', letzte.s === 429 && /Rückmeldungen/.test(letzte.t), letzte.t);
+  r = await sende(meldung({ adId: '3700000005', verdict: 'passt' }));
+  ok('eigene Meldung ändern geht trotz Limit', r.s === 200, r.t);
+
+  // ---------- Geschützter Abruf ----------
+  sql('DELETE FROM rate_limit');
+  r = await abruf(null);
+  ok('Abruf ohne Schlüssel: 403', r.s === 403, r.t);
+  r = await abruf('f'.repeat(47) + 'x');
+  ok('Abruf mit falschem Schlüssel: 403', r.s === 403);
+  r = await req(`action=meldungen&schluessel=${UMGEBUNG.FEEDBACK_KEY}`, { origin: null });
+  ok('Schlüssel in der Adresse zählt nicht', r.s === 403);
+  r = await abruf(UMGEBUNG.FEEDBACK_KEY, '', 'https://evil.example');
+  ok('Abruf von fremder Webseite: 403', r.s === 403);
+  sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP + INTERVAL 1 MINUTE WHERE ad_id = '3700000005'");
+  r = await abruf();
+  const liste = r.j?.data?.meldungen ?? [];
+  ok('Abruf mit Schlüssel', r.s === 200 && liste.length === 30, [r.s, liste.length]);
+  const erste = liste.find((m) => m.adId === '3700000001');
+  ok('Abruf: Felder', erste && Object.keys(erste).sort().join() === 'adId,client,comment,createdAt,id,platform,reasons,reporter,score,snapshot,updatedAt,verdict,version', erste && Object.keys(erste));
+  ok('Abruf: kein IP-Hash, nur laufende Nummer', !r.t.includes(sql('SELECT reporter_hash FROM feedback LIMIT 1')) && erste.reporter === 1);
+  ok('Abruf: Momentaufnahme und Gründe als JSON', erste.snapshot.preis.median === 45000 && erste.reasons[0].id === 'preis-auffaellig');
+  ok('Abruf: neueste zuerst', liste[0].adId === '3700000005', liste[0].adId);
+  sql("UPDATE feedback SET updated_at = '2026-01-01 10:00:00', created_at = '2026-01-01 10:00:00' WHERE ad_id = '3700000010'");
+  r = await abruf(UMGEBUNG.FEEDBACK_KEY, '&seit=2026-06-01');
+  ok('Abruf seit Datum', r.s === 200 && r.j.data.meldungen.length === 29, r.j?.data?.meldungen?.length);
+  for (const falsch of ['2026-13-01', 'gestern', '2026-02-30']) {
+    r = await abruf(UMGEBUNG.FEEDBACK_KEY, `&seit=${falsch}`);
+    ok(`seit ungültig: ${falsch}`, r.s === 400, r.s);
+  }
+
+  // ---------- Meldungen beeinflussen den Score nicht ----------
+  r = await req('action=check', { method: 'POST', body: JSON.stringify({ platform: 'kleinanzeigen', adId: '3700000001', sellerHash: '1'.repeat(64), titleHash: null, descHash: null, priceCents: 30000, category: null, plz2: null, imageHashes: ['00ff00ff00ff00ff'], share: false }) });
+  ok('check kennt keine Meldungen', r.s === 200 && !/feedback|verdict|meldung/i.test(r.t), r.t);
+
+  // ---------- Aufräumen nach 180 Tagen ----------
+  sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP - INTERVAL 181 DAY WHERE ad_id = '3700000002'");
+  sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP - INTERVAL 179 DAY WHERE ad_id = '3700000003'");
+  const aus = execFileSync(UMGEBUNG.PHP(), [pfade.cleanup]).toString();
+  ok('Cronjob löscht nach 180 Tagen', /Rückmeldungen/.test(aus) && sql("SELECT COUNT(*) FROM feedback WHERE ad_id IN ('3700000002', '3700000003')") === '1'
+    && sql("SELECT COUNT(*) FROM feedback WHERE ad_id = '3700000003'") === '1', aus);
+}).catch((fehler) => {
+  console.log('ABBRUCH', fehler.stack);
+  bad++;
+}).finally(async () => {
+  await UMGEBUNG.beende();
+  console.log(`${n - bad} / ${n} bestanden`);
+  process.exitCode = bad ? 1 : 0;
+});

@@ -3,6 +3,26 @@
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
 App = `versionName` in `app/version.json`.
 
+## Erweiterung 1.1.0, App 1.1.0 (Beta), Backend 1.3.0 – 01.12.2026
+
+- Neu in Erweiterung und App: „Passt“ / „Falsch bewertet“ unter jedem Ergebnis, bei „Falsch
+  bewertet“ mit „zu streng / zu mild / sonstiges“ und Kommentar (bis 300 Zeichen); Hinweis „Die
+  Anzeigedaten werden zur Prüfung mitgesendet.“ Gesendet werden Score, Gründe, Version, Plattform,
+  Auswahl, Kommentar und eine Momentaufnahme der Anzeige (Titel, Preis, Kategorie, Beschreibung,
+  Konto-Alter, Abzeichen, Anzeigenzahl, Versand/Abholung, Foto-Hashes, Preisvergleich) – ohne
+  Verkäufername, Nutzernummer und Fotos. Gemerkt je Anzeige 180 Tage.
+- Backend: Tabelle `feedback` (**schema.sql neu importieren**), `action=feedback` (eine Meldung je
+  Anzeige und Nutzer, höchstens 30 am Tag, Texte ohne HTML, Größe begrenzt), geschützter Abruf
+  `action=meldungen` mit `feedback_key` aus `config.php`, Cronjob löscht Meldungen nach 180 Tagen.
+  Meldungen beeinflussen nie automatisch den Score.
+- Werkzeug `tools/meldungen.mjs`: Übersicht, Prüfung ob die Anzeige noch online ist (gelöscht +
+  „zu streng“ wird markiert), Nachrechnen der Momentaufnahme und dauerhafte Testfälle in
+  `tests/faelle/`.
+- App: Hinweis „Update verfügbar“ anhand von `https://tagcheck.info/app-version.json` (von
+  `build.mjs` aus `app/version.json` erzeugt).
+- Datenschutzerklärung (DE/EN), Webseite, Store-Texte und Einführung der App: Titel und
+  Beschreibung gehen nur bei einer aktiven Rückmeldung an den Server.
+
 ## Backend 1.2.1 (Webseite) – 30.11.2026
 
 - Webseite (DE/EN): Der Chrome-Knopf führt zum Eintrag im Chrome Web Store. Der Hinweis „Links folgen in Kürze“ gilt nur noch für Firefox.

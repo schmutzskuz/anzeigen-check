@@ -64,6 +64,11 @@ for (const [seite, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) {
   }
   pruefe(`${seite}: Installation erklärt`, /tagcheck\.apk/.test(html) && /Aus dieser Quelle zulassen|Allow from this source/.test(html), true);
 }
+// Versionsdatei für den Update-Hinweis der App
+const datei = JSON.parse(fs.readFileSync(path.join(WEB, 'app-version.json'), 'utf8'));
+pruefe('app-version.json passt zu app/version.json', [datei.versionName, datei.versionCode, datei.beta, datei.download], [version.versionName, version.versionCode, version.beta, APK]);
+pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.test(inhalt['index.html']), /“Wrong assessment”/.test(inhalt['en/index.html'])], [true, true]);
+
 const de = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/de.json'), 'utf8'))).sort();
 const en = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/en.json'), 'utf8'))).sort();
 pruefe('App-Texte: gleiche Schlüssel in beiden Sprachen', de, en);

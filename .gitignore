@@ -16,3 +16,4 @@ app/www/_locales/
 app/www/icons/
 app/www/capacitor.js
 app/www/fassung.js
+tools/meldungen.local.json

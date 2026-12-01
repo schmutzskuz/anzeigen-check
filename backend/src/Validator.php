@@ -28,6 +28,15 @@ final class Validator
     private const MAX_KATEGORIE = 100;
     private const MAX_PREIS_CENT = 2_000_000_000;
 
+    /** Rückmeldungen */
+    public const CLIENTS = ['chrome', 'firefox', 'android'];
+    public const URTEILE = ['passt', 'zu_streng', 'zu_mild', 'sonstiges'];
+    public const MAX_GRUENDE = 40;
+    public const MAX_KOMMENTAR = 300;
+    public const MAX_BESCHREIBUNG = 6000;
+    /** Größe der gespeicherten Momentaufnahme (JSON in Bytes) */
+    public const MAX_MOMENTAUFNAHME = 16000;
+
     private const HEX16 = '/\A[0-9a-f]{16}\z/';
     private const HEX64 = '/\A[0-9a-f]{64}\z/';
     private const ANZEIGEN_ID = '/\A\d{6,20}\z/';
@@ -170,6 +179,179 @@ final class Validator
             'median' => $median,
             'count' => $anzahl,
         ];
+    }
+
+    /**
+     * Rückmeldung zu einer Bewertung. Geprüft wird jedes Feld; Unbekanntes wird abgelehnt. Die
+     * Momentaufnahme enthält die ausgelesenen Anzeigedaten ohne Verkäufername, Nutzernummer und Fotos.
+     */
+    public static function feedback(mixed $eingabe): array
+    {
+        $e = self::nurFelder(self::objekt($eingabe), ['platform', 'adId', 'client', 'version', 'verdict', 'score', 'reasons', 'comment', 'snapshot'], '');
+        $urteil = self::auswahl($e['verdict'] ?? null, self::URTEILE, 'verdict');
+        $kommentar = self::text($e['comment'] ?? null, self::MAX_KOMMENTAR, 'comment', true);
+        $gruende = $e['reasons'] ?? null;
+        if (!is_array($gruende) || !array_is_list($gruende) || count($gruende) > self::MAX_GRUENDE) {
+            throw new ValidierungsFehler('reasons muss eine Liste mit höchstens ' . self::MAX_GRUENDE . ' Einträgen sein');
+        }
+        $momentaufnahme = self::momentaufnahme($e['snapshot'] ?? null);
+        $bytes = strlen(json_encode($momentaufnahme, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        if ($bytes > self::MAX_MOMENTAUFNAHME) {
+            throw new ValidierungsFehler('snapshot ist zu groß');
+        }
+        return [
+            'platform' => self::plattform($e['platform'] ?? null),
+            'adId' => self::muster($e['adId'] ?? null, self::ANZEIGEN_ID, 'adId'),
+            'client' => self::auswahl($e['client'] ?? null, self::CLIENTS, 'client'),
+            'version' => self::muster($e['version'] ?? null, '/\A\d{1,3}(\.\d{1,4}){1,3}\z/', 'version'),
+            'verdict' => $urteil,
+            'score' => self::ganzzahl($e['score'] ?? null, 0, 100, 'score'),
+            'reasons' => array_map(static function (mixed $grund): array {
+                $g = self::nurFelder(self::objekt($grund), ['id', 'punkte'], 'reasons.');
+                return [
+                    'id' => self::muster($g['id'] ?? null, '/\A[a-z0-9-]{1,40}\z/', 'reasons.id'),
+                    'punkte' => self::ganzzahl($g['punkte'] ?? null, -100, 100, 'reasons.punkte'),
+                ];
+            }, $gruende),
+            'comment' => $kommentar === '' ? null : $kommentar,
+            'snapshot' => $momentaufnahme,
+        ];
+    }
+
+    private static function momentaufnahme(mixed $wert): array
+    {
+        $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis'], 'snapshot.');
+        $a = self::nurFelder(self::objekt($m['anzeige'] ?? null), ['titel', 'preisCent', 'preisTyp', 'preisVorherCent', 'eingestellt',
+            'kategorie', 'kategorieId', 'beschreibung', 'bilderAnzahl', 'fotoHashes', 'produktbild', 'abzeichen',
+            'versandMoeglich', 'nurAbholung', 'sicherBezahlen'], 'snapshot.anzeige.');
+        $k = self::nurFelder(self::objekt($m['konto'] ?? null), ['aktivSeit', 'gewerblich', 'impressum', 'anzeigenOnline',
+            'bewertungen', 'allgemeinerName'], 'snapshot.konto.');
+        $kategorie = $a['kategorie'] ?? null;
+        if ($kategorie !== null && (!is_array($kategorie) || !array_is_list($kategorie) || count($kategorie) > 8)) {
+            throw new ValidierungsFehler('snapshot.anzeige.kategorie ist ungültig');
+        }
+        $abzeichen = $a['abzeichen'] ?? null;
+        if ($abzeichen !== null && (!is_array($abzeichen) || !array_is_list($abzeichen) || count($abzeichen) > 10)) {
+            throw new ValidierungsFehler('snapshot.anzeige.abzeichen ist ungültig');
+        }
+        $kategorieId = $a['kategorieId'] ?? null;
+        if (is_int($kategorieId)) {
+            $kategorieId = (string) $kategorieId;
+        }
+        $datum = '/\A\d{4}-\d{2}-\d{2}\z/';
+        $ergebnis = [
+            'anzeige' => [
+                'titel' => self::text($a['titel'] ?? null, 200, 'snapshot.anzeige.titel', false),
+                'preisCent' => self::ganzzahlOderNull($a['preisCent'] ?? null, 0, self::MAX_PREIS_CENT, 'snapshot.anzeige.preisCent'),
+                'preisTyp' => self::optional($a['preisTyp'] ?? null, '/\A[a-z_]{1,20}\z/', 'snapshot.anzeige.preisTyp'),
+                'preisVorherCent' => self::ganzzahlOderNull($a['preisVorherCent'] ?? null, 0, self::MAX_PREIS_CENT, 'snapshot.anzeige.preisVorherCent'),
+                'eingestellt' => self::optional($a['eingestellt'] ?? null, $datum, 'snapshot.anzeige.eingestellt'),
+                'kategorie' => $kategorie === null ? null
+                    : array_map(static fn ($teil) => self::text($teil, 80, 'snapshot.anzeige.kategorie', false), $kategorie),
+                'kategorieId' => self::optional($kategorieId, '/\A\d{1,6}\z/', 'snapshot.anzeige.kategorieId'),
+                'beschreibung' => self::text($a['beschreibung'] ?? null, self::MAX_BESCHREIBUNG, 'snapshot.anzeige.beschreibung', true),
+                'bilderAnzahl' => self::ganzzahl($a['bilderAnzahl'] ?? 0, 0, 100, 'snapshot.anzeige.bilderAnzahl'),
+                'fotoHashes' => self::liste($a['fotoHashes'] ?? [], self::HEX16, self::MAX_BILDER, 'snapshot.anzeige.fotoHashes'),
+                'produktbild' => self::wahrOderNull($a['produktbild'] ?? null, 'snapshot.anzeige.produktbild'),
+                'abzeichen' => $abzeichen === null ? null
+                    : array_map(static fn ($teil) => self::text($teil, 60, 'snapshot.anzeige.abzeichen', false), $abzeichen),
+                'versandMoeglich' => self::wahrOderNull($a['versandMoeglich'] ?? null, 'snapshot.anzeige.versandMoeglich'),
+                'nurAbholung' => self::wahrOderNull($a['nurAbholung'] ?? null, 'snapshot.anzeige.nurAbholung'),
+                'sicherBezahlen' => self::wahrOderNull($a['sicherBezahlen'] ?? null, 'snapshot.anzeige.sicherBezahlen'),
+            ],
+            'konto' => [
+                'aktivSeit' => self::optional($k['aktivSeit'] ?? null, $datum, 'snapshot.konto.aktivSeit'),
+                'gewerblich' => self::wahrOderNull($k['gewerblich'] ?? null, 'snapshot.konto.gewerblich'),
+                'impressum' => self::wahrOderNull($k['impressum'] ?? null, 'snapshot.konto.impressum'),
+                'anzeigenOnline' => self::ganzzahlOderNull($k['anzeigenOnline'] ?? null, 0, 1_000_000, 'snapshot.konto.anzeigenOnline'),
+                'bewertungen' => self::ganzzahlOderNull($k['bewertungen'] ?? null, 0, 10_000_000, 'snapshot.konto.bewertungen'),
+                'allgemeinerName' => self::wahrOderNull($k['allgemeinerName'] ?? null, 'snapshot.konto.allgemeinerName') ?? false,
+            ],
+            'preis' => null,
+        ];
+        if (($m['preis'] ?? null) !== null) {
+            $p = self::nurFelder(self::objekt($m['preis']), ['median', 'anzahl', 'kategorie', 'suchanfrage', 'vonAnderen', 'fotoMedian', 'fotoAnzahl'], 'snapshot.preis.');
+            $preisKategorie = $p['kategorie'] ?? null;
+            if (is_int($preisKategorie)) {
+                $preisKategorie = (string) $preisKategorie;
+            }
+            $ergebnis['preis'] = [
+                'median' => self::ganzzahlOderNull($p['median'] ?? null, 0, self::MAX_PREIS_CENT, 'snapshot.preis.median'),
+                'anzahl' => self::ganzzahl($p['anzahl'] ?? 0, 0, 100_000, 'snapshot.preis.anzahl'),
+                'kategorie' => self::optional($preisKategorie, '/\A[0-9a-z]{1,20}\z/', 'snapshot.preis.kategorie'),
+                'suchanfrage' => self::text($p['suchanfrage'] ?? null, 200, 'snapshot.preis.suchanfrage', false),
+                'vonAnderen' => self::wahrOderNull($p['vonAnderen'] ?? null, 'snapshot.preis.vonAnderen') ?? false,
+                'fotoMedian' => self::ganzzahlOderNull($p['fotoMedian'] ?? null, 0, self::MAX_PREIS_CENT, 'snapshot.preis.fotoMedian'),
+                'fotoAnzahl' => self::ganzzahlOderNull($p['fotoAnzahl'] ?? null, 0, 100_000, 'snapshot.preis.fotoAnzahl'),
+            ];
+        }
+        return $ergebnis;
+    }
+
+    /** Lehnt Felder ab, die nicht in der Liste stehen. */
+    private static function nurFelder(array $objekt, array $erlaubt, string $vorsilbe): array
+    {
+        foreach (array_keys($objekt) as $feld) {
+            if (!in_array($feld, $erlaubt, true)) {
+                throw new ValidierungsFehler($vorsilbe . $feld . ' ist unbekannt');
+            }
+        }
+        return $objekt;
+    }
+
+    /**
+     * Freitext ohne HTML: Tags fallen weg, übrige spitze Klammern werden ersetzt, Steuerzeichen
+     * entfernt (Zeilenumbrüche nur mehrzeilig). null wird zu ''. Zu lange Texte werden abgelehnt.
+     */
+    private static function text(mixed $wert, int $maximum, string $feld, bool $mehrzeilig): string
+    {
+        if ($wert === null) {
+            return '';
+        }
+        if (!is_string($wert) || !mb_check_encoding($wert, 'UTF-8')) {
+            throw new ValidierungsFehler($feld . ' ist ungültig');
+        }
+        $text = str_replace(["\r\n", "\r"], "\n", $wert);
+        // Nur echte Tags (<b>, </p>, <!-- -->) entfernen, nicht Vergleiche wie '3 < 5 > 2'
+        $text = preg_replace('#<[/!]?[a-zA-Z!][^<>]*>#u', ' ', $text);
+        $text = str_replace(['<', '>'], ['‹', '›'], $text);
+        $text = preg_replace($mehrzeilig ? '/[^\P{C}\n]/u' : '/\p{C}/u', ' ', $text);
+        $text = preg_replace('/[ \t]+/u', ' ', $text);
+        $text = trim(preg_replace('/ ?\n ?/u', "\n", $text));
+        $text = preg_replace('/\n{3,}/u', "\n\n", $text);
+        if (mb_strlen($text) > $maximum) {
+            throw new ValidierungsFehler($feld . ' ist zu lang');
+        }
+        return $text;
+    }
+
+    private static function auswahl(mixed $wert, array $erlaubt, string $feld): string
+    {
+        if (!in_array($wert, $erlaubt, true)) {
+            throw new ValidierungsFehler($feld . ' ist ungültig');
+        }
+        return $wert;
+    }
+
+    private static function ganzzahl(mixed $wert, int $min, int $max, string $feld): int
+    {
+        if (!is_int($wert) || $wert < $min || $wert > $max) {
+            throw new ValidierungsFehler($feld . ' ist ungültig');
+        }
+        return $wert;
+    }
+
+    private static function ganzzahlOderNull(mixed $wert, int $min, int $max, string $feld): ?int
+    {
+        return $wert === null ? null : self::ganzzahl($wert, $min, $max, $feld);
+    }
+
+    private static function wahrOderNull(mixed $wert, string $feld): ?bool
+    {
+        if ($wert !== null && !is_bool($wert)) {
+            throw new ValidierungsFehler($feld . ' muss true, false oder null sein');
+        }
+        return $wert;
     }
 
     private static function objekt(mixed $eingabe): array

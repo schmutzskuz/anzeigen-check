@@ -25,7 +25,9 @@ Prüfsummen abgleichen.
   Kleinanzeigen. Die Seite mit den **weiteren Anzeigen des Verkäufers** liest sie nur bei einem
   **Warnsignal** oder auf deinen Klick. Die automatischen Abrufe kannst du abschalten (siehe unten).
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen, nur
-  Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie.
+  Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie. Nur wenn du unter dem Ergebnis
+  aktiv **„Passt“** oder **„Falsch bewertet“** wählst, geht eine Momentaufnahme der Anzeige mit
+  (ohne Verkäufername und Fotos, siehe „Rückmeldungen“).
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft und
   nicht an Dritte weitergegeben.
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
@@ -65,7 +67,8 @@ Lokal im Speicher der Erweiterung liegen:
   Vorschaubilds, Satz-Prüfsummen ihres Textauszugs und die dazu vom Server gemeldeten Treffer –
   keine Titel, Texte oder Bildadressen (24 Stunden), dazu ein Vermerk über einen automatischen
   Abruf (24 Stunden),
-- je Anzeigen-ID das Ergebnis des Satz-Abgleichs (Prüfsummen und Trefferzahlen, 24 Stunden).
+- je Anzeigen-ID das Ergebnis des Satz-Abgleichs (Prüfsummen und Trefferzahlen, 24 Stunden),
+- je Anzeigen-ID, ob du eine Rückmeldung gegeben hast und welche (180 Tage).
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
 Ergebnisse in den Einstellungen unter **Erweitert** mit **Zwischenspeicher leeren** sofort löschen.
@@ -170,7 +173,8 @@ verschiedene Nutzer übereinstimmende Werte gemeldet haben, und dann nur deren M
 
 ### IP-Adresse
 
-Zum Schutz vor Missbrauch (höchstens 60 Anfragen pro Minute) und für die Marktpreis-Meldungen
+Zum Schutz vor Missbrauch (höchstens 60 Anfragen pro Minute), für die Marktpreis-Meldungen und
+für Rückmeldungen (eine je Anzeige und Nutzer, höchstens 30 am Tag)
 speichert das Programm einen Hash aus deiner IP-Adresse und einem geheimen Zusatzwert, nie die
 IP-Adresse selbst. Die Einträge für das Anfragelimit werden beim täglichen Aufräumen gelöscht,
 sobald sie älter als eine Stunde sind. Sie sind nicht mit den Anzeigendaten verknüpft.
@@ -178,6 +182,37 @@ sobald sie älter als eine Stunde sind. Sie sind nicht mit den Anzeigendaten ver
 Davon unabhängig kann der Webserver, auf dem das Programm läuft, übliche Zugriffs- und
 Fehlerprotokolle führen, die IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browserkennung
 enthalten. Sie dienen dem sicheren Betrieb.
+
+## Rückmeldungen („Passt“ / „Falsch bewertet“)
+
+Unter jedem Ergebnis kannst du mit **„Passt“** oder **„Falsch bewertet“** eine Rückmeldung geben,
+bei „Falsch bewertet“ mit der Auswahl „zu streng“, „zu mild“ oder „sonstiges“ und auf Wunsch einem
+Kommentar (höchstens 300 Zeichen). Nur dann – also erst auf deinen Klick – werden übertragen:
+
+- Anzeigennummer, angezeigter Score, die Gründe (Kennungen und Punkte), deine Auswahl und dein
+  Kommentar,
+- Plattform (Chrome, Firefox oder Android) und Version von TagCheck,
+- eine **Momentaufnahme der Anzeige**, damit sich die Bewertung auch nach dem Löschen der Anzeige
+  nachvollziehen lässt: Titel, Preis (auch ein früherer) und Preisart, Einstelldatum, Kategorie,
+  Beschreibung, Zahl der Fotos und ihre Prüfsummen, ob das einzige Foto ein Produktbild ist,
+  Abzeichen, Versand oder Abholung, „Sicher bezahlen“, das „Aktiv seit“-Datum des Kontos,
+  Privat/Gewerblich, Impressum, Zahl der Anzeigen und Bewertungen, ob der Verkäufername allgemein ist
+  (z. B. „Privat“), sowie das Ergebnis des Preisvergleichs (mittlerer Preis, Zahl der Angebote,
+  Suchwörter).
+
+Nicht übertragen werden Verkäufername, Nutzernummer, Postleitzahl, Ort und die Fotos selbst. Die
+Inhalte stammen aus der öffentlich einsehbaren Anzeige. Bitte schreibe keine persönlichen Angaben
+in den Kommentar.
+
+Der Server speichert eine Rückmeldung je Anzeige und Nutzer zusammen mit dem IP-Hash (siehe unten);
+eine neue Rückmeldung zur selben Anzeige ersetzt die alte. Texte werden ohne HTML gespeichert.
+Rückmeldungen dienen nur dazu, Fehleinschätzungen zu finden und die Regeln von Hand zu verbessern.
+Sie verändern nie automatisch eine Bewertung, werden nicht an andere Nutzer ausgeliefert und nur
+vom Verantwortlichen ausgewertet. Dabei kann er prüfen, ob die gemeldete Anzeige noch online ist.
+Nach **180 Tagen** werden sie gelöscht.
+
+Die Einstellung „Anonyme Hashes teilen“ spielt dafür keine Rolle: Eine Rückmeldung sendest du jedes
+Mal ausdrücklich selbst.
 
 ## Webseite tagcheck.info
 
@@ -212,6 +247,9 @@ Unterschiede zur Erweiterung:
   Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
   die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
 - Die App braucht nur die Berechtigung **Internet**.
+- Beim Start fragt die App höchstens alle 12 Stunden die Datei `https://tagcheck.info/app-version.json`
+  ab, um dir eine neuere Version anzuzeigen. Dabei wird nichts übertragen; es fallen nur die üblichen
+  Zugriffsprotokolle des Webservers an. Der Link „Herunterladen“ öffnet erst beim Antippen GitHub.
 - Links (Anzeige öffnen, Vergleichsangebote, Fotos rückwärts suchen, Datenschutz, Ko-fi) öffnen sich
   erst beim Antippen im Browser bzw. in der Kleinanzeigen-App; dann gelten deren
   Datenschutzbestimmungen.
@@ -221,7 +259,8 @@ Unterschiede zur Erweiterung:
 Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Das berechtigte Interesse
 liegt darin, Käufer vor Betrug zu warnen und den Dienst vor Missbrauch zu schützen. Gespeichert
 werden nur Prüfsummen und wenige Angaben, die für diesen Zweck nötig sind; Personen lassen sich
-daraus nicht ohne Weiteres erkennen.
+daraus nicht ohne Weiteres erkennen. Rückmeldungen übermittelst du ausdrücklich selbst; das
+berechtigte Interesse liegt darin, Fehleinschätzungen zu erkennen und die Erkennung zu verbessern.
 
 ## Speicherdauer
 
@@ -230,6 +269,7 @@ daraus nicht ohne Weiteres erkennen.
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
 | Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
 | Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen gelöscht |
+| Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Änderung |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
 | Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
 | Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |

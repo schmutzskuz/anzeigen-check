@@ -103,12 +103,16 @@ Datenbank-Passwort liegt eine Ebene darüber.
    | `password` | das Passwort (enthält es `'` oder `\`, setze je ein `\` davor) |
    | `salt` | eine lange Zufallszeichenfolge, siehe unten |
    | `allowed_origins` | die Kennung deiner Erweiterung, siehe Teil C |
+   | `feedback_key` | ein geheimer Schlüssel für den Abruf der Rückmeldungen (mindestens 32 Zeichen, siehe unten) |
 
    Eine Zufallszeichenfolge für `salt` erzeugst du auf deinem Windows-Rechner in der PowerShell:
 
    ```powershell
    $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | ForEach-Object { $_.ToString('x2') })
    ```
+
+   Für `feedback_key` erzeugst du mit demselben Befehl eine zweite, **andere** Zeichenfolge. Bleibt
+   dort der Platzhalter stehen, ist der Abruf der Rückmeldungen abgeschaltet; alles andere läuft.
 
 4. Speichern.
 
@@ -206,7 +210,7 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 ### Nach einer Aktualisierung
 
 Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
-0.7.0, 0.8.0, 0.9.0 und 0.10.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+0.7.0, 0.8.0, 0.9.0, 0.10.0 und 1.3.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
 Wenn sich Dateien in den Ordnern `extension` oder `core` geändert haben: Zuerst wieder

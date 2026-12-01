@@ -95,6 +95,8 @@
     aktionen: {
       suchen: () => ablauf.sucheAehnliche(zustand),
       verkaeufer: () => ablauf.pruefeVerkaeufer(zustand),
+      melde: (urteil, kommentar) => ablauf.melde(zustand, urteil, kommentar),
+      meldeFormular: (offen) => ablauf.meldeFormular(zustand, offen),
       // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen
       einstellungen: () => sende({ typ: 'ac:einstellungen' }),
     },
@@ -153,6 +155,7 @@
     entferne(PANEL_ID);
     document.body.append(panel);
     panel.querySelector('.ac-inhalt').scrollTop = gescrollt;
+    ansicht.nachEinfuegen(panel);
     meldeStatus(zustand.ergebnis.ampel);
   }
 
@@ -191,7 +194,7 @@
 
     zustand.daten = daten;
     const ergebnis = AC.ablauf.bewerte(zustand);
-    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel]);
+    const signatur = JSON.stringify([ergebnis, zustand.abgleich, zustand.suche, zustand.verkaeufer, daten.titel, AC.ablauf.meldungsSignatur(zustand)]);
     const bilderSignatur = JSON.stringify(daten.bilder);
     const panelGeaendert = signatur !== zustand.signatur;
     const bilderGeaendert = bilderSignatur !== zustand.bilderSignatur;

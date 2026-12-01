@@ -45,7 +45,7 @@ Was TagCheck prüft:
 
 Unter jedem Foto: Rückwärts-Bildersuche bei Google Lens, TinEye und Bing mit einem Klick.
 
-Datenschutz: Fotos, Anzeigentexte und Verkäufernamen verlassen deinen Browser nicht. Für den Abgleich mit anderen Anzeigen werden nur Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie übertragen. Kein Konto, keine Werbung, kein Tracking. Das Speichern lässt sich abschalten.
+Datenschutz: Fotos und Verkäufernamen verlassen deinen Browser nicht, Anzeigentexte nur, wenn du eine Bewertung aktiv als „Passt“ oder „Falsch bewertet“ meldest. Für den Abgleich mit anderen Anzeigen werden nur Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie übertragen. Kein Konto, keine Werbung, kein Tracking. Das Speichern lässt sich abschalten.
 
 Die Einschätzung ist automatisch und kein Beweis. TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.
 ```
@@ -64,7 +64,7 @@ What TagCheck checks:
 
 Below every photo: reverse image search on Google Lens, TinEye and Bing with one click.
 
-Privacy: photos, listing texts and seller names never leave your browser. To compare with other listings, only checksums (hashes) and a few details such as price and category are transmitted. No account, no ads, no tracking. Storing can be switched off.
+Privacy: photos and seller names never leave your browser; listing texts only when you actively report an assessment as “Looks right” or “Wrong assessment”. To compare with other listings, only checksums (hashes) and a few details such as price and category are transmitted. No account, no ads, no tracking. Storing can be switched off.
 
 The assessment is automatic and not proof. TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group. The interface is available in German and English.
 ```
@@ -131,7 +131,7 @@ Kommunikation, Standort (die PLZ-Ziffern gehören zur Anzeige, nicht zum Nutzer)
 
 Falls ein Freitext zur Datennutzung verlangt wird:
 ```
-Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos, texts and seller names never leave the browser. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
+Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" below a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
 ```
 
 ## Datenerhebung bei Firefox (AMO)
@@ -139,7 +139,8 @@ Only checksums (hashes) derived from the opened listing (photos, title words, se
 Firefox fragt die Datenerhebung nicht im Formular ab, sondern liest sie aus dem Manifest
 (`browser_specific_settings.gecko.data_collection_permissions`, von `build.mjs` eingetragen):
 
-- `websiteContent` – Prüfsummen von Fotos, Titel und Beschreibung, Preis, Kategorie
+- `websiteContent` – Prüfsummen von Fotos, Titel und Beschreibung, Preis, Kategorie; bei einer
+  aktiven Rückmeldung („Passt“ / „Falsch bewertet“) auch Titel und Beschreibung im Klartext
 - `browsingActivity` – Nummer der geöffneten Anzeige
 
 Beide stehen unter `required`, weil die Store-Fassung den Server fest eingebaut hat. Firefox zeigt

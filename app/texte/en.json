@@ -1,6 +1,6 @@
 {
   "appDatenHinweis": {
-    "message": "TagCheck loads the listing directly from your phone. Photos and texts stay there; only checksums and a few details such as price and category go to the server."
+    "message": "TagCheck loads the listing directly from your phone. Only checksums and a few details such as price and category go to the server – title and description only when you report an assessment."
   },
   "betaSchild": {
     "message": "Beta"
@@ -69,7 +69,7 @@
     "message": "Your data"
   },
   "introDatenFotos": {
-    "message": "Photos and texts stay on your phone."
+    "message": "Photos and texts stay on your phone – unless you report an assessment; then the listing data is sent along for review."
   },
   "introDatenPruefsummen": {
     "message": "Only checksums and a few details such as price and category go to the server."
@@ -88,5 +88,16 @@
   },
   "introBildServer": {
     "message": "Server"
+  },
+  "updateVerfuegbar": {
+    "message": "Update available: version $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "updateLaden": {
+    "message": "Download"
   }
 }

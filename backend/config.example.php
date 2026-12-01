@@ -32,4 +32,9 @@ return [
 
     // Anfragen pro Minute und IP-Adresse
     'rate_limit' => 60,
+
+    // Geheimer Schlüssel für den Abruf der Rückmeldungen (api.php?action=meldungen, tools/meldungen.mjs).
+    // Mindestens 32 zufällige Zeichen, z. B. aus: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+    // Leer oder mit Platzhalter ist der Abruf abgeschaltet.
+    'feedback_key' => 'HIER-GEHEIMEN-SCHLUESSEL-EINTRAGEN',
 ];

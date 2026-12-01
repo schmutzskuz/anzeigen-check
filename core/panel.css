@@ -222,3 +222,42 @@
 #ac-panel .ac-mehr summary::after { content: " ▾"; color: var(--ac-grau); font-size: 10px; }
 #ac-panel .ac-mehr[open] summary::after { content: " ▴"; }
 #ac-panel .ac-mehr summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- Rückmeldung ---------- */
+
+#ac-panel .ac-melde-frage { margin-bottom: 8px; }
+#ac-panel .ac-melde-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#ac-panel .ac-melde-knopf {
+  padding: 6px 12px;
+  background: #fff;
+  border: 1px solid var(--ac-rand);
+  border-radius: 8px;
+  color: var(--ac-akzent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#ac-panel .ac-melde-knopf:hover { border-color: var(--ac-akzent); }
+#ac-panel .ac-melde-knopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
+#ac-panel .ac-melde-knopf:disabled { color: var(--ac-leise); cursor: wait; }
+#ac-panel .ac-melde-hinweis { margin-top: 6px; color: var(--ac-leise); font-size: 11px; }
+#ac-panel .ac-melde-auswahl { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: 12px; }
+#ac-panel .ac-melde-auswahl label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+#ac-panel .ac-melde-auswahl input { margin: 0; accent-color: var(--ac-akzent); }
+#ac-panel .ac-melde-label { display: block; margin-bottom: 4px; color: var(--ac-leise); font-size: 12px; }
+#ac-panel .ac-melde-text {
+  display: block;
+  width: 100%;
+  padding: 6px 8px;
+  background: #fff;
+  border: 1px solid var(--ac-rand);
+  border-radius: 8px;
+  color: var(--ac-text);
+  font-size: 12px;
+  line-height: 1.4;
+  resize: vertical;
+}
+#ac-panel .ac-melde-text:focus { outline: 2px solid var(--ac-akzent); outline-offset: -1px; border-color: transparent; }
+#ac-panel .ac-melde-zaehler { display: block; margin: 2px 0 8px; color: var(--ac-grau); font-size: 11px; text-align: right; }
+#ac-panel .ac-melden .ac-suchen { margin-top: 0; }
+#ac-panel .ac-melde-danke { margin-bottom: 4px; }
