@@ -108,7 +108,7 @@ const server = require('http').createServer((q, a) => {
     sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
   }
   const swS = await verbinde(sw.targetId);
-  await werte(swS, `chrome.storage.local.set({ backendUrl: 'http://127.0.0.1:${port}', sprache: 'de', klappzustand: { suche: true, verkaeufer: true }, autoSuche: false })`);
+  await werte(swS, `chrome.storage.local.set({ backendUrl: 'http://127.0.0.1:${port}', sprache: 'de', autoSuche: false })`);
   await werte(swS, `(() => {
     const seite = ${JSON.stringify(suchseite)};
     globalThis.__abrufe = [];
@@ -133,7 +133,8 @@ const server = require('http').createServer((q, a) => {
   await cdp('Fetch.enable', { patterns: [{ urlPattern: 'https://www.kleinanzeigen.de/*', resourceType: 'Document' }] }, tab);
   await cdp('Page.enable', {}, tab);
   const oeffne = async (nr) => { await cdp('Page.navigate', { url: `https://www.kleinanzeigen.de/s-anzeige/test/${nr}-227-1916` }, tab); await warte(5000); };
-  const panel = () => werte(tab, "document.querySelector('#ac-panel')?.innerText ?? ''");
+  // Die Abschnitte starten zugeklappt; zum Lesen des ganzen Texts werden sie aufgeklappt
+  const panel = () => werte(tab, "(() => { document.querySelectorAll('#ac-panel .ac-klapp').forEach((d) => { d.open = true; }); return document.querySelector('#ac-panel')?.innerText ?? ''; })()");
   // Alles, was die Erweiterung in die Seite gesetzt hat
   const unsicher = () => werte(tab, `(() => {
     const knoten = [...document.querySelectorAll('#ac-panel, #ac-panel *, #ac-bildersuche, #ac-bildersuche *')];

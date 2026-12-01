@@ -15,8 +15,8 @@
   const DROSSELUNG_MS = 150;
   const ANZEIGE_TIMEOUT_MS = 20000;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
-  // Einstellungen und Klappzustand bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'klappzustand', 'einfuehrungGesehen', 'updatePruefung']);
+  // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'einfuehrungGesehen', 'updatePruefung']);
   // Neue Version: höchstens alle 12 Stunden nachsehen; Download nur von den Releases dieses Projekts
   const UPDATE_ABSTAND_MS = 12 * 60 * 60 * 1000;
   const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk';
@@ -58,7 +58,6 @@
     },
     einklappbar: false,
     eingeklappt: { lies: () => false, setze: () => {} },
-    speichereKlappzustand: (klappzustand) => { AC.speicher.set({ klappzustand }).catch(() => {}); },
   });
 
   /* ---------- Ansichten ---------- */
@@ -397,14 +396,13 @@
     };
     const [info, gemerkt] = await Promise.all([
       App ? App.getInfo().catch(() => null) : null,
-      AC.speicher.get(['klappzustand', 'einfuehrungGesehen']).catch(() => ({})),
+      AC.speicher.get('einfuehrungGesehen').catch(() => ({})),
       AC.i18n.laden(),
     ]);
     const version = info?.version ?? '0.0.0';
     // Gespeicherte Such- und Prüfergebnisse gelten nur für dieselbe App-Version
     dienst = AC.dienst.erzeuge({ speicher: AC.speicher, holen: AC.netz.holen, stand: `app-${version}`, client: 'android', version });
     appVersion = version;
-    if (gemerkt?.klappzustand && typeof gemerkt.klappzustand === 'object') ansicht.setzeKlappzustand(gemerkt.klappzustand);
     uebersetze();
     for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');

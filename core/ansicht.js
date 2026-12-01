@@ -42,9 +42,8 @@
    * @param aktionen     { suchen(), verkaeufer(), einstellungen(), melde(urteil, kommentar), meldeFormular(offen) } für die Buttons
    * @param einklappbar  Kopf klappt das Panel ein und aus (Erweiterung); in der App immer offen
    * @param eingeklappt  { lies(), setze(wert) } gemerkter Zustand des ganzen Panels
-   * @param speichereKlappzustand (zustand) → merkt "Ähnliche Anzeigen"/"Weitere Anzeigen" auf/zu
    */
-  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt, speichereKlappzustand }) {
+  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt }) {
     function sicheresBild(url) {
       if (typeof url !== 'string') return null;
       const eigene = eigeneBilder();
@@ -108,23 +107,19 @@
     const abschnitt = (klasse, ueberschrift, ...inhalt) =>
       h('section', { class: `ac-abschnitt ${klasse}` }, h('h3', {}, ueberschrift), ...inhalt);
 
-    // Klappzustand von "Ähnliche Anzeigen" und "Weitere Anzeigen": Standard zu, gemerkt
-    let klappzustand = { suche: false, verkaeufer: false };
-
     /**
      * Einklappbarer Abschnitt: zugeklappt nur eine Zeile (Kurzfassung), aufgeklappt der Inhalt.
-     * @param art 'suche' | 'verkaeufer' (Schlüssel im Klappzustand)
+     * Startet immer zugeklappt; auf/zu gilt nur für die offene Anzeige (liegt in deren Zustand).
+     * @param art 'suche' | 'verkaeufer' (Schlüssel in zustand.klapp)
      * @param status 'ok' (grün: hat geklappt) oder 'grau' (nicht möglich bzw. nur Information)
      */
-    function klappAbschnitt(art, klasse, kurzzeile, status, ...inhalt) {
+    function klappAbschnitt(zustand, art, klasse, kurzzeile, status, ...inhalt) {
       const bereich = h('details', { class: `ac-abschnitt ac-klapp ${klasse}` },
         h('summary', {}, h('span', { class: `ac-kurz ac-kurz-${status}` }, kurzzeile)),
         h('div', { class: 'ac-klapp-inhalt' }, ...inhalt));
-      bereich.open = klappzustand[art] === true;
+      bereich.open = zustand.klapp?.[art] === true;
       bereich.addEventListener('toggle', () => {
-        if (klappzustand[art] === bereich.open) return;
-        klappzustand = { ...klappzustand, [art]: bereich.open };
-        speichereKlappzustand(klappzustand);
+        zustand.klapp = { ...zustand.klapp, [art]: bereich.open };
       });
       return bereich;
     }
@@ -239,7 +234,7 @@
         return element;
       };
       const [kurz, status] = sucheKurz(suche, preisBasis, preis, unsicher);
-      const teil = (...inhalt) => klappAbschnitt('suche', 'ac-suche', kurz, status, ...inhalt);
+      const teil = (...inhalt) => klappAbschnitt(zustand, 'suche', 'ac-suche', kurz, status, ...inhalt);
 
       // Vor der Suche: Variante und ggf. Preise aus der Datenbank
       if (!suche) return teil(varianteZeile, preisAbsatz, preisBasis?.art === 'foto' ? null : angebotListe(preis), knopf(t('sucheKnopf')));
@@ -302,7 +297,8 @@
     }
 
     /** Einklappbarer Abschnitt "Weitere Anzeigen (X)" mit kurzer Zusammenfassung. */
-    function verkaeuferAbschnitt(daten, verkaeufer) {
+    function verkaeuferAbschnitt(zustand) {
+      const { daten, verkaeufer } = zustand;
       if (!daten.verkaeufer?.id) return null;
       const liste = verkaeufer?.status === 'fertig' ? verkaeufer.daten : null;
       const online = daten.verkaeufer.anzeigenOnline;
@@ -342,7 +338,7 @@
         : verkaeufer?.status === 'laeuft' ? t('kurzVerkaeuferLaeuft')
           : verkaeufer?.status === 'meldung' ? t('kurzPreisMeldung', meldungText(verkaeufer.meldung))
             : t('kurzVerkaeuferOffen', ueberschrift);
-      return klappAbschnitt('verkaeufer', 'ac-verkaeufer', kurz, 'grau', h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
+      return klappAbschnitt(zustand, 'verkaeufer', 'ac-verkaeufer', kurz, 'grau', h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
     }
 
     const URTEILE_FALSCH = [['zu_streng', 'meldenZuStreng'], ['zu_mild', 'meldenZuMild'], ['sonstiges', 'meldenSonstiges']];
@@ -358,71 +354,87 @@
       return element;
     }
 
-    /** Abschnitt "Stimmt die Einschätzung?" mit "Passt" / "Falsch bewertet". Ohne Server nicht angezeigt. */
+    /** Knopf der Rückmeldezeile; das Zeichen davor ist nur Schmuck (Screenreader lesen den Text). */
+    function meldeKnopf(art, zeichen, text, aktion, gesperrt) {
+      const element = knopfMit(`ac-melde-knopf ac-melde-${art}`, '', aktion, gesperrt);
+      element.append(h('span', { 'aria-hidden': 'true' }, `${zeichen} `), text);
+      return element;
+    }
+
+    /** Auswahl, Kommentar und "Senden" zu "Falsch bewertet". */
+    function meldeEingabe(zustand, r) {
+      const sendet = r.status === 'sendet';
+      const kommentar = h('textarea', {
+        class: 'ac-melde-text', rows: '3', maxlength: String(MAX_KOMMENTAR), 'aria-label': t('meldenKommentarLabel'),
+      });
+      kommentar.value = r.kommentar ?? '';
+      kommentar.disabled = sendet;
+      const zaehler = h('span', { class: 'ac-melde-zaehler', 'aria-hidden': 'true' }, `${kommentar.value.length}/${MAX_KOMMENTAR}`);
+      kommentar.addEventListener('input', () => {
+        r.kommentar = kommentar.value.slice(0, MAX_KOMMENTAR);
+        zaehler.textContent = `${r.kommentar.length}/${MAX_KOMMENTAR}`;
+      });
+      const fehlerZeile = h('p', { class: 'ac-meldung', role: 'alert' });
+      fehlerZeile.hidden = r.status !== 'fehler';
+      if (r.status === 'fehler') fehlerZeile.textContent = t('meldenFehler', meldungText(r.fehler));
+      const name = `ac-melde-art-${zustand.anzeigenId}`;
+      const auswahl = h('div', { class: 'ac-melde-auswahl', role: 'radiogroup', 'aria-label': t('meldenArtLabel') },
+        ...URTEILE_FALSCH.map(([wert, schluessel]) => {
+          const knopf = h('input', { type: 'radio', name, value: wert });
+          knopf.checked = r.auswahl === wert;
+          knopf.disabled = sendet;
+          knopf.addEventListener('change', () => {
+            r.auswahl = wert;
+            fehlerZeile.hidden = true;
+          });
+          return h('label', {}, knopf, ' ', t(schluessel));
+        }));
+      const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), () => {
+        if (!r.auswahl) {
+          fehlerZeile.textContent = t('meldenAuswahlFehlt');
+          fehlerZeile.hidden = false;
+          return;
+        }
+        aktionen.melde(r.auswahl, r.kommentar ?? '');
+      }, sendet);
+      const abbrechen = knopfMit('ac-link', t('meldenAbbrechen'), () => aktionen.meldeFormular(false), sendet);
+      return h('div', { class: 'ac-melde-formular' },
+        h('p', { class: 'ac-melde-art' }, t('meldenArtLabel')),
+        auswahl,
+        h('label', { class: 'ac-melde-label' }, t('meldenKommentarLabel')),
+        kommentar,
+        zaehler,
+        fehlerZeile,
+        h('div', { class: 'ac-melde-knoepfe' }, senden, abbrechen));
+    }
+
+    /**
+     * Rückmeldung direkt unter dem Kopf: "Stimmt die Einschätzung?" mit "Passt" / "Falsch bewertet";
+     * "Falsch bewertet" klappt darunter Auswahl und Kommentar auf. Nach dem Senden bleibt der Dank.
+     * Ohne Server nicht angezeigt.
+     */
     function meldenAbschnitt(zustand) {
       if (zustand.abgleich?.status === 'aus' || typeof aktionen.melde !== 'function') return null;
       const r = zustand.rueckmeldung;
-      const hinweis = h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis'));
+      const bereich = (...inhalt) => h('section', { class: 'ac-melden', 'aria-label': t('abschnittRueckmeldung') }, ...inhalt);
 
       if (r?.status === 'gesendet') {
-        return abschnitt('ac-melden', t('abschnittRueckmeldung'),
-          h('p', { class: 'ac-melde-danke', role: 'status' }, t(r.verdict === 'passt' ? 'meldenDankePasst' : 'meldenDankeFalsch')),
-          knopfMit('ac-link', t('meldenAendern'), () => aktionen.meldeFormular(true)));
+        return bereich(h('div', { class: 'ac-melde-danke' },
+          h('p', { role: 'status' }, t('meldenDanke')),
+          knopfMit('ac-link', t('meldenAendern'), () => aktionen.meldeFormular(true))));
       }
-      if (r?.status === 'formular' || (['fehler', 'sendet'].includes(r?.status) && r.verdict !== 'passt')) {
-        const sendet = r.status === 'sendet';
-        const kommentar = h('textarea', {
-          class: 'ac-melde-text', rows: '3', maxlength: String(MAX_KOMMENTAR), 'aria-label': t('meldenKommentarLabel'),
-        });
-        kommentar.value = r.kommentar ?? '';
-        kommentar.disabled = sendet;
-        const zaehler = h('span', { class: 'ac-melde-zaehler', 'aria-hidden': 'true' }, `${kommentar.value.length}/${MAX_KOMMENTAR}`);
-        kommentar.addEventListener('input', () => {
-          r.kommentar = kommentar.value.slice(0, MAX_KOMMENTAR);
-          zaehler.textContent = `${r.kommentar.length}/${MAX_KOMMENTAR}`;
-        });
-        const fehlerZeile = h('p', { class: 'ac-meldung', role: 'alert' });
-        fehlerZeile.hidden = r.status !== 'fehler';
-        if (r.status === 'fehler') fehlerZeile.textContent = t('meldenFehler', meldungText(r.fehler));
-        const name = `ac-melde-art-${zustand.anzeigenId}`;
-        const auswahl = h('div', { class: 'ac-melde-auswahl', role: 'radiogroup', 'aria-label': t('meldenArtLabel') },
-          ...URTEILE_FALSCH.map(([wert, schluessel]) => {
-            const knopf = h('input', { type: 'radio', name, value: wert });
-            knopf.checked = r.auswahl === wert;
-            knopf.disabled = sendet;
-            knopf.addEventListener('change', () => {
-              r.auswahl = wert;
-              fehlerZeile.hidden = true;
-            });
-            return h('label', {}, knopf, ' ', t(schluessel));
-          }));
-        const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), () => {
-          if (!r.auswahl) {
-            fehlerZeile.textContent = t('meldenAuswahlFehlt');
-            fehlerZeile.hidden = false;
-            return;
-          }
-          aktionen.melde(r.auswahl, r.kommentar ?? '');
-        }, sendet);
-        const abbrechen = knopfMit('ac-link', t('meldenAbbrechen'), () => aktionen.meldeFormular(false), sendet);
-        return abschnitt('ac-melden', t('abschnittRueckmeldung'),
-          h('p', { class: 'ac-melde-frage' }, t('meldenArtLabel')),
-          auswahl,
-          h('label', { class: 'ac-melde-label' }, t('meldenKommentarLabel')),
-          kommentar,
-          zaehler,
-          fehlerZeile,
-          h('div', { class: 'ac-melde-knoepfe' }, senden, abbrechen),
-          hinweis);
-      }
-      const sendetPasst = r?.status === 'sendet';
-      return abschnitt('ac-melden', t('abschnittRueckmeldung'),
+      const sendet = r?.status === 'sendet';
+      const sendetPasst = sendet && r.verdict === 'passt';
+      const offen = r?.status === 'formular' || (['fehler', 'sendet'].includes(r?.status) && r.verdict !== 'passt');
+      const passt = meldeKnopf('passt', '👍', t(sendetPasst ? 'meldenSendet' : 'meldenPasst'), () => aktionen.melde('passt'), sendet);
+      const falsch = meldeKnopf('falsch', '👎', t('meldenFalsch'), () => aktionen.meldeFormular(!offen), sendet);
+      falsch.setAttribute('aria-expanded', String(offen));
+      return bereich(
         h('p', { class: 'ac-melde-frage' }, t('meldenFrage')),
-        r?.status === 'fehler' ? h('p', { class: 'ac-meldung', role: 'alert' }, t('meldenFehler', meldungText(r.fehler))) : null,
-        h('div', { class: 'ac-melde-knoepfe' },
-          knopfMit('ac-melde-knopf', t(sendetPasst ? 'meldenSendet' : 'meldenPasst'), () => aktionen.melde('passt'), sendetPasst),
-          knopfMit('ac-melde-knopf', t('meldenFalsch'), () => aktionen.meldeFormular(true), sendetPasst)),
-        hinweis);
+        h('div', { class: 'ac-melde-knoepfe' }, passt, falsch),
+        !offen && r?.status === 'fehler' ? h('p', { class: 'ac-meldung', role: 'alert' }, t('meldenFehler', meldungText(r.fehler))) : null,
+        offen ? meldeEingabe(zustand, r) : null,
+        h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')));
     }
 
     /** Merkt Fokus und Cursor im Kommentarfeld des angezeigten Panels. */
@@ -461,13 +473,13 @@
         scoreText: t('vertrauensScore', ergebnis.vertrauen),
         titel: zustand.titel,
       }, [
+        meldenAbschnitt(zustand),
         abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
           liste,
           ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
         suchAbschnitt(zustand, suche, ergebnis.preisBasis, AC.ablauf.vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
-        verkaeuferAbschnitt(zustand.daten, zustand.verkaeufer),
+        verkaeuferAbschnitt(zustand),
         abgleichAbschnitt(abgleich),
-        meldenAbschnitt(zustand),
         h('p', { class: 'ac-hinweis' }, `${t('appName')} · ${t('hinweisKeinBeweis')}`),
       ]);
     }
@@ -496,10 +508,7 @@
         h('div', { class: 'ac-raster' }, ...karten));
     }
 
-    return {
-      h, panel, lesefehler, bilderleiste, sicheresBild, nachEinfuegen,
-      setzeKlappzustand: (werte) => { klappzustand = { ...klappzustand, ...werte }; },
-    };
+    return { h, panel, lesefehler, bilderleiste, sicheresBild, nachEinfuegen };
   }
 
   AC.ansicht = { erzeuge, PANEL_ID, LEISTE_ID, sichererLink, meldungText };

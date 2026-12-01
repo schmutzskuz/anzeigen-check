@@ -28,6 +28,7 @@ const liste = [
   join(TESTS, 'api', 'api.cjs'),
   join(TESTS, 'api', 'feedback.cjs'),
   join(TESTS, 'chrome', 'xss.cjs'),
+  join(TESTS, 'chrome', 'rueckmeldung.cjs'),
   join(TESTS, 'chrome', 'store.cjs'),
   join(TESTS, 'chrome', 'app.cjs'),
 ].filter((pfad) => !filter.length || filter.some((wort) => relative(TESTS, pfad).replace(/\\/g, '/').includes(wort)));

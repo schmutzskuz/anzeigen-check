@@ -178,6 +178,7 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 #ac-panel .ac-inhalt { overflow: visible; }
 #ac-panel .ac-suchen { min-height: 40px; }
 #ac-panel .ac-klapp summary { padding: 4px 0; }
+#ac-panel .ac-melde-knopf { min-height: 40px; }
 
 #ac-bildersuche { margin: 0; zoom: 1.15; }
 #ac-bildersuche .ac-raster { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }

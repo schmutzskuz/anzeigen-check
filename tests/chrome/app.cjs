@@ -225,14 +225,34 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const bilder = anfragen.filter((a) => a.url.startsWith('https://img.kleinanzeigen.de/'));
     pruefe('Fotos ohne doppelte Abrufe', new Set(bilder.map((a) => a.url)).size === bilder.length, bilder.length);
 
+    // ---------- Abschnitte starten zugeklappt ----------
+    const offeneAbschnitte = () => werte(s, "[...document.querySelectorAll('#ac-panel .ac-klapp')].map((d) => d.open)");
+    pruefe('Abschnitte starten zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false]', await offeneAbschnitte());
+
     // ---------- Rückmeldung "Passt" / "Falsch bewertet" ----------
     const melden = () => werte(s, "(() => { const a = document.querySelector('#ac-panel .ac-melden'); return a ? { text: a.textContent, knoepfe: [...a.querySelectorAll('button')].map((b) => b.textContent), formular: !!a.querySelector('textarea'), fehler: a.querySelector('[role=alert]:not([hidden])')?.textContent ?? null } : null; })()");
+    const knopf = (auswahl) => werte(s, `document.querySelector('#ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
     let mz = await melden();
-    pruefe('Melden: Abschnitt mit zwei Knöpfen und Hinweis', mz && mz.knoepfe.join('|') === 'Passt|Falsch bewertet' && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
-    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Falsch bewertet').click(); 'ok'");
+    pruefe('Melden: Frage, zwei Knöpfe und Hinweis', mz && mz.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet' && mz.text.startsWith('Stimmt die Einschätzung?') && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    const lage = await werte(s, "(() => { const f = (x) => getComputedStyle(document.querySelector('#ac-panel ' + x)); const reihe = [...document.querySelector('#ac-panel .ac-inhalt').children].map((c) => c.classList[c.classList.length - 1] || c.tagName); return { reihe: reihe.slice(0, 3), passt: f('.ac-melde-passt').backgroundColor, falsch: f('.ac-melde-falsch').backgroundColor, knopf: parseFloat(f('.ac-melde-passt').fontSize), zahl: parseFloat(f('.ac-zahl').fontSize), unten: document.querySelector('#ac-panel .ac-melde-falsch').getBoundingClientRect().bottom, hoehe: window.innerHeight }; })()");
+    pruefe('Melden: direkt unter Score und Titel, vor den Gründen', lage.reihe.join() === 'ac-titel,ac-melden,ac-gruende-abschnitt', lage.reihe);
+    pruefe('Melden: grün und rot hinterlegt, kleiner als der Score', lage.passt === 'rgb(229, 242, 233)' && lage.falsch === 'rgb(251, 233, 231)' && lage.knopf < lage.zahl, lage);
+    pruefe('Melden: ohne Scrollen sichtbar', lage.unten < lage.hoehe, lage);
+    await foto(s, 'melden-zeile');
+    // Aufgeklappter Abschnitt bleibt beim Neuzeichnen offen
+    await werte(s, "document.querySelector('#ac-panel .ac-suche summary').click(); 'ok'");
+    await warte(200);
+    await knopf('.ac-melde-falsch');
     await warte(400);
     mz = await melden();
-    pruefe('Melden: Formular mit Auswahl und Kommentar', mz.formular && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    pruefe('Melden: Formular klappt unter den Knöpfen auf', mz.formular && mz.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet|Senden|Abbrechen' && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    pruefe('Melden: „Falsch bewertet“ als aufgeklappt markiert', await werte(s, "document.querySelector('#ac-panel .ac-melde-falsch').getAttribute('aria-expanded') === 'true'"));
+    pruefe('Abschnitt bleibt beim Neuzeichnen offen', JSON.stringify(await offeneAbschnitte()) === '[true,false]', await offeneAbschnitte());
+    await knopf('.ac-melde-falsch');
+    await warte(400);
+    pruefe('Melden: zweiter Klick klappt zu', !(await melden()).formular);
+    await knopf('.ac-melde-falsch');
+    await warte(400);
     pruefe('Melden: Kommentar höchstens 300 Zeichen', await werte(s, "document.querySelector('#ac-panel .ac-melde-text').maxLength") === 300);
     await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Senden').click(); 'ok'");
     await warte(200);
@@ -253,7 +273,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Melden: Foto-Hashes aus der Prüfung', (snap.anzeige?.fotoHashes ?? []).length > 0 && snap.anzeige.fotoHashes.every((h) => /^[0-9a-f]{16}$/.test(h)), snap.anzeige?.fotoHashes);
     pruefe('Melden: Titel, Beschreibung, Preisvergleich', Boolean(snap.anzeige?.titel) && typeof snap.anzeige?.beschreibung === 'string' && snap.preis?.anzahl > 0, snap.preis);
     mz = await melden();
-    pruefe('Melden: Danke-Zeile und „Ändern“', /Danke! Deine Meldung hilft/.test(mz.text) && mz.knoepfe.join() === 'Ändern', mz);
+    pruefe('Melden: nur noch Dank und „Ändern“', mz.text === 'Danke für dein Feedback!Ändern' && mz.knoepfe.join() === 'Ändern' && !mz.formular, mz);
     await foto(s, 'melden-danke');
 
     // Aufklappen und Link öffnen: nicht in der App, sondern über das Plugin
@@ -263,7 +283,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(200);
     pruefe('Link geht nach außen, Seite bleibt', (await werte(s, 'window.__geoeffnet')).includes(link) && (await werte(s, 'location.pathname')) === '/index.html', link);
     await foto(s, '3-aufgeklappt');
-    pruefe('Klappzustand gemerkt', await werte(s, "AnzeigenCheck.speicher.get('klappzustand').then((w) => w.klappzustand?.suche === true)"));
+    pruefe('Klappzustand nicht gespeichert', await werte(s, "AnzeigenCheck.speicher.get('klappzustand').then((w) => !('klappzustand' in w))"));
 
     // Zweites Öffnen: aus dem Speicher, kein neuer Abruf der Suche
     const vorher = anfragen.length;
@@ -271,14 +291,22 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(4500);
     const neu = anfragen.slice(vorher).map((a) => a.url);
     pruefe('Zweites Öffnen: Suche aus dem Speicher', !neu.some((u) => u.includes('s-suchanfrage')) && neu.some((u) => u.includes('/s-anzeige/')), neu);
-    pruefe('Zweites Öffnen: Rückmeldung gemerkt', /Danke! Deine Meldung hilft/.test((await melden())?.text ?? ''));
-    await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Ändern').click(); 'ok'");
+    pruefe('Zweites Öffnen: Rückmeldung gemerkt', /Danke für dein Feedback!/.test((await melden())?.text ?? ''));
+    pruefe('Zweites Öffnen: Abschnitte wieder zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false]', await offeneAbschnitte());
+    await knopf('.ac-link');
     await warte(300);
     mz = await melden();
     pruefe('Ändern: Formular wieder offen', mz.formular, mz);
     await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Abbrechen').click(); 'ok'");
     await warte(300);
-    pruefe('Abbrechen: zurück zur Danke-Zeile, nichts gesendet', /Danke!/.test((await melden()).text) && anfragen.filter((a) => a.url.endsWith('action=feedback')).length === 1);
+    pruefe('Abbrechen: zurück zur Danke-Zeile, nichts gesendet', /Danke für dein Feedback!/.test((await melden()).text) && anfragen.filter((a) => a.url.endsWith('action=feedback')).length === 1);
+    // „Passt“ aus dem geänderten Zustand: ein Klick sendet sofort
+    await knopf('.ac-link');
+    await warte(300);
+    await knopf('.ac-melde-passt');
+    await warte(1200);
+    const alle = anfragen.filter((a) => a.url.endsWith('action=feedback'));
+    pruefe('„Passt“ sendet ohne Kommentar', alle.length === 2 && alle[1].data.verdict === 'passt' && !alle[1].data.comment && (await melden()).text.startsWith('Danke für dein Feedback!'), alle[1]?.data);
 
     // Nur die Nummer (Weiterleitung) und gelöschte Anzeige
     await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = 'Anzeigennr.: ${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);

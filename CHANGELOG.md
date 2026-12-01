@@ -3,6 +3,18 @@
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
 App = `versionName` in `app/version.json`.
 
+## Erweiterung 1.1.1, App 1.1.1 (Beta), Backend 1.3.1 – 01.12.2026
+
+- Erweiterung und App: Die Rückmeldung steht jetzt oben, direkt unter Score, Urteil und Titel:
+  „Stimmt die Einschätzung?“ mit „👍 Passt“ (grün hinterlegt) und „👎 Falsch bewertet“ (rot
+  hinterlegt). „Falsch bewertet“ klappt Auswahl und Kommentar darunter auf (zweiter Klick schließt),
+  nach dem Senden steht dort „Danke für dein Feedback!“ mit „Ändern“. Unten entfällt der Abschnitt.
+- „Ähnliche Anzeigen“ und „Weitere Anzeigen“ starten immer zugeklappt; der Klappzustand wird nicht
+  mehr gespeichert, er gilt nur, solange die Anzeige offen ist.
+- Datenschutzerklärung (DE/EN) und Webseite: Lage der Rückmeldung angepasst, gespeicherter
+  Klappzustand gestrichen.
+- Neuer Test `tests/chrome/rueckmeldung.cjs`.
+
 ## Erweiterung 1.1.0, App 1.1.0 (Beta), Backend 1.3.0 – 01.12.2026
 
 - Neu in Erweiterung und App: „Passt“ / „Falsch bewertet“ unter jedem Ergebnis, bei „Falsch

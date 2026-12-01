@@ -92,7 +92,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const extS = await verbinde(ext.targetId);
   const warnungen = await werte(extS, "chrome.developerPrivate.getExtensionsInfo().then((l) => JSON.stringify(l.filter((e) => e.name === 'TagCheck').map((e) => [e.version, e.installWarnings, e.manifestErrors.map((x) => x.message)])))");
   pruefe('Manifest ohne Warnungen', warnungen === JSON.stringify([[VERSION, [], []]]), warnungen);
-  await werte(swS, "chrome.storage.local.set({ backendUrl: '', sprache: 'de', klappzustand: { suche: true, verkaeufer: true }, autoSuche: false })");
+  await werte(swS, "chrome.storage.local.set({ backendUrl: '', sprache: 'de', autoSuche: false })");
   await werte(swS, "(() => { globalThis.__icons = []; const echt = chrome.action.setIcon.bind(chrome.action); chrome.action.setIcon = (d) => { __icons.push([d.tabId, d.path[16]]); return echt(d); }; })()");
 
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
@@ -105,13 +105,14 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await cdp('Fetch.enable', { patterns: [{ urlPattern: 'https://www.kleinanzeigen.de/*', resourceType: 'Document' }] }, tab);
   await cdp('Page.enable', {}, tab);
   const oeffne = async (nr) => { await cdp('Page.navigate', { url: `https://www.kleinanzeigen.de/s-anzeige/test/${nr}-227-1916` }, tab); await warte(4500); };
-  const panel = () => werte(tab, "document.querySelector('#ac-panel')?.innerText ?? ''");
+  // Die Abschnitte starten zugeklappt; zum Lesen des ganzen Texts werden sie aufgeklappt
+  const panel = () => werte(tab, "(() => { document.querySelectorAll('#ac-panel .ac-klapp').forEach((d) => { d.open = true; }); return document.querySelector('#ac-panel')?.innerText ?? ''; })()");
   const suchbereich = () => werte(tab, "(() => { const s = document.querySelector('#ac-panel .ac-suche .ac-klapp-inhalt'); return s ? s.textContent.trim() : ''; })()");
   const klick = async (ms = 2500) => { await werte(tab, "document.querySelector('#ac-panel .ac-suchen').click()"); await warte(ms); };
 
   await oeffne('3582865528');
   pruefe('Button vorhanden', (await suchbereich()) === 'Ähnliche Anzeigen suchen', await panel());
-  pruefe('nichts gesucht ohne Klick', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).sort().join())")) === 'autoSuche,backendUrl,klappzustand,sprache');
+  pruefe('nichts gesucht ohne Klick', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).sort().join())")) === 'autoSuche,backendUrl,sprache');
 
   await klick(3000);
   const blockiert = await suchbereich();
@@ -447,7 +448,9 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await oeffne('3582865528');
   await warte(2500);
   pruefe('Abschnitt da, ohne Warnsignal kein Abruf', (await abschnittText()).startsWith('Weitere Anzeigen (10)') && (await abschnittText()).includes('Weitere Anzeigen des Verkäufers prüfen') && (await vk()) === vorVk, [await abschnittText(), await vk(), vorVk]);
-  pruefe('Abschnitt standardmäßig offen', await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open"));
+  pruefe('Abschnitt startet zugeklappt', !(await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open")));
+  await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer summary').click()");
+  await warte(300);
   await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer .ac-suchen').click()");
   await warte(3000);
   const vkText = (await abschnittText()).replace(/\u00a0/g, ' ');
@@ -457,13 +460,18 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('Kellerräumung schlägt nicht an', !(await panel()).includes('Plötzlich viele') && !(await panel()).includes('Neuwaren über 300 € an'), await panel());
   const cache = await werte(swS, "chrome.storage.local.get('verkaeufer:55207104').then((a) => a['verkaeufer:55207104'])");
   pruefe('Cache: nur ID, Preis, Datum, Neuware, Gerät', cache && cache.anzeigen.length === 11 && Object.keys(cache.anzeigen[0]).sort().join() === 'adId,datum,geraet,neuware,preisCent,saetze', cache && Object.keys(cache.anzeigen[0]));
+  pruefe('aufgeklappt bleibt beim Neuzeichnen offen', await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open"));
   await oeffne('3582865528');
   await warte(2000);
   pruefe('nach Neuladen aus dem Cache, kein neuer Abruf', (await vk()) === vorVk + 1 && (await abschnittText()).includes('11 Anzeigen am'), [await vk(), await abschnittText()]);
+  pruefe('nach Neuladen wieder zugeklappt', !(await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open")));
+  await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer summary').click()");
+  await warte(300);
+  pruefe('aufklappbar', await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open"));
   await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer summary').click()");
   await warte(300);
   pruefe('einklappbar', !(await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open")));
-  await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer summary').click()");
+  pruefe('Klappzustand nicht gespeichert', (await werte(swS, "chrome.storage.local.get('klappzustand').then((a) => Object.keys(a).length)")) === 0);
   // Warnsignal: automatisch, aber nur einmal je Verkäufer
   await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => /^(auto)?(verkaeufer|suche):/.test(k))))");
   await warte(10500);

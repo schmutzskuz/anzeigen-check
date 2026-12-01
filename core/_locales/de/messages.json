@@ -1264,11 +1264,8 @@
   "meldenAuswahlFehlt": {
     "message": "Bitte wähle aus, was nicht stimmt."
   },
-  "meldenDankePasst": {
-    "message": "Danke für deine Rückmeldung!"
-  },
-  "meldenDankeFalsch": {
-    "message": "Danke! Deine Meldung hilft, die Regeln zu verbessern."
+  "meldenDanke": {
+    "message": "Danke für dein Feedback!"
   },
   "meldenAendern": {
     "message": "Ändern"

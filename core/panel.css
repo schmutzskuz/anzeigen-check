@@ -2,7 +2,8 @@
  * Panel und Bildersuche. Ruhig und aufgeräumt: Systemschrift, 13 px, viel Luft (16 px),
  * Abschnitte durch Abstand und kleine graue Überschriften statt Linien, weiche Schatten,
  * runde Ecken (Panel 12 px, Bedienelemente 8 px), eine Akzentfarbe. Ampelfarben nur für
- * das Urteil im Kopf und die Punkte-Zahlen. Keine Verläufe, keine Emojis, keine bunten Kästen.
+ * das Urteil im Kopf und die Punkte-Zahlen. Keine Verläufe, Emojis oder bunten Kästen –
+ * einzige Ausnahme: die beiden dezent getönten Rückmelde-Knöpfe unter dem Kopf.
  * Alle Regeln sind auf die eigenen IDs begrenzt, damit die Seite unberührt bleibt.
  */
 
@@ -223,24 +224,31 @@
 #ac-panel .ac-mehr[open] summary::after { content: " ▴"; }
 #ac-panel .ac-mehr summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
 
-/* ---------- Rückmeldung ---------- */
+/* ---------- Rückmeldung (direkt unter dem Kopf) ---------- */
 
-#ac-panel .ac-melde-frage { margin-bottom: 8px; }
+#ac-panel .ac-melden { margin-top: 12px; }
+#ac-panel .ac-melde-frage { margin-bottom: 6px; font-weight: 600; }
 #ac-panel .ac-melde-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #ac-panel .ac-melde-knopf {
   padding: 6px 12px;
-  background: #fff;
-  border: 1px solid var(--ac-rand);
+  border: 1px solid transparent;
   border-radius: 8px;
-  color: var(--ac-akzent);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
+  text-align: center;
   cursor: pointer;
 }
-#ac-panel .ac-melde-knopf:hover { border-color: var(--ac-akzent); }
+#ac-panel .ac-melde-passt { background: #e5f2e9; border-color: #c2dfcc; color: #1f6b40; }
+#ac-panel .ac-melde-falsch { background: #fbe9e7; border-color: #f0cbc6; color: #9f2f22; }
+#ac-panel .ac-melde-passt:hover { border-color: #1f6b40; }
+#ac-panel .ac-melde-falsch:hover,
+#ac-panel .ac-melde-falsch[aria-expanded="true"] { border-color: #9f2f22; }
 #ac-panel .ac-melde-knopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
-#ac-panel .ac-melde-knopf:disabled { color: var(--ac-leise); cursor: wait; }
-#ac-panel .ac-melde-hinweis { margin-top: 6px; color: var(--ac-leise); font-size: 11px; }
+#ac-panel .ac-melde-knopf:disabled { opacity: 0.6; cursor: wait; }
+#ac-panel .ac-melde-hinweis { margin-top: 4px; color: var(--ac-leise); font-size: 11px; }
+#ac-panel .ac-melde-formular { margin-top: 10px; }
+#ac-panel .ac-melde-art { margin-bottom: 4px; font-size: 12px; }
+#ac-panel .ac-melden .ac-meldung { margin-top: 6px; }
 #ac-panel .ac-melde-auswahl { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; font-size: 12px; }
 #ac-panel .ac-melde-auswahl label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
 #ac-panel .ac-melde-auswahl input { margin: 0; accent-color: var(--ac-akzent); }
@@ -260,4 +268,5 @@
 #ac-panel .ac-melde-text:focus { outline: 2px solid var(--ac-akzent); outline-offset: -1px; border-color: transparent; }
 #ac-panel .ac-melde-zaehler { display: block; margin: 2px 0 8px; color: var(--ac-grau); font-size: 11px; text-align: right; }
 #ac-panel .ac-melden .ac-suchen { margin-top: 0; }
-#ac-panel .ac-melde-danke { margin-bottom: 4px; }
+#ac-panel .ac-melde-danke { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 600; }
+#ac-panel .ac-melde-danke .ac-link { font-weight: 400; }

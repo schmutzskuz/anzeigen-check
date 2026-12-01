@@ -107,9 +107,6 @@
         mitApi(() => api.storage.local.set({ [SPEICHER_EINGEKLAPPT]: eingeklappt }).catch(() => {}));
       },
     },
-    speichereKlappzustand: (klappzustand) => {
-      Promise.resolve(mitApi(() => api.storage.local.set({ klappzustand }))).catch(() => {});
-    },
   });
 
   const ablauf = AC.ablauf.erzeuge({
@@ -135,17 +132,6 @@
     if (status === letzterStatus) return;
     letzterStatus = status;
     sende({ typ: 'ac:status-icon', status });
-  }
-
-  /** Gemerkten Klappzustand laden (beim Start). */
-  function ladeKlappzustand() {
-    Promise.resolve(mitApi(() => api.storage.local.get('klappzustand')))
-      .then((werte) => {
-        if (beendet || !werte?.klappzustand || typeof werte.klappzustand !== 'object') return;
-        ansicht.setzeKlappzustand(werte.klappzustand);
-        neuZeichnen();
-      })
-      .catch(() => {});
   }
 
   function zeigePanel() {
@@ -259,8 +245,6 @@
       if (beendet || bereich !== 'local' || !('sprache' in aenderungen)) return;
       AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
     });
-
-    ladeKlappzustand();
 
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich
     beobachter = new MutationObserver(plane);

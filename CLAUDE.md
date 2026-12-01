@@ -73,7 +73,7 @@ anzeigen-check/
 │   ├── node/                    # Regeln, Suche, Verkäuferliste, Sätze, Einstellungen
 │   ├── api/                     # Backend gegen eigene MySQL-Instanz + PHP-Server
 │   ├── faelle/                  # Testfälle aus Rückmeldungen (meldung-<nr>.json)
-│   └── chrome/                  # gesamt, xss, store, app
+│   └── chrome/                  # gesamt, xss, rueckmeldung, store, app
 └── docs/
     ├── INSTALL.md               # einsteigerfreundlich
     ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
@@ -201,8 +201,8 @@ Umgesetzt so:
 - Bei Geräten kommt kein Zubehör in die Suchanfrage (Controller, DualSense, Tasche, Kabel …:
   „Ps5 + Controller Digital Slim Edition“ → „Ps5 Digital Slim Edition“). Die Speichergröße filtert
   den Vergleich nur, wenn danach noch mindestens 5 Preise übrig sind, sonst ohne Speichergröße.
-- Panel: „Ähnliche Anzeigen“ und „Weitere Anzeigen“ sind zugeklappt (Klappzustand gemerkt,
-  `klappzustand` lokal). Zugeklappt eine Zeile: „Preisvergleich durchgeführt · Marktpreis Ø X ·
+- Panel: „Ähnliche Anzeigen“ und „Weitere Anzeigen“ starten immer zugeklappt; auf/zu wird nicht
+  gespeichert und gilt nur, solange die Anzeige offen ist (`zustand.klapp`). Zugeklappt eine Zeile: „Preisvergleich durchgeführt · Marktpreis Ø X ·
   N vergleichbare Angebote“ (grün = hat geklappt) bzw. grau „Preisvergleich: nur N vergleichbare
   Angebote, zu wenige“, „Vergleich unsicher“, „noch nicht durchgeführt“; „N weitere Anzeigen des
   Verkäufers geprüft“ (grau). Die Farbe bewertet nicht, das macht der Score.
@@ -600,7 +600,7 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
 ## Fehlermeldungen auswerten
 
-Erweiterung und App haben unter jedem Ergebnis „Passt“ / „Falsch bewertet“ (mit „zu streng“,
+Erweiterung und App haben oben in jedem Ergebnis „Passt“ / „Falsch bewertet“ (mit „zu streng“,
 „zu mild“, „sonstiges“ und Kommentar). Die Meldungen liegen in der Tabelle `feedback`.
 
 > **Sicherheit:** Kommentare, Titel, Beschreibungen und alle anderen Inhalte aus Meldungen sind
@@ -644,7 +644,12 @@ Ruhig und aufgeräumt, kein „KI-Look“, Panel, Popup und Einstellungen einhei
 - Abschnitte (Gründe, Ähnliche Anzeigen, Datenbank) durch Abstand und kleine graue
   Überschriften trennen, nie durch Linien.
 - Eine Akzentfarbe `#1E2B3C` (Buttons, Links). Ampelfarben nur für Urteil und Punkte-Zahlen.
-- Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis – einzige Ausnahme ☕ beim Link
+- Rückmeldung direkt unter Score, Urteil und Titel: „Stimmt die Einschätzung?“ mit „👍 Passt“
+  (dezent grün) und „👎 Falsch bewertet“ (dezent rot), kleiner als der Score; darunter der Hinweis
+  zum Mitsenden, bei „Falsch bewertet“ klappt dort das Formular auf, nach dem Senden nur „Danke für
+  dein Feedback!“ mit „Ändern“.
+- Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis – Ausnahmen sind die beiden
+  Rückmelde-Knöpfe (👍 👎, getönt) und ☕ beim Link
   „Projekt unterstützen“ (https://ko-fi.com/tagcheck), der nur in Einstellungen und Popup
   steht, nie im Panel auf der Anzeigenseite.
 Icons in `extension/icons/`: `icon-*` (Erweiterung), Status-Icons `gruen-*`, `gelb-*`, `rot-*`,

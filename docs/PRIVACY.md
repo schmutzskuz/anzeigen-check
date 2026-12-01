@@ -26,7 +26,7 @@ to compare checksums.
   off (see below).
 - Photos, ad texts and seller names are **not** sent to the server, only checksums (hashes) and a
   few details such as price and category. Only when you actively choose **“Looks right”** or
-  **“Wrong assessment”** below the result is a snapshot of the ad sent along (without seller name and
+  **“Wrong assessment”** at the top of the result is a snapshot of the ad sent along (without seller name and
   photos, see “Feedback”).
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
   third parties.
@@ -50,7 +50,7 @@ not transmitted.
 The extension's local storage contains:
 
 - your settings (language, "share anonymous hashes", automatic price check on or off, the server
-  address in the developer version) and which panel sections are expanded,
+  address in the developer version),
 - the results of the server comparison per ad ID (24 hours),
 - the results of the search for similar ads per ad ID (search words as well as number, title,
   price, town, link and preview address of the matches and comparison offers, the matching photo
@@ -175,7 +175,7 @@ secure operation.
 
 ## Feedback (“Looks right” / “Wrong assessment”)
 
-Below every result you can give feedback with **“Looks right”** or **“Wrong assessment”**; for
+At the top of every result, right below the score, you can give feedback with **“Looks right”** or **“Wrong assessment”**; for
 “Wrong assessment” you choose “too strict”, “too lenient” or “other” and may add a comment (at most
 300 characters). Only then – that is, only when you click – the following is transmitted:
 

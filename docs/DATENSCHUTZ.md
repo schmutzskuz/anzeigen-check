@@ -25,7 +25,7 @@ Prüfsummen abgleichen.
   Kleinanzeigen. Die Seite mit den **weiteren Anzeigen des Verkäufers** liest sie nur bei einem
   **Warnsignal** oder auf deinen Klick. Die automatischen Abrufe kannst du abschalten (siehe unten).
 - Fotos, Anzeigentexte und Verkäufernamen werden **nicht** an den Server übertragen, nur
-  Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie. Nur wenn du unter dem Ergebnis
+  Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie. Nur wenn du oben im Ergebnis
   aktiv **„Passt“** oder **„Falsch bewertet“** wählst, geht eine Momentaufnahme der Anzeige mit
   (ohne Verkäufername und Fotos, siehe „Rückmeldungen“).
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft und
@@ -51,7 +51,7 @@ Hintergrund ist. Das Ergebnis wird nicht übertragen.
 Lokal im Speicher der Erweiterung liegen:
 
 - deine Einstellungen (Sprache, „Anonyme Hashes teilen“, automatischer Preisvergleich an oder aus,
-  bei der Entwicklerfassung die Server-Adresse) und welche Abschnitte im Panel aufgeklappt sind,
+  bei der Entwicklerfassung die Server-Adresse),
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID (24 Stunden),
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer und Vergleichsangebote, die passenden
@@ -185,7 +185,7 @@ enthalten. Sie dienen dem sicheren Betrieb.
 
 ## Rückmeldungen („Passt“ / „Falsch bewertet“)
 
-Unter jedem Ergebnis kannst du mit **„Passt“** oder **„Falsch bewertet“** eine Rückmeldung geben,
+Oben in jedem Ergebnis, direkt unter dem Score, kannst du mit **„Passt“** oder **„Falsch bewertet“** eine Rückmeldung geben,
 bei „Falsch bewertet“ mit der Auswahl „zu streng“, „zu mild“ oder „sonstiges“ und auf Wunsch einem
 Kommentar (höchstens 300 Zeichen). Nur dann – also erst auf deinen Klick – werden übertragen:
 
