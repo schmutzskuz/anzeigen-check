@@ -19,7 +19,8 @@
   const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'einfuehrungGesehen', 'updatePruefung']);
   // Neue Version: höchstens alle 12 Stunden nachsehen; Download nur von den Releases dieses Projekts
   const UPDATE_ABSTAND_MS = 12 * 60 * 60 * 1000;
-  const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk';
+  // Rückfall, falls app-version.json keine erlaubte Adresse nennt: Übersicht der Releases
+  const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest';
   const DOWNLOAD_ERLAUBT = /^https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\//;
   const KONTAKT = 'mailto:info@tagcheck.info';
 

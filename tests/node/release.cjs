@@ -47,7 +47,7 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
 
   // ---------- Nie ins Repo ----------
   const ignoriert = (p) => { try { execFileSync('git', ['check-ignore', '-q', '--no-index', p], { cwd: HILFE.WURZEL }); return true; } catch { return false; } };
-  for (const p of ['app/android/keystore.properties', 'app/android/tagcheck-release.jks', 'tagcheck-release.jks', 'app/x.keystore', 'dist/tagcheck.apk', 'tagcheck.apk']) {
+  for (const p of ['app/android/keystore.properties', 'app/android/tagcheck-release.jks', 'tagcheck-release.jks', 'app/x.keystore', 'dist/tagcheck.apk', 'dist/tagcheck-1.1.2.apk', 'tagcheck.apk']) {
     pruefe(`ignoriert: ${p}`, ignoriert(p), true);
   }
   pruefe('Vorlage ist nicht ignoriert', ignoriert('app/android/keystore.properties.beispiel'), false);
@@ -55,11 +55,14 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   pruefe('kein Schlüssel, keine Passwortdatei, keine APK im Git', imGit.filter((p) => /\.(jks|keystore|apk)$|keystore\.properties$/.test(p)), []);
 
   // ---------- Release ----------
-  pruefe('Download-Link', R.DOWNLOAD_URL, 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk');
+  pruefe('APK-Name mit Version', R.apkName('1.1.2'), 'tagcheck-1.1.2.apk');
+  pruefe('Download-Link mit Version', R.downloadUrl('1.1.2'), 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.1.2/tagcheck-1.1.2.apk');
+  pruefe('Notizen nennen die Datei', R.releaseNotizen({ versionName: '1.1.2', beta: true }).includes('tagcheck-1.1.2.apk'), true);
   pruefe('Notizen mit Beta-Satz', /Testphase – Fehler bitte an info@tagcheck\.info melden/.test(R.releaseNotizen({ versionName: '1.0.0', beta: true })), true);
   pruefe('Notizen ohne Beta', /Beta|Testphase/.test(R.releaseNotizen({ versionName: '1.0.0', beta: false })), false);
   const skript = lies('release-app.mjs');
   pruefe('Release ist kein Pre-release (sonst geht der latest-Link nicht)', [skript.includes("'--prerelease'"), skript.includes("'--latest'")], [false, true]);
+  pruefe('Release: erst nur den Tag schieben, nie main', [skript.includes("'push', 'origin', `HEAD:refs/tags/${tag}`"), /'push', 'origin', '(main|HEAD)'/.test(skript), skript.includes("'--verify-tag'")], [true, false, true]);
 
   console.log(`${n - bad} / ${n} bestanden`);
   process.exitCode = bad ? 1 : 0;

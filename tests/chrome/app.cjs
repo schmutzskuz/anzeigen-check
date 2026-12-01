@@ -182,10 +182,10 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Update: Versionsdatei einmal abgefragt', update.length === 1, update.length);
     pruefe('Update: Hinweis mit neuer Version', await werte(s, "!document.getElementById('update-hinweis').hidden && document.getElementById('update-text').textContent === 'Update verfügbar: Version 9.9.0.'"),
       await werte(s, "document.getElementById('update-hinweis').textContent"));
-    pruefe('Update: fremde Download-Adresse verworfen', await werte(s, "document.getElementById('update-link').getAttribute('href')") === 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk');
+    pruefe('Update: fremde Download-Adresse verworfen', await werte(s, "document.getElementById('update-link').getAttribute('href')") === 'https://github.com/schmutzskuz/anzeigen-check/releases/latest');
     await werte(s, "document.getElementById('update-link').click(); 'ok'");
     await warte(200);
-    pruefe('Update: Link öffnet sich außerhalb', (await werte(s, 'window.__geoeffnet')).includes('https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk'));
+    pruefe('Update: Link öffnet sich außerhalb', (await werte(s, 'window.__geoeffnet')).includes('https://github.com/schmutzskuz/anzeigen-check/releases/latest'));
     await foto(s, 'update-hinweis');
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     anfragen.length = 0;

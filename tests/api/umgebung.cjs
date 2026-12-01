@@ -105,4 +105,7 @@ async function beende() {
   await warte(1500);
 }
 
-module.exports = { starte, beende, mysql: (befehl) => mysql(befehl, DB), PHP: () => PHP, PORT_WEB, DB, FEEDBACK_KEY };
+/** schema.sql noch einmal in die Test-Datenbank importieren (Nachrüsten wie auf dem Server). */
+const importiereSchema = () => mysql(fs.readFileSync(path.join(HILFE.WURZEL, 'backend/schema.sql'), 'utf8'), DB);
+
+module.exports = { starte, beende, importiereSchema, mysql: (befehl) => mysql(befehl, DB), PHP: () => PHP, PORT_WEB, DB, FEEDBACK_KEY };

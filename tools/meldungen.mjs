@@ -1,8 +1,14 @@
 /**
  * Rückmeldungen auswerten („Passt“ / „Falsch bewertet“ aus Erweiterung und App).
  *
- *   node tools/meldungen.mjs                       Übersicht aller Meldungen
+ *   node tools/meldungen.mjs                       Übersicht der neuen (noch nicht ausgewerteten) Meldungen
+ *   node tools/meldungen.mjs --alle                alle Meldungen, auch erledigte und verworfene
+ *   node tools/meldungen.mjs --status erledigt     nur Meldungen mit diesem Status (neu|erledigt|verworfen)
  *   node tools/meldungen.mjs --seit 2026-12-01     nur Meldungen ab diesem Tag
+ *   node tools/meldungen.mjs --erledigt 3,4 [--notiz "Regel angepasst"]
+ *   node tools/meldungen.mjs --verworfen 1,2 [--notiz "Test"]
+ *   node tools/meldungen.mjs --neu 5               Status nach der Auswertung setzen (ohne --notiz bleibt
+ *                                                  eine Notiz unverändert, --notiz "" löscht sie)
  *   node tools/meldungen.mjs --ohne-online         ohne Prüfung, ob die Anzeigen noch online sind
  *   node tools/meldungen.mjs --json                Rohdaten als JSON ausgeben
  *   node tools/meldungen.mjs --testfall 12         aus Meldung 12 einen Testfall in tests/faelle/ anlegen
@@ -28,6 +34,7 @@ export const FAELLE = join(WURZEL, 'tests', 'faelle');
 const STANDARD_SERVER = 'https://api.tagcheck.info';
 const MAX_ONLINE_PRUEFUNGEN = 60;
 const PAUSE_MS = 1500;
+export const STATUS = ['neu', 'erledigt', 'verworfen'];
 
 class Abbruch extends Error {}
 
@@ -51,8 +58,9 @@ export function zugang(umgebung = process.env, datei = join(WURZEL, 'tools', 'me
   return { server, schluessel };
 }
 
-export async function ladeMeldungen({ server, schluessel, seit = null }, holen = fetch) {
-  const url = `${server}/api.php?action=meldungen${seit ? `&seit=${encodeURIComponent(seit)}` : ''}`;
+/** @param status 'neu' | 'erledigt' | 'verworfen' oder null (alle) */
+export async function ladeMeldungen({ server, schluessel, seit = null, status = null }, holen = fetch) {
+  const url = `${server}/api.php?action=meldungen${seit ? `&seit=${encodeURIComponent(seit)}` : ''}${status ? `&status=${encodeURIComponent(status)}` : ''}`;
   let antwort;
   try {
     antwort = await holen(url, { headers: { 'X-TagCheck-Schluessel': schluessel, Accept: 'application/json' } });
@@ -64,6 +72,37 @@ export async function ladeMeldungen({ server, schluessel, seit = null }, holen =
     throw new Abbruch(`Abruf fehlgeschlagen (HTTP ${antwort.status}): ${einzeilig(json?.error ?? '', 200)}`);
   }
   return json.data.meldungen;
+}
+
+/**
+ * Setzt den Status von Meldungen. notiz: undefined = unverändert, '' = löschen.
+ * @returns {Promise<number[]>} Nummern, die es auf dem Server gibt
+ */
+export async function setzeStatus({ server, schluessel }, ids, status, notiz, holen = fetch) {
+  if (!STATUS.includes(status)) throw new Abbruch(`Unbekannter Status: ${status}`);
+  const inhalt = { ids, status, ...(notiz === undefined || notiz === null ? {} : { notiz }) };
+  let antwort;
+  try {
+    antwort = await holen(`${server}/api.php?action=meldungStatus`, {
+      method: 'POST',
+      headers: { 'X-TagCheck-Schluessel': schluessel, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(inhalt),
+    });
+  } catch (fehler) {
+    throw new Abbruch(`Server nicht erreichbar: ${fehler.message}`);
+  }
+  const json = await antwort.json().catch(() => null);
+  if (!antwort.ok || json?.ok !== true || !Array.isArray(json.data?.geaendert)) {
+    throw new Abbruch(`Status setzen fehlgeschlagen (HTTP ${antwort.status}): ${einzeilig(json?.error ?? '', 200)}`);
+  }
+  return json.data.geaendert;
+}
+
+/** "1,2, 5" → [1, 2, 5] */
+export function nummern(text) {
+  const liste = String(text ?? '').split(/[\s,;]+/).filter(Boolean);
+  if (!liste.length || liste.some((x) => !/^\d+$/.test(x) || Number(x) < 1)) throw new Abbruch(`Nummern ungültig: ${text} (z. B. 1,2,5)`);
+  return [...new Set(liste.map(Number))];
 }
 
 /* ---------- Online-Prüfung ---------- */
@@ -107,13 +146,17 @@ export function einzeilig(text, max = 300) {
 const URTEIL_TEXT = { passt: 'passt', zu_streng: 'zu streng', zu_mild: 'zu mild', sonstiges: 'sonstiges' };
 const punkteText = (p) => (p > 0 ? `−${p}` : p < 0 ? `+${-p}` : '±0');
 
-/** Übersicht als Text: Zahlen, Gründe in Falsch-Meldungen, jede Meldung einzeln. */
-export function uebersicht(meldungen, online = new Map()) {
+/**
+ * Übersicht als Text: Zahlen, Gründe in Falsch-Meldungen, jede Meldung einzeln.
+ * @param art Beschreibung der Auswahl für die Kopfzeile, z. B. "neue"
+ */
+export function uebersicht(meldungen, online = new Map(), art = '') {
   const z = [];
   const zaehle = (liste, schluessel) => liste.reduce((m, x) => m.set(schluessel(x), (m.get(schluessel(x)) ?? 0) + 1), new Map());
   const reihe = (karte) => [...karte].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
-  z.push(`${meldungen.length} Meldungen`);
+  z.push(`${meldungen.length} ${art ? `${art} ` : ''}Meldungen`);
   if (!meldungen.length) return z.join('\n');
+  if (meldungen.some((m) => m.status && m.status !== 'neu')) z.push(`Status:   ${reihe(zaehle(meldungen, (m) => m.status ?? 'neu'))}`);
   z.push(`Urteil:   ${reihe(zaehle(meldungen, (m) => URTEIL_TEXT[m.verdict] ?? m.verdict))}`);
   z.push(`Herkunft: ${reihe(zaehle(meldungen, (m) => `${m.client} ${m.version}`))}`);
   for (const urteil of ['zu_streng', 'zu_mild', 'sonstiges']) {
@@ -143,7 +186,9 @@ export function uebersicht(meldungen, online = new Map()) {
       nach = `nicht nachrechenbar (${einzeilig(fehler.message, 80)})`;
     }
     z.push('');
-    z.push(`#${m.id}  ${String(m.updatedAt ?? '').slice(0, 10)}  Anzeige ${m.adId}  ${m.client} ${m.version}  ${URTEIL_TEXT[m.verdict] ?? m.verdict}  Score ${m.score}  ${statusText}`.trimEnd());
+    const bearbeitet = m.status && m.status !== 'neu' ? `  [${m.status.toUpperCase()}]` : '';
+    z.push(`#${m.id}  ${String(m.updatedAt ?? '').slice(0, 10)}  Anzeige ${m.adId}  ${m.client} ${m.version}  ${URTEIL_TEXT[m.verdict] ?? m.verdict}  Score ${m.score}  ${statusText}${bearbeitet}`.trimEnd());
+    if (m.note) z.push(`  Notiz: ${einzeilig(m.note, 300)}`);
     if (m.verdict === 'zu_streng' && status === 'geloescht') z.push('  → wahrscheinlich von Kleinanzeigen entfernt (TagCheck lag vermutlich richtig)');
     z.push(`  Gründe: ${(m.reasons ?? []).map((g) => `${g.id} ${punkteText(g.punkte)}`).join(', ') || '–'}`);
     z.push(`  ${nach}`);
@@ -211,10 +256,20 @@ function argumente(liste) {
     if (!liste[i + 1] || liste[i + 1].startsWith('--')) throw new Abbruch(`Hinter ${name} fehlt ein Wert.`);
     return liste[i + 1];
   };
+  // --notiz "" ist erlaubt (löscht die Notiz)
+  const notizStelle = liste.indexOf('--notiz');
+  if (notizStelle >= 0 && liste[notizStelle + 1] === undefined) throw new Abbruch('Hinter --notiz fehlt ein Text.');
+  const setzen = STATUS.filter((s) => liste.includes(`--${s}`));
+  if (setzen.length > 1) throw new Abbruch('Nur ein Status auf einmal: --neu, --erledigt oder --verworfen.');
   const a = {
-    seit: wert('--seit'), testfall: wert('--testfall'), datei: wert('--datei'),
-    ohneOnline: liste.includes('--ohne-online'), json: liste.includes('--json'),
+    seit: wert('--seit'), testfall: wert('--testfall'), datei: wert('--datei'), status: wert('--status'),
+    alle: liste.includes('--alle'), ohneOnline: liste.includes('--ohne-online'), json: liste.includes('--json'),
+    setze: setzen.length ? { status: setzen[0], ids: nummern(wert(`--${setzen[0]}`)) } : null,
+    notiz: notizStelle >= 0 ? liste[notizStelle + 1] : undefined,
   };
+  if (a.notiz !== undefined && !a.setze) throw new Abbruch('--notiz nur zusammen mit --neu, --erledigt oder --verworfen.');
+  if (a.status && !STATUS.includes(a.status)) throw new Abbruch('--status: neu, erledigt oder verworfen.');
+  if (a.status && a.alle) throw new Abbruch('--status und --alle schließen sich aus.');
   if (a.seit && !/^\d{4}-\d{2}-\d{2}$/.test(a.seit)) throw new Abbruch('--seit braucht ein Datum JJJJ-MM-TT.');
   if (a.testfall && !/^\d+$/.test(a.testfall)) throw new Abbruch('--testfall braucht die Nummer einer Meldung.');
   return a;
@@ -222,12 +277,23 @@ function argumente(liste) {
 
 async function hauptprogramm(liste) {
   const a = argumente(liste);
+  if (a.setze) {
+    const { ids, status } = a.setze;
+    const gefunden = await setzeStatus(zugang(), ids, status, a.notiz);
+    const fehlend = ids.filter((id) => !gefunden.includes(id));
+    console.log(`Status „${status}“ gesetzt: ${gefunden.map((id) => `#${id}`).join(', ') || 'keine'}${a.notiz !== undefined ? ` (Notiz ${a.notiz ? 'gesetzt' : 'gelöscht'})` : ''}`);
+    if (fehlend.length) console.log(`Nicht gefunden: ${fehlend.map((id) => `#${id}`).join(', ')}`);
+    return;
+  }
+  // Standard: nur neue; ein Testfall darf auch aus einer schon ausgewerteten Meldung entstehen
+  const status = a.alle || a.testfall ? null : a.status ?? 'neu';
   const meldungen = a.datei
     ? (() => {
       const roh = JSON.parse(readFileSync(a.datei, 'utf8'));
-      return Array.isArray(roh) ? roh : roh.data?.meldungen ?? [];
+      const alle = Array.isArray(roh) ? roh : roh.data?.meldungen ?? [];
+      return status ? alle.filter((m) => (m.status ?? 'neu') === status) : alle;
     })()
-    : await ladeMeldungen({ ...zugang(), seit: a.seit });
+    : await ladeMeldungen({ ...zugang(), seit: a.seit, status });
 
   if (a.testfall) {
     const m = meldungen.find((x) => String(x.id) === a.testfall);
@@ -244,7 +310,10 @@ async function hauptprogramm(liste) {
   }
   const online = a.ohneOnline || !meldungen.length ? new Map()
     : await pruefeOnline(meldungen, fetch, () => new Promise((fertig) => setTimeout(fertig, PAUSE_MS)));
-  console.log(uebersicht(meldungen, online));
+  console.log(uebersicht(meldungen, online, status === 'neu' ? 'neue' : status ?? ''));
+  if (status === 'neu' && meldungen.length) {
+    console.log('\nNach der Auswertung: node tools/meldungen.mjs --erledigt <nr> bzw. --verworfen <nr> [--notiz "…"]');
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

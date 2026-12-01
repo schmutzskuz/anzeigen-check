@@ -3,6 +3,40 @@
 Versionen: Erweiterung = `extension/manifest.json`, Backend = Health-Antwort (`backend/public/api.php`),
 App = `versionName` in `app/version.json`.
 
+Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
+„Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
+
+## Erweiterung 1.1.2, App 1.1.2 (Beta), Backend 1.4.0 – 01.12.2026
+
+- Preisvergleich: Ein Bindestrich zwischen zwei Wörtern trennt sie („Wild-ZELDA BOTW-Nintendo“),
+  zusammengesetzte Namen wie „Joy-Con“, „USB-C“, „Wi-Fi“, „Mini-PC“ bleiben ein Wort (beide Teile
+  mindestens 3 Zeichen, einer mindestens 4). Abkürzungen, die der Titel ausgeschrieben nennt
+  („BOTW“ neben „Breath of the Wild“), zählen nicht als Pflichtwort. Live: „Zelda: Breath of the
+  Wild-ZELDA BOTW-Nintendo Switch 2.“ jetzt 13 statt 2 Vergleichsangebote. Test
+  `tests/node/bindestrich-1.1.2.cjs`.
+- Meldungen: Status `neu`/`erledigt`/`verworfen` und Notiz in der Tabelle `feedback`
+  (**schema.sql neu importieren**, rüstet bestehende Tabellen nach), geschützter Endpunkt
+  `action=meldungStatus`, Abruf mit `&status=`. Eine erneute Meldung setzt den Status wieder auf neu.
+  `tools/meldungen.mjs` zeigt standardmäßig nur neue Meldungen (`--alle`, `--status`), setzt den
+  Status mit `--erledigt`, `--verworfen`, `--neu` (optional `--notiz`).
+- Webseite: Versionen von Erweiterung und App unter den Knöpfen, Seite „Was ist neu?“
+  (`neu.html`, `en/neu.html`) aus diesem Changelog.
+- App-Download mit Versionsnummer: `release-app.mjs` baut `dist/tagcheck-<Version>.apk`, schiebt nur
+  den Tag und legt das Release an; erst danach wird gepusht. Webseite und `app-version.json` verlinken
+  die Datei der Version direkt.
+
+### Für Nutzer
+
+- Der Preisvergleich findet bei Titeln mit Bindestrichen oder Abkürzungen (z. B. „BOTW“ für
+  „Breath of the Wild“) deutlich mehr passende Angebote.
+- Die Webseite zeigt die aktuellen Versionen; die App-Datei trägt jetzt die Versionsnummer im Namen.
+
+### For users
+
+- The price check finds many more matching offers for titles with hyphens or abbreviations (e.g.
+  “BOTW” for “Breath of the Wild”).
+- The website shows the current versions; the app file now has the version number in its name.
+
 ## Erweiterung 1.1.1, App 1.1.1 (Beta), Backend 1.3.1 – 01.12.2026
 
 - Erweiterung und App: Die Rückmeldung steht jetzt oben, direkt unter Score, Urteil und Titel:
@@ -16,6 +50,16 @@ App = `versionName` in `app/version.json`.
 - Neuer Test `tests/chrome/rueckmeldung.cjs`.
 - Firefox-Build: `gecko_android.strict_min_version` 142.0 gegen die AMO-Warnung zu
   `data_collection_permissions` (Desktop bleibt bei 140).
+
+### Für Nutzer
+
+- Die Frage „Stimmt die Einschätzung?“ mit „👍 Passt“ und „👎 Falsch bewertet“ steht jetzt direkt unter dem Score.
+- „Ähnliche Anzeigen“ und „Weitere Anzeigen“ sind beim Öffnen einer Anzeige immer zugeklappt.
+
+### For users
+
+- The question “Is this assessment right?” with “👍 Looks right” and “👎 Wrong assessment” now sits right below the score.
+- “Similar listings” and “More listings” always start collapsed when you open a listing.
 
 ## Erweiterung 1.1.0, App 1.1.0 (Beta), Backend 1.3.0 – 01.12.2026
 
@@ -37,6 +81,16 @@ App = `versionName` in `app/version.json`.
 - Datenschutzerklärung (DE/EN), Webseite, Store-Texte und Einführung der App: Titel und
   Beschreibung gehen nur bei einer aktiven Rückmeldung an den Server.
 
+### Für Nutzer
+
+- Neu: Mit „Passt“ oder „Falsch bewertet“ sagst du uns, ob eine Einschätzung stimmt. Bei „Falsch bewertet“ kannst du „zu streng“, „zu mild“ oder „sonstiges“ wählen und kurz etwas dazuschreiben. Die Anzeigedaten gehen dann zur Prüfung mit, ohne Verkäufername und Fotos.
+- Die Android-App zeigt an, wenn es eine neue Version gibt.
+
+### For users
+
+- New: with “Looks right” or “Wrong assessment” you tell us whether an assessment is correct. For “Wrong assessment” you can choose “too strict”, “too lenient” or “other” and add a short comment. The listing data is sent along for review, without seller name and photos.
+- The Android app tells you when a new version is available.
+
 ## Backend 1.2.1 (Webseite) – 30.11.2026
 
 - Webseite (DE/EN): Der Chrome-Knopf führt zum Eintrag im Chrome Web Store. Der Hinweis „Links folgen in Kürze“ gilt nur noch für Firefox.
@@ -55,6 +109,16 @@ App = `versionName` in `app/version.json`.
 - Webseite: Knopf „Android-App (APK)“, Hilfeseite `app.html` (Deutsch) und `en/app.html` (Englisch),
   FAQ zum Handy angepasst. Datenschutzerklärung nennt den Download über GitHub.
 - Browser-Erweiterung unverändert (1.0.4).
+
+### Für Nutzer
+
+- Die Android-App ist da (Testphase): Teile eine Anzeige aus der Kleinanzeigen-App mit „Teilen → TagCheck“ und sieh sofort die Einschätzung.
+- Beim ersten Start erklären drei kurze Seiten, wie die App funktioniert; über „?“ kannst du sie wieder aufrufen.
+
+### For users
+
+- The Android app is here (testing phase): share a listing from the Kleinanzeigen app via “Share → TagCheck” and see the assessment right away.
+- On first start, three short pages explain how the app works; tap “?” to see them again.
 
 ## Erweiterung 1.0.4 – 29.11.2026
 
@@ -128,6 +192,16 @@ App = `versionName` in `app/version.json`.
   Verantwortlicher) und als Webseite `backend/public/datenschutz.html` (Deutsch/Englisch).
 - Neu: `docs/STORE.md` (Store-Texte), `docs/VEROEFFENTLICHEN.md` (Anleitung), Screenshots in `docs/store/`.
 - Englische Kurzbeschreibung auf höchstens 132 Zeichen gekürzt (Chrome Web Store).
+
+### Für Nutzer
+
+- Erste veröffentlichte Version der Browser-Erweiterung: Sie prüft jede geöffnete Anzeige auf typische Betrugsmerkmale und zeigt eine Ampel mit den Gründen.
+- Preisvergleich mit ähnlichen Anzeigen, Abgleich der Fotos und Texte mit anderen Anzeigen und Buttons für die Rückwärts-Bildersuche.
+
+### For users
+
+- First published version of the browser extension: it checks every listing you open for typical signs of fraud and shows a traffic light with the reasons.
+- Price check against similar listings, comparison of photos and texts with other listings, and buttons for reverse image search.
 
 ## Erweiterung 0.27.1 – 29.11.2026
 

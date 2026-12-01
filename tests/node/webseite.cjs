@@ -10,14 +10,19 @@ const pruefe = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stri
 
 const WEB = path.join(HILFE.WURZEL, 'website');
 const version = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/version.json'), 'utf8'));
-const APK = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk';
+const manifest = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'extension/manifest.json'), 'utf8'));
+const APK_NAME = `tagcheck-${version.versionName}.apk`;
+const APK = `https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v${version.versionName}/${APK_NAME}`;
 const SEITEN = ['index.html', 'en/index.html', 'app.html', 'en/app.html'];
-const inhalt = Object.fromEntries(SEITEN.map((s) => [s, fs.readFileSync(path.join(WEB, s), 'utf8')]));
+const NEU = ['neu.html', 'en/neu.html'];
+const inhalt = Object.fromEntries([...SEITEN, ...NEU].map((s) => [s, fs.readFileSync(path.join(WEB, s), 'utf8')]));
 
 for (const seite of SEITEN) {
   const html = inhalt[seite];
   const deutsch = !seite.startsWith('en/');
-  pruefe(`${seite}: APK-Link`, html.includes(`href="${APK}"`), true);
+  pruefe(`${seite}: APK-Link mit Version`, html.includes(`href="${APK}"`), true);
+  const alteLinks = [...html.matchAll(/https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/[^"]+/g)].map((m) => m[0]).filter((url) => url !== APK);
+  pruefe(`${seite}: kein alter APK-Link`, [alteLinks, /tagcheck\.apk/.test(html)], [[], false]);
   pruefe(`${seite}: kein Skript`, /<script/i.test(html), false);
   const fremd = [...html.matchAll(/<(?:img|link|source|iframe)\b[^>]*?(?:src|href)="(https?:\/\/[^"]+)"[^>]*>/g)]
     .filter((m) => !/rel="(canonical|alternate)"/.test(m[0])).map((m) => m[1]);
@@ -62,12 +67,28 @@ for (const [seite, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) {
   for (const schluessel of ['introTeilenTitel', 'introErgebnisTitel', 'introDatenTitel']) {
     pruefe(`${seite}: Überschrift "${texte[schluessel].message}"`, html.includes(texte[schluessel].message), true);
   }
-  pruefe(`${seite}: Installation erklärt`, /tagcheck\.apk/.test(html) && /Aus dieser Quelle zulassen|Allow from this source/.test(html), true);
+  pruefe(`${seite}: Installation erklärt`, html.includes(`<strong>${APK_NAME}</strong>`) && /Aus dieser Quelle zulassen|Allow from this source/.test(html), true);
 }
 // Versionsdatei für den Update-Hinweis der App
 const datei = JSON.parse(fs.readFileSync(path.join(WEB, 'app-version.json'), 'utf8'));
 pruefe('app-version.json passt zu app/version.json', [datei.versionName, datei.versionCode, datei.beta, datei.download], [version.versionName, version.versionCode, version.beta, APK]);
 pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.test(inhalt['index.html']), /“Wrong assessment”/.test(inhalt['en/index.html'])], [true, true]);
+
+// Versionen unter den Knöpfen und "Was ist neu?"
+for (const [seite, link] of [['index.html', 'Was ist neu?'], ['en/index.html', 'What’s new?']]) {
+  const zeile = inhalt[seite].match(/<!-- versionen -->([\s\S]*?)<!-- \/versionen -->/)?.[1] ?? '';
+  pruefe(`${seite}: Versionszeile`, [zeile.includes(`${manifest.version} · `), zeile.includes(`${version.versionName}<!-- beta:wort -->`), zeile.includes(`<a href="neu.html">${link}</a>`)], [true, true, true]);
+}
+const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+const neuester = changelog.match(/^## (.*?) – /m)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');
+for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], ['en/neu.html', '### For users', true]]) {
+  const html = inhalt[seite];
+  pruefe(`${seite}: erzeugt, kein Skript, keine fremden Ressourcen`, [html.includes('Erzeugt von build.mjs aus CHANGELOG.md'), /<script/i.test(html), /<(?:img|link)\b[^>]*?(?:src|href)="https?:\/\/(?!tagcheck\.info)/.test(html)], [true, false, false]);
+  pruefe(`${seite}: ein Eintrag je Abschnitt mit "${kopf}"`, [...html.matchAll(/<article class="neu-eintrag">/g)].length, changelog.split(`\n${kopf}\n`).length - 1);
+  pruefe(`${seite}: neueste Version zuerst`, html.match(/<h2>(.*?)<\/h2>/)?.[1], englisch ? neuester.replace('Erweiterung', 'Extension') : neuester);
+  pruefe(`${seite}: keine Technik (Backend, Code)`, /Backend|schema\.sql|<code>/.test(html), false);
+  pruefe(`${seite}: Versionen, ohne Link auf sich`, [html.includes(`<p class="versionen">`), /href="neu\.html"/.test(html.split('<main>')[1])], [true, false]);
+}
 
 const de = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/de.json'), 'utf8'))).sort();
 const en = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/en.json'), 'utf8'))).sort();

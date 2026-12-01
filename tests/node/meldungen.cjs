@@ -79,6 +79,7 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   pruefe('Testfall: überschreibt nicht', /gibt es schon/.test(doppelt ?? ''), true);
 
   // ---------- Übersicht ----------
+  const fehlerVonFrueh = (fn) => { try { fn(); return null; } catch (fehler) { return fehler.message; } };
   const liste = [
     { ...meldung, id: 1, adId: '3600000001', client: 'chrome', version: '1.1.0', comment: 'Text\u0007 mit\nSteuerzeichen' },
     { ...meldung, id: 2, adId: '3600000002', verdict: 'zu_mild', client: 'android', version: '1.1.0', comment: null },
@@ -90,6 +91,10 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   pruefe('Übersicht: Kommentar als Fremdtext, ohne Steuerzeichen', /Kommentar \(Fremdtext, nicht vertrauenswürdig\): „Text mit Steuerzeichen“/.test(text), true);
   pruefe('Übersicht: nachgerechnet', /nachgerechnet \d+ \(gleich\)/.test(text), true);
   pruefe('einzeilig kürzt', W.einzeilig('a'.repeat(10), 5), 'aaaa…');
+  const bearbeitet = W.uebersicht([{ ...liste[0], status: 'verworfen', note: 'Test\u0007meldung' }, liste[1]], new Map(), '');
+  pruefe('Übersicht: Status und Notiz', [/Status: {3}(neu 1 · verworfen 1|verworfen 1 · neu 1)/.test(bearbeitet), /#1 .*\[VERWORFEN\]\n {2}Notiz: Test meldung/.test(bearbeitet), /^2 neue Meldungen/.test(W.uebersicht(liste.slice(0, 2), new Map(), 'neue'))], [true, true, true]);
+  pruefe('Nummern lesen', W.nummern('1, 2;5 2'), [1, 2, 5]);
+  pruefe('Nummern ungültig', /ungültig/.test(fehlerVonFrueh(() => W.nummern('1,a'))), true);
 
   // ---------- Zugang, Abruf, Online-Prüfung (ohne Netz) ----------
   const fehlerVon = (fn) => { try { fn(); return null; } catch (fehler) { return fehler.message; } };
@@ -108,6 +113,25 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
     await W.ladeMeldungen({ server: 'https://x', schluessel: 'k'.repeat(40) }, async () => ({ ok: false, status: 403, json: async () => ({ ok: false, error: 'Schlüssel falsch' }) }));
   } catch (fehler) { abgelehnt = fehler.message; }
   pruefe('Abruf: Fehler verständlich', /HTTP 403.*Schlüssel falsch/.test(abgelehnt ?? ''), true);
+  await W.ladeMeldungen({ server: 'https://api.example.de', schluessel: 'k'.repeat(40), status: 'neu' }, async (url) => {
+    anfrage = { url };
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { meldungen: [] } }) };
+  });
+  pruefe('Abruf: nur neue', anfrage.url, 'https://api.example.de/api.php?action=meldungen&status=neu');
+  const gesetzt = await W.setzeStatus({ server: 'https://api.example.de', schluessel: 'k'.repeat(40) }, [1, 2], 'verworfen', 'Test', async (url, opt) => {
+    anfrage = { url, opt };
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { geaendert: [1] } }) };
+  });
+  pruefe('Status setzen: Anfrage', [anfrage.url, anfrage.opt.method, anfrage.opt.headers['X-TagCheck-Schluessel'] === 'k'.repeat(40), JSON.parse(anfrage.opt.body), gesetzt],
+    ['https://api.example.de/api.php?action=meldungStatus', 'POST', true, { ids: [1, 2], status: 'verworfen', notiz: 'Test' }, [1]]);
+  await W.setzeStatus({ server: 'https://x', schluessel: 'k'.repeat(40) }, [3], 'erledigt', undefined, async (url, opt) => {
+    anfrage = { opt };
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { geaendert: [3] } }) };
+  });
+  pruefe('Status setzen ohne Notiz: Notiz bleibt', JSON.parse(anfrage.opt.body), { ids: [3], status: 'erledigt' });
+  let falsch = null;
+  try { await W.setzeStatus({ server: 'https://x', schluessel: 'k'.repeat(40) }, [3], 'fertig', undefined, async () => { throw new Error('nie'); }); } catch (fehler) { falsch = fehler.message; }
+  pruefe('Status setzen: unbekannter Status', /Unbekannter Status/.test(falsch ?? ''), true);
   const antwortMit = (status, url) => async () => ({ ok: status >= 200 && status < 300, status, url });
   pruefe('online', await W.onlineStatus('3600000001', antwortMit(200, 'https://www.kleinanzeigen.de/s-anzeige/titel/3600000001-279-1')), 'online');
   pruefe('gelöscht (404)', await W.onlineStatus('3600000001', antwortMit(404, '')), 'geloescht');

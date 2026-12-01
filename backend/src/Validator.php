@@ -218,6 +218,29 @@ final class Validator
         ];
     }
 
+    /**
+     * Status einer oder mehrerer Meldungen (Auswertung, action=meldungStatus).
+     * @return array{ids:list<int>, status:string, notiz:?string} notiz null = unverändert
+     */
+    public static function meldungStatus(mixed $eingabe): array
+    {
+        $e = self::nurFelder(self::objekt($eingabe), ['ids', 'status', 'notiz'], '');
+        $ids = $e['ids'] ?? null;
+        if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > 100) {
+            throw new ValidierungsFehler('ids muss eine Liste mit 1 bis 100 Nummern sein');
+        }
+        foreach ($ids as $id) {
+            if (!is_int($id) || $id < 1) {
+                throw new ValidierungsFehler('ids enthält eine ungültige Nummer');
+            }
+        }
+        return [
+            'ids' => array_values(array_unique($ids)),
+            'status' => self::auswahl($e['status'] ?? null, Rueckmeldung::STATUS, 'status'),
+            'notiz' => array_key_exists('notiz', $e) ? self::text($e['notiz'], self::MAX_KOMMENTAR, 'notiz', false) : null,
+        ];
+    }
+
     private static function momentaufnahme(mixed $wert): array
     {
         $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis'], 'snapshot.');

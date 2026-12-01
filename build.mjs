@@ -15,6 +15,8 @@
  *   website/datenschutz.html         dieselbe Seite für die Projekt-Domain tagcheck.info
  *   website/impressum.html           Impressum aus docs/anbieter.json
  *   website/app-version.json         aktuelle App-Version für den Update-Hinweis der App
+ *   website/neu.html, en/neu.html    "Was ist neu?" aus den Abschnitten "Für Nutzer" / "For users"
+ *                                    in CHANGELOG.md; Versionen und APK-Links in den Webseiten
  * Name, Anschrift und E-Mail stehen nur in docs/anbieter.json; das Skript schreibt sie auch in
  * docs/DATENSCHUTZ.md und docs/PRIVACY.md (zwischen den Markierungen <!-- anbieter -->).
  *
@@ -29,7 +31,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateRawSync } from 'node:zlib';
-import { DOWNLOAD_URL, leseVersion } from './release-app.mjs';
+import { apkName, downloadUrl, leseVersion } from './release-app.mjs';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
@@ -165,7 +167,7 @@ function schreibeAppVersionDatei() {
     versionName: APP_VERSION.versionName,
     versionCode: APP_VERSION.versionCode,
     beta: APP_VERSION.beta,
-    download: DOWNLOAD_URL,
+    download: downloadUrl(APP_VERSION.versionName),
     hilfe: 'https://tagcheck.info/app.html',
   }, null, 2)}\n`;
   if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== inhalt) writeFileSync(pfad, inhalt);
@@ -416,6 +418,126 @@ function datenschutzSeite() {
   });
 }
 
+/* ---------- Versionen, APK-Links und "Was ist neu?" auf der Webseite ---------- */
+
+const APK_LINK = /https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/(?:latest\/download\/tagcheck\.apk|download\/app-v\d+\.\d+\.\d+\/tagcheck-\d+\.\d+\.\d+\.apk)/g;
+
+/**
+ * Setzt in einer Webseite die APK-Links und den Dateinamen auf die aktuelle App-Version und füllt
+ * <!-- versionen --> … <!-- /versionen --> (Versionen von Erweiterung und App, Link "Was ist neu?").
+ */
+function schreibeVersionen(datei, sprache) {
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  const v = APP_VERSION.versionName;
+  // Auf "Was ist neu?" selbst ohne Link auf sich
+  const link = datei.endsWith('neu.html') ? '' : ` · <a href="neu.html">${sprache === 'de' ? 'Was ist neu?' : 'What’s new?'}</a>`;
+  const zeile = sprache === 'de'
+    ? `<p class="versionen">Chrome/Edge und Firefox: Version ${html(manifest.version)} · Android-App: Version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`
+    : `<p class="versionen">Chrome/Edge and Firefox: version ${html(manifest.version)} · Android app: version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`;
+  const neu = text
+    .replace(APK_LINK, downloadUrl(v))
+    .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
+    .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
+/**
+ * Einträge aus CHANGELOG.md für "Was ist neu?": je Abschnitt "## …" die Liste unter
+ * "### Für Nutzer" (Deutsch) bzw. "### For users" (Englisch). Abschnitte ohne diese Liste
+ * (nur Technik) erscheinen nicht.
+ * @returns {{titel:string, datum:string, punkte:string[]}[]}
+ */
+function neuigkeiten(sprache) {
+  const unter = sprache === 'de' ? 'Für Nutzer' : 'For users';
+  const text = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+  const eintraege = [];
+  for (const abschnitt of text.split(/^## /m).slice(1)) {
+    const [kopf, ...rest] = abschnitt.split('\n');
+    const teil = rest.join('\n').split(/^### /m).find((t) => t.startsWith(`${unter}\n`));
+    if (!teil) continue;
+    const punkte = [];
+    for (const zeile of teil.split('\n').slice(1)) {
+      if (zeile.startsWith('- ')) punkte.push(zeile.slice(2).trim());
+      else if (/^ {2}\S/.test(zeile) && punkte.length) punkte[punkte.length - 1] += ` ${zeile.trim()}`;
+      else if (zeile.trim()) break;
+    }
+    const [versionen, datum = ''] = kopf.split(/\s+–\s+/);
+    // Nur was Nutzer installieren: Erweiterung und App (nicht Backend/Webseite)
+    const teile = versionen.split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t))
+      .map((t) => (sprache === 'de' ? t : t.replace(/^Erweiterung/, 'Extension')));
+    const [tag, monat, jahr] = datum.trim().split('.');
+    const datumText = jahr ? new Date(Date.UTC(+jahr, +monat - 1, +tag)).toLocaleDateString(sprache === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+    eintraege.push({ titel: teile.join(', ') || (sprache === 'de' ? 'Webseite' : 'Website'), datum: datumText, punkte });
+  }
+  if (!eintraege.length) abbrechen('CHANGELOG.md: kein Abschnitt "### Für Nutzer" gefunden.');
+  return eintraege;
+}
+
+/** website/neu.html (Deutsch) bzw. website/en/neu.html (Englisch), im Aufbau der Hilfeseite. */
+function neuSeite(sprache) {
+  const de = sprache === 'de';
+  const pfad = de ? '' : '../';
+  const anderer = de ? 'en/neu.html' : '../neu.html';
+  const t = de
+    ? { titel: 'Was ist neu bei TagCheck?', beschreibung: 'Neuerungen in der Browser-Erweiterung und der Android-App von TagCheck.', start: 'Startseite', impressum: 'Impressum', datenschutz: 'Datenschutz', kontakt: 'Kontakt', andere: 'English', anker: 'de', fuss: 'Nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.', aktuell: 'Aktuell' }
+    : { titel: 'What’s new in TagCheck?', beschreibung: 'Changes in the TagCheck browser extension and Android app.', start: 'Home', impressum: 'Legal notice', datenschutz: 'Privacy', kontakt: 'Contact', andere: 'Deutsch', anker: 'en', fuss: 'Not affiliated with Kleinanzeigen or the Adevinta group.', aktuell: 'Current' };
+  const eintraege = neuigkeiten(sprache).map((e) => `      <article class="neu-eintrag">
+        <h2>${html(e.titel)}</h2>
+        <p class="neu-datum">${html(e.datum)}</p>
+        <ul>
+${e.punkte.map((p) => `          <li>${inline(p)}</li>`).join('\n')}
+        </ul>
+      </article>`).join('\n');
+  return `<!DOCTYPE html>
+<!-- Erzeugt von build.mjs aus CHANGELOG.md ("### Für Nutzer" / "### For users") – dort ändern, nicht hier. -->
+<html lang="${sprache}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>${t.titel}</title>
+  <meta name="description" content="${t.beschreibung}">
+  <link rel="canonical" href="https://tagcheck.info/${de ? '' : 'en/'}neu.html">
+  <link rel="alternate" hreflang="de" href="https://tagcheck.info/neu.html">
+  <link rel="alternate" hreflang="en" href="https://tagcheck.info/en/neu.html">
+  <link rel="icon" href="${pfad}assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="${pfad}assets/icon-32.png" sizes="32x32" type="image/png">
+  <meta name="theme-color" content="#1e2b3c">
+  <link rel="stylesheet" href="${pfad}style.css">
+</head>
+<body>
+  <header class="wrap kopf">
+    <a class="marke" href="./"><img src="${pfad}assets/icon.svg" alt="" width="32" height="32">TagCheck</a>
+    <a class="sprache" href="${anderer}" hreflang="${de ? 'en' : 'de'}" lang="${de ? 'en' : 'de'}">${t.andere}</a>
+  </header>
+
+  <main>
+    <div class="wrap app-kopf">
+      <h1>${t.titel}</h1>
+      <!-- versionen --><!-- /versionen -->
+    </div>
+    <section class="band">
+      <div class="wrap app-abschnitt breit neu">
+${eintraege}
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap fuss">
+    <nav aria-label="${de ? 'Rechtliches' : 'Legal'}">
+      <a href="./">${t.start}</a>
+      <a href="${pfad}impressum.html#${t.anker}">${t.impressum}</a>
+      <a href="${pfad}datenschutz.html#${t.anker}">${t.datenschutz}</a>
+      <a href="mailto:info@tagcheck.info">${t.kontakt}: info@tagcheck.info</a>
+      <a href="${anderer}" hreflang="${de ? 'en' : 'de'}" lang="${de ? 'en' : 'de'}">${t.andere}</a>
+    </nav>
+    <p>${t.fuss}</p>
+  </footer>
+</body>
+</html>
+`;
+}
+
 /* ---------- Beta-Kennzeichnung der Android-App auf der Webseite ---------- */
 
 /**
@@ -489,7 +611,14 @@ writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
 mkdirSync(join(WURZEL, 'website'), { recursive: true });
 writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
 writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
-for (const [datei, sprache] of [['index.html', 'de'], ['app.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en']]) schreibeBeta(datei, sprache);
+for (const [datei, sprache] of [['neu.html', 'de'], ['en/neu.html', 'en']]) {
+  const pfad = join(WURZEL, 'website', datei);
+  const inhalt = neuSeite(sprache);
+  if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== inhalt) writeFileSync(pfad, inhalt);
+}
+const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en'], ['en/neu.html', 'en']];
+for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
+for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

@@ -15,13 +15,14 @@
  *        median/count wird die Meldung dieses Nutzers (IP-Hash) gespeichert.
  *   POST api.php?action=feedback → { ok: true, data: { gespeichert: true } }
  *        Rückmeldung „Passt“ / „Falsch bewertet“ mit Momentaufnahme (eine je Anzeige und Nutzer).
- *   GET  api.php?action=meldungen[&seit=JJJJ-MM-TT] → { ok: true, data: { meldungen } }
- *        Nur mit Kopfzeile "X-TagCheck-Schluessel: <feedback_key aus config.php>", ohne Origin (Werkzeug
- *        tools/meldungen.mjs). Meldungen fließen nie automatisch in den Score ein.
+ *   GET  api.php?action=meldungen[&seit=JJJJ-MM-TT][&status=neu|erledigt|verworfen] → { ok: true, data: { meldungen } }
+ *   POST api.php?action=meldungStatus { ids, status, notiz? } → { ok: true, data: { geaendert: [ids] } }
+ *        Beide nur mit Kopfzeile "X-TagCheck-Schluessel: <feedback_key aus config.php>", ohne Origin
+ *        (Werkzeug tools/meldungen.mjs). Meldungen fließen nie automatisch in den Score ein.
  */
 declare(strict_types=1);
 
-const VERSION = '1.3.1';
+const VERSION = '1.4.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
@@ -87,7 +88,7 @@ try {
 
     // Fremde Webseiten werden immer abgewiesen. Ohne Origin (Aufruf direkt im Browser bzw. aus
     // dem Auswertungswerkzeug) sind nur der Funktionstest und der geschützte Abruf erlaubt.
-    if (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen'], true))) {
+    if (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen', 'meldungStatus'], true))) {
         fehler(403, 'Herkunft nicht erlaubt');
     }
 
@@ -100,7 +101,7 @@ try {
     }
 
     $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST', 'market' => 'POST',
-        'feedback' => 'POST', 'meldungen' => 'GET'];
+        'feedback' => 'POST', 'meldungen' => 'GET', 'meldungStatus' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
         fehler(404, 'Unbekannte Aktion');
     }
@@ -125,7 +126,7 @@ try {
                          LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
             $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
             $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
-            $pdo->query('SELECT 1 FROM feedback LIMIT 1');
+            $pdo->query('SELECT status, note FROM feedback LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
@@ -140,19 +141,25 @@ try {
         antworte(200, ['ok' => true, 'version' => VERSION]);
     }
 
-    // Geschützter Abruf der Rückmeldungen (Schlüssel nur in einer Kopfzeile, nie in der Adresse)
-    if ($aktion === 'meldungen') {
+    // Geschützter Abruf und Status der Rückmeldungen (Schlüssel nur in einer Kopfzeile, nie in der Adresse)
+    if ($aktion === 'meldungen' || $aktion === 'meldungStatus') {
         // Eigene Kopfzeile statt Authorization: Die reicht Apache/FastCGI (Plesk) nicht immer an PHP weiter
         $schluessel = (string) ($_SERVER['HTTP_X_TAGCHECK_SCHLUESSEL'] ?? '');
         if (!Rueckmeldung::schluesselPasst((string) ($config['feedback_key'] ?? ''), $schluessel)) {
             fehler(403, 'Schlüssel fehlt oder ist falsch (feedback_key in config.php)');
         }
+    }
+    if ($aktion === 'meldungen') {
         $seit = $_GET['seit'] ?? null;
         if ($seit !== null && (!is_string($seit) || preg_match('/\A\d{4}-\d{2}-\d{2}\z/', $seit) !== 1
             || !checkdate((int) substr($seit, 5, 2), (int) substr($seit, 8, 2), (int) substr($seit, 0, 4)))) {
             fehler(400, 'seit muss ein Datum JJJJ-MM-TT sein');
         }
-        antworte(200, ['ok' => true, 'data' => ['meldungen' => (new Rueckmeldung($pdo))->liste($seit)]]);
+        $status = $_GET['status'] ?? null;
+        if ($status !== null && !in_array($status, Rueckmeldung::STATUS, true)) {
+            fehler(400, 'status muss neu, erledigt oder verworfen sein');
+        }
+        antworte(200, ['ok' => true, 'data' => ['meldungen' => (new Rueckmeldung($pdo))->liste($seit, $status)]]);
     }
 
     // action=check und action=checkImages
@@ -172,10 +179,16 @@ try {
             'sentences' => Validator::sentences($eingabe),
             'market' => Validator::market($eingabe),
             'feedback' => Validator::feedback($eingabe),
+            'meldungStatus' => Validator::meldungStatus($eingabe),
             default => Validator::check($eingabe),
         };
     } catch (ValidierungsFehler $e) {
         fehler(400, $e->getMessage());
+    }
+
+    if ($aktion === 'meldungStatus') {
+        $geaendert = (new Rueckmeldung($pdo))->setzeStatus($anzeige['ids'], $anzeige['status'], $anzeige['notiz']);
+        antworte(200, ['ok' => true, 'data' => ['geaendert' => $geaendert]]);
     }
 
     if ($aktion === 'feedback') {

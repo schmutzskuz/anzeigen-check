@@ -140,8 +140,8 @@ weitergibst.
 1. Nach der Signierung (meist wenige Minuten) erscheint auf der Seite des Add-ons die Version mit
    einem Download-Link für die `.xpi`-Datei.
 2. Diese Datei gibst du weiter, zum Beispiel als Anhang eines GitHub-Releases. Nimm dabei den Haken
-   bei **Set as the latest release** heraus: Der App-Download der Webseite zeigt auf das neueste
-   Release, und das muss `tagcheck.apk` enthalten (siehe [APP.md](APP.md)).
+   bei **Set as the latest release** heraus: Der Rückfall-Link der App zeigt auf das neueste
+   Release, und dort muss die APK liegen (siehe [APP.md](APP.md)).
 3. Installieren: Datei in Firefox auf ein Fenster ziehen, oder `about:addons` öffnen → Zahnrad →
    **Add-on aus Datei installieren**.
 

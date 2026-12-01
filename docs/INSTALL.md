@@ -210,7 +210,7 @@ Erscheint auf Kleinanzeigen kein Panel: Gib `about:addons` ein, öffne „TagChe
 ### Nach einer Aktualisierung
 
 Wenn sich `backend/schema.sql` geändert hat (steht im `CHANGELOG.md`, z. B. bei Server-Version
-0.7.0, 0.8.0, 0.9.0, 0.10.0 und 1.3.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
+0.7.0, 0.8.0, 0.9.0, 0.10.0, 1.3.0 und 1.4.0): Importiere die Datei wie in Schritt 7 noch einmal. Vorhandene Daten bleiben erhalten, es
 kommen nur neue Tabellen dazu.
 
 Wenn sich Dateien in den Ordnern `extension` oder `core` geändert haben: Zuerst wieder

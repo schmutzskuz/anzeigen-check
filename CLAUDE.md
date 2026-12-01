@@ -61,10 +61,10 @@ anzeigen-check/
 │   ├── config.example.php
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
-├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz
-├── release-app.mjs              # signierte Release-APK dist/tagcheck.apk, GitHub-Release
+├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz, neu.html
+├── release-app.mjs              # signierte Release-APK dist/tagcheck-<Version>.apk, GitHub-Release
 ├── tools/
-│   ├── meldungen.mjs            # Rückmeldungen abrufen, Übersicht, Testfall erzeugen
+│   ├── meldungen.mjs            # Rückmeldungen abrufen, Übersicht, Status setzen, Testfall erzeugen
 │   └── nachrechnen.cjs          # Momentaufnahme mit den aktuellen Regeln nachrechnen
 ├── tests/                       # ALLE Tests (siehe tests/LIESMICH.md)
 │   ├── alle.mjs                 # node tests/alle.mjs – Build + alle schnellen Tests
@@ -255,6 +255,11 @@ Umgesetzt so:
     `docs/anbieter.json`; das Skript schreibt sie auch zwischen die Markierungen
     `<!-- anbieter -->` in `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`.
   Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
+- **Versionen und „Was ist neu?“ (Backend 1.4.0):** `build.mjs` schreibt unter die Knöpfe
+  (`<!-- versionen -->`) die Version der Erweiterung (Manifest) und der App (`app/version.json`) und
+  erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
+  `### For users` in `CHANGELOG.md` (nur Erweiterung/App-Versionen in der Überschrift). Jede
+  nutzerrelevante Änderung bekommt dort einen kurzen Punkt in einfacher Sprache (DE und EN).
 - **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
   Ressourcen; `website/index.html` (DE), `website/en/index.html`, `website/style.css`,
   `website/assets/` (Panel-Ausschnitte und WebP-Screenshots aus `docs/store/`, Icons, `og.png` =
@@ -295,15 +300,18 @@ Umgesetzt so:
 - Getestet im Browser mit nachgebildetem CapacitorHttp gegen `docs/samples` (56/56) und als
   Debug-APK gebaut; auf einem echten Handy noch nicht geprüft.
 - **Release (App 1.0.0, 29.11.2026):** `node release-app.mjs` (bzw. `npm run release` in `app/`)
-  baut `dist/tagcheck.apk`. Signatur aus `app/android/keystore.properties` (nicht im Git, Vorlage
+  baut `dist/tagcheck-<Version>.apk`. Signatur aus `app/android/keystore.properties` (nicht im Git, Vorlage
   `.beispiel`); Keystore `F:\Keys\tagcheck-release.jks`, Alias `tagcheck`. **Diese Datei und den
   Keystore nie lesen, ausgeben oder committen.** Probebuild mit anderer Signaturdatei:
   `--signatur <datei>`. Braucht JDK 17–24 (nicht das JBR 25 aus Android Studio).
-- **GitHub-Release:** Tag `app-v<Version>`, Datei `tagcheck.apk`, **kein Pre-release** und „latest“:
-  Die Webseite verlinkt `releases/latest/download/tagcheck.apk`. Andere Releases im Repo nie als
-  „latest“ markieren. `--github` nutzt `gh`; Anleitung
-  für den Browser in `docs/APP.md`. Plesk stellt beim Push offenbar selbst bereit (beobachtet am
-  29.11.2026): Webseiten-Änderungen sind sofort live, auch Links auf noch nicht vorhandene Releases.
+- **GitHub-Release:** Tag `app-v<Version>`, Datei `tagcheck-<Version>.apk`, **kein Pre-release** und
+  „latest“. Webseite (alle Download-Knöpfe, DE/EN, auch `app.html` samt Dateiname im Text) und
+  `app-version.json` verlinken die Datei der Version direkt
+  (`…/releases/download/app-v<Version>/tagcheck-<Version>.apk`, gesetzt von `build.mjs`).
+  **Reihenfolge:** committen, **nicht** pushen, `node release-app.mjs --github` (schiebt nur den Tag,
+  legt das Release an), **dann** `git push` – sonst zeigt die Webseite kurz ins Leere. `gh` nutzt
+  `--verify-tag`; Anleitung für den Browser in `docs/APP.md`. Plesk stellt beim Push von main selbst
+  bereit (beobachtet am 29.11.2026).
 - **Version:** nur `app/version.json` (`versionCode` bei jedem Release + 1). **Beta:** `beta` dort;
   `build.mjs` erzeugt `app/www/fassung.js` und füllt auf der Webseite die Markierungen
   `<!-- beta:schild|wort|hinweis -->` (Texte in `build.mjs` → `schreibeBeta`).
@@ -313,8 +321,8 @@ Umgesetzt so:
   `website/assets/app-*.webp` sind Bildschirmfotos davon) – bei Änderungen beides anpassen.
 - **Update-Hinweis (App 1.1.0):** Die App liest beim Start (höchstens alle 12 h) `https://tagcheck.info/app-version.json`
   (von `build.mjs` aus `app/version.json` geschrieben, geht mit dem Push live) und zeigt bei
-  neuerem `versionCode` „Update verfügbar“ mit Link auf die Releases. Neue App-Version deshalb erst
-  pushen, wenn direkt danach `node release-app.mjs --github` läuft.
+  neuerem `versionCode` „Update verfügbar“ mit Link auf die APK der Version (Rückfall in der App:
+  `releases/latest`). Deshalb immer erst das Release, dann pushen (siehe GitHub-Release).
 - `gh` ist installiert (`C:\Program Files\GitHub CLI`); in älteren Sitzungen fehlt es im PATH.
 - Noch offen: Play Store, automatische Updates, iOS.
 
@@ -535,10 +543,14 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Momentaufnahme ≤ 16 KB. **Meldungen beeinflussen nie automatisch den Score.** Gebaut wird der
   Inhalt in `core/ablauf.js` → `baueMeldung`, gesendet von `core/dienst.js` → `melde` (ergänzt
   client, version und die Foto-Hashes der Prüfung).
-- `GET  api.php?action=meldungen[&seit=JJJJ-MM-TT]` – nur mit Kopfzeile `X-TagCheck-Schluessel:
+- `GET  api.php?action=meldungen[&seit=JJJJ-MM-TT][&status=neu|erledigt|verworfen]` – nur mit Kopfzeile `X-TagCheck-Schluessel:
   <feedback_key aus config.php>` (≥ 32 Zeichen, sonst abgeschaltet) und ohne fremden Origin →
-  `{ meldungen: [{ id, platform, adId, reporter (laufende Nummer), client, version, verdict, score,
+  `{ meldungen: [{ id, platform, adId, reporter (laufende Nummer), client, version, verdict, score, status, note,
   reasons, comment, snapshot, createdAt, updatedAt }] }`, neueste zuerst, höchstens 1000.
+- `POST api.php?action=meldungStatus` (Backend 1.4.0) – gleicher Schlüssel, ohne fremden Origin. Body
+  `{ ids[] (1–100), status (neu|erledigt|verworfen), notiz? (≤ 300, ohne HTML; fehlt = unverändert,
+  "" = löschen) }` → `{ geaendert: [ids] }` (vorhandene Nummern). `updated_at` bleibt; eine erneute
+  Meldung desselben Nutzers setzt den Status wieder auf `neu`.
 - `POST api.php?action=check`
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
   → speichert (wenn `share`) und liefert:
@@ -590,7 +602,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   median_cents, price_count, reported_at; gilt 24 h, Cronjob löscht nach 2 Tagen. (`market_prices`
   aus Backend 0.9.0 wird nicht mehr genutzt.)
 - `rate_limit`: ip_hash, window_start, count
-- `feedback`: platform, ad_id, reporter_hash CHAR(64), client, version, verdict, score, reasons (JSON),
+- `feedback`: platform, ad_id, reporter_hash CHAR(64), client, version, verdict, score, reasons (JSON), status
+  (neu/erledigt/verworfen, Standard neu), note VARCHAR(300) NULL (nachgerüstet am Ende von `schema.sql`),
   comment VARCHAR(300) NULL, snapshot (JSON), created_at, updated_at; UNIQUE (platform, ad_id,
   reporter_hash); Cronjob löscht nach 180 Tagen (`updated_at`)
 - `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage, Rückmeldungen nach 180 Tagen
@@ -612,7 +625,8 @@ Erweiterung und App haben oben in jedem Ergebnis „Passt“ / „Falsch bewerte
 > geschwärzter Testfall.
 
 Ablauf, wenn ich „Meldungen auswerten“ sage:
-1. **Abrufen:** `node tools/meldungen.mjs` (optional `--seit JJJJ-MM-TT`). Zugang über
+1. **Abrufen:** `node tools/meldungen.mjs` zeigt nur **neue** Meldungen (`--alle` bzw. `--status
+   erledigt|verworfen` für die anderen, optional `--seit JJJJ-MM-TT`). Zugang über
    `TAGCHECK_MELDUNGEN_KEY` oder `tools/meldungen.local.json` (nicht im Git). Die Übersicht prüft
    je Anzeige, ob sie noch online ist (höchstens 60 Abrufe, 1,5 s Abstand; `--ohne-online` schaltet
    das ab), und rechnet jede Momentaufnahme mit den aktuellen Regeln nach.
@@ -629,6 +643,11 @@ Ablauf, wenn ich „Meldungen auswerten“ sage:
    Die übrigen Testfälle und Fehlalarme dürfen sich nicht verschlechtern.
 6. **Auf mein OK warten**, bevor etwas committet oder gepusht wird. Testfälle vor dem Commit auf
    persönliche Angaben prüfen (geschwärzt werden nur E-Mail, Links, IBAN, Telefonnummern).
+7. **Status setzen**, sobald eine Meldung ausgewertet ist (nach dem Push der Änderung bzw. der
+   Entscheidung): `node tools/meldungen.mjs --erledigt 3,4 --notiz "Regel X angepasst (1.2.0)"`
+   für behobene oder als richtig bestätigte Fälle, `--verworfen 5 --notiz "Test"` für Tests,
+   Unsinn und Einzelfälle ohne Änderung. Die Notiz kurz und ohne Inhalte aus der Meldung.
+   Danach zeigt der Standardaufruf nur noch Offenes.
 
 ## Gestaltung
 

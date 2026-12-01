@@ -57,15 +57,51 @@
     return teile.every((teil, i) => FUELLWOERTER.has(teil) || (teil === 'super' && i < teile.length - 1));
   }
 
+  /**
+   * Bindestrich als Trenner zwischen Wörtern ("Wild-ZELDA BOTW-Nintendo") statt in einem
+   * zusammengesetzten Namen: Beide Teile haben mindestens 3 Zeichen, einer mindestens 4.
+   * "Joy-Con", "Wi-Fi", "USB-C", "Mini-PC", "PS5-Pro" bleiben ein Wort.
+   */
+  function trenneBindestriche(wort) {
+    if (!wort.includes('-')) return [wort];
+    const teile = wort.split('-');
+    const ergebnis = [teile[0]];
+    for (const teil of teile.slice(1)) {
+      const links = ergebnis[ergebnis.length - 1].split('-').pop();
+      const trennen = links.length >= 3 && teil.length >= 3 && Math.max(links.length, teil.length) >= 4;
+      if (trennen) ergebnis.push(teil);
+      else ergebnis[ergebnis.length - 1] += `-${teil}`;
+    }
+    return ergebnis;
+  }
+
+  /**
+   * Ist das Wort eine Abkürzung aus den Anfangsbuchstaben aufeinanderfolgender Wörter des Titels
+   * ("botw" = "Breath of the Wild", "totk" = "Tears of the Kingdom")? Dann ist es doppelt.
+   * @param alle alle Wörter des Titels als { form }, auch Füllwörter
+   */
+  function istAbkuerzungImTitel(form, alle, stelle) {
+    if (!/^[a-z]{3,6}$/.test(form)) return false;
+    for (let start = 0; start + form.length <= alle.length; start++) {
+      if (stelle >= start && stelle < start + form.length) continue;
+      const anfang = alle.slice(start, start + form.length).map((w) => w.form[0]).join('');
+      if (anfang === form) return true;
+    }
+    return false;
+  }
+
   /** Bedeutungstragende Wörter eines Titels: { wort (Original), form (normalisiert) } ohne Doppelte. */
   function titelWoerter(titel) {
     // "256 GB" und "256GB" sind dieselbe Angabe
     const text = String(titel ?? '').replace(/(\d)\s+(gb|tb)(?![\p{L}\p{N}])/giu, '$1$2');
     const alle = [...text.matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)]
-      .map(([wort]) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
+      .flatMap(([wort]) => trenneBindestriche(wort))
+      .map((wort) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
       .filter((eintrag) => eintrag.form);
     const gesehen = new Set();
     return alle.filter(({ wort, form }, i) => {
+      // Abkürzung, die der Titel ausgeschrieben schon nennt ("BOTW" neben "Breath of the Wild")
+      if (istAbkuerzungImTitel(form, alle, i)) return false;
       // Einzelne Großbuchstaben hinter dem ersten Wort sind Modellbezeichnungen ("Series X")
       const modellBuchstabe = i > 0 && /^[A-Z]$/.test(wort);
       // Farben spielen für Suche und Vergleich keine Rolle ("Burgunder", "Space Grau")

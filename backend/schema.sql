@@ -85,6 +85,8 @@ CREATE TABLE IF NOT EXISTS market_reports (
 -- reasons = Gründe als JSON (IDs und Punkte), snapshot = geprüftes JSON mit den ausgelesenen
 -- Anzeigedaten ohne Verkäufername, Nutzernummer und Fotos, damit sich der Fall nachrechnen lässt.
 -- Texte ohne HTML. Fließt nie automatisch in den Score ein; der Cronjob löscht nach 180 Tagen.
+-- status (neu/erledigt/verworfen) und note setzt nur die Auswertung (action=meldungStatus); eine
+-- erneute Meldung desselben Nutzers setzt den Status wieder auf neu.
 CREATE TABLE IF NOT EXISTS feedback (
     id             BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     platform       VARCHAR(20) CHARACTER SET ascii NOT NULL,
@@ -99,8 +101,23 @@ CREATE TABLE IF NOT EXISTS feedback (
     snapshot       MEDIUMTEXT NOT NULL,
     created_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    status         VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT 'neu',
+    note           VARCHAR(300) NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_feedback_anzeige_melder (platform, ad_id, reporter_hash),
     KEY idx_feedback_melder (reporter_hash, updated_at),
-    KEY idx_feedback_updated (updated_at)
+    KEY idx_feedback_updated (updated_at),
+    KEY idx_feedback_status (status, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Nachrüsten für Datenbanken aus Backend 1.3.x (Tabelle feedback ohne status/note). Läuft auch
+-- mehrfach ohne Fehler, in MySQL und MariaDB (ohne "ADD COLUMN IF NOT EXISTS").
+SET @tc_fehlt = (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feedback' AND COLUMN_NAME = 'status');
+SET @tc_sql = IF(@tc_fehlt, 'ALTER TABLE feedback
+    ADD COLUMN status VARCHAR(10) CHARACTER SET ascii NOT NULL DEFAULT ''neu'',
+    ADD COLUMN note VARCHAR(300) NULL,
+    ADD KEY idx_feedback_status (status, updated_at)', 'DO 0');
+PREPARE tc_schritt FROM @tc_sql;
+EXECUTE tc_schritt;
+DEALLOCATE PREPARE tc_schritt;

@@ -1,10 +1,14 @@
 /**
  * Baut die signierte Release-APK der Android-App und kann sie auf GitHub veröffentlichen.
  *
- *   node release-app.mjs                baut dist/tagcheck.apk
+ *   node release-app.mjs                baut dist/tagcheck-<Version>.apk
  *   node release-app.mjs --pruefen      prüft nur die Voraussetzungen (nichts wird gebaut)
  *   node release-app.mjs --github       baut und legt das GitHub-Release app-v<Version> an
  *                                       (braucht die GitHub-CLI "gh", sonst Anleitung für den Browser)
+ *
+ * Reihenfolge (docs/APP.md): Änderungen committen, NICHT pushen, dann --github. Das Skript schiebt
+ * nur den Tag app-v<Version> zu GitHub (Plesk stellt dabei nichts bereit) und legt das Release an.
+ * Erst danach "git push": Die Webseite verlinkt die Datei mit Versionsnummer, die es dann schon gibt.
  *   node release-app.mjs --signatur <datei>
  *                                       Probebuild mit anderer Signaturdatei; die APK heißt dann
  *                                       tagcheck-probe.apk und liegt neben dieser Datei
@@ -25,8 +29,12 @@ const APP = join(WURZEL, 'app');
 const ANDROID = join(APP, 'android');
 const WINDOWS = process.platform === 'win32';
 const REPO = 'schmutzskuz/anzeigen-check';
-export const APK_NAME = 'tagcheck.apk';
-export const DOWNLOAD_URL = `https://github.com/${REPO}/releases/latest/download/${APK_NAME}`;
+/** Dateiname der APK mit Version, z. B. tagcheck-1.1.2.apk */
+export const apkName = (versionName) => `tagcheck-${versionName}.apk`;
+/** Feste Download-Adresse der APK einer Version (Webseite, app-version.json) */
+export const downloadUrl = (versionName) => `https://github.com/${REPO}/releases/download/app-v${versionName}/${apkName(versionName)}`;
+/** Übersicht aller Releases (immer erreichbar, Rückfall der App) */
+export const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 
 class Abbruch extends Error {}
 const abbrechen = (meldung) => { throw new Abbruch(meldung); };
@@ -122,7 +130,7 @@ export function releaseNotizen({ versionName, beta }) {
     ...(beta ? ['Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.', ''] : []),
     `Installation Schritt für Schritt: https://tagcheck.info/app.html (English: https://tagcheck.info/en/app.html)`,
     '',
-    'Datei `tagcheck.apk` herunterladen, auf dem Handy öffnen und die Installation aus dieser Quelle erlauben.',
+    `Datei \`${apkName(versionName)}\` herunterladen, auf dem Handy öffnen und die Installation aus dieser Quelle erlauben.`,
   ].join('\n');
 }
 
@@ -136,10 +144,10 @@ GitHub-Release im Browser anlegen:
   4. Beschreibung einfügen:
 ${releaseNotizen({ versionName, beta }).split('\n').map((z) => `       ${z}`).join('\n')}
   5. Datei in den Anhang-Bereich ziehen: ${apk}
-     (der Name muss genau ${APK_NAME} sein) und warten, bis der Upload fertig ist.
-  6. "Set as a pre-release" NICHT ankreuzen (sonst findet der Download-Link die Datei nicht),
-     "Set as the latest release" angekreuzt lassen.
-  7. "Publish release", danach testen: ${DOWNLOAD_URL}
+     (der Name muss genau ${apkName(versionName)} sein) und warten, bis der Upload fertig ist.
+  6. "Set as a pre-release" NICHT ankreuzen, "Set as the latest release" angekreuzt lassen.
+  7. "Publish release", danach testen: ${downloadUrl(versionName)}
+  8. Erst jetzt "git push" (die Webseite verlinkt genau diese Datei).
 `;
 }
 
@@ -152,21 +160,28 @@ function veroeffentliche(version, apk) {
   }
   if (spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status !== 0) abbrechen('gh ist nicht angemeldet: gh auth login');
   const git = (...a) => execFileSync('git', a, { cwd: WURZEL, encoding: 'utf8' }).trim();
+  if (git('status', '--porcelain')) abbrechen('Es gibt nicht committete Änderungen. Erst committen (nicht pushen), dann erneut.');
   git('fetch', '--quiet', 'origin', 'main');
-  if (git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main') || git('status', '--porcelain')) {
-    abbrechen('Der Stand auf diesem Rechner entspricht nicht dem auf GitHub. Erst committen und pushen, dann erneut.');
+  // Der Stand muss auf origin/main aufbauen; noch nicht gepushte Commits sind erwünscht
+  if (spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: WURZEL }).status !== 0) {
+    abbrechen('Der Stand auf GitHub ist neuer als hier. Erst "git pull", dann erneut.');
   }
   const tag = `app-v${version.versionName}`;
   if (spawnSync('gh', ['release', 'view', tag, '--repo', REPO], { stdio: 'ignore' }).status === 0) {
     abbrechen(`Das Release ${tag} gibt es schon. Version in app/version.json erhöhen.`);
   }
+  // Nur den Tag schieben: main bleibt, bis das Release steht (Plesk stellt erst beim Push von main bereit)
+  if (!git('ls-remote', '--tags', 'origin', `refs/tags/${tag}`)) {
+    fuehreAus('git', ['push', 'origin', `HEAD:refs/tags/${tag}`], { cwd: WURZEL }, `Tag ${tag} zu GitHub schieben`);
+  }
   const notizen = join(tmpdir(), `tagcheck-${tag}.md`);
   writeFileSync(notizen, releaseNotizen(version));
-  // Kein "Pre-release": Nur normale Releases findet der Link releases/latest/download/…
-  fuehreAus('gh', ['release', 'create', tag, apk, '--repo', REPO, '--target', git('rev-parse', 'HEAD'),
+  fuehreAus('gh', ['release', 'create', tag, apk, '--repo', REPO, '--verify-tag',
     '--title', `TagCheck Android ${version.versionName}${version.beta ? ' (Beta)' : ''}`, '--notes-file', notizen, '--latest'],
   { cwd: WURZEL }, `GitHub-Release ${tag} anlegen`);
-  console.log(`\nFertig. Download: ${DOWNLOAD_URL}`);
+  console.log(`\nFertig. Download: ${downloadUrl(version.versionName)}`);
+  const offen = Number(git('rev-list', '--count', 'origin/main..HEAD'));
+  if (offen) console.log(`Jetzt "git push" (${offen} Commit${offen === 1 ? '' : 's'}): Erst damit zeigt die Webseite auf diese Version.`);
 }
 
 function hauptprogramm(argumente) {
@@ -222,7 +237,7 @@ function hauptprogramm(argumente) {
   if (!probe && /CN=Android Debug/i.test(zertifikat)) abbrechen('Die APK ist mit dem Debug-Schlüssel unterschrieben – so nicht weitergeben.');
   const fingerabdruck = zertifikat.match(/certificate SHA-256 digest:\s*([0-9a-f]+)/i)?.[1] ?? 'unbekannt';
 
-  const ziel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.apk') : join(WURZEL, 'dist', APK_NAME);
+  const ziel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.apk') : join(WURZEL, 'dist', apkName(version.versionName));
   mkdirSync(dirname(ziel), { recursive: true });
   copyFileSync(gebaut, ziel);
   const inhalt = readFileSync(ziel);

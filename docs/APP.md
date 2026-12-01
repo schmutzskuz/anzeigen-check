@@ -138,7 +138,7 @@ node release-app.mjs
 ```
 
 Das Skript baut die App, unterschreibt sie, prüft die Signatur und legt die Datei als
-`dist\tagcheck.apk` ab. Mit `node release-app.mjs --pruefen` prüfst du vorher nur, ob alles da ist.
+`dist\tagcheck-<Version>.apk` ab (z. B. `tagcheck-1.1.2.apk`). Mit `node release-app.mjs --pruefen` prüfst du vorher nur, ob alles da ist.
 Es braucht ein Java der Version 17 bis 24 (z. B. JDK 21; Android Studio lädt eins über **Settings →
 Build Tools → Gradle → Gradle JDK** nach `%USERPROFILE%\.jdks`). Findet es keins, setze
 `TAGCHECK_JAVA` auf dessen Ordner.
@@ -148,9 +148,19 @@ unterschrieben: erst deinstallieren, dann die Release-APK installieren.
 
 ## 7. Auf GitHub veröffentlichen
 
-Die Webseite verlinkt immer auf
-<https://github.com/schmutzskuz/anzeigen-check/releases/latest/download/tagcheck.apk>, also auf die
-Datei `tagcheck.apk` im **neuesten Release** des Projekts.
+Die Webseite verlinkt die Datei der aktuellen Version direkt, z. B.
+<https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.1.2/tagcheck-1.1.2.apk>.
+`node build.mjs` setzt diese Adresse aus `app\version.json` überall ein (Startseite, `app.html`,
+Englisch, `app-version.json` für den Update-Hinweis).
+
+**Wichtig – die Reihenfolge:** Plesk stellt die Webseite beim Push sofort bereit. Würdest du zuerst
+pushen, zeigte der Download-Knopf auf eine Datei, die es noch nicht gibt. Deshalb:
+
+1. Änderungen committen, aber **noch nicht pushen**.
+2. Release anlegen (siehe unten). Dabei wird nur der Tag `app-v<Version>` zu GitHub geschoben, nicht
+   der Zweig `main`.
+3. Download-Link im Browser testen.
+4. **Erst jetzt** `git push`.
 
 **Mit der GitHub-CLI** (einmalig `winget install GitHub.cli`, dann `gh auth login`):
 
@@ -158,25 +168,25 @@ Datei `tagcheck.apk` im **neuesten Release** des Projekts.
 node release-app.mjs --github
 ```
 
-Das baut die APK neu und legt das Release `app-v<Version>` mit der Datei an. Vorher müssen alle
-Änderungen committet und gepusht sein.
+Das baut die APK neu, schiebt den Tag und legt das Release `app-v<Version>` mit der Datei an. Am
+Ende erinnert es an den Push.
 
 **Ohne GitHub-CLI im Browser:**
 
 1. `node release-app.mjs` ausführen.
-2. <https://github.com/schmutzskuz/anzeigen-check/releases/new> öffnen (angemeldet).
-3. **Choose a tag:** `app-v1.0.0` eintippen (die Version aus `app/version.json`) und
-   **Create new tag** wählen. **Target:** `main`.
-4. **Titel:** `TagCheck Android 1.0.0 (Beta)`.
+2. Den Tag schieben: `git push origin HEAD:refs/tags/app-v1.1.2` (Version aus `app/version.json`).
+3. <https://github.com/schmutzskuz/anzeigen-check/releases/new> öffnen (angemeldet) und unter
+   **Choose a tag** `app-v1.1.2` wählen.
+4. **Titel:** `TagCheck Android 1.1.2 (Beta)`.
 5. **Beschreibung:** z. B. „Die Android-App ist in der Testphase – Fehler bitte an
    info@tagcheck.info melden. Anleitung: https://tagcheck.info/app.html“.
-6. `dist\tagcheck.apk` in den Anhang-Bereich ziehen und warten, bis der Upload fertig ist. Der Name
-   muss genau `tagcheck.apk` sein.
+6. `dist\tagcheck-1.1.2.apk` in den Anhang-Bereich ziehen und warten, bis der Upload fertig ist. Der
+   Name muss genau so bleiben.
 7. **Set as a pre-release** *nicht* ankreuzen, **Set as the latest release** angekreuzt lassen.
-8. **Publish release** und danach den Download-Link oben im Browser testen.
+8. **Publish release**, den Download-Link testen und danach `git push`.
 
-> **Warum kein „Pre-release“?** Der Link `releases/latest/download/…` überspringt Pre-releases; er
-> liefe ins Leere. Die Testphase zeigt stattdessen der Zusatz „(Beta)“.
+> **Warum kein „Pre-release“?** Die Releases-Seite und der Rückfall-Link der App
+> (`releases/latest`) überspringen Pre-releases. Die Testphase zeigt stattdessen der Zusatz „(Beta)“.
 > Legst du in diesem Projekt noch andere Releases an (z. B. für die Firefox-Datei), nimm dort den
 > Haken bei **Set as the latest release** heraus, sonst zeigt der Link auf ein Release ohne APK.
 
@@ -189,9 +199,8 @@ Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Releas
   (immer um 1 höher, sonst verweigert Android das Update). Danach Abschnitt 6 und 7.
 - **Hinweis „Update verfügbar“:** Die App vergleicht beim Start (höchstens alle 12 Stunden) ihre
   Version mit `https://tagcheck.info/app-version.json`. Diese Datei schreibt `node build.mjs` aus
-  `app\version.json`, und sie geht mit dem Push sofort live. Deshalb die neue Version **erst pushen,
-  wenn du direkt danach** `node release-app.mjs --github` ausführst – sonst sehen Tester einen Hinweis,
-  dessen Download noch die alte Datei liefert.
+  `app\version.json`, und sie geht mit dem Push sofort live. Deshalb immer **erst das Release, dann
+  pushen** (Abschnitt 7).
 - **Beta-Kennzeichnung abschalten:** in `app\version.json` `"beta": false` setzen und
   `node build.mjs` ausführen. Das entfernt das Schild in der App und auf der Webseite samt Hinweissatz.
 - **Nach Änderungen am Code** (`core`, `app\www`, `app\texte`): im Ordner `app` `npm run sync`, dann in
@@ -221,7 +230,7 @@ Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Releas
 | „App nicht installiert“ beim Update | Die alte Version ist anders unterschrieben (z. B. die Testversion aus Android Studio): deinstallieren, dann neu installieren. Bei neuen Releases auch prüfen, ob `versionCode` höher ist |
 | „Release-Signatur fehlt“ oder „In … fehlt noch: storePassword“ | Passwörter in `app\android\keystore.properties` eintragen (Abschnitt 6) |
 | „keystore password was incorrect“ | Passwort in `keystore.properties` prüfen; ein `\` muss doppelt stehen |
-| Der Download-Link der Webseite meldet „Not Found“ | Noch kein Release mit `tagcheck.apk`, oder es ist als Pre-release markiert (Abschnitt 7) |
+| Der Download-Link der Webseite meldet „Not Found“ | Es wurde gepusht, bevor das Release `app-v<Version>` mit `tagcheck-<Version>.apk` stand: Release nachholen (Abschnitt 7) |
 | Im Panel steht „Herkunft nicht erlaubt“ | Abschnitt 3: `android-app://info.tagcheck.app` in `config.php` eintragen |
 | TagCheck fehlt im Teilen-Menü | App einmal öffnen; im Teilen-Menü auf **Mehr** tippen |
 | „Kleinanzeigen hat die Anzeige nicht geliefert“ | Später noch einmal versuchen; bei Fehler 403 oder 429 hat Kleinanzeigen zu viele Abrufe von deinem Anschluss bemerkt |

@@ -124,7 +124,8 @@ UMGEBUNG.starte().then(async (pfade) => {
   const liste = r.j?.data?.meldungen ?? [];
   ok('Abruf mit Schlüssel', r.s === 200 && liste.length === 30, [r.s, liste.length]);
   const erste = liste.find((m) => m.adId === '3700000001');
-  ok('Abruf: Felder', erste && Object.keys(erste).sort().join() === 'adId,client,comment,createdAt,id,platform,reasons,reporter,score,snapshot,updatedAt,verdict,version', erste && Object.keys(erste));
+  ok('Abruf: Felder', erste && Object.keys(erste).sort().join() === 'adId,client,comment,createdAt,id,note,platform,reasons,reporter,score,snapshot,status,updatedAt,verdict,version', erste && Object.keys(erste));
+  ok('Abruf: neue Meldungen haben Status neu, keine Notiz', liste.every((m) => m.status === 'neu' && m.note === null));
   ok('Abruf: kein IP-Hash, nur laufende Nummer', !r.t.includes(sql('SELECT reporter_hash FROM feedback LIMIT 1')) && erste.reporter === 1);
   ok('Abruf: Momentaufnahme und Gründe als JSON', erste.snapshot.preis.median === 45000 && erste.reasons[0].id === 'preis-auffaellig');
   ok('Abruf: neueste zuerst', liste[0].adId === '3700000005', liste[0].adId);
@@ -135,6 +136,63 @@ UMGEBUNG.starte().then(async (pfade) => {
     r = await abruf(UMGEBUNG.FEEDBACK_KEY, `&seit=${falsch}`);
     ok(`seit ungültig: ${falsch}`, r.s === 400, r.s);
   }
+
+  // ---------- Status und Notiz ----------
+  const setze = (inhalt, schluessel = UMGEBUNG.FEEDBACK_KEY, origin = null) => req('action=meldungStatus', {
+    method: 'POST', origin, body: JSON.stringify(inhalt), kopf: schluessel === null ? {} : { 'X-TagCheck-Schluessel': schluessel },
+  });
+  const id = (adId) => Number(sql(`SELECT id FROM feedback WHERE ad_id = '${adId}'`));
+  const [a1, a2, a3] = ['3700000001', '3700000002', '3700000003'].map(id);
+  r = await setze({ ids: [a1], status: 'verworfen' }, null);
+  ok('Status ohne Schlüssel: 403', r.s === 403 && sql(`SELECT status FROM feedback WHERE id = ${a1}`) === 'neu', r.t);
+  r = await setze({ ids: [a1], status: 'verworfen' }, 'f'.repeat(47) + 'x');
+  ok('Status mit falschem Schlüssel: 403', r.s === 403);
+  r = await setze({ ids: [a1], status: 'verworfen' }, UMGEBUNG.FEEDBACK_KEY, 'https://evil.example');
+  ok('Status von fremder Webseite: 403', r.s === 403);
+  r = await setze({ ids: [a1], status: 'verworfen' }, UMGEBUNG.FEEDBACK_KEY, O);
+  ok('Status mit erlaubter Herkunft und Schlüssel', r.s === 200);
+  const vorher = sql(`SELECT updated_at FROM feedback WHERE id = ${a2}`);
+  r = await setze({ ids: [a2, a3, 999999], status: 'erledigt', notiz: 'Regel <b>angepasst</b>' });
+  ok('Status gesetzt, unbekannte Nummer ignoriert', r.s === 200 && JSON.stringify(r.j.data.geaendert) === JSON.stringify([a2, a3].sort((x, y) => x - y)), r.t);
+  ok('Notiz ohne HTML gespeichert, Meldezeit bleibt', sql(`SELECT status, note FROM feedback WHERE id = ${a2}`) === 'erledigt\tRegel angepasst'
+    && sql(`SELECT updated_at FROM feedback WHERE id = ${a2}`) === vorher, sql(`SELECT status, note, updated_at FROM feedback WHERE id = ${a2}`));
+  r = await setze({ ids: [a2], status: 'verworfen' });
+  ok('ohne notiz bleibt die Notiz', r.s === 200 && sql(`SELECT status, note FROM feedback WHERE id = ${a2}`) === 'verworfen\tRegel angepasst');
+  r = await setze({ ids: [a2], status: 'verworfen', notiz: '' });
+  ok('leere Notiz löscht sie', r.s === 200 && sql(`SELECT note IS NULL FROM feedback WHERE id = ${a2}`) === '1');
+  for (const [name, inhalt] of [['Status unbekannt', { ids: [a1], status: 'fertig' }], ['ids leer', { ids: [], status: 'neu' }],
+    ['ids keine Zahl', { ids: ['1'], status: 'neu' }], ['zu viele ids', { ids: Array.from({ length: 101 }, (_, i) => i + 1), status: 'neu' }],
+    ['Notiz zu lang', { ids: [a1], status: 'neu', notiz: 'x'.repeat(301) }], ['unbekanntes Feld', { ids: [a1], status: 'neu', wer: 'x' }]]) {
+    r = await setze(inhalt);
+    ok(`Status ungültig: ${name}`, r.s === 400, [r.s, r.t]);
+  }
+  r = await req('action=meldungStatus', { origin: null, kopf: { 'X-TagCheck-Schluessel': UMGEBUNG.FEEDBACK_KEY } });
+  ok('Status nur per POST', r.s === 405);
+  r = await abruf(UMGEBUNG.FEEDBACK_KEY, '&status=neu');
+  ok('Abruf nur neue', r.s === 200 && r.j.data.meldungen.length === 27 && r.j.data.meldungen.every((m) => m.status === 'neu'), r.j?.data?.meldungen?.length);
+  r = await abruf(UMGEBUNG.FEEDBACK_KEY, '&status=verworfen');
+  ok('Abruf nur verworfene', r.s === 200 && r.j.data.meldungen.map((m) => m.id).sort().join() === [a1, a2].sort().join(), r.j?.data);
+  r = await abruf(UMGEBUNG.FEEDBACK_KEY, '&status=alle');
+  ok('Abruf mit unbekanntem Status: 400', r.s === 400);
+  r = await abruf();
+  ok('Abruf ohne Status: alle', r.s === 200 && r.j.data.meldungen.length === 30);
+  // Erneute Meldung desselben Nutzers: wieder neu, die Notiz bleibt als Hinweis
+  sql(`UPDATE feedback SET note = 'alt' WHERE id = ${a1}`);
+  sql('DELETE FROM rate_limit');
+  r = await sende(meldung({ adId: '3700000001', verdict: 'sonstiges' }));
+  ok('erneute Meldung setzt Status auf neu', r.s === 200 && sql(`SELECT status, note FROM feedback WHERE id = ${a1}`) === 'neu\talt', [r.t, sql(`SELECT status, note FROM feedback WHERE id = ${a1}`)]);
+
+  // ---------- schema.sql nachrüsten (Datenbank aus Backend 1.3.x) ----------
+  sql('ALTER TABLE feedback DROP KEY idx_feedback_status, DROP COLUMN status, DROP COLUMN note');
+  r = await req('action=health', { origin: null });
+  ok('health meldet fehlende Spalten', r.s === 500 && /schema\.sql/.test(r.t), r.t);
+  const anzahl = sql('SELECT COUNT(*) FROM feedback');
+  UMGEBUNG.importiereSchema();
+  UMGEBUNG.importiereSchema();
+  ok('Schema zweimal neu importiert: Spalten da, Daten erhalten, alles neu', sql("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'feedback' AND COLUMN_NAME IN ('status', 'note')") === '2'
+    && sql('SELECT COUNT(*) FROM feedback') === anzahl && sql("SELECT COUNT(*) FROM feedback WHERE status <> 'neu'") === '0');
+  r = await req('action=health', { origin: null });
+  ok('health nach dem Nachrüsten', r.s === 200, r.t);
 
   // ---------- Meldungen beeinflussen den Score nicht ----------
   r = await req('action=check', { method: 'POST', body: JSON.stringify({ platform: 'kleinanzeigen', adId: '3700000001', sellerHash: '1'.repeat(64), titleHash: null, descHash: null, priceCents: 30000, category: null, plz2: null, imageHashes: ['00ff00ff00ff00ff'], share: false }) });

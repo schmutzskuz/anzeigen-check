@@ -81,6 +81,14 @@ p { margin: 0; }
 .knopf.zweit:hover { box-shadow: inset 0 0 0 1px var(--akzent); }
 .hinweis { margin-top: 14px; font-size: 14px; color: var(--leise); }
 .hinweis + .hinweis { margin-top: 8px; }
+/* Versionen unter den Knöpfen und "Was ist neu?" (von build.mjs geschrieben) */
+.versionen { margin-top: 12px; font-size: 13px; color: var(--leise); font-variant-numeric: tabular-nums; }
+.versionen a { color: inherit; }
+.versionen + .hinweis { margin-top: 8px; }
+.neu { max-width: 760px; }
+.neu-eintrag + .neu-eintrag { margin-top: 40px; }
+.neu-eintrag h2 { font-size: clamp(20px, 2.4vw, 24px); margin-bottom: 0 !important; }
+.neu-datum { margin-top: 4px !important; color: var(--leise); font-size: 14px; }
 /* Dezentes Schild für die Testphase der Android-App (zentral in app/version.json abschaltbar) */
 .beta-schild {
   display: inline-block;
@@ -234,3 +242,4 @@ figcaption { margin-top: 12px; font-size: 14px; color: var(--leise); }
 .fuss nav { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-bottom: 14px; }
 .fuss nav a { color: var(--text); }
 #unterstuetzen { padding-block: 56px 8px; }
+.kopf .marke + .sprache { margin-left: auto; }
