@@ -255,9 +255,10 @@ Umgesetzt so:
     `docs/anbieter.json`; das Skript schreibt sie auch zwischen die Markierungen
     `<!-- anbieter -->` in `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`.
   Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
-- **Versionen und „Was ist neu?“ (Backend 1.4.0):** `build.mjs` schreibt unter die Knöpfe
-  (`<!-- versionen -->`) die Version der Erweiterung (Manifest) und der App (`app/version.json`) und
-  erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
+- **Versionen und „Was ist neu?“ (Backend 1.4.0, Knöpfe seit 1.4.1):** `build.mjs` setzt die Version
+  als kleine zweite Zeile in die Download-Knöpfe (`<!-- version:erweiterung|app -->`, Erweiterung aus dem
+  Manifest, App aus `app/version.json`; alle Knöpfe gleich hoch), „Was ist neu?“ steht als Link in den
+  Hinweisen darunter, und es erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
   `### For users` in `CHANGELOG.md` (nur Erweiterung/App-Versionen in der Überschrift). Jede
   nutzerrelevante Änderung bekommt dort einen kurzen Punkt in einfacher Sprache (DE und EN).
 - **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
@@ -319,7 +320,9 @@ Umgesetzt so:
   (`einfuehrungGesehen`) und über „?“; geteilte Links warten beim ersten Start. Die Hilfeseiten
   `website/app.html` und `website/en/app.html` entsprechen ihr inhaltlich (Bilder
   `website/assets/app-*.webp` sind Bildschirmfotos davon) – bei Änderungen beides anpassen.
-- **Update-Hinweis (App 1.1.0):** Die App liest beim Start (höchstens alle 12 h) `https://tagcheck.info/app-version.json`
+- **Update-Hinweis (App 1.1.0, seit 1.1.3 stündlich):** Die App liest beim Start und beim Zurückkehren
+  (`visibilitychange`, höchstens einmal pro Stunde) `https://tagcheck.info/app-version.json` (`Cache-Control: no-cache`,
+  auch per `website/.htaccess`; `tagcheck.info` leitet auf `www.` um, CapacitorHttp folgt)
   (von `build.mjs` aus `app/version.json` geschrieben, geht mit dem Push live) und zeigt bei
   neuerem `versionCode` „Update verfügbar“ mit Link auf die APK der Version (Rückfall in der App:
   `releases/latest`). Deshalb immer erst das Release, dann pushen (siehe GitHub-Release).

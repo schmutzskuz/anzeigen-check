@@ -17,8 +17,9 @@
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
   const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'einfuehrungGesehen', 'updatePruefung']);
-  // Neue Version: höchstens alle 12 Stunden nachsehen; Download nur von den Releases dieses Projekts
-  const UPDATE_ABSTAND_MS = 12 * 60 * 60 * 1000;
+  // Neue Version: beim Start und beim Zurückkehren in die App nachsehen, aber höchstens einmal pro
+  // Stunde abrufen; Download nur von den Releases dieses Projekts
+  const UPDATE_ABSTAND_MS = 60 * 60 * 1000;
   // Rückfall, falls app-version.json keine erlaubte Adresse nennt: Übersicht der Releases
   const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest';
   const DOWNLOAD_ERLAUBT = /^https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\//;
@@ -362,15 +363,29 @@
 
   /**
    * Vergleicht die eigene Version mit https://tagcheck.info/app-version.json und zeigt bei einer
-   * neueren den Hinweis "Update verfügbar". Fehler bleiben still; das Ergebnis gilt 12 Stunden.
+   * neueren den Hinweis "Update verfügbar". Abgerufen wird höchstens einmal pro Stunde, auch beim
+   * Zurückkehren in die App (Android lässt sie oft im Hintergrund weiterlaufen); dazwischen gilt
+   * der zuletzt gelesene Stand. Fehler bleiben still, dann zählt der gemerkte Stand.
    */
-  async function pruefeUpdate(eigeneVersion, eigenerCode) {
+  let updateLaeuft = false;
+  async function pruefeUpdate() {
+    if (updateLaeuft || !appVersion) return;
+    updateLaeuft = true;
+    try {
+      await pruefeUpdateJetzt(appVersion, appBuild);
+    } finally {
+      updateLaeuft = false;
+    }
+  }
+
+  async function pruefeUpdateJetzt(eigeneVersion, eigenerCode) {
     let stand = (await AC.speicher.get('updatePruefung').catch(() => ({}))).updatePruefung;
-    if (!stand || !(Date.now() - stand.zeit < UPDATE_ABSTAND_MS)) {
+    const alter = Date.now() - (stand?.zeit ?? 0);
+    if (!stand || !(alter >= 0 && alter < UPDATE_ABSTAND_MS)) {
       try {
         const antwort = await AC.netz.holen(AC.netz.UPDATE_URL, { art: 'json', timeoutMs: 10000 });
         const d = antwort.ok && antwort.daten && typeof antwort.daten === 'object' ? antwort.daten : null;
-        if (!d || !/^\d+\.\d+\.\d+$/.test(d.versionName ?? '') || !Number.isInteger(d.versionCode)) return;
+        if (!d || !/^\d+\.\d+\.\d+$/.test(d.versionName ?? '') || !Number.isInteger(d.versionCode)) throw new Error(`Versionsdatei ungültig (HTTP ${antwort.status})`);
         stand = {
           zeit: Date.now(), versionName: d.versionName, versionCode: d.versionCode,
           download: typeof d.download === 'string' && DOWNLOAD_ERLAUBT.test(d.download) ? d.download : DOWNLOAD_URL,
@@ -378,7 +393,7 @@
         await AC.speicher.set({ updatePruefung: stand }).catch(() => {});
       } catch (fehler) {
         console.warn('[TagCheck] Update-Prüfung:', fehler?.message ?? fehler);
-        return;
+        if (!stand?.versionName) return;
       }
     }
     const neuer = Number.isInteger(eigenerCode) ? stand.versionCode > eigenerCode : istNeuer(stand.versionName, eigeneVersion);
@@ -389,6 +404,11 @@
     $('update-hinweis').hidden = false;
   }
   let updateVersion = null;
+  let appBuild = null;
+  // Android hält die App oft im Hintergrund: beim Zurückkehren erneut nachsehen
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') pruefeUpdate();
+  });
 
   async function start() {
     AC.i18nQuelle = {
@@ -408,7 +428,8 @@
     for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');
     if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
-    pruefeUpdate(version, Number.parseInt(info?.build, 10) || null);
+    appBuild = Number.parseInt(info?.build, 10) || null;
+    pruefeUpdate();
 
     // Zurück-Taste von Android: erst zur vorigen Ansicht, auf der Startseite App schließen
     App?.addListener('backButton', () => {

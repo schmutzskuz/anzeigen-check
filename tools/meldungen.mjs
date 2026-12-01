@@ -154,7 +154,7 @@ export function uebersicht(meldungen, online = new Map(), art = '') {
   const z = [];
   const zaehle = (liste, schluessel) => liste.reduce((m, x) => m.set(schluessel(x), (m.get(schluessel(x)) ?? 0) + 1), new Map());
   const reihe = (karte) => [...karte].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ');
-  z.push(`${meldungen.length} ${art ? `${art} ` : ''}Meldungen`);
+  z.push(art === 'neue' ? `${meldungen.length} neue Meldungen` : `${meldungen.length} Meldungen${art ? ` (${art})` : ''}`);
   if (!meldungen.length) return z.join('\n');
   if (meldungen.some((m) => m.status && m.status !== 'neu')) z.push(`Status:   ${reihe(zaehle(meldungen, (m) => m.status ?? 'neu'))}`);
   z.push(`Urteil:   ${reihe(zaehle(meldungen, (m) => URTEIL_TEXT[m.verdict] ?? m.verdict))}`);

@@ -424,7 +424,8 @@ const APK_LINK = /https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/
 
 /**
  * Setzt in einer Webseite die APK-Links und den Dateinamen auf die aktuelle App-Version und füllt
- * <!-- versionen --> … <!-- /versionen --> (Versionen von Erweiterung und App, Link "Was ist neu?").
+ * <!-- versionen --> … <!-- /versionen --> (Versionszeile auf "Was ist neu?") sowie
+ * <!-- version:erweiterung|app --> … (Versionsnummer in den Download-Knöpfen).
  */
 function schreibeVersionen(datei, sprache) {
   const pfad = join(WURZEL, 'website', datei);
@@ -438,7 +439,10 @@ function schreibeVersionen(datei, sprache) {
   const neu = text
     .replace(APK_LINK, downloadUrl(v))
     .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
-    .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`);
+    .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`)
+    // Version als zweite Zeile in den Download-Knöpfen
+    .replace(/<!-- version:(erweiterung|app) -->[\s\S]*?<!-- \/version:\1 -->/g,
+      (_, art) => `<!-- version:${art} -->${html(art === 'app' ? v : manifest.version)}<!-- /version:${art} -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 

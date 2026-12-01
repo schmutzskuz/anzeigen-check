@@ -59,7 +59,8 @@
 
     const headers = istServer
       ? { 'Content-Type': 'application/json', Accept: 'application/json', Origin: APP_ORIGIN }
-      : istUpdate ? { Accept: 'application/json' }
+      // Immer den aktuellen Stand, nie eine zwischengespeicherte Antwort
+      : istUpdate ? { Accept: 'application/json', 'Cache-Control': 'no-cache' }
         : { 'User-Agent': DESKTOP_UA, 'Accept-Language': 'de-DE,de;q=0.9' };
     const antwort = await mitZeitlimit(http().request({
       url,

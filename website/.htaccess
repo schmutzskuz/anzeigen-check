@@ -1,0 +1,6 @@
+# Versionsdatei für den Update-Hinweis der App: immer frisch ausliefern (keine Zwischenspeicher)
+<Files "app-version.json">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</Files>

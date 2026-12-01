@@ -65,8 +65,10 @@ p { margin: 0; }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .knopf {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
   min-height: 48px;
   padding: 12px 22px;
   border-radius: 8px;
@@ -81,7 +83,11 @@ p { margin: 0; }
 .knopf.zweit:hover { box-shadow: inset 0 0 0 1px var(--akzent); }
 .hinweis { margin-top: 14px; font-size: 14px; color: var(--leise); }
 .hinweis + .hinweis { margin-top: 8px; }
-/* Versionen unter den Knöpfen und "Was ist neu?" (von build.mjs geschrieben) */
+/* Version als zweite Zeile im Knopf (von build.mjs gesetzt); alle Knöpfe einer Reihe gleich hoch */
+.knopf-version { display: inline-flex; align-items: center; font-size: 12px; font-weight: 500; line-height: 16px; opacity: 0.75; font-variant-numeric: tabular-nums; }
+.knopf-version .beta-schild { margin-left: 6px; font-size: 11px; line-height: 14px; }
+.knoepfe .knopf { min-height: 60px; line-height: 1.2; }
+/* Versionen auf "Was ist neu?" (von build.mjs geschrieben) */
 .versionen { margin-top: 12px; font-size: 13px; color: var(--leise); font-variant-numeric: tabular-nums; }
 .versionen a { color: inherit; }
 .versionen + .hinweis { margin-top: 8px; }

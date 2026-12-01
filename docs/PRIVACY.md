@@ -232,8 +232,8 @@ Differences from the extension:
   excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
   uninstalling the app deletes all its data.
 - The app only needs the **Internet** permission.
-- On start, the app requests the file `https://tagcheck.info/app-version.json` at most every 12
-  hours to tell you about a newer version. Nothing is transmitted; only the usual web server access
+- On start and when you return to the app, it requests the file
+  `https://tagcheck.info/app-version.json` at most once per hour to tell you about a newer version. Nothing is transmitted; only the usual web server access
   logs arise. The “Download” link only opens GitHub when you tap it.
 - Links (open ad, comparison offers, reverse image search, privacy policy, Ko-fi) only open in the
   browser or the Kleinanzeigen app when you tap them; their privacy policies then apply.

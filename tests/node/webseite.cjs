@@ -75,9 +75,13 @@ pruefe('app-version.json passt zu app/version.json', [datei.versionName, datei.v
 pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.test(inhalt['index.html']), /“Wrong assessment”/.test(inhalt['en/index.html'])], [true, true]);
 
 // Versionen unter den Knöpfen und "Was ist neu?"
-for (const [seite, link] of [['index.html', 'Was ist neu?'], ['en/index.html', 'What’s new?']]) {
-  const zeile = inhalt[seite].match(/<!-- versionen -->([\s\S]*?)<!-- \/versionen -->/)?.[1] ?? '';
-  pruefe(`${seite}: Versionszeile`, [zeile.includes(`${manifest.version} · `), zeile.includes(`${version.versionName}<!-- beta:wort -->`), zeile.includes(`<a href="neu.html">${link}</a>`)], [true, true, true]);
+// Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
+for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/index.html', 'What’s new?', 3], ['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
+  const html = inhalt[seite];
+  const versionen = [...html.matchAll(/<span class="knopf-version">Version <!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nummer]) => [art, nummer]);
+  pruefe(`${seite}: Version in jedem Download-Knopf`, versionen.length, knoepfe);
+  pruefe(`${seite}: Versionen aus Manifest und app/version.json`, versionen.every(([art, nummer]) => nummer === (art === 'app' ? version.versionName : manifest.version)), true);
+  pruefe(`${seite}: keine Versionszeile unter den Knöpfen, „${link}“ als Hinweis`, [/class="versionen"/.test(html), html.includes(`<p class="hinweis"><a href="neu.html">${link}</a></p>`)], [false, true]);
 }
 const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
 const neuester = changelog.match(/^## (.*?) – /m)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');

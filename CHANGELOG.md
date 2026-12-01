@@ -6,6 +6,31 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## App 1.1.3 (Beta), Backend 1.4.1 (Webseite) – 01.12.2026
+
+- App: Der Hinweis „Update verfügbar“ kam bei 1.1.1/1.1.2 oft erst sehr spät: Das Ergebnis der
+  Prüfung (auch „keine neuere Version“) galt 12 Stunden, und geprüft wurde nur bei einem Neustart der
+  App, den Android selten macht. Jetzt prüft die App beim Start und beim Zurückkehren, ruft höchstens
+  einmal pro Stunde ab und fragt ohne Zwischenspeicher (`Cache-Control: no-cache`). Bei einem
+  Fehler zählt der zuletzt gelesene Stand.
+- Webseite: `.htaccess` liefert `app-version.json` mit `Cache-Control: no-cache` aus.
+- Webseite: Die Version steht als kleine zweite Zeile in den Download-Knöpfen (Chrome/Edge, Firefox,
+  Android-App mit Beta-Schild, auch `app.html`), alle Knöpfe gleich hoch; die Versionszeile darunter
+  entfällt, „Was ist neu?“ ist ein eigener Link in den Hinweisen.
+- `tools/meldungen.mjs`: Kopfzeile „2 Meldungen (verworfen)“ statt „2 verworfen Meldungen“.
+- Erweiterung unverändert (1.1.2).
+
+### Für Nutzer
+
+- Die Android-App zeigt „Update verfügbar“ jetzt zuverlässig, auch wenn sie länger im Hintergrund
+  offen war.
+- Auf der Webseite steht die aktuelle Version direkt in den Download-Knöpfen.
+
+### For users
+
+- The Android app now reliably shows “Update available”, even if it stayed open in the background.
+- The website shows the current version right in the download buttons.
+
 ## Erweiterung 1.1.2, App 1.1.2 (Beta), Backend 1.4.0 – 01.12.2026
 
 - Preisvergleich: Ein Bindestrich zwischen zwei Wörtern trennt sie („Wild-ZELDA BOTW-Nintendo“),

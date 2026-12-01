@@ -187,6 +187,18 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(200);
     pruefe('Update: Link öffnet sich außerhalb', (await werte(s, 'window.__geoeffnet')).includes('https://github.com/schmutzskuz/anzeigen-check/releases/latest'));
     await foto(s, 'update-hinweis');
+    // Zurück in die App: innerhalb einer Stunde kein neuer Abruf
+    const updateAbrufe = () => anfragen.filter((a) => a.url === 'https://tagcheck.info/app-version.json').length;
+    const zurueckInApp = () => werte(s, "document.dispatchEvent(new Event('visibilitychange')); 'ok'");
+    await zurueckInApp();
+    await warte(400);
+    pruefe('Update: beim Zurückkehren innerhalb einer Stunde kein neuer Abruf', updateAbrufe() === 1, updateAbrufe());
+    pruefe('Update: Abruf ohne Zwischenspeicher', anfragen.find((a) => a.url === 'https://tagcheck.info/app-version.json')?.headers['Cache-Control'] === 'no-cache');
+    // Gemerkter alter Stand (wie bei 1.1.1: "keine neuere Version"), älter als eine Stunde: neu abrufen
+    await werte(s, "document.getElementById('update-hinweis').hidden = true; AnzeigenCheck.speicher.set({ updatePruefung: { zeit: Date.now() - 2 * 3600 * 1000, versionName: '0.1.0', versionCode: 2, download: 'https://github.com/schmutzskuz/anzeigen-check/releases/latest' } }).then(() => 'ok')");
+    await zurueckInApp();
+    await warte(800);
+    pruefe('Update: veralteter Stand wird beim Zurückkehren neu abgerufen', updateAbrufe() === 2 && await werte(s, "!document.getElementById('update-hinweis').hidden"), updateAbrufe());
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     anfragen.length = 0;
 

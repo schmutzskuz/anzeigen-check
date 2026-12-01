@@ -197,7 +197,8 @@ Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Releas
 
 - **Version:** nur in `app\version.json` ändern: `versionName` (z. B. `1.0.1`) und `versionCode`
   (immer um 1 höher, sonst verweigert Android das Update). Danach Abschnitt 6 und 7.
-- **Hinweis „Update verfügbar“:** Die App vergleicht beim Start (höchstens alle 12 Stunden) ihre
+- **Hinweis „Update verfügbar“:** Die App vergleicht beim Start und beim Zurückkehren in die App
+  (Abruf höchstens einmal pro Stunde) ihre
   Version mit `https://tagcheck.info/app-version.json`. Diese Datei schreibt `node build.mjs` aus
   `app\version.json`, und sie geht mit dem Push sofort live. Deshalb immer **erst das Release, dann
   pushen** (Abschnitt 7).

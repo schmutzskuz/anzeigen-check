@@ -247,8 +247,8 @@ Unterschiede zur Erweiterung:
   Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
   die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
 - Die App braucht nur die Berechtigung **Internet**.
-- Beim Start fragt die App höchstens alle 12 Stunden die Datei `https://tagcheck.info/app-version.json`
-  ab, um dir eine neuere Version anzuzeigen. Dabei wird nichts übertragen; es fallen nur die üblichen
+- Beim Start und beim Zurückkehren in die App fragt sie höchstens einmal pro Stunde die Datei
+  `https://tagcheck.info/app-version.json` ab, um dir eine neuere Version anzuzeigen. Dabei wird nichts übertragen; es fallen nur die üblichen
   Zugriffsprotokolle des Webservers an. Der Link „Herunterladen“ öffnet erst beim Antippen GitHub.
 - Links (Anzeige öffnen, Vergleichsangebote, Fotos rückwärts suchen, Datenschutz, Ko-fi) öffnen sich
   erst beim Antippen im Browser bzw. in der Kleinanzeigen-App; dann gelten deren
