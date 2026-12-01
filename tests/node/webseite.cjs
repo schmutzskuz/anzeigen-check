@@ -75,6 +75,13 @@ pruefe('app-version.json passt zu app/version.json', [datei.versionName, datei.v
 pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.test(inhalt['index.html']), /“Wrong assessment”/.test(inhalt['en/index.html'])], [true, true]);
 
 // Versionen unter den Knöpfen und "Was ist neu?"
+// Sprungziele: #faq auf Deutsch und Englisch, alter Anker #fragen bleibt
+pruefe('Anker #faq (DE/EN), #fragen weiter da', [inhalt['index.html'].includes('id="faq"'), inhalt['en/index.html'].includes('id="faq"'), inhalt['index.html'].includes('id="fragen"')], [true, true, true]);
+for (const seite of ['index.html', 'en/index.html']) {
+  const menue = [...(inhalt[seite].match(/<header[\s\S]*?<\/header>/)?.[0] ?? '').matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  pruefe(`${seite}: Menü-Anker vorhanden`, menue.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(menue.length === 4 ? [] : ["Anzahl"]), []);
+}
+
 // Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
 for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/index.html', 'What’s new?', 3], ['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];

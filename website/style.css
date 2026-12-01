@@ -131,6 +131,9 @@ p { margin: 0; }
 /* ---------- Abschnitte ---------- */
 
 section { padding: 80px 0; }
+/* Sprungziele (#faq, #datenschutz …): etwas Luft über dem Abschnitt, auch falls der Kopf einmal fixiert wird */
+section[id], .anker { scroll-margin-top: 12px; }
+.anker { display: block; height: 0; }
 .band { background: var(--karte); }
 .kopfzeile { max-width: 40em; margin-bottom: 36px; }
 .kopfzeile p { margin-top: 12px; color: var(--leise); font-size: 18px; }

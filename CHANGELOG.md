@@ -6,6 +6,14 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.4.2 (Webseite) – 01.12.2026
+
+- Webseite: `https://tagcheck.info/#faq` sprang auf der deutschen Seite nicht zu den Fragen, weil der
+  Abschnitt `id="fragen"` hieß (nur die englische Seite hatte `id="faq"`). Jetzt `id="faq"` auf
+  Deutsch und Englisch, der alte Anker `#fragen` bleibt erhalten, das Menü verlinkt `#faq`.
+  Sprungziele bekommen `scroll-margin-top`. Alle Menü-Anker im Test geprüft.
+- Erweiterung (1.1.2) und App (1.1.3) unverändert.
+
 ## App 1.1.3 (Beta), Backend 1.4.1 (Webseite) – 01.12.2026
 
 - App: Der Hinweis „Update verfügbar“ kam bei 1.1.1/1.1.2 oft erst sehr spät: Das Ergebnis der
