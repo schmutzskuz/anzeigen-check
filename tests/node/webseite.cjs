@@ -91,7 +91,9 @@ for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/in
   pruefe(`${seite}: keine Versionszeile unter den Knöpfen, „${link}“ als Hinweis`, [/class="versionen"/.test(html), html.includes(`<p class="hinweis"><a href="neu.html">${link}</a></p>`)], [false, true]);
 }
 const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
-const neuester = changelog.match(/^## (.*?) – /m)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');
+// Neuester Abschnitt mit Nutzer-Liste (reine Webseiten- oder Technik-Einträge haben keine)
+const neuester = changelog.split(/^## /m).slice(1).find((a) => a.includes('\n### Für Nutzer\n'))
+  .match(/^(.*?) – /)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');
 for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], ['en/neu.html', '### For users', true]]) {
   const html = inhalt[seite];
   pruefe(`${seite}: erzeugt, kein Skript, keine fremden Ressourcen`, [html.includes('Erzeugt von build.mjs aus CHANGELOG.md'), /<script/i.test(html), /<(?:img|link)\b[^>]*?(?:src|href)="https?:\/\/(?!tagcheck\.info)/.test(html)], [true, false, false]);
