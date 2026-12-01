@@ -6,6 +6,12 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.4.3 (Webseite) – 01.12.2026
+
+- Webseite (DE/EN): neue Frage in der FAQ zur Chrome-Warnung „nicht vertrauenswürdig“ bei
+  eingeschaltetem „Erweitertem Safe Browsing“, mit Link auf den Quellcode bei GitHub.
+- Erweiterung (1.1.2) und App (1.1.3) unverändert.
+
 ## Backend 1.4.2 (Webseite) – 01.12.2026
 
 - Webseite: `https://tagcheck.info/#faq` sprang auf der deutschen Seite nicht zu den Fragen, weil der
