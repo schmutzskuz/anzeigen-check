@@ -27,6 +27,12 @@ let n = 0; let bad = 0;
 const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok    ' : 'FEHLER', name, ok ? '' : JSON.stringify(info)); };
 (async () => {
   try {
+    // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
+    for (const ordner of ['firefox', 'store/firefox']) {
+      const m = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'dist', ordner, 'manifest.json'), 'utf8'));
+      const b = m.browser_specific_settings ?? {};
+      pruefe(`dist/${ordner}: Desktop ab 140, Android ab 142`, m.version === VERSION && b.gecko?.strict_min_version === '140.0' && b.gecko_android?.strict_min_version === '142.0', b);
+    }
     const { id } = await cdp('Extensions.loadUnpacked', { path: 'F:\\Claude\\anzeigen-check\\dist\\store\\chrome' });
     let sw;
     for (let i = 0; i < 40 && !sw; i++) { await warte(250); sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id)); }

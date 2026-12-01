@@ -14,6 +14,8 @@ App = `versionName` in `app/version.json`.
 - Datenschutzerklärung (DE/EN) und Webseite: Lage der Rückmeldung angepasst, gespeicherter
   Klappzustand gestrichen.
 - Neuer Test `tests/chrome/rueckmeldung.cjs`.
+- Firefox-Build: `gecko_android.strict_min_version` 142.0 gegen die AMO-Warnung zu
+  `data_collection_permissions` (Desktop bleibt bei 140).
 
 ## Erweiterung 1.1.0, App 1.1.0 (Beta), Backend 1.3.0 – 01.12.2026
 

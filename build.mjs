@@ -49,6 +49,8 @@ const GECKO = {
   // Prüfsummen von Seiteninhalten (Fotos, Titel- und Satz-Hashes) und Anzeigennummern
   data_collection_permissions: { required: ['websiteContent', 'browsingActivity'] },
 };
+// Firefox für Android kennt data_collection_permissions erst ab 142 (sonst Warnung bei AMO)
+const GECKO_ANDROID = { strict_min_version: '142.0' };
 
 // Betriebssystem-Dateien gehören nicht in die Erweiterung
 const AUSGESCHLOSSEN = /(^|[\\/])(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
@@ -185,7 +187,7 @@ function firefoxManifest() {
   return {
     ...manifest,
     background: { ...hintergrund, scripts: skripte },
-    browser_specific_settings: { ...manifest.browser_specific_settings, gecko: GECKO },
+    browser_specific_settings: { ...manifest.browser_specific_settings, gecko: GECKO, gecko_android: GECKO_ANDROID },
   };
 }
 

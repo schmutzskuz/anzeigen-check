@@ -261,6 +261,7 @@ Umgesetzt so:
   eigenes Vorschaubild 1200 × 630). Store-Links sind Platzhalter `#bald`/`#soon`, markiert mit `STORE-LINK` und
   `STORE-HINWEIS` (siehe `docs/VEROEFFENTLICHEN.md`).
 - Firefox-Manifest: `gecko.id` `tagcheck@schmutzskuz`, `strict_min_version` 140.0,
+  `gecko_android.strict_min_version` 142.0 (Android kennt die Datenangaben erst ab 142),
   `data_collection_permissions.required: ["websiteContent", "browsingActivity"]` (Pflicht für neue
   AMO-Einreichungen seit 03.11.2025).
 - Einstellungen: Server-Adresse, Verbindungstest, Zwischenspeicher und Kennung unter „Erweitert“;
