@@ -45,12 +45,33 @@ const pruefe = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stri
     ['https://api.example.de/api.php?action=testerLoeschen', 'POST', { alle: true }, true, 2]);
   pruefe('Löschen: Fehler des Servers', /HTTP 400/.test(await fehlerVon(() => T.loescheAlleTester(zugang, async () => ({ ok: false, status: 400, json: async () => ({ ok: false, error: 'alle muss true sein' }) })))), true);
 
+  // ---------- Einzelne Einträge löschen ----------
+  pruefe('leseIds: Nummern, ohne Doppelte, Leerzeichen erlaubt', [T.leseIds('3,4'), T.leseIds(' 7 , 7,2 ')], [[3, 4], [7, 2]]);
+  for (const schlecht of ['', 'a', '0', '-1', '1.5', '1,,2', '3,x', '1e3', undefined]) {
+    pruefe(`leseIds lehnt ${JSON.stringify(schlecht)} ab`, /erwartet Nummern/.test(await fehlerVon(async () => T.leseIds(schlecht))), true);
+  }
+  pruefe('leseIds: mehr als 100 Nummern', /höchstens 100/.test(await fehlerVon(async () => T.leseIds(Array.from({ length: 101 }, (_, i) => i + 1).join(',')))), true);
+  pruefe('leseIds: genau 100 gehen', T.leseIds(Array.from({ length: 100 }, (_, i) => i + 1).join(',')).length, 100);
+  const einzeln = await T.loescheTester([3, 4], zugang, async (url, opt) => {
+    anfrage = { url, opt };
+    return { ok: true, status: 200, json: async () => ({ ok: true, data: { geloescht: 1 } }) };
+  });
+  pruefe('Einzeln löschen: POST mit { "ids": [...] } und Schlüssel', [anfrage.url, anfrage.opt.method, JSON.parse(anfrage.opt.body), anfrage.opt.headers['X-TagCheck-Schluessel'] === 'k'.repeat(40), einzeln],
+    ['https://api.example.de/api.php?action=testerLoeschen', 'POST', { ids: [3, 4] }, true, 1]);
+  pruefe('Einzeln löschen: Fehler des Servers', /HTTP 400/.test(await fehlerVon(() => T.loescheTester([1], zugang, async () => ({ ok: false, status: 400, json: async () => ({ ok: false, error: 'ids ungültig' }) })))), true);
+
   // ---------- Aufruf ----------
   const lauf = (...a) => spawnSync(process.execPath, [path.join(HILFE.WURZEL, 'tools', 'tester.mjs'), ...a], { encoding: 'utf8', env: { ...process.env, TAGCHECK_MELDUNGEN_KEY: '', TAGCHECK_SERVER: 'https://127.0.0.1:1' } });
   const unbekannt = lauf('--gibtsnicht');
   pruefe('unbekannte Angabe: Abbruch ohne Netz', [unbekannt.status, /Unbekannte Angabe/.test(unbekannt.stderr)], [1, true]);
   const allein = lauf('--loeschen-alle', '--json');
   pruefe('--loeschen-alle nur allein', [allein.status, /steht allein/.test(allein.stderr)], [1, true]);
+
+  for (const [name, args, muster] of [['ohne Nummern', ['--loeschen'], /erwartet Nummern/], ['mit Text statt Nummern', ['--loeschen', 'abc'], /erwartet Nummern/],
+    ['mit Option statt Nummern', ['--loeschen', '--json'], /erwartet Nummern/], ['zusammen mit --komma', ['--loeschen', '3', '--komma'], /steht allein/], ['mit --loeschen-alle', ['--loeschen', '3', '--loeschen-alle'], /steht allein/]]) {
+    const r = lauf(...args);
+    pruefe(`--loeschen ${name}: Abbruch ohne Netz`, [r.status, muster.test(r.stderr)], [1, true]);
+  }
 
   console.log(`${n - bad} / ${n} bestanden`);
   process.exitCode = bad ? 1 : 0;

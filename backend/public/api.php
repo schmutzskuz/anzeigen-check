@@ -23,12 +23,12 @@
  *        email, einwilligung, sprache, Honeypot "homepage" → Weiterleitung 303 zurück auf die Seite
  *        (#tester-danke, #tester-fehler, #tester-einwilligung, #tester-zuviele, #tester-technisch).
  *   GET  api.php?action=testerListe → { ok: true, data: { tester: [{ id, email, lang, createdAt }] } }
- *   POST api.php?action=testerLoeschen { alle: true } → { ok: true, data: { geloescht } }
+ *   POST api.php?action=testerLoeschen { alle: true } oder { ids: [1–100 Nummern] } → { ok: true, data: { geloescht } }
  *        Beide mit dem Schlüssel wie meldungen (Werkzeug tools/tester.mjs).
  */
 declare(strict_types=1);
 
-const VERSION = '1.6.3';
+const VERSION = '1.7.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
@@ -251,7 +251,8 @@ try {
     }
 
     if ($aktion === 'testerLoeschen') {
-        antworte(200, ['ok' => true, 'data' => ['geloescht' => (new Tester($pdo))->loescheAlle()]]);
+        $tester = new Tester($pdo);
+        antworte(200, ['ok' => true, 'data' => ['geloescht' => $anzeige === true ? $tester->loescheAlle() : $tester->loesche($anzeige)]]);
     }
 
     if ($aktion === 'meldungStatus') {

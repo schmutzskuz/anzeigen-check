@@ -246,10 +246,29 @@ final class Validator
         ];
     }
 
-    /** Löschen aller Tester-Adressen: ausdrücklich { "alle": true }, sonst nichts (Schutz vor Versehen). */
-    public static function testerLoeschen(mixed $eingabe): bool
+    /**
+     * Löschen von Tester-Adressen: ausdrücklich { "alle": true } oder { "ids": [Nummern] } (1 bis 100
+     * ganze Zahlen ab 1), nie beides, sonst nichts (Schutz vor Versehen).
+     * @return true|list<int> true = alle, sonst die Nummern ohne Doppelte
+     */
+    public static function testerLoeschen(mixed $eingabe): bool|array
     {
-        $e = self::nurFelder(self::objekt($eingabe), ['alle'], '');
+        $e = self::nurFelder(self::objekt($eingabe), ['alle', 'ids'], '');
+        if (array_key_exists('ids', $e)) {
+            if (array_key_exists('alle', $e)) {
+                throw new ValidierungsFehler('entweder alle oder ids');
+            }
+            $ids = $e['ids'];
+            if (!is_array($ids) || !array_is_list($ids) || $ids === [] || count($ids) > 100) {
+                throw new ValidierungsFehler('ids muss eine Liste mit 1 bis 100 Nummern sein');
+            }
+            foreach ($ids as $id) {
+                if (!is_int($id) || $id < 1) {
+                    throw new ValidierungsFehler('ids enthält eine ungültige Nummer');
+                }
+            }
+            return array_values(array_unique($ids));
+        }
         if (($e['alle'] ?? null) !== true) {
             throw new ValidierungsFehler('alle muss true sein');
         }

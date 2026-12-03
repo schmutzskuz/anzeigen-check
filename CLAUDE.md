@@ -354,7 +354,8 @@ Umgesetzt so:
   30 neue Adressen je Stunde und 1000 insgesamt, doppelte Adressen still ignoriert; es wird keine IP
   gespeichert. Tabelle `testers` (E-Mail klein geschrieben, Zeitpunkt, Sprache); `cron/cleanup.php` löscht
   nach 90 Tagen. **Ablauf:** `node tools/tester.mjs` listet die Adressen (und kommagetrennt zum Einfügen in
-  die Play-Console-Liste), nach dem Test `node tools/tester.mjs --loeschen-alle` (und die Liste in der Play
+  die Play-Console-Liste), einzelne Einträge `node tools/tester.mjs --loeschen 3,4` (Nummern aus der Spalte vorn; gibt danach
+  die verbleibende Liste aus), nach dem Test `node tools/tester.mjs --loeschen-alle` (und die Liste in der Play
   Console leeren). Der Teilnahme-Link kommt in `app/version.json` → `playTestUrl` (nur
   `https://play.google.com/…`, leer = „bald verfügbar“); `node build.mjs` schreibt ihn zwischen die
   Markierungen `<!-- playtest -->` auf app.html. Nur die Webseite ändert sich, keine neue APK nötig.
@@ -595,7 +596,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Origin `https://www.tagcheck.info` oder `https://tagcheck.info` (sonst 403, auch die Erweiterungen
   nicht). Antwort immer `303` zurück auf die Seite (Ziel fest eingebaut) mit Sprungmarke; unerwartete
   Fehler (z. B. Tabelle fehlt) `#tester-technisch`.
-- `GET api.php?action=testerListe` und `POST api.php?action=testerLoeschen` `{ alle: true }` – nur mit
+- `GET api.php?action=testerListe` und `POST api.php?action=testerLoeschen` `{ alle: true }` oder `{ ids: [1–100 ganze Zahlen ab 1] }` (nie beides; Antwort `{ geloescht }`, unbekannte
+  Nummern zählen nicht) – nur mit
   Kopfzeile `X-TagCheck-Schluessel` wie `meldungen`, ohne fremden Origin (Werkzeug `tools/tester.mjs`).
 - `POST api.php?action=check`
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`

@@ -92,6 +92,21 @@ final class Tester
         ], $zeilen);
     }
 
+    /**
+     * Löscht einzelne Adressen nach Nummer (nur ganze Zahlen, vom Validator geprüft); gibt die Zahl der
+     * tatsächlich gelöschten Einträge zurück (unbekannte Nummern zählen nicht).
+     * @param list<int> $ids
+     */
+    public function loesche(array $ids): int
+    {
+        if ($ids === []) {
+            return 0;
+        }
+        $abfrage = $this->pdo->prepare('DELETE FROM testers WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+        $abfrage->execute($ids);
+        return $abfrage->rowCount();
+    }
+
     /** Löscht alle Adressen (Ende des Tests); gibt die Zahl der gelöschten Einträge zurück. */
     public function loescheAlle(): int
     {

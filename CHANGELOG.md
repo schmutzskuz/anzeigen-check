@@ -6,6 +6,14 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.7.0 – 04.12.2026
+
+- Tester-Verwaltung: `node tools/tester.mjs --loeschen 3,4` löscht nur einzelne Anmeldungen (Nummern aus der
+  Spalte vorn in der Liste) und zeigt danach die verbleibende Liste. Dafür nimmt `POST api.php?action=testerLoeschen`
+  neben `{ "alle": true }` auch `{ "ids": [...] }` an (1 bis 100 ganze Zahlen ab 1, nie zusammen mit `alle`;
+  weiterhin nur mit dem Schlüssel, ohne fremden Origin). `--loeschen-alle` ist unverändert.
+- Keine Schema-Änderung, `schema.sql` muss nicht neu importiert werden. Erweiterung (1.2.0) und App (1.2.0) unverändert.
+
 ## Backend 1.6.3 (Webseite) – 04.12.2026
 
 - Hinweisbalken „Tester gesucht“: Am Handy stand der Pfeil allein in der zweiten Zeile. Der Pfeil hängt jetzt per

@@ -135,6 +135,26 @@ UMGEBUNG.starte().then(async (pfade) => {
     g = await geschuetzt('testerLoeschen', { methode: 'POST', koerper });
     ok(`Löschen nur mit { "alle": true } (${name}): 400, nichts gelöscht`, g.s === 400 && anzahl() === 2, g);
   }
+  // einzelne Einträge nach Nummer
+  const idVon = (mail) => Number(sql(`SELECT id FROM testers WHERE email = '${mail}'`));
+  const erste = idVon('erste@beispiel.de');
+  const zweite = idVon('zweite@beispiel.de');
+  g = await geschuetzt('testerLoeschen', { schluessel: null, methode: 'POST', koerper: { ids: [erste] } });
+  ok('Einzeln löschen ohne Schlüssel: 403, nichts gelöscht', g.s === 403 && anzahl() === 2, g);
+  const schlechteIds = [['leer', { ids: [] }], ['kein Array', { ids: erste }], ['Text', { ids: ['1'] }], ['Kommazahl', { ids: [1.5] }], ['null', { ids: [0] }],
+    ['negativ', { ids: [-1] }], ['verschachtelt', { ids: [[1]] }], ['SQL-Text', { ids: ['1 OR 1=1'] }], ['Objekt', { ids: { a: 1 } }], ['101 Nummern', { ids: Array.from({ length: 101 }, (_, i) => i + 1) }],
+    ['ids zusammen mit alle', { ids: [erste], alle: true }], ['ids mit unbekanntem Feld', { ids: [erste], x: 1 }]];
+  for (const [name, koerper] of schlechteIds) {
+    g = await geschuetzt('testerLoeschen', { methode: 'POST', koerper });
+    ok(`Einzeln löschen (${name}): 400, nichts gelöscht`, g.s === 400 && anzahl() === 2, g);
+  }
+  g = await geschuetzt('testerLoeschen', { methode: 'POST', koerper: { ids: [erste, erste, 999999] } });
+  ok('Einzeln löschen: nur der vorhandene Eintrag, Doppelte und unbekannte Nummern zählen nicht', g.s === 200 && g.j?.data?.geloescht === 1 && anzahl() === 1 && sql('SELECT email FROM testers') === 'zweite@beispiel.de', [g, sql('SELECT email FROM testers')]);
+  g = await geschuetzt('testerLoeschen', { methode: 'POST', koerper: { ids: Array.from({ length: 100 }, (_, i) => zweite + i) } });
+  ok('Einzeln löschen: genau 100 Nummern gehen', g.s === 200 && g.j?.data?.geloescht === 1 && anzahl() === 0, g);
+  await anmelden(gut('erste@beispiel.de'));
+  await anmelden(gut('zweite@beispiel.de', { sprache: 'en' }));
+
   r = await fetch(`${B}?action=testerLoeschen`, { headers: { 'X-TagCheck-Schluessel': UMGEBUNG.FEEDBACK_KEY } });
   ok('Löschen nur per POST', r.status === 405);
   g = await geschuetzt('testerLoeschen', { methode: 'POST', koerper: { alle: true } });

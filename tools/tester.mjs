@@ -5,6 +5,8 @@
  *                                         (zum Einfügen in die Tester-Liste der Play Console)
  *   node tools/tester.mjs --komma         nur die kommagetrennte Liste, sonst nichts
  *   node tools/tester.mjs --json          Rohdaten als JSON
+ *   node tools/tester.mjs --loeschen 3,4  löscht nur die Einträge mit diesen Nummern (Spalte vorn in der
+ *                                         Liste; höchstens 100) und zeigt danach die verbleibende Liste
  *   node tools/tester.mjs --loeschen-alle löscht alle Adressen auf dem Server (nach dem Test)
  *
  * Zugang wie tools/meldungen.mjs: Server und Schlüssel (feedback_key aus backend/config.php) aus
@@ -50,6 +52,31 @@ export async function loescheAlleTester({ server, schluessel }, holen = fetch) {
   return daten.geloescht;
 }
 
+/**
+ * Wandelt "3,4" in [3, 4] um: nur ganze Zahlen ab 1, höchstens 100, ohne Doppelte.
+ * @returns {number[]}
+ */
+export function leseIds(text) {
+  const teile = String(text ?? '').split(',').map((t) => t.trim());
+  if (!teile.length || teile.some((t) => !/^[1-9]\d{0,15}$/.test(t))) {
+    throw new Abbruch('--loeschen erwartet Nummern wie 3,4 (ganze Zahlen ab 1, kommagetrennt).');
+  }
+  const ids = [...new Set(teile.map(Number))];
+  if (ids.length > 100) throw new Abbruch('--loeschen: höchstens 100 Nummern auf einmal.');
+  return ids;
+}
+
+/** @returns {Promise<number>} Zahl der gelöschten Adressen (unbekannte Nummern zählen nicht) */
+export async function loescheTester(ids, { server, schluessel }, holen = fetch) {
+  const daten = await antwortVon(holen(`${server}/api.php?action=testerLoeschen`, {
+    method: 'POST',
+    headers: { ...kopf(schluessel), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  }));
+  if (!Number.isInteger(daten?.geloescht)) throw new Abbruch('Unerwartete Antwort des Servers.');
+  return daten.geloescht;
+}
+
 /** Adressen kommagetrennt, wie sie die Play Console beim Einfügen annimmt. */
 export const kommaListe = (tester) => tester.map((t) => t.email).join(',');
 
@@ -65,11 +92,24 @@ export function uebersicht(tester) {
 }
 
 async function hauptprogramm(liste) {
-  const bekannt = new Set(['--komma', '--json', '--loeschen-alle']);
-  const unbekannt = liste.filter((a) => !bekannt.has(a));
+  const nummer = liste.indexOf('--loeschen');
+  // Die Nummern direkt hinter --loeschen gehören dazu und sind keine unbekannte Angabe
+  const rest = liste.filter((a, i) => !(nummer >= 0 && i === nummer + 1));
+  const bekannt = new Set(['--komma', '--json', '--loeschen-alle', '--loeschen']);
+  const unbekannt = rest.filter((a) => !bekannt.has(a));
   if (unbekannt.length) throw new Abbruch(`Unbekannte Angabe: ${unbekannt.join(' ')}`);
   if (liste.includes('--loeschen-alle') && liste.length > 1) throw new Abbruch('--loeschen-alle steht allein.');
+  if (nummer >= 0 && liste.length > 2) throw new Abbruch('--loeschen steht allein, mit den Nummern dahinter (z. B. --loeschen 3,4).');
+  const ids = nummer >= 0 ? leseIds(liste[nummer + 1]) : null;
   const verbindung = zugang();
+
+  if (ids) {
+    const geloescht = await loescheTester(ids, verbindung);
+    console.log(`${geloescht} von ${ids.length} Einträgen gelöscht${geloescht < ids.length ? ' (die übrigen Nummern gab es nicht)' : ''}.`);
+    console.log('');
+    console.log(uebersicht(await ladeTester(verbindung)));
+    return;
+  }
 
   if (liste.includes('--loeschen-alle')) {
     const vorher = (await ladeTester(verbindung)).length;
