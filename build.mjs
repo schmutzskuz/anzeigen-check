@@ -673,16 +673,28 @@ function schreibeTesterBalken(datei, sprache) {
   const pfad = join(WURZEL, 'website', datei);
   let text = readFileSync(pfad, 'utf8');
   const laeuft = Boolean(APP_VERSION.playTestUrl);
+  // Je Sprache ein langer Text (Desktop) und ein kurzer (unter 600 px); der Pfeil hängt per geschütztem
+  // Leerzeichen am letzten Wort und steht nie allein in einer Zeile.
+  const NB = ' ';
   const TEXTE = {
-    de: laeuft ? 'Play-Store-Test läuft – jetzt teilnehmen →' : 'Android-Tester für den Play Store gesucht – jetzt eintragen →',
-    en: laeuft ? 'Play Store test is running – join now →' : 'Android testers wanted for the Play Store – sign up →',
+    de: laeuft
+      ? ['Play-Store-Test läuft – jetzt teilnehmen', 'Play-Store-Test läuft – teilnehmen']
+      : ['Android-Tester für den Play Store gesucht – jetzt eintragen', 'Android-Tester gesucht – jetzt eintragen'],
+    en: laeuft
+      ? ['Play Store test is running – join now', 'Play Store test is running – join']
+      : ['Android testers wanted for the Play Store – sign up', 'Android testers wanted – sign up'],
+    // Rechtsseiten sind zweisprachig: gemeinsame Zeilen
+    beide: laeuft
+      ? ['Play-Store-Test läuft / test is running – teilnehmen / join', 'Test läuft / test running – join']
+      : ['Android-Tester gesucht / testers wanted – eintragen / sign up', 'Tester gesucht / testers wanted'],
   };
-  // Rechtsseiten sind zweisprachig: eine kurze gemeinsame Zeile
-  const kurz = laeuft ? 'Play-Store-Test läuft / test is running – teilnehmen / join →' : 'Android-Tester gesucht / testers wanted – eintragen / sign up →';
-  const inhalt = sprache === 'beide' ? kurz : TEXTE[sprache];
+  const [lang, kurz] = TEXTE[sprache].map((x) => `${x}${NB}→`);
+  // Die kleine Media-Query steht im Balken selbst, damit Seiten ohne style.css sie auch haben.
+  const css = '<style>.tb-k{display:none}@media(max-width:599px){.tb-l{display:none}.tb-k{display:inline}.tester-balken{font-size:13px!important;padding:10px 12px!important}}</style>';
+  const inhalt = `<span class="tb-l">${lang}</span><span class="tb-k">${kurz}</span>`;
   const stil = 'display:block;background:#1e2b3c;color:#fff;text-align:center;text-decoration:none;font:600 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:10px 16px';
   const block = APP_VERSION.testerBanner
-    ? `<!-- tester-balken --><a class="tester-balken" href="app.html#tester" style="${stil}">${inhalt}</a><!-- /tester-balken -->`
+    ? `<!-- tester-balken -->${css}<a class="tester-balken" href="app.html#tester" style="${stil}">${inhalt}</a><!-- /tester-balken -->`
     : '';
   const marke = /<!-- tester-balken -->[\s\S]*?<!-- \/tester-balken -->/;
   text = marke.test(text) ? text.replace(marke, () => block) : text.replace(/<body>/, () => `<body>${block}`);

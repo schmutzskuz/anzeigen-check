@@ -6,6 +6,15 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.6.3 (Webseite) – 04.12.2026
+
+- Hinweisbalken „Tester gesucht“: Am Handy stand der Pfeil allein in der zweiten Zeile. Der Pfeil hängt jetzt per
+  geschütztem Leerzeichen am letzten Wort, und unter 600 px Breite zeigt der Balken einen kürzeren Text
+  („Android-Tester gesucht – jetzt eintragen →“, EN „Android testers wanted – sign up →“; bei laufendem Test
+  „Play-Store-Test läuft – teilnehmen →“), sodass er auch bei 320 px einzeilig bleibt. Die Media-Query steckt im
+  Balken selbst und gilt damit auch auf Datenschutz und Impressum (dort ohne `style.css`).
+- Erweiterung (1.2.0) und App (1.2.0) unverändert.
+
 ## Backend 1.6.2 (Webseite) – 04.12.2026
 
 - Webseite: Schmaler Hinweisbalken ganz oben auf allen Seiten (DE/EN, auch Datenschutz und Impressum):
