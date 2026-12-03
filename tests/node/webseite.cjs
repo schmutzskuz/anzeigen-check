@@ -93,6 +93,42 @@ for (const [seite, schritt, knopf, faq] of [['app.html', 'Play Protect kennt von
 }
 pruefe('app.html: Play Protect als eigener Schritt nach „Installieren“', [/<li>Tippe auf <strong>Installieren<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['app.html']), /<li>Tap <strong>Install<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['en/app.html'])], [true, true]);
 
+// ---------- Anmeldung für den Play-Store-Test (ohne JavaScript) ----------
+const TESTER_API = 'https://api.tagcheck.info/api.php?action=testerAnmeldung';
+const MELDUNGEN = ['tester-danke', 'tester-fehler', 'tester-einwilligung', 'tester-zuviele', 'tester-technisch'];
+for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
+  ['app.html', 'de', 'Meine Adresse wird nur für den Test genutzt und spätestens nach Ende des Tests gelöscht.', 'Als Tester eintragen', 'Android-Tester für den Play Store gesucht', 'Der Link zum Test ist bald verfügbar', 'Jetzt am Test teilnehmen'],
+  ['en/app.html', 'en', 'My address is only used for the test and will be deleted at the latest when the test ends.', 'Sign up as a tester', 'Android testers wanted for the Play Store', 'The link to the test will be available soon', 'Join the test now'],
+]) {
+  const html = inhalt[seite];
+  const abschnitt = html.slice(html.indexOf('<section id="tester">'), html.indexOf('</section>', html.indexOf('<section id="tester">')));
+  const formular = abschnitt.slice(abschnitt.indexOf('<form'), abschnitt.indexOf('</form>'));
+  pruefe(`${seite}: Abschnitt #tester mit Formular an die API (POST, Sprache ${sprache})`, [abschnitt.length > 0, formular.includes('method="post"'), formular.includes(`action="${TESTER_API}"`), formular.includes(`name="sprache" value="${sprache}"`)], [true, true, true, true]);
+  pruefe(`${seite}: Adressfeld (E-Mail, Pflicht, höchstens 254 Zeichen)`, [formular.includes('name="email"'), formular.includes('type="email"'), formular.includes('required'), formular.includes('maxlength="254"')], [true, true, true, true]);
+  pruefe(`${seite}: Pflicht-Checkbox mit Einwilligungstext und Link zur Datenschutzerklärung`, [formular.includes('name="einwilligung"'), formular.includes('type="checkbox"'), formular.includes(einwilligung), formular.includes(sprache === 'de' ? 'datenschutz.html#de' : 'datenschutz.html#en')], [true, true, true, true]);
+  pruefe(`${seite}: Honeypot unsichtbar für Menschen und Hilfstechnik`, [formular.includes('name="homepage"'), formular.includes('class="tester-falle" aria-hidden="true"'), formular.includes('tabindex="-1"'), formular.includes('autocomplete="off"')], [true, true, true, true]);
+  pruefe(`${seite}: Absenden-Knopf`, formular.includes(`type="submit">${knopf}</button>`), true);
+  const stellen = MELDUNGEN.map((id) => abschnitt.indexOf(`id="${id}"`));
+  pruefe(`${seite}: fünf Meldungen vor dem Formular (für die Sprungmarken)`, [stellen.every((i) => i > 0 && i < abschnitt.indexOf('<form')), stellen.join() === [...stellen].sort((a, b) => a - b).join()], [true, true]);
+  pruefe(`${seite}: Danke-Text ohne E-Mail-Versprechen`, abschnitt.includes(sprache === 'de' ? 'Du bekommst keine E-Mail.' : 'You will not get an email.'), true);
+  pruefe(`${seite}: Hinweis ganz oben mit Sprung zum Abschnitt, vor dem Download-Knopf`, [html.includes(`<a href="#tester">`), html.indexOf(oben) > 0 && html.indexOf(oben) < html.indexOf('<div class="knoepfe">'), html.indexOf('<div class="knoepfe">') < html.indexOf('<section id="tester">')], [true, true, true]);
+  pruefe(`${seite}: Menü verweist auf #tester`, html.slice(html.indexOf('<nav'), html.indexOf('</nav>')).includes('href="#tester"'), true);
+  // Stelle für den Teilnahme-Link: gesteuert von app/version.json (playTestUrl, leer = bald verfügbar)
+  const platz = html.match(/<!-- playtest -->(.*?)<!-- \/playtest -->/s)?.[1] ?? '';
+  const url = version.playTestUrl ?? '';
+  pruefe(`${seite}: Platz für den Teilnahme-Link passt zu playTestUrl`, url ? [platz.includes(`href="${url}"`), platz.includes(mitLink), platz.includes(bald)] : [platz.includes('href='), platz.includes(bald), platz.includes('class="hinweis"')], url ? [true, true, false] : [false, true, true]);
+}
+for (const [seite, zeile, ziel] of [['index.html', 'Android-Tester für den Play Store gesucht', 'app.html#tester'], ['en/index.html', 'Android testers wanted for the Play Store', 'app.html#tester']]) {
+  const html = inhalt[seite];
+  const hinweis = html.slice(html.indexOf('<p class="tester-hinweis">'), html.indexOf('</p>', html.indexOf('<p class="tester-hinweis">')));
+  const knoepfe = html.indexOf('<div class="knoepfe">');
+  pruefe(`${seite}: auffällige Zeile unter den Download-Knöpfen, vor den grauen Hinweisen`, [hinweis.includes(zeile), hinweis.includes(`href="${ziel}"`), html.indexOf('<p class="tester-hinweis">') > html.indexOf('</div>', knoepfe), html.indexOf('<p class="tester-hinweis">') < html.indexOf('class="hinweis"')], [true, true, true, true]);
+}
+const css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8');
+pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-form { display: none; }'), css.includes('.tester-falle { position: absolute; left: -9999px;')], [true, true, true]);
+const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
+pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
+
 // Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
 for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/index.html', 'What’s new?', 3], ['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];

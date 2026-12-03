@@ -2,8 +2,8 @@
 /**
  * Aufräumen: löscht Anzeigen, die seit 365 Tagen nicht mehr gesehen wurden
  * (die Bild-Hashes verschwinden per ON DELETE CASCADE mit), Satz-Hashes, die seit 365 Tagen
- * nicht mehr gesehen wurden, Rückmeldungen nach 180 Tagen und alte
- * Rate-Limit-Zeilen. Einmal täglich als Cronjob ausführen.
+ * nicht mehr gesehen wurden, Rückmeldungen nach 180 Tagen, Tester-Adressen nach 90 Tagen
+ * und alte Rate-Limit-Zeilen. Einmal täglich als Cronjob ausführen.
  */
 declare(strict_types=1);
 
@@ -17,6 +17,8 @@ const AUFBEWAHRUNG_TAGE = 365;
 const RATE_LIMIT_SEKUNDEN = 3600;
 // Wie Rueckmeldung::AUFBEWAHRUNG_TAGE
 const RUECKMELDUNG_TAGE = 180;
+// Wie Tester::AUFBEWAHRUNG_TAGE (Adressen für den Play-Store-Test, "spätestens nach Ende des Tests")
+const TESTER_TAGE = 90;
 
 require __DIR__ . '/../src/Db.php';
 
@@ -32,13 +34,16 @@ try {
     $rueckmeldungen = $pdo->exec(
         'DELETE FROM feedback WHERE updated_at < (CURRENT_TIMESTAMP - INTERVAL ' . RUECKMELDUNG_TAGE . ' DAY)'
     );
+    $tester = $pdo->exec(
+        'DELETE FROM testers WHERE created_at < (CURRENT_TIMESTAMP - INTERVAL ' . TESTER_TAGE . ' DAY)'
+    );
     // Marktpreis-Meldungen gelten 24 Stunden; nach 2 Tagen werden sie entfernt
     $pdo->exec('DELETE FROM market_reports WHERE reported_at < (CURRENT_TIMESTAMP - INTERVAL 2 DAY)');
     $abfrage = $pdo->prepare('DELETE FROM rate_limit WHERE window_start < ?');
     $abfrage->execute([time() - RATE_LIMIT_SEKUNDEN]);
 
-    echo sprintf("Aufgeräumt: %d Anzeigen, %d Satz-Hashes, %d Rückmeldungen, %d Rate-Limit-Zeilen gelöscht.\n",
-        $anzeigen, $saetze, $rueckmeldungen, $abfrage->rowCount());
+    echo sprintf("Aufgeräumt: %d Anzeigen, %d Satz-Hashes, %d Rückmeldungen, %d Tester-Adressen, %d Rate-Limit-Zeilen gelöscht.\n",
+        $anzeigen, $saetze, $rueckmeldungen, $tester, $abfrage->rowCount());
 } catch (Throwable $e) {
     fwrite(STDERR, 'Aufräumen fehlgeschlagen: ' . $e->getMessage() . "\n");
     exit(1);

@@ -207,6 +207,26 @@ Installieren. Der Download-Knopf der Webseite funktioniert erst, wenn das Releas
 - **Nach Änderungen am Code** (`core`, `app\www`, `app\texte`): im Ordner `app` `npm run sync`, dann in
   Android Studio **Run** (▶) bzw. eine neue Release-APK bauen.
 
+## Tester für den Play Store
+
+Google verlangt für die Freigabe im Play Store einen **geschlossenen Test**: mindestens 12 Tester, die die
+App 14 Tage lang installiert lassen. Tester trägst du nicht von Hand zusammen, sondern sie melden sich auf
+`app.html#tester` selbst an (Startseite und `app.html` verweisen darauf).
+
+1. **Anmeldungen ansehen:** `node tools/tester.mjs` listet alle Adressen und gibt sie darunter kommagetrennt aus.
+   Diese Zeile fügst du in der Play Console unter dem Test (Testen → Geschlossener Test → Tester) in die
+   Liste der E-Mail-Adressen ein. Nur die Adresse (Zugang wie bei `meldungen.mjs`: `tools/meldungen.local.json`).
+2. **Link zur Teilnahme:** Hat die Play Console den Test freigegeben, kopierst du den Teilnahme-Link
+   (beginnt mit `https://play.google.com/`) in `app\version.json` bei `playTestUrl`, führst `node build.mjs` aus
+   und pushst. Auf `app.html` erscheint dann der Knopf „Jetzt am Test teilnehmen“ statt „bald verfügbar“.
+   Dafür braucht es **keine neue APK**: `versionName` und `versionCode` bleiben unverändert.
+3. **Nach dem Test:** `node tools/tester.mjs --loeschen-alle` löscht alle Adressen auf dem Server (ein Cronjob
+   löscht sie sonst spätestens nach 90 Tagen). Leere auch die Tester-Liste in der Play Console, und setze
+   `playTestUrl` wieder auf `""`. Die Datenschutzerklärung verspricht die Löschung „spätestens nach Ende des
+   Tests“.
+4. **Widerruf:** Schreibt jemand an info@tagcheck.info, dass seine Adresse gelöscht werden soll, löschst du sie
+   in der Datenbank (Tabelle `testers`) und in der Play-Console-Liste.
+
 ## Wie die App arbeitet
 
 - Beim ersten Start erklärt eine kurze Einführung (3 Seiten) das Teilen, die Ampel und die Daten.

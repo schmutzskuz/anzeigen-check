@@ -27,6 +27,14 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   pruefe('versionName falsch', /versionName/.test(fehlerVon(() => R.leseVersion(schreibe('a.json', '{"versionName":"1.0","versionCode":1,"beta":true}')))), true);
   pruefe('versionCode falsch', /versionCode/.test(fehlerVon(() => R.leseVersion(schreibe('b.json', '{"versionName":"1.0.0","versionCode":"2","beta":true}')))), true);
   pruefe('beta fehlt', /beta/.test(fehlerVon(() => R.leseVersion(schreibe('c.json', '{"versionName":"1.0.0","versionCode":2}')))), true);
+  // Link zum Play-Store-Test: leer (bald verfügbar) oder eine play.google.com-Adresse
+  const mitTest = (url) => R.leseVersion(schreibe('t.json', JSON.stringify({ versionName: '1.0.0', versionCode: 2, beta: true, ...(url === undefined ? {} : { playTestUrl: url }) })));
+  pruefe('playTestUrl fehlt oder leer: leer', [mitTest(undefined).playTestUrl, mitTest('').playTestUrl], ['', '']);
+  pruefe('playTestUrl: Adresse im Play Store', mitTest('https://play.google.com/apps/testing/info.tagcheck.app').playTestUrl, 'https://play.google.com/apps/testing/info.tagcheck.app');
+  for (const falsch of ['http://play.google.com/apps/testing/x', 'https://evil.example/play.google.com/x', 'https://play.google.com.evil.example/x', 'javascript:alert(1)', 'https://play.google.com/x"onmouseover="1', 42]) {
+    pruefe(`playTestUrl abgelehnt: ${falsch}`, /playTestUrl/.test(fehlerVon(() => mitTest(falsch))), true);
+  }
+  pruefe('app/version.json hat playTestUrl', typeof v.playTestUrl, 'string');
 
   // ---------- .properties lesen ----------
   pruefe('Properties mit Kommentar, Leerzeichen, Backslash', R.leseProperties('# x\r\n! y\r\nstoreFile = C:/a b/k.jks\r\nstorePassword=a\\\\b=c#d\r\nsdk.dir=F\\:\\\\Claude\\\\SDK\r\n'),

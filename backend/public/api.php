@@ -19,13 +19,21 @@
  *   POST api.php?action=meldungStatus { ids, status, notiz? } → { ok: true, data: { geaendert: [ids] } }
  *        Beide nur mit Kopfzeile "X-TagCheck-Schluessel: <feedback_key aus config.php>", ohne Origin
  *        (Werkzeug tools/meldungen.mjs). Meldungen fließen nie automatisch in den Score ein.
+ *   POST api.php?action=testerAnmeldung (Formular auf tagcheck.info/app.html, Origin nur tagcheck.info)
+ *        email, einwilligung, sprache, Honeypot "homepage" → Weiterleitung 303 zurück auf die Seite
+ *        (#tester-danke, #tester-fehler, #tester-einwilligung, #tester-zuviele, #tester-technisch).
+ *   GET  api.php?action=testerListe → { ok: true, data: { tester: [{ id, email, lang, createdAt }] } }
+ *   POST api.php?action=testerLoeschen { alle: true } → { ok: true, data: { geloescht } }
+ *        Beide mit dem Schlüssel wie meldungen (Werkzeug tools/tester.mjs).
  */
 declare(strict_types=1);
 
-const VERSION = '1.5.1';
+const VERSION = '1.6.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
+// Seiten, deren Formular die Tester-Anmeldung abschicken darf (der Browser sendet sie als Origin)
+const WEB_ORIGINS = ['https://www.tagcheck.info', 'https://tagcheck.info'];
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
@@ -41,6 +49,7 @@ require __DIR__ . '/../src/RateLimit.php';
 require __DIR__ . '/../src/Validator.php';
 require __DIR__ . '/../src/Matcher.php';
 require __DIR__ . '/../src/Rueckmeldung.php';
+require __DIR__ . '/../src/Tester.php';
 
 function antworte(int $status, array $inhalt): never
 {
@@ -52,6 +61,17 @@ function antworte(int $status, array $inhalt): never
 function fehler(int $status, string $meldung): never
 {
     antworte($status, ['ok' => false, 'error' => $meldung]);
+}
+
+/**
+ * Zurück auf die Seite mit dem Anmeldeformular; die Meldung steht dort hinter der Sprungmarke
+ * (nur CSS, kein JavaScript). Das Ziel ist fest eingebaut, nie aus der Anfrage übernommen.
+ */
+function testerWeiter(string $anker): never
+{
+    $seite = Tester::sprache($_POST['sprache'] ?? null) === 'en' ? 'en/app.html' : 'app.html';
+    header('Location: https://www.tagcheck.info/' . $seite . '#' . $anker, true, 303);
+    exit;
 }
 
 /** Erlaubt sind exakte Einträge; "moz-extension://*" steht für jede Firefox-Kennung. */
@@ -87,8 +107,14 @@ try {
     }
 
     // Fremde Webseiten werden immer abgewiesen. Ohne Origin (Aufruf direkt im Browser bzw. aus
-    // dem Auswertungswerkzeug) sind nur der Funktionstest und der geschützte Abruf erlaubt.
-    if (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen', 'meldungStatus'], true))) {
+    // dem Auswertungswerkzeug) sind nur der Funktionstest und die geschützten Abrufe erlaubt.
+    // Das Anmeldeformular auf tagcheck.info schickt als Browser immer seine eigene Herkunft mit;
+    // nur diese beiden Adressen dürfen die Tester-Anmeldung abschicken (nie die Erweiterungen).
+    if ($aktion === 'testerAnmeldung') {
+        if (!in_array($origin, WEB_ORIGINS, true)) {
+            fehler(403, 'Herkunft nicht erlaubt');
+        }
+    } elseif (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen', 'meldungStatus', 'testerListe', 'testerLoeschen'], true))) {
         fehler(403, 'Herkunft nicht erlaubt');
     }
 
@@ -101,7 +127,8 @@ try {
     }
 
     $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST', 'market' => 'POST',
-        'feedback' => 'POST', 'meldungen' => 'GET', 'meldungStatus' => 'POST'];
+        'feedback' => 'POST', 'meldungen' => 'GET', 'meldungStatus' => 'POST',
+        'testerAnmeldung' => 'POST', 'testerListe' => 'GET', 'testerLoeschen' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
         fehler(404, 'Unbekannte Aktion');
     }
@@ -114,6 +141,9 @@ try {
         $pdo = Db::verbinde($config['db']);
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
+        if ($aktion === 'testerAnmeldung') {
+            testerWeiter('tester-technisch');
+        }
         fehler(500, 'Datenbank nicht erreichbar – Zugangsdaten in config.php prüfen');
     }
 
@@ -127,12 +157,17 @@ try {
             $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
             $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
             $pdo->query('SELECT status, note FROM feedback LIMIT 1');
+            $pdo->query('SELECT 1 FROM testers LIMIT 1');
         }
     } catch (PDOException $e) {
         error_log('TagCheck: ' . $e->getMessage());
+        if ($aktion === 'testerAnmeldung') {
+            testerWeiter('tester-technisch');
+        }
         fehler(500, 'Datenbankfehler – wurde schema.sql importiert?');
     }
-    if (!$imLimit) {
+    // Das Formular bekommt keine JSON-Fehlerseite, sondern kommt mit einer Meldung zurück (siehe unten)
+    if (!$imLimit && $aktion !== 'testerAnmeldung') {
         header('Retry-After: ' . RateLimit::FENSTER_SEKUNDEN);
         fehler(429, 'Zu viele Anfragen, bitte kurz warten');
     }
@@ -142,12 +177,15 @@ try {
     }
 
     // Geschützter Abruf und Status der Rückmeldungen (Schlüssel nur in einer Kopfzeile, nie in der Adresse)
-    if ($aktion === 'meldungen' || $aktion === 'meldungStatus') {
+    if (in_array($aktion, ['meldungen', 'meldungStatus', 'testerListe', 'testerLoeschen'], true)) {
         // Eigene Kopfzeile statt Authorization: Die reicht Apache/FastCGI (Plesk) nicht immer an PHP weiter
         $schluessel = (string) ($_SERVER['HTTP_X_TAGCHECK_SCHLUESSEL'] ?? '');
         if (!Rueckmeldung::schluesselPasst((string) ($config['feedback_key'] ?? ''), $schluessel)) {
             fehler(403, 'Schlüssel fehlt oder ist falsch (feedback_key in config.php)');
         }
+    }
+    if ($aktion === 'testerListe') {
+        antworte(200, ['ok' => true, 'data' => ['tester' => (new Tester($pdo))->liste()]]);
     }
     if ($aktion === 'meldungen') {
         $seit = $_GET['seit'] ?? null;
@@ -160,6 +198,31 @@ try {
             fehler(400, 'status muss neu, erledigt oder verworfen sein');
         }
         antworte(200, ['ok' => true, 'data' => ['meldungen' => (new Rueckmeldung($pdo))->liste($seit, $status)]]);
+    }
+
+    // Anmeldeformular für den Play-Store-Test (tagcheck.info/app.html): ein Formular ohne JavaScript,
+    // deshalb kein JSON, sondern eine Weiterleitung zurück auf die Seite (mit Meldung per Sprungmarke)
+    if ($aktion === 'testerAnmeldung') {
+        if (!$imLimit) {
+            testerWeiter('tester-zuviele');
+        }
+        // Honeypot: Menschen sehen das Feld nicht; Bots füllen es und bekommen trotzdem ein "Danke"
+        if (trim((string) ($_POST['homepage'] ?? '')) !== '') {
+            testerWeiter('tester-danke');
+        }
+        $adresse = Tester::email($_POST['email'] ?? null);
+        if ($adresse === null) {
+            testerWeiter('tester-fehler');
+        }
+        if (($_POST['einwilligung'] ?? '') === '') {
+            testerWeiter('tester-einwilligung');
+        }
+        $tester = new Tester($pdo);
+        if ($tester->zuViele()) {
+            testerWeiter('tester-zuviele');
+        }
+        $tester->eintragen($adresse, Tester::sprache($_POST['sprache'] ?? null));
+        testerWeiter('tester-danke');
     }
 
     // action=check und action=checkImages
@@ -180,10 +243,15 @@ try {
             'market' => Validator::market($eingabe),
             'feedback' => Validator::feedback($eingabe),
             'meldungStatus' => Validator::meldungStatus($eingabe),
+            'testerLoeschen' => Validator::testerLoeschen($eingabe),
             default => Validator::check($eingabe),
         };
     } catch (ValidierungsFehler $e) {
         fehler(400, $e->getMessage());
+    }
+
+    if ($aktion === 'testerLoeschen') {
+        antworte(200, ['ok' => true, 'data' => ['geloescht' => (new Tester($pdo))->loescheAlle()]]);
     }
 
     if ($aktion === 'meldungStatus') {
@@ -230,5 +298,8 @@ try {
     antworte(200, ['ok' => true, 'data' => $daten]);
 } catch (Throwable $e) {
     error_log('TagCheck: ' . $e);
+    if (($_GET['action'] ?? '') === 'testerAnmeldung') {
+        testerWeiter('tester-technisch');
+    }
     fehler(500, 'Interner Fehler');
 }

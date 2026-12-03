@@ -34,6 +34,7 @@
       <a href="#pruefen">Anzeige prüfen</a>
       <a href="#ergebnis">Ergebnis</a>
       <a href="#probleme">Probleme</a>
+      <a href="#tester">Tester gesucht</a>
     </nav>
     <a class="sprache" href="en/app.html" hreflang="en" lang="en">English</a>
   </header>
@@ -42,6 +43,7 @@
     <div class="wrap app-kopf">
       <h1>TagCheck für Android<!-- beta:schild --><span class="beta-schild">Beta</span><!-- /beta:schild --></h1>
       <p class="nutzen">Eine Anzeige aus der Kleinanzeigen-App an TagCheck schicken und sofort sehen, worauf du achten solltest.</p>
+      <p class="tester-hinweis"><strong>Android-Tester für den Play Store gesucht</strong> – <a href="#tester">hier eintragen</a></p>
       <div class="knoepfe">
         <!-- APP-LINK: build.mjs setzt die APK der aktuellen Version aus app/version.json (siehe docs/APP.md) -->
         <a class="knopf primaer" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.2.0/tagcheck-1.2.0.apk"><span>App herunterladen (APK)</span><span class="knopf-version">Version <!-- version:app -->1.2.0<!-- /version:app --></span></a>
@@ -67,6 +69,31 @@
           <p>Danach kannst du die Erlaubnis „Aus dieser Quelle zulassen“ wieder ausschalten. Lade die Datei nur über diese Seite herunter.</p>
           <h3>Neue Version</h3>
           <p>Die App aktualisiert sich noch nicht selbst. Lade die neue Datei hier herunter und installiere sie genauso über die alte. Deine Einstellungen bleiben erhalten.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tester">
+      <div class="wrap app-abschnitt breit">
+        <div class="tester-karte">
+          <h2>Tester für den Play Store gesucht</h2>
+          <p>TagCheck soll auch im Google Play Store erscheinen. Dafür verlangt Google einen geschlossenen Test: mindestens 12 Tester, die die App 14 Tage lang installiert lassen. Mehr musst du nicht tun. Du brauchst ein Android-Handy.</p>
+          <p>Trag hier die Adresse ein, mit der du im Play Store angemeldet bist (Gmail oder eine andere Google-Konto-Adresse). Ich trage sie in die Tester-Liste der Google Play Console ein, damit du teilnehmen kannst. Eine E-Mail bekommst du nicht: Sobald der Test startet, steht der Link zur Teilnahme unten auf dieser Seite.</p>
+          <p class="tester-meldung ok" id="tester-danke" role="status">Danke, du bist eingetragen! Du bekommst keine E-Mail. Sobald der Test startet, steht hier auf dieser Seite der Link zur Teilnahme – schau dann einfach wieder vorbei.</p>
+          <p class="tester-meldung fehler" id="tester-fehler" role="alert">Diese Adresse sieht nicht richtig aus. Bitte gib die Adresse deines Google-Kontos ein, zum Beispiel name@gmail.com.</p>
+          <p class="tester-meldung fehler" id="tester-einwilligung" role="alert">Bitte setze den Haken bei der Einwilligung, sonst kann ich deine Adresse nicht eintragen.</p>
+          <p class="tester-meldung fehler" id="tester-zuviele" role="alert">Gerade sind zu viele Anmeldungen eingegangen. Bitte versuche es in einer Stunde noch einmal.</p>
+          <p class="tester-meldung fehler" id="tester-technisch" role="alert">Das hat gerade nicht geklappt. Bitte versuche es später noch einmal oder schreib an <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p>
+          <form class="tester-form" method="post" action="https://api.tagcheck.info/api.php?action=testerAnmeldung" autocomplete="on">
+            <input type="hidden" name="sprache" value="de">
+            <label for="tester-adresse">Adresse deines Google-Kontos</label>
+            <input id="tester-adresse" name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
+            <p class="hinweis">Gmail oder die Adresse, mit der du im Play Store angemeldet bist.</p>
+            <div class="tester-falle" aria-hidden="true"><label for="tester-homepage">Bitte leer lassen</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
+            <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>Meine Adresse wird nur für den Test genutzt und spätestens nach Ende des Tests gelöscht. (<a href="datenschutz.html#de">Datenschutzerklärung</a>)</span></label>
+            <button class="knopf primaer" type="submit">Als Tester eintragen</button>
+          </form>
+          <!-- playtest --><p class="hinweis">Der Link zum Test ist bald verfügbar. Schau dann einfach wieder hier vorbei.</p><!-- /playtest -->
         </div>
       </div>
     </section>

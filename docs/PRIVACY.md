@@ -28,8 +28,11 @@ to compare checksums.
   few details such as price and category. Only when you actively choose **“Looks right”** or
   **“Wrong assessment”** at the top of the result is a snapshot of the ad sent along (without seller name and
   photos, see “Feedback”).
+- Only if you sign up as a tester for the Play Store test (voluntary, with consent) is the email address
+  of your Google account stored until the test ends (see “Tester sign-up”).
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
-  third parties.
+  third parties (the only exception: the tester address in the Google Play Console, see “Tester
+  sign-up”).
 - Stored ad data is deleted when the ad has not been checked for **365 days**.
 - The **Android app** sends the same data as the extension; the differences are described in the
   section “Android app”.
@@ -206,9 +209,32 @@ yourself.
 ## Website tagcheck.info
 
 The website https://tagcheck.info sets no cookies, contains no tracking or analytics and loads
-nothing from other servers (no external fonts, scripts or images). Visiting it only produces the
+nothing from other servers (no external fonts, scripts or images). Only the sign-up form for the Play
+Store test (see below) sends the entered address to `api.tagcheck.info` when submitted. Visiting it only produces the
 usual web server access logs described above. Links to the stores, to GitHub (download of the Android
 app) or to Ko-fi only open the provider's page when clicked; their privacy policies then apply.
+
+## Tester sign-up for the Play Store test
+
+On https://tagcheck.info/app.html you can sign up as a tester for the closed test of the Android app
+in the Google Play Store. This is voluntary and only possible with your **consent** (checkbox in the
+form).
+
+- **What is stored:** the email address of your Google account, the time of the sign-up and the
+  language of the page (German or English). No IP address is stored; for protection against abuse
+  only the IP hash of the request limit applies (see “IP address”).
+- **Purpose:** the address is used solely to add you to the tester list in the Google Play Console so
+  that you can take part in the test. I will not send you an email.
+- **Disclosure:** by adding you to the tester list, Google (Google Play) processes your address under
+  its own privacy policy. I do not pass it on otherwise.
+- **Deletion:** at the latest when the test ends I delete all addresses on the server; a daily
+  clean-up deletes them after 90 days in any case. I then also remove you from the tester list in
+  the Play Console.
+- **Withdrawal:** you can withdraw your consent at any time with an email to info@tagcheck.info; I
+  then delete your address (also from the tester list). Processing that has already taken place is not
+  affected.
+- **Protection against abuse:** the form has a hidden field that only programs fill in, and a limit
+  on new entries per hour. Addresses entered twice are ignored.
 
 ## Android app
 
@@ -247,6 +273,8 @@ Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buy
 to protect the service from abuse. Only checksums and a few details needed for this purpose are
 stored; individuals cannot readily be identified from them. You explicitly send feedback yourself;
 the legitimate interest is to detect wrong assessments and to improve the detection.
+The tester sign-up is based on your **consent** (Art. 6(1)(a) GDPR), which you give with the checkbox
+in the form and can withdraw at any time.
 
 ## Retention
 
@@ -256,6 +284,7 @@ the legitimate interest is to detect wrong assessments and to improve the detect
 | Sentence checksums | 365 days after the sentence was last transmitted |
 | Market price reports (with IP hash) | count for 24 hours, deleted after 2 days |
 | Feedback with snapshot (with IP hash) | 180 days after the last change |
+| Tester address (email, time, language) | after the Play Store test ends, at the latest after 90 days |
 | IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |
 | Server comparison results in the browser | invalid after 24 hours, see above |
 | Search results in the browser | invalid after 60 days, see above |
@@ -268,6 +297,9 @@ described above. No data is sold or used for advertising.
 **Reverse image search:** only when you click **Lens**, **TinEye** or **Bing** does a new tab open
 at the respective provider (Google, TinEye or Microsoft) and the photo address is sent there. Their
 privacy policies then apply.
+
+**Play Store test:** if you sign up as a tester, I add your address to the tester list in the Google Play
+Console; Google then processes it under its own privacy policy.
 
 **Support the project:** the link in the settings and the popup only opens
 https://ko-fi.com/tagcheck when clicked. No extension data is transmitted; the Ko-fi privacy
@@ -287,4 +319,5 @@ Under the General Data Protection Regulation you have the right of access, recti
 restriction of processing and objection, as well as the right to lodge a complaint with a data
 protection supervisory authority. The server does not know any users; stored entries can only be
 associated via the ad ID. You can stop the storage at any time by switching off "share anonymous
-hashes".
+hashes". You can withdraw your consent to the tester sign-up at any time by email to
+info@tagcheck.info.

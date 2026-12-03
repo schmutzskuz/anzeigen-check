@@ -111,6 +111,19 @@ CREATE TABLE IF NOT EXISTS feedback (
     KEY idx_feedback_status (status, updated_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Anmeldung für den geschlossenen Test im Google Play Store (Formular auf tagcheck.info/app.html):
+-- E-Mail-Adresse des Google-Kontos (klein geschrieben, eindeutig), Zeitpunkt und Sprache der Seite.
+-- Keine IP-Adresse. Abgerufen und gelöscht wird mit tools/tester.mjs; cron/cleanup.php löscht nach 90 Tagen.
+CREATE TABLE IF NOT EXISTS testers (
+    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    email      VARCHAR(254) CHARACTER SET ascii COLLATE ascii_general_ci NOT NULL,
+    lang       CHAR(2) CHARACTER SET ascii NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_testers_email (email),
+    KEY idx_testers_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Nachrüsten für Datenbanken aus Backend 1.3.x (Tabelle feedback ohne status/note). Läuft auch
 -- mehrfach ohne Fehler, in MySQL und MariaDB (ohne "ADD COLUMN IF NOT EXISTS").
 SET @tc_fehlt = (SELECT COUNT(*) = 0 FROM information_schema.COLUMNS

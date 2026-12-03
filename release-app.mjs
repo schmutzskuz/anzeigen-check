@@ -45,7 +45,12 @@ export function leseVersion(datei = join(APP, 'version.json')) {
   if (!/^\d+\.\d+\.\d+$/.test(v.versionName ?? '')) abbrechen('app/version.json: versionName muss wie 1.0.0 aussehen.');
   if (!Number.isInteger(v.versionCode) || v.versionCode < 1) abbrechen('app/version.json: versionCode muss eine ganze Zahl ab 1 sein.');
   if (typeof v.beta !== 'boolean') abbrechen('app/version.json: beta muss true oder false sein.');
-  return v;
+  // Link zum geschlossenen Test im Play Store; leer = "bald verfügbar" auf der Webseite (app.html#tester)
+  const test = v.playTestUrl ?? '';
+  if (typeof test !== 'string' || (test !== '' && !/^https:\/\/play\.google\.com\/[\w\-./?=&%]+$/.test(test))) {
+    abbrechen('app/version.json: playTestUrl muss leer sein oder eine https://play.google.com/…-Adresse.');
+  }
+  return { ...v, playTestUrl: test };
 }
 
 /** Liest eine Java-.properties-Datei (Schlüssel=Wert, Kommentare, Backslash-Escapes). */

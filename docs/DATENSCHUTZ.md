@@ -28,8 +28,11 @@ Prüfsummen abgleichen.
   Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie. Nur wenn du oben im Ergebnis
   aktiv **„Passt“** oder **„Falsch bewertet“** wählst, geht eine Momentaufnahme der Anzeige mit
   (ohne Verkäufername und Fotos, siehe „Rückmeldungen“).
+- Nur wenn du dich als Tester für den Play-Store-Test einträgst (freiwillig, mit Einwilligung), wird die
+  E-Mail-Adresse deines Google-Kontos bis zum Ende des Tests gespeichert (siehe „Tester-Anmeldung“).
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft und
-  nicht an Dritte weitergegeben.
+  nicht an Dritte weitergegeben (einzige Ausnahme: die Tester-Adresse in der Google Play Console, siehe
+  „Tester-Anmeldung“).
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
   geprüft wurde.
 - Die **Android-App** überträgt dasselbe wie die Erweiterung; was dort anders ist, steht im
@@ -221,9 +224,32 @@ Mal ausdrücklich selbst.
 
 Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking und keine
 Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
-Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
+Bilder). Nur das Anmeldeformular für den Play-Store-Test (siehe unten) sendet beim Absenden die
+eingegebene Adresse an `api.tagcheck.info`. Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
 an. Links zu den Stores, zu GitHub (Download der Android-App) oder zu Ko-fi öffnen erst beim Klick die
 Seite des jeweiligen Anbieters; dann gelten dessen Datenschutzbestimmungen.
+
+## Tester-Anmeldung für den Play-Store-Test
+
+Auf https://tagcheck.info/app.html kannst du dich als Tester für den geschlossenen Test der Android-App
+im Google Play Store eintragen. Das ist freiwillig und nur mit deiner **Einwilligung** (Haken im
+Formular) möglich.
+
+- **Was gespeichert wird:** die E-Mail-Adresse deines Google-Kontos, der Zeitpunkt der Anmeldung und
+  die Sprache der Seite (Deutsch oder Englisch). Es wird keine IP-Adresse gespeichert; für den
+  Missbrauchsschutz gilt nur der IP-Hash des Anfragelimits (siehe „IP-Adresse“).
+- **Zweck:** Die Adresse wird allein dafür genutzt, dich in die Tester-Liste der Google Play Console
+  einzutragen, damit du an dem Test teilnehmen kannst. Eine E-Mail bekommst du von mir nicht.
+- **Weitergabe:** Mit dem Eintrag in die Tester-Liste verarbeitet Google (Google Play) deine Adresse
+  nach seinen eigenen Datenschutzbestimmungen. Sonst gebe ich sie nicht weiter.
+- **Löschung:** Spätestens nach dem Ende des Tests lösche ich alle Adressen auf dem Server; ein
+  tägliches Aufräumen löscht sie in jedem Fall nach 90 Tagen. Ich entferne dich dann auch aus der
+  Tester-Liste der Play Console.
+- **Widerruf:** Du kannst deine Einwilligung jederzeit mit einer E-Mail an info@tagcheck.info
+  widerrufen; dann lösche ich deine Adresse (auch in der Tester-Liste). Bereits erfolgte Verarbeitung
+  bleibt davon unberührt.
+- **Schutz vor Missbrauch:** Das Formular hat ein verstecktes Feld, das nur Programme ausfüllen, und
+  eine Obergrenze für neue Einträge je Stunde. Doppelt eingetragene Adressen werden ignoriert.
 
 ## Android-App
 
@@ -264,6 +290,8 @@ liegt darin, Käufer vor Betrug zu warnen und den Dienst vor Missbrauch zu schü
 werden nur Prüfsummen und wenige Angaben, die für diesen Zweck nötig sind; Personen lassen sich
 daraus nicht ohne Weiteres erkennen. Rückmeldungen übermittelst du ausdrücklich selbst; das
 berechtigte Interesse liegt darin, Fehleinschätzungen zu erkennen und die Erkennung zu verbessern.
+Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
+Haken im Formular erteilst und jederzeit widerrufen kannst.
 
 ## Speicherdauer
 
@@ -273,6 +301,7 @@ berechtigte Interesse liegt darin, Fehleinschätzungen zu erkennen und die Erken
 | Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
 | Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen gelöscht |
 | Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Änderung |
+| Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach dem Ende des Play-Store-Tests, spätestens nach 90 Tagen |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
 | Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
 | Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |
@@ -285,6 +314,9 @@ Nutzer der Erweiterung weiter. Es werden keine Daten verkauft oder für Werbung 
 **Fotos rückwärts suchen:** Erst wenn du auf **Lens**, **TinEye** oder **Bing** klickst, öffnet
 sich ein neuer Tab beim jeweiligen Anbieter (Google, TinEye bzw. Microsoft) und die Adresse des
 Fotos wird dorthin übermittelt. Dann gelten deren Datenschutzbestimmungen.
+
+**Play-Store-Test:** Wenn du dich als Tester einträgst, trage ich deine Adresse in die Tester-Liste der
+Google Play Console ein; Google verarbeitet sie dann nach den eigenen Datenschutzbestimmungen.
 
 **Projekt unterstützen:** Der Link in den Einstellungen und im Popup öffnet erst beim Klick die
 Seite https://ko-fi.com/tagcheck. Dabei werden keine Daten der Erweiterung übertragen; es gelten
@@ -304,4 +336,5 @@ Nach der Datenschutz-Grundverordnung hast du das Recht auf Auskunft, Berichtigun
 Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei einer
 Datenschutz-Aufsichtsbehörde zu beschweren. Der Server kennt keine Nutzer; gespeicherte Einträge
 lassen sich nur über die Anzeigen-ID zuordnen. Du kannst das Speichern jederzeit beenden, indem
-du „Anonyme Hashes teilen“ ausschaltest.
+du „Anonyme Hashes teilen“ ausschaltest. Deine Einwilligung zur Tester-Anmeldung kannst du jederzeit
+per E-Mail an info@tagcheck.info widerrufen.

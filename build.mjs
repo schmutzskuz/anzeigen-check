@@ -570,6 +570,28 @@ function schreibeBeta(datei, sprache) {
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
+/* ---------- Link zum Play-Store-Test auf der Webseite ---------- */
+
+/**
+ * Füllt <!-- playtest --> … <!-- /playtest --> in app.html (DE/EN): mit "playTestUrl" aus
+ * app/version.json der Knopf "Jetzt am Test teilnehmen", ohne den Hinweis "bald verfügbar".
+ * Die Adresse prüft leseVersion() (nur https://play.google.com/…).
+ */
+function schreibePlayTest(datei, sprache) {
+  const url = APP_VERSION.playTestUrl;
+  const de = sprache === 'de';
+  const block = url
+    ? `<a class="knopf primaer" href="${html(url)}" rel="noopener">${de ? 'Jetzt am Test teilnehmen' : 'Join the test now'}</a>`
+    : `<p class="hinweis">${de
+      ? 'Der Link zum Test ist bald verfügbar. Schau dann einfach wieder hier vorbei.'
+      : 'The link to the test will be available soon. Please check back here.'}</p>`;
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  const neu = text.replace(/<!-- playtest -->[\s\S]*?<!-- \/playtest -->/, () => `<!-- playtest -->${block}<!-- /playtest -->`);
+  if (neu === text && !text.includes('<!-- playtest -->')) abbrechen(`website/${datei}: Markierung <!-- playtest --> fehlt.`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
 function impressumSeite() {
   const a = Object.fromEntries(Object.entries(ANBIETER).map(([k, v]) => [k, html(v)]));
   const anschrift = (land) => `<p>${a.name}<br>${a.strasse}<br>${a.ort}<br>${land}</p>`;
@@ -623,6 +645,7 @@ for (const [datei, sprache] of [['neu.html', 'de'], ['en/neu.html', 'en']]) {
 const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en'], ['en/neu.html', 'en']];
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
+for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

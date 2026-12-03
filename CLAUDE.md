@@ -57,7 +57,7 @@ anzeigen-check/
 ├── backend/
 │   ├── public/
 │   │   └── api.php              # einziger Einstiegspunkt, Routing über ?action=
-│   ├── src/                     # Db.php, Matcher.php, RateLimit.php, Validator.php
+│   ├── src/                     # Db.php, Matcher.php, RateLimit.php, Validator.php, Rueckmeldung.php, Tester.php
 │   ├── config.example.php
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
@@ -65,6 +65,7 @@ anzeigen-check/
 ├── release-app.mjs              # signierte Release-APK dist/tagcheck-<Version>.apk, GitHub-Release
 ├── tools/
 │   ├── meldungen.mjs            # Rückmeldungen abrufen, Übersicht, Status setzen, Testfall erzeugen
+│   ├── tester.mjs               # Tester für den Play-Store-Test: Liste (kommagetrennt), alle löschen
 │   └── nachrechnen.cjs          # Momentaufnahme mit den aktuellen Regeln nachrechnen
 ├── tests/                       # ALLE Tests (siehe tests/LIESMICH.md)
 │   ├── alle.mjs                 # node tests/alle.mjs – Build + alle schnellen Tests
@@ -334,6 +335,21 @@ Umgesetzt so:
   neuerem `versionCode` „Update verfügbar“ mit Link auf die APK der Version (Rückfall in der App:
   `releases/latest`). Deshalb immer erst das Release, dann pushen (siehe GitHub-Release).
 - `gh` ist installiert (`C:\Program Files\GitHub CLI`); in älteren Sitzungen fehlt es im PATH.
+- **Play-Store-Test (Backend 1.6.0):** Google verlangt für die Freigabe einen geschlossenen Test (mind. 12
+  Tester, 14 Tage). `website/app.html` und `en/app.html` haben dafür den Abschnitt `#tester` (Formular ohne
+  JavaScript, das an `api.tagcheck.info/api.php?action=testerAnmeldung` schickt; der Server leitet mit
+  303 zurück auf `app.html#tester-danke` bzw. `#tester-fehler`, `-einwilligung`, `-zuviele`, `-technisch`,
+  die Meldungen zeigt nur CSS per `:target`) und einen Hinweis ganz oben; die Startseiten (DE/EN) haben
+  unter den Download-Knöpfen die Zeile „Android-Tester für den Play Store gesucht“. Schutz: Honeypot
+  `homepage`, nur Herkunft `https://www.tagcheck.info`/`https://tagcheck.info`, IP-Hash-Rate-Limit, höchstens
+  30 neue Adressen je Stunde und 1000 insgesamt, doppelte Adressen still ignoriert; es wird keine IP
+  gespeichert. Tabelle `testers` (E-Mail klein geschrieben, Zeitpunkt, Sprache); `cron/cleanup.php` löscht
+  nach 90 Tagen. **Ablauf:** `node tools/tester.mjs` listet die Adressen (und kommagetrennt zum Einfügen in
+  die Play-Console-Liste), nach dem Test `node tools/tester.mjs --loeschen-alle` (und die Liste in der Play
+  Console leeren). Der Teilnahme-Link kommt in `app/version.json` → `playTestUrl` (nur
+  `https://play.google.com/…`, leer = „bald verfügbar“); `node build.mjs` schreibt ihn zwischen die
+  Markierungen `<!-- playtest -->` auf app.html. Nur die Webseite ändert sich, keine neue APK nötig.
+  Datenschutz: Einwilligung, Weitergabe an Google (Play Console), Löschung, Widerruf (DE/EN).
 - Noch offen: Play Store, automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
@@ -565,6 +581,13 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   `{ ids[] (1–100), status (neu|erledigt|verworfen), notiz? (≤ 300, ohne HTML; fehlt = unverändert,
   "" = löschen) }` → `{ geaendert: [ids] }` (vorhandene Nummern). `updated_at` bleibt; eine erneute
   Meldung desselben Nutzers setzt den Status wieder auf `neu`.
+- `POST api.php?action=testerAnmeldung` (Backend 1.6.0) – das Formular auf der Webseite (kein JSON,
+  `application/x-www-form-urlencoded`: `email`, `einwilligung`, `sprache` de|en, Honeypot `homepage`). Nur mit
+  Origin `https://www.tagcheck.info` oder `https://tagcheck.info` (sonst 403, auch die Erweiterungen
+  nicht). Antwort immer `303` zurück auf die Seite (Ziel fest eingebaut) mit Sprungmarke; unerwartete
+  Fehler (z. B. Tabelle fehlt) `#tester-technisch`.
+- `GET api.php?action=testerListe` und `POST api.php?action=testerLoeschen` `{ alle: true }` – nur mit
+  Kopfzeile `X-TagCheck-Schluessel` wie `meldungen`, ohne fremden Origin (Werkzeug `tools/tester.mjs`).
 - `POST api.php?action=check`
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
   → speichert (wenn `share`) und liefert:
@@ -615,13 +638,15 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 - `market_reports`: platform, query_hash BIGINT UNSIGNED, reporter_hash CHAR(64) (SHA-256 aus IP + Salt),
   median_cents, price_count, reported_at; gilt 24 h, Cronjob löscht nach 2 Tagen. (`market_prices`
   aus Backend 0.9.0 wird nicht mehr genutzt.)
+- `testers`: email VARCHAR(254) ascii, eindeutig ohne Groß-/Kleinschreibung; lang CHAR(2); created_at
+  (Anmeldung für den Play-Store-Test; keine IP); Cronjob löscht nach 90 Tagen
 - `rate_limit`: ip_hash, window_start, count
 - `feedback`: platform, ad_id, reporter_hash CHAR(64), client, version, verdict, score, reasons (JSON), status
   (neu/erledigt/verworfen, Standard neu), note VARCHAR(300) NULL (nachgerüstet am Ende von `schema.sql`),
   comment VARCHAR(300) NULL, snapshot (JSON), created_at, updated_at; UNIQUE (platform, ad_id,
   reporter_hash); Cronjob löscht nach 180 Tagen (`updated_at`)
-- `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage, Rückmeldungen nach 180 Tagen
-  und alte `rate_limit`-Zeilen.
+- `cron/cleanup.php`: löscht `ads` mit `last_seen` älter als 365 Tage, Rückmeldungen nach 180 Tagen,
+  Tester-Adressen nach 90 Tagen und alte `rate_limit`-Zeilen.
   Die Frist steht auch in `docs/DATENSCHUTZ.md` und `docs/INSTALL.md`.
 
 ---

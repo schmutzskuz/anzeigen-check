@@ -6,6 +6,26 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.6.0 (Webseite) – 03.12.2026
+
+- Neu: Anmeldung für den geschlossenen Test im Google Play Store. `app.html` (DE/EN) hat den Abschnitt
+  „Tester für den Play Store gesucht“ (`#tester`) mit Eingabefeld für die Google-Konto-Adresse, Pflicht-Haken
+  zur Einwilligung und Bestätigung auf der Seite (kein JavaScript, keine E-Mail; die Meldungen zeigt CSS über
+  Sprungmarken). Dazu ein Hinweis ganz oben auf `app.html` und eine Zeile unter den Download-Knöpfen der
+  Startseiten (DE/EN). Eine Stelle für den Teilnahme-Link steuert `playTestUrl` in `app/version.json` (leer =
+  „bald verfügbar“, sonst Knopf „Jetzt am Test teilnehmen“; nur `https://play.google.com/…`).
+- Backend: Tabelle `testers` (**schema.sql neu importieren**), `action=testerAnmeldung` (Formular, Weiterleitung
+  zurück auf die Seite), `testerListe` und `testerLoeschen` mit dem Schlüssel von `meldungen`. Schutz: Prüfung der
+  Adresse, doppelte Adressen ignoriert, Honeypot, nur Herkunft tagcheck.info, IP-Hash-Rate-Limit, höchstens
+  30 neue Adressen je Stunde und 1000 insgesamt; keine IP gespeichert. `cron/cleanup.php` löscht Adressen
+  nach 90 Tagen; `health` prüft die neue Tabelle.
+- Neues Werkzeug `tools/tester.mjs`: Adressen auflisten (auch kommagetrennt für die Play Console),
+  `--loeschen-alle` nach dem Test.
+- Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Zweck, Einwilligung, Weitergabe an Google (Play Console),
+  Löschung nach dem Test und Widerruf per E-Mail; Speicherdauer und Kurzfassung ergänzt.
+- Erweiterung (1.2.0) und App (1.2.0) unverändert; `app/version.json` hat nur das neue Feld, die APK bleibt
+  dieselbe.
+
 ## Backend 1.5.1 (Webseite) – 03.12.2026
 
 - Webseite (DE/EN): Die Installationsanleitung (`app.html`) erklärt die Meldung von Google Play Protect

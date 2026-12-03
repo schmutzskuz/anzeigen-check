@@ -34,6 +34,7 @@
       <a href="#check">Check a listing</a>
       <a href="#result">Result</a>
       <a href="#trouble">Problems</a>
+      <a href="#tester">Testers wanted</a>
     </nav>
     <a class="sprache" href="../app.html" hreflang="de" lang="de">Deutsch</a>
   </header>
@@ -42,6 +43,7 @@
     <div class="wrap app-kopf">
       <h1>TagCheck for Android<!-- beta:schild --><span class="beta-schild">Beta</span><!-- /beta:schild --></h1>
       <p class="nutzen">Send a listing from the Kleinanzeigen app to TagCheck and see at once what to watch out for.</p>
+      <p class="tester-hinweis"><strong>Android testers wanted for the Play Store</strong> – <a href="#tester">sign up here</a></p>
       <div class="knoepfe">
         <!-- APP-LINK: build.mjs setzt die APK der aktuellen Version aus app/version.json (siehe docs/APP.md) -->
         <a class="knopf primaer" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.2.0/tagcheck-1.2.0.apk"><span>Download the app (APK)</span><span class="knopf-version">Version <!-- version:app -->1.2.0<!-- /version:app --></span></a>
@@ -67,6 +69,31 @@
           <p>Afterwards you can turn “Allow from this source” off again. Only download the file via this page.</p>
           <h3>New versions</h3>
           <p>The app does not update itself yet. Download the new file here and install it over the old one in the same way. Your settings are kept.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="tester">
+      <div class="wrap app-abschnitt breit">
+        <div class="tester-karte">
+          <h2>Testers wanted for the Play Store</h2>
+          <p>TagCheck is meant to appear in the Google Play Store as well. Google requires a closed test for that: at least 12 testers who keep the app installed for 14 days. That is all you have to do. You need an Android phone.</p>
+          <p>Enter the address you are signed in with in the Play Store (Gmail or another Google account address). I will add it to the tester list in the Google Play Console so that you can take part. You will not receive an email: as soon as the test starts, the link to join appears at the bottom of this page.</p>
+          <p class="tester-meldung ok" id="tester-danke" role="status">Thank you, you are signed up! You will not get an email. As soon as the test starts, the link to join will appear on this page – just come back then.</p>
+          <p class="tester-meldung fehler" id="tester-fehler" role="alert">This address does not look right. Please enter the address of your Google account, for example name@gmail.com.</p>
+          <p class="tester-meldung fehler" id="tester-einwilligung" role="alert">Please tick the consent box, otherwise I cannot add your address.</p>
+          <p class="tester-meldung fehler" id="tester-zuviele" role="alert">Too many sign-ups have just come in. Please try again in an hour.</p>
+          <p class="tester-meldung fehler" id="tester-technisch" role="alert">That did not work just now. Please try again later or write to <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p>
+          <form class="tester-form" method="post" action="https://api.tagcheck.info/api.php?action=testerAnmeldung" autocomplete="on">
+            <input type="hidden" name="sprache" value="en">
+            <label for="tester-adresse">Address of your Google account</label>
+            <input id="tester-adresse" name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
+            <p class="hinweis">Gmail or the address you are signed in with in the Play Store.</p>
+            <div class="tester-falle" aria-hidden="true"><label for="tester-homepage">Please leave empty</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
+            <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>My address is only used for the test and will be deleted at the latest when the test ends. (<a href="../datenschutz.html#en">Privacy policy</a>)</span></label>
+            <button class="knopf primaer" type="submit">Sign up as a tester</button>
+          </form>
+          <!-- playtest --><p class="hinweis">The link to the test will be available soon. Please check back here.</p><!-- /playtest -->
         </div>
       </div>
     </section>

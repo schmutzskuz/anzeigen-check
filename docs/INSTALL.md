@@ -141,7 +141,8 @@ Richtig ist diese Antwort:
 
 ### 10. Täglichen Cronjob einrichten
 
-Er löscht Anzeigen, die seit 365 Tagen niemand mehr geöffnet hat.
+Er löscht Anzeigen, die seit 365 Tagen niemand mehr geöffnet hat, außerdem Rückmeldungen nach 180 Tagen und
+die Adressen der Play-Store-Tester nach 90 Tagen.
 
 1. Bei `api.tagcheck.info` auf **Geplante Aufgaben** → **Aufgabe hinzufügen**.
 2. Aufgabentyp: **PHP-Skript ausführen**.

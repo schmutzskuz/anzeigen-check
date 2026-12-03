@@ -246,6 +246,16 @@ final class Validator
         ];
     }
 
+    /** Löschen aller Tester-Adressen: ausdrücklich { "alle": true }, sonst nichts (Schutz vor Versehen). */
+    public static function testerLoeschen(mixed $eingabe): bool
+    {
+        $e = self::nurFelder(self::objekt($eingabe), ['alle'], '');
+        if (($e['alle'] ?? null) !== true) {
+            throw new ValidierungsFehler('alle muss true sein');
+        }
+        return true;
+    }
+
     private static function momentaufnahme(mixed $wert): array
     {
         $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis', 'treffer'], 'snapshot.');

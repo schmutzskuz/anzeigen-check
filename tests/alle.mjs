@@ -27,6 +27,7 @@ const liste = [
   ...readdirSync(join(TESTS, 'node')).filter((d) => d.endsWith('.cjs')).sort().map((d) => join(TESTS, 'node', d)),
   join(TESTS, 'api', 'api.cjs'),
   join(TESTS, 'api', 'feedback.cjs'),
+  join(TESTS, 'api', 'tester.cjs'),
   join(TESTS, 'chrome', 'xss.cjs'),
   join(TESTS, 'chrome', 'rueckmeldung.cjs'),
   join(TESTS, 'chrome', 'store.cjs'),
