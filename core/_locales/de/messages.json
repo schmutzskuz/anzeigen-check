@@ -368,6 +368,12 @@
   "ausklappen": {
     "message": "Ausklappen"
   },
+  "andereAnzeigeAnsehen": {
+    "message": "andere Anzeige ansehen"
+  },
+  "andereAnzeigenAnsehen": {
+    "message": "andere Anzeigen ansehen:"
+  },
   "keineAuffaelligkeiten": {
     "message": "Keine Auffälligkeiten gefunden."
   },

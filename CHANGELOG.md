@@ -6,6 +6,35 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 1.2.0, App 1.2.0 (Beta), Backend 1.5.0 – 03.12.2026
+
+- Panel (Erweiterung und App): Beim Grund „gleiches Foto“, „fast gleicher Text“, „Herstellerfoto“ oder
+  „gleicher Satz“ steht jetzt ein kleiner Link „andere Anzeige ansehen“ zur Gegen-Anzeige auf
+  kleinanzeigen.de (bei mehreren „andere Anzeigen ansehen: 1 · 2 · 3“), solange die Nummer bekannt ist.
+  Die Erweiterung öffnet einen neuen Tab, die App öffnet extern im Browser bzw. in der Kleinanzeigen-App
+  (nie im App-WebView). Nur geprüfte Anzeigen-IDs landen in der Adresse.
+- Rückmeldungen: Die Momentaufnahme enthält zusätzlich `treffer` – die Nummern der Gegen-Anzeigen mit
+  Foto-Abstand (Hamming) bzw. der Art des Treffers (Gesamttext oder Satz). Nur Anzeigennummern, keine
+  Personendaten; Datenschutzerklärung (DE/EN) und Store-Texte ergänzt. Das Backend nimmt `treffer` an und
+  prüft es streng; ältere Erweiterungen ohne `treffer` funktionieren weiter (**schema.sql muss nicht
+  neu importiert werden**).
+- `tools/meldungen.mjs` zeigt die Gegen-Anzeigen je Meldung mit Link, Abstand und Art.
+- Tests: `tests/node/treffer-1.2.0.cjs`, ergänzt in API-, Erweiterungs- und App-Test.
+
+### Für Nutzer
+
+- Bei „Gleiches Foto“, „Fast gleicher Text“ und ähnlichen Hinweisen kannst du jetzt mit „andere Anzeige
+  ansehen“ direkt die andere Anzeige öffnen und selbst vergleichen.
+- Meldest du eine Bewertung als falsch, gehen auch die Nummern dieser anderen Anzeigen mit; so lässt sich
+  der Fall besser prüfen.
+
+### For users
+
+- For hints such as “same photo” or “almost identical text” you can now open the other listing with “view
+  the other listing” and compare it yourself.
+- If you report an assessment as wrong, the numbers of those other listings are sent along so the case
+  can be reviewed more easily.
+
 ## Backend 1.4.3 (Webseite) – 01.12.2026
 
 - Webseite (DE/EN): neue Frage in der FAQ zur Chrome-Warnung „nicht vertrauenswürdig“ bei

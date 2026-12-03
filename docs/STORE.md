@@ -131,7 +131,7 @@ Kommunikation, Standort (die PLZ-Ziffern gehören zur Anzeige, nicht zum Nutzer)
 
 Falls ein Freitext zur Datennutzung verlangt wird:
 ```
-Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" below a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
+Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" at the top of a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums, numbers of listings with identical photos or texts; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
 ```
 
 ## Datenerhebung bei Firefox (AMO)
@@ -141,7 +141,8 @@ Firefox fragt die Datenerhebung nicht im Formular ab, sondern liest sie aus dem 
 
 - `websiteContent` – Prüfsummen von Fotos, Titel und Beschreibung, Preis, Kategorie; bei einer
   aktiven Rückmeldung („Passt“ / „Falsch bewertet“) auch Titel und Beschreibung im Klartext
-- `browsingActivity` – Nummer der geöffneten Anzeige
+- `browsingActivity` – Nummer der geöffneten Anzeige (bei einer Rückmeldung auch die Nummern von
+  Anzeigen mit gleichem Foto oder Text)
 
 Beide stehen unter `required`, weil die Store-Fassung den Server fest eingebaut hat. Firefox zeigt
 sie bei der Installation an. Mindestversion ist deshalb Firefox 140.

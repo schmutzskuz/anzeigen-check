@@ -198,7 +198,10 @@ Kommentar (höchstens 300 Zeichen). Nur dann – also erst auf deinen Klick – 
   Abzeichen, Versand oder Abholung, „Sicher bezahlen“, das „Aktiv seit“-Datum des Kontos,
   Privat/Gewerblich, Impressum, Zahl der Anzeigen und Bewertungen, ob der Verkäufername allgemein ist
   (z. B. „Privat“), sowie das Ergebnis des Preisvergleichs (mittlerer Preis, Zahl der Angebote,
-  Suchwörter).
+  Suchwörter),
+- die **Nummern der Anzeigen**, die TagCheck als Gegen-Anzeige zu einem gleichen Foto, Text oder Satz
+  gefunden hat (höchstens 10 je Liste), mit dem Abstand der Foto-Prüfsummen und der Art des Treffers.
+  Das sind nur öffentliche Anzeigennummern, keine Namen oder sonstigen Angaben zu Personen.
 
 Nicht übertragen werden Verkäufername, Nutzernummer, Postleitzahl, Ort und die Fotos selbst. Die
 Inhalte stammen aus der öffentlich einsehbaren Anzeige. Bitte schreibe keine persönlichen Angaben

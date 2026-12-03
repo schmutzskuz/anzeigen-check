@@ -45,7 +45,7 @@ pruefe('kein Verkäufername, keine Nutzernummer, keine Bildadresse, keine PLZ/Or
 pruefe('allgemeiner Name nur als Merkmal', m.snapshot.konto.allgemeinerName, true);
 pruefe('Kommentar auf 300 Zeichen', m.comment.length, 300);
 pruefe('Momentaufnahme: Felder', [Object.keys(m.snapshot).sort().join(), Object.keys(m.snapshot.konto).sort().join()],
-  ['anzeige,konto,preis', 'aktivSeit,allgemeinerName,anzeigenOnline,bewertungen,gewerblich,impressum']);
+  ['anzeige,konto,preis,treffer', 'aktivSeit,allgemeinerName,anzeigenOnline,bewertungen,gewerblich,impressum']);
 pruefe('Momentaufnahme: Anzeige', [m.snapshot.anzeige.titel, m.snapshot.anzeige.kategorieId, m.snapshot.anzeige.bilderAnzahl, m.snapshot.anzeige.fotoHashes, m.snapshot.anzeige.produktbild],
   ['Nintendo Switch 2 Konsole', '279', 1, [], true]);
 pruefe('Momentaufnahme: Preisvergleich', m.snapshot.preis, { median: 45000, anzahl: 12, kategorie: '279', suchanfrage: 'Nintendo Switch 2 Konsole', vonAnderen: false, fotoMedian: null, fotoAnzahl: null });

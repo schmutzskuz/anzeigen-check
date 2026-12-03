@@ -368,6 +368,12 @@
   "ausklappen": {
     "message": "Expand"
   },
+  "andereAnzeigeAnsehen": {
+    "message": "view the other listing"
+  },
+  "andereAnzeigenAnsehen": {
+    "message": "view the other listings:"
+  },
   "keineAuffaelligkeiten": {
     "message": "Nothing suspicious found."
   },

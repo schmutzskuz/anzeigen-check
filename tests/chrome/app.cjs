@@ -33,7 +33,7 @@ function antworte(o) {
   const html = (daten, ziel = url, status = 200) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8' }, data: daten, url: ziel });
   if (url.startsWith('https://api.tagcheck.info/api.php?action=')) {
     const aktion = url.split('action=')[1];
-    const daten = { check: { imageMatches: [], textMatches: [], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] }, feedback: { gespeichert: true } }[aktion];
+    const daten = { check: { imageMatches: o.data?.imageHashes?.length ? [{ adId: '3500000001', sameSeller: false, distance: 4, sellerRef: 1, photos: [o.data.imageHashes[0]] }] : [], textMatches: [{ adId: '3500000002', sameSeller: false, distance: 3 }], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] }, feedback: { gespeichert: true } }[aktion];
     return { status: 200, headers: { 'Content-Type': 'application/json' }, data: { ok: true, data: daten }, url };
   }
   // Neuere App-Version auf der Webseite; die fremde Download-Adresse muss die App verwerfen
@@ -227,6 +227,19 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Kurzzeile Preisvergleich', nachAbgleich.kurz.some((k) => /Preisvergleich/.test(k)), nachAbgleich);
     await foto(s, '2-ergebnis');
 
+    // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei gleichem Foto und Text, öffnet außerhalb der App
+    // Im Test findet auch die Suche das Foto bei weiteren Anzeigen: Herstellerfoto mit mehreren Gegen-Anzeigen
+    const grundLinks = await werte(s, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => li.querySelector('.ac-grund-link')).map((li) => ({ grund: li.querySelector('.ac-grund').firstChild.textContent, links: [...li.querySelectorAll('.ac-grund-link')].map((a) => [a.textContent, a.href]), kopf: li.querySelector('.ac-grund-links').firstChild.textContent }))");
+    const textGrund = grundLinks.find((g) => /Beschreibungstext/.test(g.grund));
+    const fotoGrund = grundLinks.find((g) => /Herstellerfoto/.test(g.grund));
+    pruefe('Gleicher Text: ein Link „andere Anzeige ansehen“', JSON.stringify(textGrund?.links) === JSON.stringify([['andere Anzeige ansehen', 'https://www.kleinanzeigen.de/s-anzeige/3500000002']]), textGrund);
+    pruefe('Mehrere Gegen-Anzeigen: „andere Anzeigen ansehen: 1 · 2 · 3“', fotoGrund?.links.length === 3 && fotoGrund.links.map(([text]) => text).join() === '1,2,3' && fotoGrund.kopf === 'andere Anzeigen ansehen:' && fotoGrund.links.every(([, href]) => /^https:[/][/]www[.]kleinanzeigen[.]de[/]s-anzeige[/][0-9]{6,20}$/.test(href)) && fotoGrund.links.some(([, href]) => href.endsWith('/3500000001')), fotoGrund);
+    await werte(s, "window.__geoeffnet.length = 0; document.querySelector('#ac-panel .ac-grund-link').click(); 'ok'");
+    await warte(200);
+    pruefe('Link zur Gegen-Anzeige öffnet extern (Plugin), nicht in der App', JSON.stringify(await werte(s, 'window.__geoeffnet')) === JSON.stringify(['https://www.kleinanzeigen.de/s-anzeige/3500000002']) && (await werte(s, 'location.pathname')) === '/index.html' && !!(await werte(s, "document.querySelector('#ac-panel')")), await werte(s, 'window.__geoeffnet'));
+    await werte(s, "window.__geoeffnet.length = 0; 'ok'");
+    await foto(s, 'gruende-mit-links');
+
     const ka = anfragen.filter((a) => a.url.startsWith('https://www.kleinanzeigen.de/'));
     pruefe('Kleinanzeigen: Desktop-Kennung, keine Cookies', ka.every((a) => /X11; Linux x86_64/.test(a.headers['User-Agent']) && !a.headers.Cookie), ka.map((a) => a.headers));
     const server = anfragen.filter((a) => a.url.startsWith('https://api.tagcheck.info/'));
@@ -283,6 +296,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const snap = inhalt.snapshot ?? {};
     pruefe('Melden: Momentaufnahme ohne Name, Nutzernummer und Bildadressen', [Object.keys(snap.konto ?? {}).includes('name'), JSON.stringify(snap).includes('img.kleinanzeigen'), 'id' in (snap.konto ?? {})], [false, false, false]);
     pruefe('Melden: Foto-Hashes aus der Prüfung', (snap.anzeige?.fotoHashes ?? []).length > 0 && snap.anzeige.fotoHashes.every((h) => /^[0-9a-f]{16}$/.test(h)), snap.anzeige?.fotoHashes);
+    const fotoTreffer = snap.treffer?.fotos ?? [];
+    pruefe('Melden: Treffer-Details (ID, Abstand, Art)', fotoTreffer.length >= 1 && fotoTreffer.length <= 10 && fotoTreffer[0].adId === '3500000001' && fotoTreffer[0].distanz === 4 && fotoTreffer.every((x) => x.art === 'herstellerfoto' && /^[0-9]{6,20}$/.test(x.adId) && Number.isInteger(x.distanz)) && JSON.stringify(snap.treffer.texte) === JSON.stringify([{ adId: '3500000002', art: 'text-fremder-verkaeufer' }]), snap.treffer);
     pruefe('Melden: Titel, Beschreibung, Preisvergleich', Boolean(snap.anzeige?.titel) && typeof snap.anzeige?.beschreibung === 'string' && snap.preis?.anzahl > 0, snap.preis);
     mz = await melden();
     pruefe('Melden: nur noch Dank und „Ändern“', mz.text === 'Danke für dein Feedback!Ändern' && mz.knoepfe.join() === 'Ändern' && !mz.formular, mz);

@@ -67,7 +67,20 @@ UMGEBUNG.starte().then(async (pfade) => {
   const s5 = JSON.parse(Buffer.from(hexSnapshot, 'hex').toString('utf8'));
   ok('Kommentar ohne Tags und spitze Klammern', !/[<>]/.test(gespeichert.c) && gespeichert.c === 'alert(1) Hallo fett 3 ‹ 5 › 2\nzweite Zeile', gespeichert.c);
   ok('Titel und Beschreibung ohne HTML/Steuerzeichen', s5.anzeige.titel === 'Titel' && s5.anzeige.beschreibung === 'A B C', s5.anzeige);
-  ok('Momentaufnahme neu aufgebaut (nur bekannte Felder)', Object.keys(s5).sort().join() === 'anzeige,konto,preis');
+  ok('Momentaufnahme neu aufgebaut (nur bekannte Felder)', Object.keys(s5).sort().join() === 'anzeige,konto,preis,treffer');
+  ok('ältere Erweiterung ohne Treffer: gespeichert als null', s5.treffer === null);
+
+  // ---------- Treffer-Details (ab Backend 1.5.0) ----------
+  const treffer = { fotos: [{ adId: '3500000001', distanz: 5, art: 'foto-fremder-verkaeufer' }, { adId: '3500000002', distanz: null, art: 'herstellerfoto' }],
+    texte: [{ adId: '3500000003', art: 'text-fremder-verkaeufer' }, { adId: '3500000004', art: 'textbaustein' }] };
+  r = await sende(meldung({ adId: '3600000006', snapshot: { ...snapshot(), treffer } }));
+  ok('Treffer-Details angenommen', r.s === 200, r.t);
+  const hexTreffer = sql("SELECT HEX(snapshot) FROM feedback WHERE ad_id = '3600000006'");
+  const s6 = JSON.parse(Buffer.from(hexTreffer, 'hex').toString('utf8'));
+  ok('Treffer-Details gespeichert (ID, Abstand, Art)', JSON.stringify(s6.treffer) === JSON.stringify(treffer), s6.treffer);
+  r = await sende(meldung({ adId: '3600000007', snapshot: { ...snapshot(), treffer: { fotos: [], texte: [] } } }));
+  ok('leere Treffer-Listen: null', r.s === 200 && JSON.parse(Buffer.from(sql("SELECT HEX(snapshot) FROM feedback WHERE ad_id = '3600000007'"), 'hex').toString('utf8')).treffer === null);
+  sql("DELETE FROM feedback WHERE ad_id IN ('3600000006', '3600000007')");
 
   // ---------- Validierung ----------
   const ungueltig = [
@@ -81,6 +94,17 @@ UMGEBUNG.starte().then(async (pfade) => {
     ['Foto-Hash', { snapshot: snapshot({ anzeige: { fotoHashes: ['xyz'] } }) }], ['Datum', { snapshot: snapshot({ konto: { aktivSeit: 'gestern' } }) }],
     ['Beschreibung zu lang', { snapshot: snapshot({ anzeige: { beschreibung: 'x'.repeat(6001) } }) }],
     ['Preis kein int', { snapshot: snapshot({ anzeige: { preisCent: '300' } }) }],
+    ['Treffer: keine Anzeigen-ID', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: 'javascript:alert(1)', distanz: 1, art: 'herstellerfoto' }], texte: [] } } }],
+    ['Treffer: Adresse statt ID', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: 'https://www.kleinanzeigen.de/s-anzeige/3500000001', art: 'textbaustein' }] } } }],
+    ['Treffer: unbekannte Art', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 1, art: 'preis-auffaellig' }], texte: [] } } }],
+    ['Treffer: Foto-Art bei Texten', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: '3500000001', art: 'herstellerfoto' }] } } }],
+    ['Treffer: Abstand über 64', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 65, art: 'herstellerfoto' }], texte: [] } } }],
+    ['Treffer: Abstand kein int', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: '3', art: 'herstellerfoto' }], texte: [] } } }],
+    ['Treffer: Abstand bei Texten', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: '3500000001', distanz: 3, art: 'textbaustein' }] } } }],
+    ['Treffer: Name als Feld', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 1, art: 'herstellerfoto', verkaeufer: 'Max' }], texte: [] } } }],
+    ['Treffer: zu viele', { snapshot: { ...snapshot(), treffer: { fotos: Array.from({ length: 11 }, () => ({ adId: '3500000001', distanz: 1, art: 'herstellerfoto' })), texte: [] } } }],
+    ['Treffer: kein Objekt', { snapshot: { ...snapshot(), treffer: [] } }],
+    ['Treffer: unbekannte Liste', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [], saetze: [] } } }],
   ];
   for (const [name, aenderung] of ungueltig) {
     r = await sende(meldung({ adId: '3600000099', ...aenderung }));
@@ -203,7 +227,7 @@ UMGEBUNG.starte().then(async (pfade) => {
   sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP - INTERVAL 179 DAY WHERE ad_id = '3700000003'");
   const aus = execFileSync(UMGEBUNG.PHP(), [pfade.cleanup]).toString();
   ok('Cronjob löscht nach 180 Tagen', /Rückmeldungen/.test(aus) && sql("SELECT COUNT(*) FROM feedback WHERE ad_id IN ('3700000002', '3700000003')") === '1'
-    && sql("SELECT COUNT(*) FROM feedback WHERE ad_id = '3700000003'") === '1', aus);
+    && sql("SELECT COUNT(*) FROM feedback WHERE ad_id = '3700000003'") === '1', [aus, sql("SELECT ad_id, updated_at FROM feedback WHERE ad_id IN ('3700000002', '3700000003')")]);
 }).catch((fehler) => {
   console.log('ABBRUCH', fehler.stack);
   bad++;

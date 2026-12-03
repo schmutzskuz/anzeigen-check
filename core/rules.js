@@ -488,7 +488,8 @@
    */
   function bewerte(ad, { jetzt = new Date(), treffer = null, produktbild = null } = {}) {
     const gruende = [];
-    const regel = (id, punkte, text) => gruende.push({ id, punkte, text });
+    // anzeigen: Gegen-Anzeigen eines Foto-, Text- oder Satz-Treffers (für Links und Rückmeldungen)
+    const regel = (id, punkte, text, anzeigen) => gruende.push(anzeigen?.length ? { id, punkte, text, anzeigen } : { id, punkte, text });
     const verkaeufer = ad.verkaeufer || {};
     const volltext = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
 
@@ -702,8 +703,8 @@
    * deshalb gilt je Foto die höhere Zahl einer Quelle – gezählt wird nur, was sicher ist.
    * Ein Foto mit nur einem anderen Verkäufer gilt als "Original hier", wenn jede bekannte
    * Anzeige mit diesem Foto später eingestellt wurde als die geprüfte.
-   * @returns {{fremd: object[], original: object[], hersteller: boolean}} fremd und
-   *   original = Treffer zu Fotos mit genau einem anderen Verkäufer
+   * @returns {{fremd: object[], original: object[], hersteller: boolean, herstellerTreffer: object[]}}
+   *   fremd und original = Treffer zu Fotos mit genau einem anderen Verkäufer
    */
   function werteFotos(fremde, eigeneId) {
     const neuere = new Set(fremde.filter((t) => istNeuer(t, eigeneId)).map((t) => String(t.adId)));
@@ -720,14 +721,18 @@
     }
     const fremd = [];
     const original = [];
+    const herstellerTreffer = [];
     let hersteller = false;
     for (const { treffer, quellen } of fotos.values()) {
       const anzahl = Math.max(...[...quellen.values()].map((verkaeufer) => verkaeufer.size));
-      if (anzahl >= GRENZEN.herstellerfotoAbVerkaeufern) hersteller = true;
+      if (anzahl >= GRENZEN.herstellerfotoAbVerkaeufern) {
+        hersteller = true;
+        herstellerTreffer.push(...treffer);
+      }
       else if (treffer.every((t) => neuere.has(String(t.adId)))) original.push(...treffer);
       else fremd.push(...treffer);
     }
-    return { fremd, original, hersteller };
+    return { fremd, original, hersteller, herstellerTreffer };
   }
 
   /**
@@ -867,6 +872,22 @@
   function bewerteTreffer(ad, treffer, regel) {
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
+    // Gegen-Anzeigen für Links im Panel und die Rückmeldung (nur Anzeigen-IDs): höchstens 3, bei
+    // mehreren Treffern derselben Anzeige zählt der kleinste Foto-Abstand ("distanz", sonst null)
+    const gegen = (liste) => {
+      const je = new Map();
+      for (const x of liste) {
+        const adId = String(x?.adId ?? '');
+        if (!/^\d{6,20}$/.test(adId) || adId === String(ad.anzeigenId)) continue;
+        const distanz = Number.isInteger(x.distance) ? x.distance : null;
+        const vorher = je.get(adId);
+        if (!vorher || (distanz !== null && (vorher.distanz === null || distanz < vorher.distanz))) je.set(adId, { adId, distanz });
+      }
+      return [...je.values()].slice(0, 3);
+    };
+    // Ohne Foto-Abstand: Text-Treffer (der Abstand dort ist ein anderer), Sätze und weitere Anzeigen
+    const nurIds = (liste) => gegen(liste.map((x) => (typeof x === 'object' ? { adId: x?.adId } : { adId: x })))
+      .map(({ adId }) => ({ adId }));
 
     // Preisvergleich: Anzeigen mit gleichem Foto haben Vorrang (gleiches Produkt, auch bei
     // Editionen), sonst Suche und Datenbank über den Titel; zählt höchstens einmal
@@ -906,31 +927,31 @@
     }
 
     const fotos = andereAnzeigen(treffer.imageMatches);
-    const { fremd, original, hersteller } = werteFotos(fotos.filter((t) => !t.sameSeller), ad.anzeigenId);
+    const { fremd, original, hersteller, herstellerTreffer } = werteFotos(fotos.filter((t) => !t.sameSeller), ad.anzeigenId);
     const weitere = listenFotos(ad, treffer.verkaeuferListe);
     const weiteres = (art) => weitere.find((w) => w.art === art);
     const weiterText = (schluessel, w) => t(schluessel, [w.adId, w.andere.slice(0, 3).join(', ')]);
     // Je Anzeige zählt nur eine Foto-Regel, die schwerste – über die eigenen Fotos und die
     // Vorschaubilder der weiteren Anzeigen hinweg; bei Gleichstand gilt das eigene Foto
     if (fremd.length) {
-      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, t('fotoFremd', ids(fremd)));
+      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, t('fotoFremd', ids(fremd)), gegen(fremd));
     } else if (weiteres('fremd')) {
-      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, weiterText('listenFotoFremd', weiteres('fremd')));
+      regel('foto-fremder-verkaeufer', PUNKTE.gleichesFoto, weiterText('listenFotoFremd', weiteres('fremd')), nurIds(weiteres('fremd').andere));
     } else if (original.length) {
-      regel('foto-original', PUNKTE.fotoOriginal, t('fotoOriginal'));
+      regel('foto-original', PUNKTE.fotoOriginal, t('fotoOriginal'), gegen(original));
     } else if (weiteres('original')) {
-      regel('foto-original', PUNKTE.fotoOriginal, weiterText('listenFotoOriginal', weiteres('original')));
+      regel('foto-original', PUNKTE.fotoOriginal, weiterText('listenFotoOriginal', weiteres('original')), nurIds(weiteres('original').andere));
     } else if (hersteller) {
-      regel('herstellerfoto', PUNKTE.herstellerfoto, t('herstellerfoto'));
+      regel('herstellerfoto', PUNKTE.herstellerfoto, t('herstellerfoto'), gegen(herstellerTreffer));
     } else if (weiteres('hersteller')) {
-      regel('herstellerfoto', PUNKTE.herstellerfoto, weiterText('listenFotoHersteller', weiteres('hersteller')));
+      regel('herstellerfoto', PUNKTE.herstellerfoto, weiterText('listenFotoHersteller', weiteres('hersteller')), nurIds(weiteres('hersteller').andere));
     }
 
     const texte = andereAnzeigen(treffer.textMatches);
     const fremdeTexte = texte.filter((t) => !t.sameSeller);
     if (fremdeTexte.length) {
       regel('text-fremder-verkaeufer', PUNKTE.gleicherText,
-        t('textFremd', ids(fremdeTexte)));
+        t('textFremd', ids(fremdeTexte)), nurIds(fremdeTexte));
     }
 
     // Einzelne Sätze identisch mit Anzeigen anderer Verkäufer (Satz-Fingerabdrücke). Sätze bei
@@ -941,13 +962,15 @@
       const mehrere = bausteine.length >= GRENZEN.textbausteineAb;
       regel('textbaustein', mehrere ? PUNKTE.textbausteine : PUNKTE.textbaustein,
         mehrere ? t('textbausteine', [bausteine.length, kurzerSatz(bausteine[0].satz)])
-          : t('textbaustein', kurzerSatz(bausteine[0].satz)));
+          : t('textbaustein', kurzerSatz(bausteine[0].satz)),
+        nurIds(bausteine.flatMap((s) => s.adIds || [])));
     }
 
     for (const [id, liste, textSchluessel] of [['foto', fotos, 'fotoGleicherVerkaeufer'], ['text', texte, 'textGleicherVerkaeufer']]) {
       const eigene = liste.filter((t) => t.sameSeller);
       if (eigene.length) {
-        regel(`${id}-gleicher-verkaeufer`, 0, t(textSchluessel, ids(eigene)));
+        regel(`${id}-gleicher-verkaeufer`, 0, t(textSchluessel, ids(eigene)),
+          id === 'foto' ? gegen(eigene) : nurIds(eigene));
       }
     }
     return preisBasis;

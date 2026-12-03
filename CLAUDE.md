@@ -201,6 +201,13 @@ Umgesetzt so:
 - Bei Geräten kommt kein Zubehör in die Suchanfrage (Controller, DualSense, Tasche, Kabel …:
   „Ps5 + Controller Digital Slim Edition“ → „Ps5 Digital Slim Edition“). Die Speichergröße filtert
   den Vergleich nur, wenn danach noch mindestens 5 Preise übrig sind, sonst ohne Speichergröße.
+- **Gegen-Anzeigen im Panel (1.2.0):** Grund mit gleichem Foto, gleichem Text oder Satz (`foto-*`, `herstellerfoto`,
+  `text-*`, `textbaustein`) tragen in `rules.js` das Feld `anzeigen` (bis zu 3 geprüfte Anzeigen-IDs, bei Fotos
+  mit kleinstem Abstand `distanz`). `ansicht.js` zeigt darunter „andere Anzeige ansehen“ (bei mehreren
+  „andere Anzeigen ansehen: 1 · 2 · 3“) mit Link `https://www.kleinanzeigen.de/s-anzeige/<ID>` (neuer Tab; in der App
+  öffnet `app.js` jeden Link über das Plugin extern: Browser bzw. Kleinanzeigen-App). Ohne bekannte ID kein Link.
+  Titelähnliche Anzeigen stehen mit Link unter „Ähnliche Anzeigen“. `baueMeldung` übernimmt dieselben IDs
+  in `snapshot.treffer`.
 - Panel: „Ähnliche Anzeigen“ und „Weitere Anzeigen“ starten immer zugeklappt; auf/zu wird nicht
   gespeichert und gilt nur, solange die Anzeige offen ist (`zustand.klapp`). Zugeklappt eine Zeile: „Preisvergleich durchgeführt · Marktpreis Ø X ·
   N vergleichbare Angebote“ (grün = hat geklappt) bzw. grau „Preisvergleich: nur N vergleichbare
@@ -540,8 +547,12 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   eingestellt, kategorie[], kategorieId, beschreibung (≤ 6000), bilderAnzahl, fotoHashes[], produktbild,
   abzeichen[], versandMoeglich, nurAbholung, sicherBezahlen }, konto: { aktivSeit, gewerblich,
   impressum, anzeigenOnline, bewertungen, allgemeinerName }, preis: { median, anzahl, kategorie,
-  suchanfrage, vonAnderen, fotoMedian, fotoAnzahl } | null }`. Unbekannte Felder → 400 (kein
-  Verkäufername, keine Nutzernummer, keine Fotos/Bildadressen). Eine Meldung je Anzeige und IP-Hash
+  suchanfrage, vonAnderen, fotoMedian, fotoAnzahl } | null, treffer (ab Backend 1.5.0, optional):
+  { fotos[] (≤ 10: { adId, distanz (Hamming 0–64 oder null), art }), texte[] (≤ 10: { adId, art }) } | null }`. Unbekannte Felder → 400 (kein
+  Verkäufername, keine Nutzernummer, keine Fotos/Bildadressen). `treffer` nennt nur Anzeigen-IDs der
+  Gegen-Anzeigen; `art` ist die Kennung des Grundes (Foto: `foto-fremder-verkaeufer`, `foto-original`,
+  `herstellerfoto`, `foto-gleicher-verkaeufer`; Text und Sätze: `text-fremder-verkaeufer`, `textbaustein`,
+  `text-gleicher-verkaeufer`). Eine ältere Erweiterung ohne `treffer` bleibt gültig (gespeichert als null). Eine Meldung je Anzeige und IP-Hash
   (ersetzt die alte), höchstens 30 je IP-Hash und Tag, Texte ohne HTML, Anfrage ≤ 40 KB,
   Momentaufnahme ≤ 16 KB. **Meldungen beeinflussen nie automatisch den Score.** Gebaut wird der
   Inhalt in `core/ablauf.js` → `baueMeldung`, gesendet von `core/dienst.js` → `melde` (ergänzt
@@ -628,7 +639,8 @@ Erweiterung und App haben oben in jedem Ergebnis „Passt“ / „Falsch bewerte
 > geschwärzter Testfall.
 
 Ablauf, wenn ich „Meldungen auswerten“ sage:
-1. **Abrufen:** `node tools/meldungen.mjs` zeigt nur **neue** Meldungen (`--alle` bzw. `--status
+1. **Abrufen:** `node tools/meldungen.mjs` (zeigt je Meldung auch die Gegen-Anzeigen zu gleichen Fotos, Texten
+   und Sätzen mit Link auf kleinanzeigen.de, Abstand und Art) zeigt nur **neue** Meldungen (`--alle` bzw. `--status
    erledigt|verworfen` für die anderen, optional `--seit JJJJ-MM-TT`). Zugang über
    `TAGCHECK_MELDUNGEN_KEY` oder `tools/meldungen.local.json` (nicht im Git). Die Übersicht prüft
    je Anzeige, ob sie noch online ist (höchstens 60 Abrufe, 1,5 s Abstand; `--ohne-online` schaltet

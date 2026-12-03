@@ -36,6 +36,11 @@ final class Validator
     public const MAX_BESCHREIBUNG = 6000;
     /** Größe der gespeicherten Momentaufnahme (JSON in Bytes) */
     public const MAX_MOMENTAUFNAHME = 16000;
+    /** Gegen-Anzeigen je Liste in der Momentaufnahme (Fotos bzw. Texte und Sätze) */
+    public const MAX_TREFFER = 10;
+    /** Art eines Treffers = Kennung des Grundes in der Erweiterung */
+    private const TREFFER_ARTEN_FOTO = ['foto-fremder-verkaeufer', 'foto-original', 'herstellerfoto', 'foto-gleicher-verkaeufer'];
+    private const TREFFER_ARTEN_TEXT = ['text-fremder-verkaeufer', 'textbaustein', 'text-gleicher-verkaeufer'];
 
     private const HEX16 = '/\A[0-9a-f]{16}\z/';
     private const HEX64 = '/\A[0-9a-f]{64}\z/';
@@ -243,7 +248,7 @@ final class Validator
 
     private static function momentaufnahme(mixed $wert): array
     {
-        $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis'], 'snapshot.');
+        $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis', 'treffer'], 'snapshot.');
         $a = self::nurFelder(self::objekt($m['anzeige'] ?? null), ['titel', 'preisCent', 'preisTyp', 'preisVorherCent', 'eingestellt',
             'kategorie', 'kategorieId', 'beschreibung', 'bilderAnzahl', 'fotoHashes', 'produktbild', 'abzeichen',
             'versandMoeglich', 'nurAbholung', 'sicherBezahlen'], 'snapshot.anzeige.');
@@ -291,6 +296,7 @@ final class Validator
                 'allgemeinerName' => self::wahrOderNull($k['allgemeinerName'] ?? null, 'snapshot.konto.allgemeinerName') ?? false,
             ],
             'preis' => null,
+            'treffer' => self::treffer($m['treffer'] ?? null),
         ];
         if (($m['preis'] ?? null) !== null) {
             $p = self::nurFelder(self::objekt($m['preis']), ['median', 'anzahl', 'kategorie', 'suchanfrage', 'vonAnderen', 'fotoMedian', 'fotoAnzahl'], 'snapshot.preis.');
@@ -309,6 +315,36 @@ final class Validator
             ];
         }
         return $ergebnis;
+    }
+
+    /**
+     * Gegen-Anzeigen zu gleichen Fotos, Texten und Sätzen (nur Anzeigen-IDs, Foto-Abstand, Art).
+     * Fehlt der Block (ältere Erweiterung) oder ist er leer, wird null gespeichert.
+     * @return array{fotos:list<array>, texte:list<array>}|null
+     */
+    private static function treffer(mixed $wert): ?array
+    {
+        if ($wert === null) {
+            return null;
+        }
+        $t = self::nurFelder(self::objekt($wert), ['fotos', 'texte'], 'snapshot.treffer.');
+        $liste = static function (mixed $eintraege, string $feld, array $arten, bool $mitDistanz): array {
+            if (!is_array($eintraege) || !array_is_list($eintraege) || count($eintraege) > self::MAX_TREFFER) {
+                throw new ValidierungsFehler("snapshot.treffer.$feld muss eine Liste mit höchstens " . self::MAX_TREFFER . ' Einträgen sein');
+            }
+            return array_map(static function (mixed $eintrag) use ($feld, $arten, $mitDistanz): array {
+                $e = self::nurFelder(self::objekt($eintrag), $mitDistanz ? ['adId', 'distanz', 'art'] : ['adId', 'art'], "snapshot.treffer.$feld.");
+                $ergebnis = ['adId' => self::muster($e['adId'] ?? null, self::ANZEIGEN_ID, "snapshot.treffer.$feld.adId")];
+                if ($mitDistanz) {
+                    $ergebnis['distanz'] = self::ganzzahlOderNull($e['distanz'] ?? null, 0, 64, "snapshot.treffer.$feld.distanz");
+                }
+                $ergebnis['art'] = self::auswahl($e['art'] ?? null, $arten, "snapshot.treffer.$feld.art");
+                return $ergebnis;
+            }, $eintraege);
+        };
+        $fotos = $liste($t['fotos'] ?? [], 'fotos', self::TREFFER_ARTEN_FOTO, true);
+        $texte = $liste($t['texte'] ?? [], 'texte', self::TREFFER_ARTEN_TEXT, false);
+        return $fotos || $texte ? ['fotos' => $fotos, 'texte' => $texte] : null;
     }
 
     /** Lehnt Felder ab, die nicht in der Liste stehen. */

@@ -71,7 +71,11 @@ const server = require('http').createServer((q, a) => {
       meldungen.push(JSON.parse(b));
       return a.end(JSON.stringify({ ok: true, data: { gespeichert: true } }));
     }
-    const daten = { check: { imageMatches: [], textMatches: [], priceMedian: null, priceCount: 0 }, sentences: { sentenceMatches: [] }, market: { market: null } }[aktion] ?? { imageMatches: [] };
+    // check: gleiches Foto bei einem fremden Verkäufer (Abstand 4) und fast gleicher Text bei einem anderen
+    const hashes = aktion === 'check' ? JSON.parse(b).imageHashes ?? [] : [];
+    const treffer = { imageMatches: hashes.length ? [{ adId: '3500000001', sameSeller: false, distance: 4, sellerRef: 1, photos: [hashes[0]] }] : [],
+      textMatches: [{ adId: '3500000002', sameSeller: false, distance: 3 }] };
+    const daten = { check: { ...treffer, priceMedian: null, priceCount: 0 }, sentences: { sentenceMatches: [] }, market: { market: null } }[aktion] ?? { imageMatches: [] };
     a.end(JSON.stringify({ ok: true, data: daten }));
   });
 }).listen(0, '127.0.0.1');
@@ -88,7 +92,11 @@ const server = require('http').createServer((q, a) => {
   await werte(swS, `chrome.storage.local.set({ backendUrl: 'http://127.0.0.1:${server.address().port}', sprache: 'de', autoSuche: false, klappzustand: { suche: true, verkaeufer: true } })`);
   await werte(swS, `(() => { const echt = globalThis.fetch.bind(globalThis); globalThis.fetch = async (url, o) => {
     if (String(url).startsWith('http://127.0.0.1')) return echt(url, o);
-    const c = new OffscreenCanvas(90, 80); const g = c.getContext('2d'); g.fillStyle = '#4a6'; g.fillRect(0, 0, 90, 80);
+    // Ein gleichmäßig gefärbtes Bild hätte keinen aussagekräftigen Hash: Rechtecke je Adresse zufällig
+    let z = 2166136261; for (const ch of String(url)) z = Math.imul(z ^ ch.charCodeAt(0), 16777619);
+    const r = () => { z = Math.imul(z ^ (z >>> 15), 2246822519); z = Math.imul(z ^ (z >>> 13), 3266489917); return ((z ^= z >>> 16) >>> 0) / 4294967296; };
+    const c = new OffscreenCanvas(400, 300); const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 400, 300);
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgb(' + (r() * 256 | 0) + ',' + (r() * 256 | 0) + ',' + (r() * 256 | 0) + ')'; g.fillRect(r() * 360, r() * 270, r() * 200, r() * 150); }
     return new Response(await c.convertToBlob()); }; })()`);
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
   const tab = await verbinde(targetId);
@@ -119,6 +127,16 @@ const server = require('http').createServer((q, a) => {
   pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false', await offeneAbschnitte());
   await foto('1-zeile');
 
+  // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei den Gründen mit gleichem Foto bzw. Text
+  const links = await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => li.querySelector('.ac-grund-link')).map((li) => ({ grund: li.querySelector('.ac-grund').firstChild.textContent, text: li.querySelector('.ac-grund-link').textContent, href: li.querySelector('.ac-grund-link').getAttribute('href'), ziel: li.querySelector('.ac-grund-link').target, rel: li.querySelector('.ac-grund-link').rel }))");
+  const foto1 = links.find((l) => /Gleiches Foto/.test(l.grund));
+  pruefe('Gleiches Foto: Link zur Gegen-Anzeige', foto1 && foto1.text === 'andere Anzeige ansehen' && foto1.href === 'https://www.kleinanzeigen.de/s-anzeige/3500000001' && foto1.ziel === '_blank' && foto1.rel === 'noopener noreferrer', foto1);
+  const text1 = links.find((l) => /Beschreibungstext/.test(l.grund));
+  pruefe('Gleicher Text: Link zur Gegen-Anzeige', text1?.href === 'https://www.kleinanzeigen.de/s-anzeige/3500000002', text1);
+  pruefe('Gründe ohne Treffer haben keinen Link', await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => !/Gleiches Foto|Beschreibungstext/.test(li.querySelector('.ac-grund').textContent)).every((li) => !li.querySelector('.ac-grund-link'))"));
+  pruefe('Links nur auf kleinanzeigen.de', await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-grund-link')].length === 2 && [...document.querySelectorAll('#ac-panel .ac-grund-link')].every((a) => a.href.startsWith('https://www.kleinanzeigen.de/s-anzeige/'))"));
+  await foto('0-gruende-mit-links');
+
   await klick('.ac-suche summary', 300);
   await klick('.ac-melde-falsch');
   m = await melden();
@@ -135,6 +153,7 @@ const server = require('http').createServer((q, a) => {
   await klick('.ac-melden .ac-suchen', 1500);
   m = await melden();
   pruefe('nach dem Senden nur Dank und „Ändern“', m.text === 'Danke für dein Feedback!Ändern' && !m.formular, m);
+  pruefe('Rückmeldung enthält die Treffer-Details', JSON.stringify(meldungen[0]?.snapshot?.treffer) === JSON.stringify({ fotos: [{ adId: '3500000001', distanz: 4, art: 'foto-fremder-verkaeufer' }], texte: [{ adId: '3500000002', art: 'text-fremder-verkaeufer' }] }), meldungen[0]?.snapshot?.treffer);
   pruefe('gesendet mit Auswahl und Kommentar', meldungen.length === 1 && meldungen[0].verdict === 'zu_mild' && meldungen[0].comment === 'Preis wirkt zu niedrig.' && meldungen[0].client === 'chrome', meldungen[0]);
   await foto('3-danke');
 

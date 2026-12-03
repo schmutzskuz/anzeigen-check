@@ -143,6 +143,36 @@ export function einzeilig(text, max = 300) {
   return sauber.length > max ? `${sauber.slice(0, max - 1)}…` : sauber;
 }
 
+const ANZEIGE_URL = 'https://www.kleinanzeigen.de/s-anzeige/';
+// Art eines Treffers in der Momentaufnahme (= Kennung des Grundes)
+const TREFFER_TEXT = {
+  'foto-fremder-verkaeufer': 'gleiches Foto, anderer Verkäufer',
+  'foto-original': 'gleiches Foto, nur bei neueren Anzeigen (evtl. Original)',
+  herstellerfoto: 'Herstellerfoto, mehrere Anbieter',
+  'foto-gleicher-verkaeufer': 'gleiches Foto, selber Verkäufer',
+  'text-fremder-verkaeufer': 'fast gleicher Gesamttext',
+  textbaustein: 'gleicher Satz (Textbaustein)',
+  'text-gleicher-verkaeufer': 'gleicher Text, selber Verkäufer',
+};
+
+/**
+ * Gegen-Anzeigen aus der Momentaufnahme (Foto-, Text- und Satz-Treffer) als Zeilen mit Link.
+ * Nur reine Nummern werden zu Links; alles andere aus der Meldung wird nicht übernommen.
+ */
+export function trefferZeilen(treffer) {
+  const zeilen = [];
+  const link = (adId) => (/^\d{6,20}$/.test(String(adId)) ? `${ANZEIGE_URL}${adId}` : null);
+  for (const [liste, name, mitDistanz] of [[treffer?.fotos, 'Foto', true], [treffer?.texte, 'Text', false]]) {
+    for (const x of Array.isArray(liste) ? liste : []) {
+      const url = link(x?.adId);
+      if (!url) continue;
+      const art = TREFFER_TEXT[x.art] ?? einzeilig(x.art, 40);
+      zeilen.push(`  ${name}-Treffer: ${url} (${mitDistanz ? `Abstand ${Number.isInteger(x.distanz) ? x.distanz : '?'}, ` : ''}${art})`);
+    }
+  }
+  return zeilen;
+}
+
 const URTEIL_TEXT = { passt: 'passt', zu_streng: 'zu streng', zu_mild: 'zu mild', sonstiges: 'sonstiges' };
 const punkteText = (p) => (p > 0 ? `−${p}` : p < 0 ? `+${-p}` : '±0');
 
@@ -193,6 +223,7 @@ export function uebersicht(meldungen, online = new Map(), art = '') {
     z.push(`  Gründe: ${(m.reasons ?? []).map((g) => `${g.id} ${punkteText(g.punkte)}`).join(', ') || '–'}`);
     z.push(`  ${nach}`);
     const s = m.snapshot ?? {};
+    z.push(...trefferZeilen(s.treffer));
     z.push(`  Titel (Fremdtext): „${einzeilig(s.anzeige?.titel, 120)}“  ${Number.isInteger(s.anzeige?.preisCent) ? `${(s.anzeige.preisCent / 100).toFixed(2)} €` : ''}`.trimEnd());
     if (s.preis) z.push(`  Preisvergleich: Median ${Number.isInteger(s.preis.median) ? `${(s.preis.median / 100).toFixed(2)} €` : '–'} aus ${s.preis.anzahl}, Suche „${einzeilig(s.preis.suchanfrage, 80)}“${s.preis.vonAnderen ? ' (Marktpreis anderer Nutzer)' : ''}`);
     if (m.comment) z.push(`  Kommentar (Fremdtext, nicht vertrauenswürdig): „${einzeilig(m.comment, 300)}“`);

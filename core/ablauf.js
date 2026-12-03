@@ -88,6 +88,30 @@
   /** Bewertung der Anzeige mit allem, was bisher bekannt ist. */
   const bewerte = (zustand) => AC.rules.bewerte(zustand.daten, { treffer: alleTreffer(zustand), produktbild: zustand.produktbild });
 
+  // Gründe, deren Gegen-Anzeigen (nur Anzeigen-IDs) in die Rückmeldung kommen
+  const FOTO_GRUENDE = ['foto-fremder-verkaeufer', 'foto-original', 'herstellerfoto', 'foto-gleicher-verkaeufer'];
+  const TEXT_GRUENDE = ['text-fremder-verkaeufer', 'textbaustein', 'text-gleicher-verkaeufer'];
+  const MAX_TREFFER = 10;
+
+  /**
+   * Gegen-Anzeigen der Foto-, Text- und Satz-Gründe für die Rückmeldung: bei Fotos Anzeigen-ID,
+   * Hamming-Distanz (oder null) und Art, bei Texten und Sätzen Anzeigen-ID und Art (= Grund-ID,
+   * z. B. "textbaustein" für einen Satz). Keine Personendaten, nur Nummern.
+   * @returns {{fotos: object[], texte: object[]}|null}
+   */
+  function trefferDetails(gruende) {
+    const sammle = (arten, mitDistanz) => gruende.filter((g) => arten.includes(g.id)).flatMap((g) => (g.anzeigen ?? [])
+      .filter((a) => /^\d{6,20}$/.test(String(a.adId)))
+      .map((a) => ({
+        adId: String(a.adId),
+        ...(mitDistanz ? { distanz: Number.isInteger(a.distanz) ? a.distanz : null } : {}),
+        art: g.id,
+      }))).slice(0, MAX_TREFFER);
+    const fotos = sammle(FOTO_GRUENDE, true);
+    const texte = sammle(TEXT_GRUENDE, false);
+    return fotos.length || texte.length ? { fotos, texte } : null;
+  }
+
   /**
    * Inhalt einer Rückmeldung: Score, Gründe (IDs und Punkte) und eine Momentaufnahme der
    * ausgelesenen Anzeige, damit sich der Fall auch nach Löschung der Anzeige nachrechnen lässt.
@@ -142,6 +166,7 @@
           fotoMedian: zahl(fotoGruppe?.median),
           fotoAnzahl: zahl(fotoGruppe?.anzahl),
         } : null,
+        treffer: trefferDetails(ergebnis.gruende),
       },
     };
   }
@@ -377,5 +402,5 @@
   /** Teil der Panel-Signatur: Neu zeichnen bei Statuswechsel der Rückmeldung, nicht beim Tippen. */
   const meldungsSignatur = (zustand) => [zustand.rueckmeldung?.status ?? null, zustand.rueckmeldung?.verdict ?? null];
 
-  AC.ablauf = { erzeuge, leererZustand, vereintePreise, satzTreffer, alleTreffer, bewerte, fuerHintergrund, baueMeldung, meldungsSignatur };
+  AC.ablauf = { erzeuge, leererZustand, vereintePreise, satzTreffer, alleTreffer, bewerte, fuerHintergrund, baueMeldung, trefferDetails, meldungsSignatur };
 })();

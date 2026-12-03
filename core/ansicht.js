@@ -455,6 +455,22 @@
       fokusMerker = null;
     }
 
+    /**
+     * Link(s) zu den Gegen-Anzeigen eines Grundes (gleiches Foto, gleicher Text oder Satz): öffnet
+     * die andere Anzeige auf kleinanzeigen.de in einem neuen Tab (App: extern, siehe app.js).
+     * Nichts, solange die Nummer nicht bekannt ist. Nur geprüfte Nummern landen in der Adresse.
+     */
+    function andereAnzeigen(grund) {
+      const ids = [...new Set((grund.anzeigen ?? []).map((a) => String(a?.adId ?? '')).filter((id) => /^\d{6,20}$/.test(id)))].slice(0, 3);
+      if (!ids.length) return null;
+      const link = (id, text) => h('a', {
+        class: 'ac-grund-link', href: `https://www.kleinanzeigen.de/s-anzeige/${id}`, target: '_blank', rel: 'noopener noreferrer', title: t('anzeigeNummer', id),
+      }, text);
+      return h('span', { class: 'ac-grund-links' }, ...(ids.length === 1
+        ? [link(ids[0], t('andereAnzeigeAnsehen'))]
+        : [t('andereAnzeigenAnsehen'), ' ', ...ids.flatMap((id, i) => [i ? ' · ' : null, link(id, String(i + 1))])]));
+    }
+
     /** Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein). */
     function panel(zustand) {
       const { ergebnis, abgleich, suche } = zustand;
@@ -462,7 +478,7 @@
       const liste = ergebnis.gruende.length
         ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
           h('li', { class: grundArt(g.punkte) },
-            h('span', { class: 'ac-grund' }, g.text),
+            h('span', { class: 'ac-grund' }, g.text, andereAnzeigen(g)),
             h('span', { class: 'ac-punkte' }, punkteText(g.punkte)))))
         : h('p', { class: 'ac-leer' }, t('keineAuffaelligkeiten'));
 

@@ -83,7 +83,8 @@ CREATE TABLE IF NOT EXISTS market_reports (
 -- Rückmeldungen ("Passt" / "Falsch bewertet") aus Erweiterung und App, eine je Anzeige und Nutzer
 -- (reporter_hash = SHA-256 aus IP und Salt wie rate_limit); eine neue Meldung ersetzt die alte.
 -- reasons = Gründe als JSON (IDs und Punkte), snapshot = geprüftes JSON mit den ausgelesenen
--- Anzeigedaten ohne Verkäufername, Nutzernummer und Fotos, damit sich der Fall nachrechnen lässt.
+-- Anzeigedaten ohne Verkäufername, Nutzernummer und Fotos, damit sich der Fall nachrechnen lässt;
+-- dazu (ab Backend 1.5.0) die Nummern der Gegen-Anzeigen zu gleichen Fotos, Texten und Sätzen.
 -- Texte ohne HTML. Fließt nie automatisch in den Score ein; der Cronjob löscht nach 180 Tagen.
 -- status (neu/erledigt/verworfen) und note setzt nur die Auswertung (action=meldungStatus); eine
 -- erneute Meldung desselben Nutzers setzt den Status wieder auf neu.

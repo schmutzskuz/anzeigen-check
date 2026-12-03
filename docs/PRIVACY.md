@@ -186,7 +186,10 @@ At the top of every result, right below the score, you can give feedback with **
   description, number of photos and their checksums, whether the only photo is a product image,
   badges, shipping or pickup, “Sicher bezahlen”, the account's “active since” date, private or
   commercial, imprint, number of ads and ratings, whether the seller name is generic (e.g. “Privat”),
-  and the result of the price check (median price, number of offers, search words).
+  and the result of the price check (median price, number of offers, search words),
+- the **numbers of the ads** that TagCheck found as the counterpart of an identical photo, text or
+  sentence (at most 10 per list), with the distance between the photo checksums and the kind of
+  match. These are only public ad numbers, no names or other details about people.
 
 Seller name, user number, postcode, town and the photos themselves are not transmitted. The content
 comes from the publicly visible ad. Please do not write personal details in the comment.

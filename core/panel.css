@@ -154,6 +154,15 @@
   overflow-wrap: anywhere;
 }
 #ac-panel .ac-treffer a { display: block; }
+/* Link zur Gegen-Anzeige unter einem Grund (gleiches Foto, gleicher Text) */
+#ac-panel .ac-grund-links { display: block; margin-top: 2px; color: var(--ac-leise); font-size: 12px; }
+#ac-panel .ac-grund-link {
+  color: var(--ac-akzent);
+  text-decoration: underline;
+  text-decoration-color: var(--ac-rand);
+  text-underline-offset: 2px;
+}
+#ac-panel .ac-grund-link:hover { text-decoration-color: currentColor; }
 #ac-panel .ac-treffer a:hover,
 #ac-panel .ac-link:hover { text-decoration-color: currentColor; }
 #ac-panel .ac-merkmale { display: block; color: var(--ac-leise); font-size: 12px; }
