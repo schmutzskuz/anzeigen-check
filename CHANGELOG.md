@@ -6,6 +6,15 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.5.1 (Webseite) – 03.12.2026
+
+- Webseite (DE/EN): Die Installationsanleitung (`app.html`) erklärt die Meldung von Google Play Protect
+  („Play Protect kennt von diesem Entwickler noch keine anderen Apps“) in einem eigenen Schritt:
+  „Weitere Details“ → „Trotzdem installieren“, mit Link auf den Quellcode bei GitHub. Neue FAQ-Frage
+  „Google Play Protect blockiert die Android-App. Ist das gefährlich?“ auf der Startseite, mit dem
+  Hinweis, dass die App später auch im Play Store erscheinen soll.
+- Erweiterung (1.2.0) und App (1.2.0) unverändert.
+
 ## Erweiterung 1.2.0, App 1.2.0 (Beta), Backend 1.5.0 – 03.12.2026
 
 - Panel (Erweiterung und App): Beim Grund „gleiches Foto“, „fast gleicher Text“, „Herstellerfoto“ oder

@@ -82,6 +82,17 @@ for (const seite of ['index.html', 'en/index.html']) {
   pruefe(`${seite}: Menü-Anker vorhanden`, menue.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(menue.length === 4 ? [] : ["Anzahl"]), []);
 }
 
+// Play-Protect-Warnung: Schritt in der Installationsanleitung und FAQ-Eintrag (mit Link zum Quellcode)
+const GITHUB = 'https://github.com/schmutzskuz/anzeigen-check';
+for (const [seite, schritt, knopf, faq] of [['app.html', 'Play Protect kennt von diesem Entwickler noch keine anderen Apps', 'Trotzdem installieren', null], ['en/app.html', 'doesn’t know any other apps from this developer yet', 'Install anyway', null],
+  ['index.html', null, 'Trotzdem installieren', 'Play Store erscheinen'], ['en/index.html', null, 'Install anyway', 'Play Store later']]) {
+  const html = inhalt[seite];
+  const stelle = schritt ?? faq;
+  const block = html.slice(Math.max(0, html.indexOf(stelle) - 700), html.indexOf(stelle) + 900);
+  pruefe(`${seite}: Play-Protect-Hinweis mit Knopf und Quellcode-Link`, [html.includes(stelle), block.includes(knopf), block.includes(`href="${GITHUB}"`) || html.slice(html.indexOf(stelle), html.indexOf(stelle) + 1200).includes(`href="${GITHUB}"`)], [true, true, true]);
+}
+pruefe('app.html: Play Protect als eigener Schritt nach „Installieren“', [/<li>Tippe auf <strong>Installieren<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['app.html']), /<li>Tap <strong>Install<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['en/app.html'])], [true, true]);
+
 // Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
 for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/index.html', 'What’s new?', 3], ['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];
