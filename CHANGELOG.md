@@ -6,6 +6,15 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.6.2 (Webseite) – 04.12.2026
+
+- Webseite: Schmaler Hinweisbalken ganz oben auf allen Seiten (DE/EN, auch Datenschutz und Impressum):
+  „Android-Tester für den Play Store gesucht – jetzt eintragen →“, Link auf `app.html#tester`. Dunkel wie der
+  Chrome-Knopf, eine Zeile (am Handy höchstens zwei), ohne Schließen-Knopf. Gesteuert über `testerBanner`
+  in `app/version.json` (`false` = kein Balken, ohne Code-Änderung); mit gesetztem `playTestUrl` heißt der
+  Text „Play-Store-Test läuft – jetzt teilnehmen →“. Eingebaut von `build.mjs`, Stil inline.
+- Die Zeile unter den Download-Knöpfen bleibt. Erweiterung (1.2.0) und App (1.2.0) unverändert.
+
 ## Backend 1.6.1 (Webseite) – 04.12.2026
 
 - Webseite: Nach dem Update stand `app.html#tester` ungestylt da (alle Meldungen und das Honeypot-Feld

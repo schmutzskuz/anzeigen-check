@@ -661,11 +661,40 @@ function schreibeCacheParameter(datei) {
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
+/* ---------- Hinweisbalken "Tester gesucht" über allen Webseiten ---------- */
+
+/**
+ * Setzt direkt hinter <body> einen schmalen Balken (zwischen <!-- tester-balken --> und
+ * <!-- /tester-balken -->), wenn "testerBanner" in app/version.json an ist, sonst entfernt es ihn.
+ * Mit "playTestUrl" wechselt der Text auf "Play-Store-Test läuft". Stil inline, damit auch
+ * die Rechtsseiten ohne style.css ihn zeigen. Link: app.html#tester (Stammordner und en/ je gleich).
+ */
+function schreibeTesterBalken(datei, sprache) {
+  const pfad = join(WURZEL, 'website', datei);
+  let text = readFileSync(pfad, 'utf8');
+  const laeuft = Boolean(APP_VERSION.playTestUrl);
+  const TEXTE = {
+    de: laeuft ? 'Play-Store-Test läuft – jetzt teilnehmen →' : 'Android-Tester für den Play Store gesucht – jetzt eintragen →',
+    en: laeuft ? 'Play Store test is running – join now →' : 'Android testers wanted for the Play Store – sign up →',
+  };
+  // Rechtsseiten sind zweisprachig: eine kurze gemeinsame Zeile
+  const kurz = laeuft ? 'Play-Store-Test läuft / test is running – teilnehmen / join →' : 'Android-Tester gesucht / testers wanted – eintragen / sign up →';
+  const inhalt = sprache === 'beide' ? kurz : TEXTE[sprache];
+  const stil = 'display:block;background:#1e2b3c;color:#fff;text-align:center;text-decoration:none;font:600 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:10px 16px';
+  const block = APP_VERSION.testerBanner
+    ? `<!-- tester-balken --><a class="tester-balken" href="app.html#tester" style="${stil}">${inhalt}</a><!-- /tester-balken -->`
+    : '';
+  const marke = /<!-- tester-balken -->[\s\S]*?<!-- \/tester-balken -->/;
+  text = marke.test(text) ? text.replace(marke, () => block) : text.replace(/<body>/, () => `<body>${block}`);
+  writeFileSync(pfad, text);
+}
+
 const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en'], ['en/neu.html', 'en']];
 for (const [datei] of SEITEN) schreibeCacheParameter(datei);
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
 for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);
+for (const [datei, sprache] of [...SEITEN, ['datenschutz.html', 'beide'], ['impressum.html', 'beide']]) schreibeTesterBalken(datei, sprache);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

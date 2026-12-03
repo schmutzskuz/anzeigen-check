@@ -50,7 +50,10 @@ export function leseVersion(datei = join(APP, 'version.json')) {
   if (typeof test !== 'string' || (test !== '' && !/^https:\/\/play\.google\.com\/[\w\-./?=&%]+$/.test(test))) {
     abbrechen('app/version.json: playTestUrl muss leer sein oder eine https://play.google.com/…-Adresse.');
   }
-  return { ...v, playTestUrl: test };
+  // Hinweisbalken über der Webseite (Tester gesucht); aus = kein Balken
+  const balken = v.testerBanner ?? false;
+  if (typeof balken !== 'boolean') abbrechen('app/version.json: testerBanner muss true oder false sein.');
+  return { ...v, playTestUrl: test, testerBanner: balken };
 }
 
 /** Liest eine Java-.properties-Datei (Schlüssel=Wert, Kommentare, Backslash-Escapes). */

@@ -2,5 +2,6 @@
   "versionName": "1.2.0",
   "versionCode": 7,
   "beta": true,
-  "playTestUrl": ""
+  "playTestUrl": "",
+  "testerBanner": true
 }

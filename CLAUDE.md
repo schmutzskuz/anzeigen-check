@@ -273,6 +273,9 @@ Umgesetzt so:
   `?v=<Webseiten-Version>` (= Version in `backend/public/api.php`); `website/.htaccess` setzt
   `Cache-Control: no-cache` für css, js, html und `app-version.json`. Die Webseiten-Version deshalb bei jedem
   Push erhöhen, sonst bleibt der Browser bei der alten Stil-Datei (neue Seite ungestylt bis Strg+F5).
+- **Hinweisbalken „Tester gesucht“ (Backend 1.6.2):** `build.mjs` setzt ihn hinter `<body>` aller Webseiten (auch Datenschutz/Impressum,
+  dort zweisprachig kurz), Stil inline, nur wenn `testerBanner` in `app/version.json` `true` ist (`false` = Balken wird beim
+  nächsten Build entfernt); mit `playTestUrl` lautet der Text „Play-Store-Test läuft – jetzt teilnehmen →“.
 - **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
   Ressourcen; `website/index.html` (DE), `website/en/index.html`, `website/style.css`,
   `website/assets/` (Panel-Ausschnitte und WebP-Screenshots aus `docs/store/`, Icons, `og.png` =

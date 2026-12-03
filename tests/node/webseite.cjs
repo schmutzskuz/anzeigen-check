@@ -170,6 +170,18 @@ for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], [
 
 const de = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/de.json'), 'utf8'))).sort();
 const en = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/en.json'), 'utf8'))).sort();
+// Hinweisbalken "Tester gesucht": folgt dem Schalter testerBanner und playTestUrl in app/version.json
+for (const s of ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html', 'datenschutz.html', 'impressum.html']) {
+  const text = fs.readFileSync(path.join(WEB, s), 'utf8');
+  const balken = text.match(/<body><!-- tester-balken -->(.*?)<!-- \/tester-balken -->/)?.[1] ?? '';
+  pruefe(`${s}: Tester-Balken ${version.testerBanner ? 'vorhanden, direkt hinter <body>, Link auf app.html#tester' : 'fehlt (Schalter aus)'}`,
+    version.testerBanner ? /href="app\.html#tester"/.test(balken) && !/<script|onclick/.test(balken) : text.includes('tester-balken'), version.testerBanner ? true : false);
+  if (version.testerBanner && !s.includes('datenschutz') && !s.includes('impressum')) {
+    const en = s.startsWith('en/');
+    const erwartet = version.playTestUrl ? (en ? 'Play Store test is running' : 'Play-Store-Test läuft') : (en ? 'Android testers wanted for the Play Store' : 'Android-Tester für den Play Store gesucht');
+    pruefe(`${s}: Balkentext`, balken.includes(erwartet), true);
+  }
+}
 pruefe('App-Texte: gleiche Schlüssel in beiden Sprachen', de, en);
 
 console.log(`${n - bad} / ${n} bestanden`);
