@@ -269,6 +269,10 @@ Umgesetzt so:
   Hinweisen darunter, und es erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
   `### For users` in `CHANGELOG.md` (nur Erweiterung/App-Versionen in der Überschrift). Jede
   nutzerrelevante Änderung bekommt dort einen kurzen Punkt in einfacher Sprache (DE und EN).
+- **Zwischenspeicher der Webseite (Backend 1.6.1):** `build.mjs` hängt an jede eigene Stil-/Skript-Adresse
+  `?v=<Webseiten-Version>` (= Version in `backend/public/api.php`); `website/.htaccess` setzt
+  `Cache-Control: no-cache` für css, js, html und `app-version.json`. Die Webseiten-Version deshalb bei jedem
+  Push erhöhen, sonst bleibt der Browser bei der alten Stil-Datei (neue Seite ungestylt bis Strg+F5).
 - **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
   Ressourcen; `website/index.html` (DE), `website/en/index.html`, `website/style.css`,
   `website/assets/` (Panel-Ausschnitte und WebP-Screenshots aus `docs/store/`, Icons, `og.png` =
@@ -339,8 +343,10 @@ Umgesetzt so:
   Tester, 14 Tage). `website/app.html` und `en/app.html` haben dafür den Abschnitt `#tester` (Formular ohne
   JavaScript, das an `api.tagcheck.info/api.php?action=testerAnmeldung` schickt; der Server leitet mit
   303 zurück auf `app.html#tester-danke` bzw. `#tester-fehler`, `-einwilligung`, `-zuviele`, `-technisch`,
-  die Meldungen zeigt nur CSS per `:target`) und einen Hinweis ganz oben; die Startseiten (DE/EN) haben
-  unter den Download-Knöpfen die Zeile „Android-Tester für den Play Store gesucht“. Schutz: Honeypot
+  die Meldungen zeigt nur CSS per `:target`; ohne CSS bleiben sie durch `hidden` verborgen, ebenso der
+  Honeypot durch `hidden` + `display:none`) und einen Hinweis ganz oben; die Startseiten (DE/EN) haben
+  unter den Download-Knöpfen eine schlichte Zeile „Android-Tester für den Play Store gesucht“ (Android-Symbol,
+  kein Kasten). Schutz: Honeypot
   `homepage`, nur Herkunft `https://www.tagcheck.info`/`https://tagcheck.info`, IP-Hash-Rate-Limit, höchstens
   30 neue Adressen je Stunde und 1000 insgesamt, doppelte Adressen still ignoriert; es wird keine IP
   gespeichert. Tabelle `testers` (E-Mail klein geschrieben, Zeitpunkt, Sprache); `cron/cleanup.php` löscht

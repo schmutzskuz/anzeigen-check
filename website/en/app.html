@@ -24,7 +24,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../style.css?v=1.6.1">
 </head>
 <body>
   <header class="wrap kopf">
@@ -43,7 +43,7 @@
     <div class="wrap app-kopf">
       <h1>TagCheck for Android<!-- beta:schild --><span class="beta-schild">Beta</span><!-- /beta:schild --></h1>
       <p class="nutzen">Send a listing from the Kleinanzeigen app to TagCheck and see at once what to watch out for.</p>
-      <p class="tester-hinweis"><strong>Android testers wanted for the Play Store</strong> – <a href="#tester">sign up here</a></p>
+      <p class="tester-hinweis"><svg class="tester-symbol" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48A5.84 5.84 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31A5.983 5.983 0 0 0 6 7h12c0-1.99-.97-3.75-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg><span>Android testers wanted for the Play Store – <a href="#tester">sign up here</a></span></p>
       <div class="knoepfe">
         <!-- APP-LINK: build.mjs setzt die APK der aktuellen Version aus app/version.json (siehe docs/APP.md) -->
         <a class="knopf primaer" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.2.0/tagcheck-1.2.0.apk"><span>Download the app (APK)</span><span class="knopf-version">Version <!-- version:app -->1.2.0<!-- /version:app --></span></a>
@@ -77,19 +77,18 @@
       <div class="wrap app-abschnitt breit">
         <div class="tester-karte">
           <h2>Testers wanted for the Play Store</h2>
-          <p>TagCheck is meant to appear in the Google Play Store as well. Google requires a closed test for that: at least 12 testers who keep the app installed for 14 days. That is all you have to do. You need an Android phone.</p>
-          <p>Enter the address you are signed in with in the Play Store (Gmail or another Google account address). I will add it to the tester list in the Google Play Console so that you can take part. You will not receive an email: as soon as the test starts, the link to join appears at the bottom of this page.</p>
-          <p class="tester-meldung ok" id="tester-danke" role="status">Thank you, you are signed up! You will not get an email. As soon as the test starts, the link to join will appear on this page – just come back then.</p>
-          <p class="tester-meldung fehler" id="tester-fehler" role="alert">This address does not look right. Please enter the address of your Google account, for example name@gmail.com.</p>
-          <p class="tester-meldung fehler" id="tester-einwilligung" role="alert">Please tick the consent box, otherwise I cannot add your address.</p>
-          <p class="tester-meldung fehler" id="tester-zuviele" role="alert">Too many sign-ups have just come in. Please try again in an hour.</p>
-          <p class="tester-meldung fehler" id="tester-technisch" role="alert">That did not work just now. Please try again later or write to <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p>
+          <p class="tester-text">TagCheck is meant to appear in the Google Play Store as well. Google requires a test with at least 12 testers (Android phone needed) who keep the app installed for 14 days. Enter the address of your Play Store account – there is no email, the link to join will appear here later.</p>
+          <p class="tester-meldung ok" id="tester-danke" role="status" hidden>Thank you, you are signed up! You will not get an email. As soon as the test starts, the link to join will appear on this page – just come back then.</p>
+          <p class="tester-meldung fehler" id="tester-fehler" role="alert" hidden>This address does not look right. Please enter the address of your Google account, for example name@gmail.com.</p>
+          <p class="tester-meldung fehler" id="tester-einwilligung" role="alert" hidden>Please tick the consent box, otherwise I cannot add your address.</p>
+          <p class="tester-meldung fehler" id="tester-zuviele" role="alert" hidden>Too many sign-ups have just come in. Please try again in an hour.</p>
+          <p class="tester-meldung fehler" id="tester-technisch" role="alert" hidden>That did not work just now. Please try again later or write to <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p>
           <form class="tester-form" method="post" action="https://api.tagcheck.info/api.php?action=testerAnmeldung" autocomplete="on">
             <input type="hidden" name="sprache" value="en">
             <label for="tester-adresse">Address of your Google account</label>
             <input id="tester-adresse" name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
-            <p class="hinweis">Gmail or the address you are signed in with in the Play Store.</p>
-            <div class="tester-falle" aria-hidden="true"><label for="tester-homepage">Please leave empty</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
+            <p class="hinweis">Gmail or the address you are signed in with in the Play Store. It goes on the tester list in the Google Play Console.</p>
+            <div class="tester-falle" hidden aria-hidden="true" style="display:none"><label for="tester-homepage">Please leave empty</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
             <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>My address is only used for the test and will be deleted at the latest when the test ends. (<a href="../datenschutz.html#en">Privacy policy</a>)</span></label>
             <button class="knopf primaer" type="submit">Sign up as a tester</button>
           </form>

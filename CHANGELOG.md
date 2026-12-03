@@ -6,6 +6,23 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.6.1 (Webseite) – 04.12.2026
+
+- Webseite: Nach dem Update stand `app.html#tester` ungestylt da (alle Meldungen und das Honeypot-Feld
+  sichtbar), bis Strg+F5 gedrückt wurde: Der Browser nahm die alte `style.css` aus dem Zwischenspeicher.
+  `build.mjs` hängt jetzt `?v=<Webseiten-Version>` an die Stil-Adresse jeder Seite, und `website/.htaccess`
+  lässt Stile, Skripte und Seiten immer prüfen (`Cache-Control: no-cache`).
+- Tester-Anmeldung robuster: Die fünf Meldungen sind per `hidden` verborgen und erscheinen nur über
+  `:target` (nie mehr als eine); das Honeypot-Feld ist durch `hidden`, `display:none`, `aria-hidden` und
+  `tabindex=-1` auch ohne CSS unsichtbar.
+- Optik: Der Abschnitt auf `app.html` ist eine saubere Karte wie das Ergebnis-Panel (12 px, weicher Schatten),
+  die Erklärung auf drei kurze Sätze gekürzt, die Meldung steht direkt über dem Formular (grün bei Danke,
+  dezent rot bei Fehlern); Eingabefeld und Haken ordentlich gestylt.
+- Startseite (DE/EN) und Kopf von `app.html`: Die Tester-Zeile ist keine Box mit Strich mehr, sondern eine
+  schlichte Zeile im Stil der grauen Hinweise (normale Textfarbe, kleines Android-Symbol, unterstrichener
+  Link „hier eintragen“).
+- Erweiterung (1.2.0) und App (1.2.0) unverändert.
+
 ## Backend 1.6.0 (Webseite) – 03.12.2026
 
 - Neu: Anmeldung für den geschlossenen Test im Google Play Store. `app.html` (DE/EN) hat den Abschnitt

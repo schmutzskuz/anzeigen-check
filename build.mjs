@@ -642,7 +642,27 @@ for (const [datei, sprache] of [['neu.html', 'de'], ['en/neu.html', 'en']]) {
   const inhalt = neuSeite(sprache);
   if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== inhalt) writeFileSync(pfad, inhalt);
 }
+/* ---------- Cache-Parameter für Stile und Skripte der Webseite ---------- */
+
+// Die Webseiten-Version ist die Version des Backends (Health-Antwort, backend/public/api.php)
+const WEB_VERSION = readFileSync(join(WURZEL, 'backend', 'public', 'api.php'), 'utf8').match(/const VERSION = '([^']+)'/)?.[1];
+if (!WEB_VERSION) abbrechen('backend/public/api.php: VERSION nicht gefunden.');
+
+/**
+ * Hängt an jede eigene Stil- und Skript-Adresse einer Seite ?v=<Webseiten-Version>: Nach einer neuen
+ * Version holt der Browser die Datei neu, statt eine alte aus dem Zwischenspeicher zu nehmen
+ * (sonst steht eine neue Seite ungestylt da, bis Strg+F5 gedrückt wird).
+ */
+function schreibeCacheParameter(datei) {
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  const neu = text.replace(/(<link\b[^>]*?\bhref="|<script\b[^>]*?\bsrc=")((?!https?:|\/\/)[^"?#]+\.(?:css|js))(?:\?v=[^"#]*)?"/g,
+    (_, vor, adresse) => `${vor}${adresse}?v=${WEB_VERSION}"`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
 const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en'], ['en/neu.html', 'en']];
+for (const [datei] of SEITEN) schreibeCacheParameter(datei);
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
 for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);

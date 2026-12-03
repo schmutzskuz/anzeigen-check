@@ -4,3 +4,11 @@
     Header set Cache-Control "no-cache"
   </IfModule>
 </Files>
+
+# Stile, Skripte und Seiten immer beim Server nachfragen (ETag), damit eine neue Fassung sofort ankommt;
+# build.mjs hängt zusätzlich ?v=<Webseiten-Version> an die Stil-Adresse
+<FilesMatch "\.(css|js|html)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>

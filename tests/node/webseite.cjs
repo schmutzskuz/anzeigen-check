@@ -32,7 +32,8 @@ for (const seite of SEITEN) {
   const kaputt = [];
   for (const [, ziel] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (/^(https?:|mailto:)/.test(ziel)) continue;
-    const [pfad, marke] = ziel.split('#');
+    const [pfadMitParameter, marke] = ziel.split('#');
+    const pfad = pfadMitParameter.split('?')[0];
     let datei = pfad ? path.resolve(path.dirname(path.join(WEB, seite)), pfad) : path.join(WEB, seite);
     if (fs.existsSync(datei) && fs.statSync(datei).isDirectory()) datei = path.join(datei, 'index.html');
     if (!fs.existsSync(datei)) { kaputt.push(ziel); continue; }
@@ -106,7 +107,7 @@ for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
   pruefe(`${seite}: Abschnitt #tester mit Formular an die API (POST, Sprache ${sprache})`, [abschnitt.length > 0, formular.includes('method="post"'), formular.includes(`action="${TESTER_API}"`), formular.includes(`name="sprache" value="${sprache}"`)], [true, true, true, true]);
   pruefe(`${seite}: Adressfeld (E-Mail, Pflicht, höchstens 254 Zeichen)`, [formular.includes('name="email"'), formular.includes('type="email"'), formular.includes('required'), formular.includes('maxlength="254"')], [true, true, true, true]);
   pruefe(`${seite}: Pflicht-Checkbox mit Einwilligungstext und Link zur Datenschutzerklärung`, [formular.includes('name="einwilligung"'), formular.includes('type="checkbox"'), formular.includes(einwilligung), formular.includes(sprache === 'de' ? 'datenschutz.html#de' : 'datenschutz.html#en')], [true, true, true, true]);
-  pruefe(`${seite}: Honeypot unsichtbar für Menschen und Hilfstechnik`, [formular.includes('name="homepage"'), formular.includes('class="tester-falle" aria-hidden="true"'), formular.includes('tabindex="-1"'), formular.includes('autocomplete="off"')], [true, true, true, true]);
+  pruefe(`${seite}: Honeypot auch ohne CSS unsichtbar (hidden, display:none, aria-hidden, kein Tab-Stopp)`, [formular.includes('name="homepage"'), formular.includes('class="tester-falle" hidden aria-hidden="true" style="display:none"'), formular.includes('tabindex="-1"'), formular.includes('autocomplete="off"')], [true, true, true, true]);
   pruefe(`${seite}: Absenden-Knopf`, formular.includes(`type="submit">${knopf}</button>`), true);
   const stellen = MELDUNGEN.map((id) => abschnitt.indexOf(`id="${id}"`));
   pruefe(`${seite}: fünf Meldungen vor dem Formular (für die Sprungmarken)`, [stellen.every((i) => i > 0 && i < abschnitt.indexOf('<form')), stellen.join() === [...stellen].sort((a, b) => a - b).join()], [true, true]);
@@ -125,7 +126,24 @@ for (const [seite, zeile, ziel] of [['index.html', 'Android-Tester für den Play
   pruefe(`${seite}: auffällige Zeile unter den Download-Knöpfen, vor den grauen Hinweisen`, [hinweis.includes(zeile), hinweis.includes(`href="${ziel}"`), html.indexOf('<p class="tester-hinweis">') > html.indexOf('</div>', knoepfe), html.indexOf('<p class="tester-hinweis">') < html.indexOf('class="hinweis"')], [true, true, true, true]);
 }
 const css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8');
-pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-form { display: none; }'), css.includes('.tester-falle { position: absolute; left: -9999px;')], [true, true, true]);
+pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“, Honeypot nie sichtbar', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-form { display: none; }'), css.includes('.tester-falle { display: none; }')], [true, true, true]);
+// Schlichte Zeile auf der Startseite: kein Kasten, kein Strich, keine Hintergrundfarbe
+const zeilenStil = css.slice(css.indexOf('.tester-hinweis {'), css.indexOf('}', css.indexOf('.tester-hinweis {')));
+pruefe('Stil: Tester-Zeile ohne Rahmen, Strich, Schatten und Hintergrund, normale Textfarbe', [/box-shadow|border|background|padding/.test(zeilenStil), zeilenStil.includes('color: var(--text)'), zeilenStil.includes('margin-top: 14px')], [false, true, true]);
+pruefe('Stil: Karte wie das Panel (12 px, Schatten)', [/[.]tester-karte [{][^}]*border-radius: 12px/.test(css), /[.]tester-karte [{][^}]*box-shadow: var[(]--schatten[)]/.test(css)], [true, true]);
+// Zwischenspeicher: Stil-Adressen mit der Webseiten-Version, .htaccess lässt Stile, Skripte und Seiten prüfen
+const webVersion = fs.readFileSync(path.join(HILFE.WURZEL, 'backend/public/api.php'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
+for (const seite of [...SEITEN, ...NEU]) {
+  const links = [...inhalt[seite].matchAll(/<link\b[^>]*?href="([^"]+[.]css[^"]*)"/g)].map((m) => m[1]);
+  pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.length > 0 && links.every((l) => l.endsWith(`style.css?v=${webVersion}`)), true);
+}
+const htaccess = fs.readFileSync(path.join(WEB, '.htaccess'), 'utf8');
+pruefe('.htaccess: no-cache für css, js und html sowie die Versionsdatei', [/<FilesMatch "\\.\(css\|js\|html\)\$">[\s\S]*Cache-Control "no-cache"/.test(htaccess), htaccess.includes('<Files "app-version.json">')], [true, true]);
+// Meldungen sind ohne CSS verborgen (hidden); es kann nie mehr als eine sichtbar sein
+for (const seite of ['app.html', 'en/app.html']) {
+  const meldungen = [...inhalt[seite].matchAll(/<p class="tester-meldung [^"]*" id="tester-[a-z]+"[^>]*>/g)].map((m) => m[0]);
+  pruefe(`${seite}: alle fünf Meldungen mit hidden-Attribut`, [meldungen.length, meldungen.every((m) => m.endsWith(' hidden>'))], [5, true]);
+}
 const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
 pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
 
