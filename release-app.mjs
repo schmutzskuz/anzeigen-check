@@ -131,11 +131,37 @@ function fuehreAus(programm, argumente, optionen, was) {
   if (lauf.status !== 0) abbrechen(`${was} ist fehlgeschlagen (siehe Meldung oben).`);
 }
 
-/** Text der GitHub-Release-Beschreibung. */
-export function releaseNotizen({ versionName, beta }) {
+/**
+ * Die Punkte aus "### Für Nutzer" (de) bzw. "### For users" (en) des CHANGELOG-Abschnitts, dessen
+ * Überschrift "App <Version>" nennt. Kein Abschnitt oder keine Liste → leere Listen.
+ */
+export function changelogFuerVersion(versionName, text) {
+  const ergebnis = { de: [], en: [] };
+  const abschnitt = text.replace(/\r\n/g, '\n').split(/^## /m).slice(1)
+    .find((a) => new RegExp(`(^|,\\s*)App ${versionName.replace(/\./g, '\\.')}(\\s|,|\\(|$)`).test(a.split('\n')[0].split(/\s+–\s+/)[0]));
+  if (!abschnitt) return ergebnis;
+  const rest = abschnitt.split('\n').slice(1).join('\n');
+  for (const [sprache, unter] of [['de', 'Für Nutzer'], ['en', 'For users']]) {
+    const teil = rest.split(/^### /m).find((t) => t.startsWith(`${unter}\n`));
+    if (!teil) continue;
+    for (const zeile of teil.split('\n').slice(1)) {
+      if (zeile.startsWith('- ')) ergebnis[sprache].push(zeile.slice(2).trim());
+      else if (/^ {2}\S/.test(zeile) && ergebnis[sprache].length) ergebnis[sprache][ergebnis[sprache].length - 1] += ` ${zeile.trim()}`;
+      else if (zeile.trim()) break;
+    }
+  }
+  return ergebnis;
+}
+
+/** Text der GitHub-Release-Beschreibung: Änderungen der Version (DE, dann EN), darunter die Installationshinweise. */
+export function releaseNotizen({ versionName, beta }, changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')) {
+  const { de, en } = changelogFuerVersion(versionName, changelog);
+  const liste = (titel, punkte) => (punkte.length ? [`**${titel}**`, '', ...punkte.map((p) => `- ${p}`), ''] : []);
   return [
     `Android-App TagCheck ${versionName}${beta ? ' (Beta)' : ''}.`,
     '',
+    ...liste('Neu in dieser Version', de),
+    ...liste('What’s new', en),
     ...(beta ? ['Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.', ''] : []),
     `Installation Schritt für Schritt: https://tagcheck.info/app.html (English: https://tagcheck.info/en/app.html)`,
     '',

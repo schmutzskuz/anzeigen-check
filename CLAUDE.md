@@ -327,7 +327,7 @@ Umgesetzt so:
   `app-version.json` verlinken die Datei der Version direkt
   (`…/releases/download/app-v<Version>/tagcheck-<Version>.apk`, gesetzt von `build.mjs`).
   **Reihenfolge:** committen, **nicht** pushen, `node release-app.mjs --github` (schiebt nur den Tag,
-  legt das Release an), **dann** `git push` – sonst zeigt die Webseite kurz ins Leere. `gh` nutzt
+  legt das Release an; die Beschreibung enthält die „Für Nutzer“-Punkte DE/EN der Version aus CHANGELOG.md), **dann** `git push` – sonst zeigt die Webseite kurz ins Leere. `gh` nutzt
   `--verify-tag`; Anleitung für den Browser in `docs/APP.md`. Plesk stellt beim Push von main selbst
   bereit (beobachtet am 29.11.2026).
 - **Version:** nur `app/version.json` (`versionCode` bei jedem Release + 1). **Beta:** `beta` dort;

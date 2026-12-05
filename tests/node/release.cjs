@@ -68,7 +68,19 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   pruefe('Download-Link mit Version', R.downloadUrl('1.1.2'), 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.1.2/tagcheck-1.1.2.apk');
   pruefe('Notizen nennen die Datei', R.releaseNotizen({ versionName: '1.1.2', beta: true }).includes('tagcheck-1.1.2.apk'), true);
   pruefe('Notizen mit Beta-Satz', /Testphase – Fehler bitte an info@tagcheck\.info melden/.test(R.releaseNotizen({ versionName: '1.0.0', beta: true })), true);
-  pruefe('Notizen ohne Beta', /Beta|Testphase/.test(R.releaseNotizen({ versionName: '1.0.0', beta: false })), false);
+  pruefe('Notizen ohne Beta', /Beta|Testphase/.test(R.releaseNotizen({ versionName: '1.0.0', beta: false }, '')), false);
+  const clog = [
+    '## Backend 1.0.0 – 01.01.2026', '', '### Für Nutzer', '', '- nur Backend', '',
+    '## Erweiterung 2.0.0, App 2.0.0 (Beta), Backend 2.0.0 – 02.01.2026', '', '- Technik', '',
+    '### Für Nutzer', '', '- Erster Punkt', '  zweite Zeile', '- Zweiter Punkt', '', '### For users', '', '- First point', '',
+    '## App 2.0.10 – 03.01.2026', '', '- Technik', '',
+  ].join('\n');
+  pruefe('Changelog: DE und EN der Version', R.changelogFuerVersion('2.0.0', clog), { de: ['Erster Punkt zweite Zeile', 'Zweiter Punkt'], en: ['First point'] });
+  pruefe('Changelog: Version ohne Nutzer-Abschnitt', R.changelogFuerVersion('2.0.10', clog), { de: [], en: [] });
+  pruefe('Changelog: Backend-Abschnitt zählt nicht', R.changelogFuerVersion('1.0.0', clog), { de: [], en: [] });
+  const notiz = R.releaseNotizen({ versionName: '2.0.0', beta: false }, clog);
+  pruefe('Notizen: Änderungen vor den Installationshinweisen', notiz.indexOf('Erster Punkt') < notiz.indexOf('app.html') && notiz.indexOf('First point') > notiz.indexOf('Erster Punkt'), true);
+  pruefe('Notizen ohne Nutzer-Abschnitt: nur Installation', /Neu in dieser Version|What’s new/.test(R.releaseNotizen({ versionName: '2.0.10', beta: false }, clog)), false);
   const skript = lies('release-app.mjs');
   pruefe('Release ist kein Pre-release (sonst geht der latest-Link nicht)', [skript.includes("'--prerelease'"), skript.includes("'--latest'")], [false, true]);
   pruefe('Release: erst nur den Tag schieben, nie main', [skript.includes("'push', 'origin', `HEAD:refs/tags/${tag}`"), /'push', 'origin', '(main|HEAD)'/.test(skript), skript.includes("'--verify-tag'")], [true, false, true]);
