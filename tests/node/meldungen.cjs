@@ -61,6 +61,40 @@ pruefe('Nachrechnen: keine Abweichung', [r.abweichungen.weggefallen.length, r.ab
 pruefe('Nachrechnen: Datenbank-Gründe markiert', nachrechnen({ ...meldung, reasons: [...m.reasons, { id: 'foto-fremder-verkaeufer', punkte: 35 }] }).nichtNachrechenbar, ['foto-fremder-verkaeufer']);
 pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ ...meldung, updatedAt: '2026-11-25T12:00:00Z' }).gruende.some((g) => g.id === 'konto-sehr-neu'), true);
 
+// ---------- Nachrechnen mit den Treffern aus der Momentaufnahme (snapshot.treffer) ----------
+{
+  // Rundreise: Treffer im Zustand → Meldung → Nachrechnen ergibt dieselbe Bewertung
+  const mitFoto = { ...zustand, abgleich: { status: 'fertig', treffer: { imageMatches: [{ adId: '3500000001', sameSeller: false, distance: 4, sellerRef: 1, photos: ['p1'] }], textMatches: [] } } };
+  mitFoto.ergebnis = AC.rules.bewerte(anzeige, { jetzt, treffer: AC.ablauf.alleTreffer(mitFoto), produktbild: true });
+  const mf = AC.ablauf.baueMeldung(mitFoto, { verdict: 'zu_streng' });
+  const rf = nachrechnen({ id: 1, adId: anzeige.anzeigenId, score: mf.score, reasons: mf.reasons, snapshot: mf.snapshot, updatedAt: jetzt.toISOString() });
+  pruefe('Treffer: Rundreise gleicher Score, Foto-Grund nachgerechnet', [rf.vertrauen, rf.gruende.some((g) => g.id === 'foto-fremder-verkaeufer'), rf.mitTreffer, rf.nichtNachrechenbar, rf.trefferWeg], [mf.score, true, true, [], []]);
+
+  const basis = (preisCent, treffer, reasons = []) => ({
+    id: 2, adId: '3600000500', score: 60, reasons, updatedAt: '2026-12-05T12:00:00Z',
+    snapshot: { anzeige: { titel: 'Kinderbuch gebunden', preisCent, beschreibung: 'Verkaufe ein gut erhaltenes Buch.', bilderAnzahl: 2 },
+      konto: { aktivSeit: '2015-01-01', anzeigenOnline: 1, gewerblich: false }, preis: null, treffer },
+  });
+  const foto = (distanz, art = 'foto-fremder-verkaeufer', adId = '3500000001') => ({ fotos: [{ adId, distanz, art }], texte: [] });
+  const fotoGrund = [{ id: 'foto-fremder-verkaeufer', punkte: 35 }];
+  const hat = (r, id) => r.gruende.some((g) => g.id === id);
+  const teuer = nachrechnen(basis(849000, foto(null), fotoGrund));
+  pruefe('Treffer: teurer Artikel, Abstand unbekannt → Foto zählt', [hat(teuer, 'foto-fremder-verkaeufer'), teuer.trefferWeg], [true, []]);
+  pruefe('Treffer: 85 €, Abstand 8 → Foto zählt', hat(nachrechnen(basis(8500, foto(8), fotoGrund)), 'foto-fremder-verkaeufer'), true);
+  const billig = nachrechnen(basis(500, foto(8), fotoGrund));
+  pruefe('Treffer: 5 €, Abstand 8 → fällt weg mit Begründung', [hat(billig, 'foto-fremder-verkaeufer'), billig.trefferWeg, billig.nichtNachrechenbar], [false, ['Foto-Treffer fällt weg (unter 30 €, Abstand 8)'], []]);
+  pruefe('Treffer: 5 €, Abstand 6 → Foto zählt', hat(nachrechnen(basis(500, foto(6), fotoGrund)), 'foto-fremder-verkaeufer'), true);
+  pruefe('Treffer: Original (Gegen-Anzeige neuer)', hat(nachrechnen(basis(8500, foto(3, 'foto-original', '3700000001'))), 'foto-original'), true);
+  pruefe('Treffer: Herstellerfoto (zwei Anzeigen)', hat(nachrechnen(basis(8500, { fotos: [{ adId: '3500000001', distanz: 2, art: 'herstellerfoto' }, { adId: '3500000002', distanz: 3, art: 'herstellerfoto' }], texte: [] })), 'herstellerfoto'), true);
+  pruefe('Treffer: gleicher Text', hat(nachrechnen(basis(8500, { fotos: [], texte: [{ adId: '3500000003', art: 'text-fremder-verkaeufer' }] })), 'text-fremder-verkaeufer'), true);
+  const satz = (punkte) => nachrechnen(basis(8500, { fotos: [], texte: [{ adId: '3500000004', art: 'textbaustein' }] }, [{ id: 'textbaustein', punkte }])).gruende.find((g) => g.id === 'textbaustein')?.punkte;
+  pruefe('Treffer: Textbaustein ein Satz / mehrere (aus den gemeldeten Punkten)', [satz(15), satz(25)], [15, 25]);
+  pruefe('Treffer: unsinnige Einträge werden ignoriert', nachrechnen(basis(8500, { fotos: [{ adId: 'javascript:x', distanz: 1, art: 'foto-fremder-verkaeufer' }, { adId: '3500000001', distanz: 1, art: 'erfunden' }], texte: 'kaputt' })).gruende.some((g) => /foto|text/.test(g.id)), false);
+  const alt = nachrechnen(basis(8500, undefined, fotoGrund));
+  pruefe('ohne snapshot.treffer: ohne Treffer nachgerechnet', [alt.mitTreffer, alt.ohneTreffer, alt.nichtNachrechenbar], [false, true, ['foto-fremder-verkaeufer']]);
+  globalThis.__trefferFaelle = { billig: basis(500, foto(8), fotoGrund), alt: basis(8500, undefined, fotoGrund), teuer: basis(849000, foto(null), fotoGrund) };
+}
+
 (async () => {
   const W = await import(pathToFileURL(path.join(HILFE.WURZEL, 'tools', 'meldungen.mjs')).href);
 
@@ -138,6 +172,14 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   pruefe('gelöscht (Umleitung)', await W.onlineStatus('3600000001', antwortMit(200, 'https://www.kleinanzeigen.de/s-kategorie/c279')), 'geloescht');
   pruefe('unbekannt (Netzfehler)', await W.onlineStatus('3600000001', async () => { throw new Error('offline'); }), 'unbekannt');
   pruefe('unbekannt (Sperre 403)', await W.onlineStatus('3600000001', antwortMit(403, '')), 'unbekannt');
+
+  // Ausgabe der Nachberechnung (Text und HTML-Ansicht)
+  const tf = globalThis.__trefferFaelle;
+  pruefe('Text: weggefallener Foto-Treffer ausdrücklich', W.nachrechenText(tf.billig), 'nachgerechnet 100 (vorher 60) · Foto-Treffer fällt weg (unter 30 €, Abstand 8)');
+  pruefe('Text: ältere Meldung „ohne Treffer nachgerechnet“', W.nachrechenText(tf.alt), 'nachgerechnet 100 (vorher 60) · ohne Treffer nachgerechnet');
+  pruefe('Text: teurer Artikel, Treffer zählt', W.nachrechenText(tf.teuer), 'nachgerechnet 65 (vorher 60)');
+  pruefe('Text: Übersicht enthält den Wegfall', W.uebersicht([tf.billig]).includes('Foto-Treffer fällt weg (unter 30 €, Abstand 8)'), true);
+  pruefe('HTML: Karte enthält Wegfall bzw. „ohne Treffer“', [W.htmlAnsicht([tf.billig]).includes('Foto-Treffer fällt weg (unter 30 €, Abstand 8)'), W.htmlAnsicht([tf.alt]).includes('ohne Treffer nachgerechnet')], [true, true]);
 
   // ---------- HTML-Ansicht (--html) ----------
   const boese = '<img src=x onerror=alert(1)>"\'';

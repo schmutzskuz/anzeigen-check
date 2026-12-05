@@ -177,6 +177,26 @@ export function trefferZeilen(treffer) {
   return zeilen;
 }
 
+/**
+ * Ergebnis der Nachberechnung als eine Zeile: Score, weggefallene Treffer (z. B. „Foto-Treffer fällt
+ * weg (unter 30 €, Abstand 8)“), „ohne Treffer nachgerechnet“ bei älteren Meldungen ohne
+ * snapshot.treffer und Gründe, die sich gar nicht nachrechnen lassen (Verkäuferliste).
+ */
+export function nachrechenText(m) {
+  let r;
+  try {
+    r = nachrechnen(m);
+  } catch (fehler) {
+    return `nicht nachrechenbar (${einzeilig(fehler.message, 80)})`;
+  }
+  const teile = [r.vertrauen === m.score ? `nachgerechnet ${r.vertrauen} (gleich)` : `nachgerechnet ${r.vertrauen} (vorher ${m.score})`];
+  teile.push(...r.trefferWeg);
+  if (r.ohneTreffer) teile.push('ohne Treffer nachgerechnet');
+  const rest = r.nichtNachrechenbar.filter((id) => !(r.ohneTreffer && /^(foto|text)|^herstellerfoto$|^textbaustein$/.test(id)));
+  if (rest.length) teile.push(`ohne ${rest.join(', ')}`);
+  return teile.join(' · ');
+}
+
 const URTEIL_TEXT = { passt: 'passt', zu_streng: 'zu streng', zu_mild: 'zu mild', sonstiges: 'sonstiges' };
 const punkteText = (p) => (p > 0 ? `−${p}` : p < 0 ? `+${-p}` : '±0');
 
@@ -211,14 +231,7 @@ export function uebersicht(meldungen, online = new Map(), art = '') {
   for (const m of meldungen) {
     const status = online.get(m.adId);
     const statusText = status === 'online' ? 'online' : status === 'geloescht' ? 'GELÖSCHT' : status ? '?' : '';
-    let nach;
-    try {
-      const r = nachrechnen(m);
-      nach = r.vertrauen === m.score ? `nachgerechnet ${r.vertrauen} (gleich)` : `nachgerechnet ${r.vertrauen} (vorher ${m.score})`;
-      if (r.nichtNachrechenbar.length) nach += `, ohne ${r.nichtNachrechenbar.join(', ')}`;
-    } catch (fehler) {
-      nach = `nicht nachrechenbar (${einzeilig(fehler.message, 80)})`;
-    }
+    const nach = nachrechenText(m);
     z.push('');
     const bearbeitet = m.status && m.status !== 'neu' ? `  [${m.status.toUpperCase()}]` : '';
     z.push(`#${m.id}  ${String(m.updatedAt ?? '').slice(0, 10)}  Anzeige ${m.adId}  ${m.client} ${m.version}  ${URTEIL_TEXT[m.verdict] ?? m.verdict}  Score ${m.score}  ${statusText}${bearbeitet}`.trimEnd());
@@ -260,14 +273,7 @@ function karteHtml(m, status) {
   const a = s.anzeige ?? {};
   const [ampel, ampelText] = ampelVon(Number(m.score));
   const bearbeitung = m.status ?? 'neu';
-  let nach = '';
-  try {
-    const r = nachrechnen(m);
-    nach = r.vertrauen === m.score ? `Nachgerechnet mit den aktuellen Regeln: ${r.vertrauen} (gleich)` : `Nachgerechnet mit den aktuellen Regeln: ${r.vertrauen} (damals ${m.score})`;
-    if (r.nichtNachrechenbar.length) nach += `, ohne ${r.nichtNachrechenbar.join(', ')}`;
-  } catch (fehler) {
-    nach = `Nicht nachrechenbar (${einzeilig(fehler.message, 80)})`;
-  }
+  const nach = `Mit den aktuellen Regeln ${nachrechenText(m)}`;
   const suchtext = [m.id, m.adId, a.titel, m.comment, m.note, m.client, m.verdict, ...(m.reasons ?? []).map((g) => g.id)].join(' ').toLowerCase();
   const adLink = /^\d{6,20}$/.test(String(m.adId)) ? `${ANZEIGE_URL}${m.adId}` : null;
   const titel = einzeilig(a.titel, 160) || '(ohne Titel)';

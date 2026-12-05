@@ -714,9 +714,11 @@ Ablauf, wenn ich „Meldungen auswerten“ sage:
    Dasselbe für Tester: `node tools/tester.mjs --html` (`tools/tester-ansicht.html`, gitignored) mit Liste und Knopf
    „Alle kopieren (kommagetrennt)“ für die Play Console. Gemeinsame Bausteine: `tools/ansicht.mjs`.
 2. **Einordnen:** Gelöschte Anzeigen mit „zu streng“ sind markiert – wahrscheinlich hat Kleinanzeigen
-   sie als Betrug entfernt, TagCheck lag dann richtig. Gründe aus Datenbank, Foto-, Satz- und
-   Verkäuferlisten-Treffern stehen nicht in der Momentaufnahme („ohne …“); bei noch online
-   stehenden Anzeigen die Anzeige live prüfen.
+   sie als Betrug entfernt, TagCheck lag dann richtig. Die Nachberechnung (`tools/nachrechnen.cjs`) baut
+   Foto-, Text- und Satz-Treffer aus `snapshot.treffer` nach (Anzeigen-ID, Art, Foto-Abstand; ab Erweiterung 1.2.0)
+   und nennt Treffer, die mit den aktuellen Regeln wegfallen, ausdrücklich („Foto-Treffer fällt weg (unter 30 €,
+   Abstand 8)“). Ältere Meldungen ohne `snapshot.treffer`: „ohne Treffer nachgerechnet“. Treffer der Verkäuferliste
+   stehen nie in der Momentaufnahme („ohne …“); bei noch online stehenden Anzeigen die Anzeige live prüfen.
 3. **Gruppieren:** nach Urteil und Grund (die Übersicht zählt die Gründe je Urteil). Ein einzelner
    Ausreißer ist kein Anlass für eine Regeländerung; mehrere gleichartige Meldungen schon.
 4. **Ursache finden:** Welche Regel, welche Schwelle, welcher Text löst den Fehler aus? Mit den
