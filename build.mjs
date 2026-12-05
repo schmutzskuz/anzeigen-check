@@ -581,28 +581,45 @@ function schreibeBeta(datei, sprache) {
 
 /**
  * Füllt <!-- playtest --> … <!-- /playtest --> in app.html (DE/EN): mit "playTestUrl" aus
- * app/version.json der Knopf "Jetzt am Test teilnehmen" mit zwei Hinweisen (bis zu einem Tag Wartezeit,
- * vorher die Fassung von der Webseite deinstallieren), ohne den Hinweis "bald verfügbar".
+ * app/version.json der helle Knopf "Am Test teilnehmen" (Schritt 2) mit zwei Hinweisen (bis zu einem Tag
+ * Wartezeit, vorher die Fassung von der Webseite deinstallieren), ohne "Link folgt in Kürze".
  * Die Adresse prüft leseVersion() (nur https://play.google.com/…).
  */
 function schreibePlayTest(datei, sprache) {
   const url = APP_VERSION.playTestUrl;
   const de = sprache === 'de';
   const block = url
-    ? `<div class="tester-teilnahme"><a class="knopf primaer" href="${html(url)}" rel="noopener">${de ? 'Jetzt am Test teilnehmen' : 'Join the test now'}</a>`
+    ? `<a class="knopf zweit" href="${html(url)}" rel="noopener">${de ? 'Am Test teilnehmen' : 'Join the test'}</a>`
       + `<p class="hinweis">${de
         ? 'Nach dem Eintragen kann es bis zu einem Tag dauern, bis der Link für dich funktioniert.'
         : 'After signing up, it can take up to a day until the link works for you.'}</p>`
       + `<p class="hinweis">${de
         ? 'Falls du TagCheck schon von dieser Webseite installiert hast, bitte vorher deinstallieren.'
-        : 'If you already installed TagCheck from this website, please uninstall it first.'}</p></div>`
-    : `<p class="hinweis">${de
-      ? 'Der Link zum Test ist bald verfügbar. Schau dann einfach wieder hier vorbei.'
-      : 'The link to the test will be available soon. Please check back here.'}</p>`;
+        : 'If you already installed TagCheck from this website, please uninstall it first.'}</p>`
+    : `<p class="hinweis">${de ? 'Link folgt in Kürze.' : 'Link coming soon.'}</p>`;
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
   const neu = text.replace(/<!-- playtest -->[\s\S]*?<!-- \/playtest -->/, () => `<!-- playtest -->${block}<!-- /playtest -->`);
   if (neu === text && !text.includes('<!-- playtest -->')) abbrechen(`website/${datei}: Markierung <!-- playtest --> fehlt.`);
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
+/**
+ * Füllt <!-- testzeile --> … <!-- /testzeile --> (auffällige Zeile unter den Download-Knöpfen auf der
+ * Startseite und auf app.html, DE/EN): ohne "playTestUrl" "Android-Tester … gesucht – hier eintragen",
+ * mit "playTestUrl" "Play-Store-Test läuft – als Tester mitmachen" (ganzer Text ist der Link).
+ */
+function schreibeTestzeile(datei, sprache) {
+  const de = sprache === 'de';
+  const ziel = datei.startsWith('en/') && datei !== 'en/index.html' ? '#tester' : datei.endsWith('index.html') ? 'app.html#tester' : '#tester';
+  const laeuft = Boolean(APP_VERSION.playTestUrl);
+  const zeile = laeuft
+    ? `<a href="${ziel}">${de ? 'Play-Store-Test läuft – als Tester mitmachen' : 'Play Store test running – join as a tester'}</a>`
+    : `${de ? 'Android-Tester für den Play Store gesucht' : 'Android testers wanted for the Play Store'} – <a href="${ziel}">${de ? 'hier eintragen' : 'sign up here'}</a>`;
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  if (!text.includes('<!-- testzeile -->')) abbrechen(`website/${datei}: Markierung <!-- testzeile --> fehlt.`);
+  const neu = text.replace(/<!-- testzeile -->[\s\S]*?<!-- \/testzeile -->/, () => `<!-- testzeile -->${zeile}<!-- /testzeile -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
@@ -720,6 +737,7 @@ for (const [datei] of SEITEN) schreibeCacheParameter(datei);
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
 for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);
+for (const [datei, sprache] of [['index.html', 'de'], ['en/index.html', 'en'], ['app.html', 'de'], ['en/app.html', 'en']]) schreibeTestzeile(datei, sprache);
 for (const [datei, sprache] of [...SEITEN, ['datenschutz.html', 'beide'], ['impressum.html', 'beide']]) schreibeTesterBalken(datei, sprache);
 
 console.log(`TagCheck ${manifest.version}`);

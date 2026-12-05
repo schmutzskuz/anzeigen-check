@@ -98,8 +98,8 @@ pruefe('app.html: Play Protect als eigener Schritt nach „Installieren“', [/<
 const TESTER_API = 'https://api.tagcheck.info/api.php?action=testerAnmeldung';
 const MELDUNGEN = ['tester-danke', 'tester-fehler', 'tester-einwilligung', 'tester-zuviele', 'tester-technisch'];
 for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
-  ['app.html', 'de', 'Meine Adresse wird nur für den Test genutzt und spätestens nach Ende des Tests gelöscht.', 'Als Tester eintragen', 'Android-Tester für den Play Store gesucht', 'Der Link zum Test ist bald verfügbar', 'Jetzt am Test teilnehmen'],
-  ['en/app.html', 'en', 'My address is only used for the test and will be deleted at the latest when the test ends.', 'Sign up as a tester', 'Android testers wanted for the Play Store', 'The link to the test will be available soon', 'Join the test now'],
+  ['app.html', 'de', 'Meine Adresse wird nur für den Test genutzt und spätestens nach Ende des Tests gelöscht.', 'Als Tester eintragen', 'Android-Tester für den Play Store gesucht', 'Link folgt in Kürze', 'Am Test teilnehmen'],
+  ['en/app.html', 'en', 'My address is only used for the test and will be deleted at the latest when the test ends.', 'Sign up as a tester', 'Android testers wanted for the Play Store', 'Link coming soon', 'Join the test'],
 ]) {
   const html = inhalt[seite];
   const abschnitt = html.slice(html.indexOf('<section id="tester">'), html.indexOf('</section>', html.indexOf('<section id="tester">')));
@@ -113,21 +113,23 @@ for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
   pruefe(`${seite}: fünf Meldungen vor dem Formular (für die Sprungmarken)`, [stellen.every((i) => i > 0 && i < abschnitt.indexOf('<form')), stellen.join() === [...stellen].sort((a, b) => a - b).join()], [true, true]);
   const mail = sprache === 'de' ? 'Sobald der Test für dich freigeschaltet ist, bekommst du einmalig eine E-Mail mit dem Link.' : 'As soon as the test is unlocked for you, you will get a one-time email with the link.';
   pruefe(`${seite}: Text und Danke-Meldung kündigen die einmalige E-Mail mit dem Link an`, [abschnitt.split(mail).length - 1, abschnitt.includes(sprache === 'de' ? 'keine E-Mail' : 'not get an email')], [2, false]);
-  pruefe(`${seite}: Hinweis ganz oben mit Sprung zum Abschnitt, vor dem Download-Knopf`, [html.includes(`<a href="#tester">`), html.indexOf(oben) > 0 && html.indexOf(oben) < html.indexOf('<div class="knoepfe">'), html.indexOf('<div class="knoepfe">') < html.indexOf('<section id="tester">')], [true, true, true]);
+  pruefe(`${seite}: Zeile oben passt zu playTestUrl (läuft: „${version.playTestUrl ? (sprache === 'de' ? 'Play-Store-Test läuft – als Tester mitmachen' : 'Play Store test running – join as a tester') : oben}“)`, html.includes(version.playTestUrl ? (sprache === 'de' ? 'Play-Store-Test läuft – als Tester mitmachen' : 'Play Store test running – join as a tester') : oben), true);
+  pruefe(`${seite}: Hinweis ganz oben mit Sprung zum Abschnitt, vor dem Download-Knopf`, [html.includes(`<a href="#tester">`), html.indexOf('<p class="tester-hinweis">') > 0 && html.indexOf('<p class="tester-hinweis">') < html.indexOf('<div class="knoepfe">'), html.indexOf('<div class="knoepfe">') < html.indexOf('<section id="tester">')], [true, true, true]);
   pruefe(`${seite}: Menü verweist auf #tester`, html.slice(html.indexOf('<nav'), html.indexOf('</nav>')).includes('href="#tester"'), true);
   // Stelle für den Teilnahme-Link: gesteuert von app/version.json (playTestUrl, leer = bald verfügbar)
   const platz = html.match(/<!-- playtest -->(.*?)<!-- \/playtest -->/s)?.[1] ?? '';
   const url = version.playTestUrl ?? '';
   pruefe(`${seite}: Platz für den Teilnahme-Link passt zu playTestUrl`, url ? [platz.includes(`href="${url}"`), platz.includes(mitLink), platz.includes(bald), platz.includes(sprache === 'de' ? 'bis zu einem Tag dauern' : 'up to a day'), platz.includes(sprache === 'de' ? 'vorher deinstallieren' : 'uninstall it first')] : [platz.includes('href='), platz.includes(bald), platz.includes('class="hinweis"')], url ? [true, true, false, true, true] : [false, true, true]);
 }
-for (const [seite, zeile, ziel] of [['index.html', 'Android-Tester für den Play Store gesucht', 'app.html#tester'], ['en/index.html', 'Android testers wanted for the Play Store', 'app.html#tester']]) {
+for (const [seite, zeileAus, zeileAn, ziel] of [['index.html', 'Android-Tester für den Play Store gesucht', 'Play-Store-Test läuft – als Tester mitmachen', 'app.html#tester'], ['en/index.html', 'Android testers wanted for the Play Store', 'Play Store test running – join as a tester', 'app.html#tester']]) {
   const html = inhalt[seite];
+  const zeile = version.playTestUrl ? zeileAn : zeileAus;
   const hinweis = html.slice(html.indexOf('<p class="tester-hinweis">'), html.indexOf('</p>', html.indexOf('<p class="tester-hinweis">')));
   const knoepfe = html.indexOf('<div class="knoepfe">');
   pruefe(`${seite}: auffällige Zeile unter den Download-Knöpfen, vor den grauen Hinweisen`, [hinweis.includes(zeile), hinweis.includes(`href="${ziel}"`), html.indexOf('<p class="tester-hinweis">') > html.indexOf('</div>', knoepfe), html.indexOf('<p class="tester-hinweis">') < html.indexOf('class="hinweis"')], [true, true, true, true]);
 }
 const css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8');
-pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“, Honeypot nie sichtbar', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-form { display: none; }'), css.includes('.tester-falle { display: none; }')], [true, true, true]);
+pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“, Honeypot nie sichtbar', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-schritt1 { display: none; }'), css.includes('.tester-falle { display: none; }')], [true, true, true]);
 // Schlichte Zeile auf der Startseite: kein Kasten, kein Strich, keine Hintergrundfarbe
 const zeilenStil = css.slice(css.indexOf('.tester-hinweis {'), css.indexOf('}', css.indexOf('.tester-hinweis {')));
 pruefe('Stil: Tester-Zeile ohne Rahmen, Strich, Schatten und Hintergrund, normale Textfarbe', [/box-shadow|border|background|padding/.test(zeilenStil), zeilenStil.includes('color: var(--text)'), zeilenStil.includes('margin-top: 14px')], [false, true, true]);

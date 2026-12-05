@@ -17,3 +17,6 @@ app/www/icons/
 app/www/capacitor.js
 app/www/fassung.js
 tools/meldungen.local.json
+
+# Lokale Claude-Code-Dateien (z. B. Vorschau-Konfiguration)
+.claude/

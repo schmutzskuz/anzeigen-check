@@ -268,11 +268,15 @@ figcaption { margin-top: 12px; font-size: 14px; color: var(--leise); }
 .tester-karte .tester-text { margin-top: 12px; }
 .tester-karte > .hinweis { margin-top: 16px; }
 .tester-karte > .knopf { margin-top: 16px; }
-/* Teilnahme-Knopf mit zwei kurzen Hinweisen darunter (von build.mjs aus playTestUrl gesetzt) */
-.tester-teilnahme { margin-top: 20px; }
-.tester-teilnahme .hinweis { margin-top: 8px; }
-.tester-teilnahme .hinweis:first-of-type { margin-top: 12px; }
-@media (max-width: 600px) { .tester-teilnahme .knopf { display: block; text-align: center; } }
+/* Zwei Schritte in der Tester-Karte; Schritt 2 (Teilnahme-Knopf) setzt build.mjs aus playTestUrl */
+.tester-schritt h3 { font-size: 17px; }
+.tester-schritt1 { margin-top: 18px; }
+.tester-schritt1 .tester-text { margin-top: 8px; }
+.tester-schritt2 { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--rand); }
+.tester-schritt2 .knopf { margin-top: 12px; }
+.tester-schritt2 .hinweis { margin-top: 8px; font-size: 13px; }
+.tester-schritt2 .knopf + .hinweis { margin-top: 12px; }
+@media (max-width: 600px) { .tester-schritt2 .knopf { display: block; text-align: center; } }
 
 /* Meldung nach dem Absenden direkt über dem Formular. Der Server leitet mit #tester-danke usw. zurück;
    ohne CSS bleiben alle Meldungen durch das hidden-Attribut verborgen, mit CSS zeigt nur :target eine an. */
@@ -281,9 +285,9 @@ figcaption { margin-top: 12px; font-size: 14px; color: var(--leise); }
 .tester-meldung.ok { background: #e5f2e9; color: #1f6b40; }
 .tester-meldung.fehler { background: #fbe9e7; color: #9f2f22; }
 .tester-meldung a { color: inherit; }
-#tester-danke:target ~ .tester-form { display: none; }
+#tester-danke:target ~ .tester-schritt1 { display: none; }
 
-.tester-form { display: grid; gap: 14px; margin-top: 18px; }
+.tester-form { display: grid; gap: 14px; margin-top: 14px; }
 .tester-form label { font-weight: 600; }
 .tester-form input[type="email"] {
   width: 100%;

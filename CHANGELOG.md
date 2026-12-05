@@ -6,6 +6,19 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.7.5 (Webseite) – 05.12.2026
+
+- Tester-Karte auf app.html (DE/EN) in zwei Schritte geteilt: „1. Eintragen“ (Text, Feld, Einwilligung, dunkler
+  Knopf „Als Tester eintragen“) und, durch eine dünne Linie getrennt, „2. Schon eingetragen und freigeschaltet?“
+  mit hellem Knopf „Am Test teilnehmen“ und den beiden kleinen Hinweisen. Ohne `playTestUrl` steht bei Schritt 2
+  „Link folgt in Kürze“. Einleitender Text gekürzt, ohne Informationen zu verlieren.
+- Auf der Danke-Seite steht der E-Mail-Satz nur noch in der grünen Meldung (Schritt 1 wird dort ausgeblendet).
+- Die Zeile unter den Download-Knöpfen (Startseite und app.html, DE/EN) lautet mit gesetzter `playTestUrl`
+  „Play-Store-Test läuft – als Tester mitmachen“ (Link weiter auf `app.html#tester`), sonst wie bisher; gesetzt
+  von `build.mjs` zwischen `<!-- testzeile -->`.
+- `.claude/` steht jetzt in der `.gitignore`.
+- Nur Webseite, keine neue APK, kein Backend-Update.
+
 ## Backend 1.7.4 (Webseite) – 05.12.2026
 
 - Play-Store-Test läuft: `playTestUrl` in `app/version.json` gesetzt
