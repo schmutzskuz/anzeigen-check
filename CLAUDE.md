@@ -295,7 +295,7 @@ Umgesetzt so:
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
 
-### Android-App (seit 0.1.0, aktuell 1.0.0 Beta, 29.11.2026)
+### Android-App (seit 0.1.0, aktuell 1.4.0 Beta, 05.12.2026)
 - Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
   `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
 - Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
@@ -369,14 +369,9 @@ Umgesetzt so:
   aus und ruft `app-version.json` nicht ab. Texte, Fragebogen-Antworten und Anleitung (Play App Signing mit dem
   bestehenden Keystore per PEPK, Alpha-Test, `playTestUrl`) stehen in `docs/PLAYSTORE.md`, die Grafiken in
   `docs/playstore/` (`node tools/playstore-grafiken.cjs`).
-- Noch offen: Play Store (Alpha-Test eingerichtet, noch kein Release), automatische Updates, iOS.
-- **Offen: App-Release mit den Regeln aus Erweiterung 1.3.0.** App 1.3.0 ist als erstes Release im
-  geschlossenen Play-Store-Test in Prüfung (05.12.2026). Bis zur Freigabe **keine** höhere App-Version
-  (weder `app/version.json` noch GitHub-Release): Tester könnten die ältere Play-Version sonst nicht
-  installieren. Die App bekommt die Regeln aus Erweiterung 1.3.0 (Wiederverkäufer-Schutz, allgemeiner
-  Name, Foto-Grenze …) mit dem nächsten App-Release, das gleichzeitig auf GitHub und im Play-Test
-  erscheint. `app/www/core` wird zwar von `build.mjs` aktualisiert, ist aber nicht im Git und erst
-  mit dem nächsten Release in einer APK.
+- Geschlossener Play-Store-Test freigegeben und aktiv (05.12.2026, App 1.3.0). Jedes App-Release erscheint
+  gleichzeitig auf GitHub (APK) und im Play-Test (AAB aus `node release-app.mjs`).
+- Noch offen: Play Store (öffentliches Release), automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
@@ -417,7 +412,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
 | Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“). Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe **nach den normalen Stufen** (die Neuware-Strenge zählt hierfür nicht, seit 1.3.0) – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm ab −20 (normale Stufen) oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
-| **Neuware bei altem Konto** (1.3.0): Konto älter als 2 Jahre, höchstens 2 Anzeigen online, Preisalarm (jede Stufe) bei Neuware und **kein** „Sicher bezahlen“/„Direkt kaufen“ → Vertrauens-Score höchstens **69** (Muster gehackter Konten, auch mit Bewertungen), Info „Altes Konto mit wenigen Anzeigen und günstiger Neuware …“ | Deckel |
+| **Neuware bei altem Konto** (1.3.0): Konto älter als 2 Jahre, höchstens 2 Anzeigen online, Preisalarm bei Neuware **ab der −20-Stufe** (unter 75 % des Medians; seit 1.3.1, die −10-Stufe reicht nicht) und **kein** „Sicher bezahlen“/„Direkt kaufen“ → Vertrauens-Score höchstens **69** (Muster gehackter Konten, auch mit Bewertungen), Info „Altes Konto mit wenigen Anzeigen und günstiger Neuware …“ | Deckel |
 | **Wiederverkäufer-Schutz** (1.3.0, „Mydealzer“): Preisalarm ist das einzige Warnsignal (daneben nur keine Abzeichen, ein Foto, viele Anzeigen, allgemeiner Name; nicht bei F&F) und mindestens 2 positive Merkmale, davon mindestens 1 starkes – stark: „Sicher bezahlen“, Bewertungen/gute Abzeichen, mindestens 5 eigene Fotos ohne Foto-Treffer; schwach: Abholung möglich, Rechnung/Garantie im Text („mit Rechnung“, „Rechnung vorhanden“, „Garantie bis …“, „noch 18 Monate Garantie“; nicht verneint), Konto älter als 1 Jahr → Vertrauens-Score mindestens **41**, kein Extrem-Deckel; Info „Günstig, aber Käuferschutz bzw. Bewertungen vorhanden …“ nur, wenn es den Score ändert | Untergrenze |
 | Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, ich; Initialen („S.N“) und „Familie Müller“ zählen nicht. Seit 1.3.0 nur Hinweis („sagt allein wenig aus“): Betrüger nehmen eher normale Namen. Bleibt Warnsignal (startet die Verkäuferliste), macht aber kein „gehacktes Konto“ mehr; der Verstärker (+10) ist entfallen | 0 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
@@ -548,8 +543,9 @@ IDs vergleichen lassen.
   mehreren anderen Verkäufern als starkes Warnsignal werten; nur Produktbilder bleiben „Herstellerfoto“.
   Aufbewahrung der Bild-Hashes bleibt 365 Tage nach der letzten Prüfung (reicht für diesen Fall).
 - **Wiederverkäufer und gehackte Konten:** Ein altes Konto mit wenigen Anzeigen und Neuware unter
-  Marktpreis sieht für beide gleich aus. Bis 40 % unter Median entscheidet „Sicher bezahlen“ zwischen
-  grün und höchstens gelb (69); darüber bleibt es ein gehacktes Konto (rot).
+  Marktpreis sieht für beide gleich aus. Bis 25 % unter Median kann es grün bleiben; von 25 bis 40 % unter
+  Median entscheidet „Sicher bezahlen“ zwischen grün und höchstens gelb (69); darüber bleibt es ein
+  gehacktes Konto (rot).
 - **Foto-Grenze bei günstigen Artikeln:** Unter 30 € zählt ein Foto nur bis Abstand 6. Eine stark
   nachbearbeitete Kopie eines billigen Artikels wird dort seltener erkannt.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr

@@ -6,6 +6,36 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 1.3.1, App 1.4.0 (Beta), Backend 1.7.3 (Webseite) – 05.12.2026
+
+- **Neuware bei altem Konto:** Der Deckel 69 (Konto über 2 Jahre, höchstens 2 Anzeigen, Neuware-Preisalarm,
+  kein „Sicher bezahlen“) greift erst ab der −20-Stufe der Neuware-Preise (unter 75 % des Medians), nicht
+  schon bei der −10-Stufe. Ein Wiederverkäufer mit 25 % unter Marktpreis kann damit wieder grün bleiben.
+  Tests in `tests/node/regeln-1.3.cjs`.
+- **App 1.4.0:** Die App bekommt alle Regeln aus Erweiterung 1.3.0 und 1.3.1 (Wiederverkäufer-Schutz, gehacktes
+  Konto nur mit normalen Preisstufen, allgemeiner Name nur Hinweis, strengere Foto-Grenze unter 30 €). Der
+  geschlossene Play-Store-Test ist freigegeben; das Release erscheint gleichzeitig auf GitHub und im Play-Test.
+- Live geprüft an echten Anzeigen (Neuware von alten Konten, Zelda-Edition zum halben Preis von altem Konto,
+  „neue“ PS5 mit Freunde und Familie).
+- Backend unverändert, nur die Webseite (Versionen, Was ist neu?); `schema.sql` muss nicht neu importiert werden.
+
+### Für Nutzer
+
+- Die App bewertet jetzt wie die Browser-Erweiterung: Wer neue Ware etwas unter Marktpreis anbietet und
+  „Sicher bezahlen“, Bewertungen oder eigene Fotos hat, wird nicht mehr vorschnell rot bewertet.
+- Ein allgemeiner Verkäufername wie „Privat“ kostet keine Punkte mehr, er wird nur noch als Hinweis gezeigt.
+- Bei günstigen Artikeln (unter 30 €) gelten verschiedene Fotos desselben Produkts nicht mehr als „gleiches Foto“.
+- Neue Ware von einem alten Konto, die nur leicht unter Marktpreis liegt (bis 25 %), wird nicht mehr auf Gelb
+  begrenzt.
+
+### For users
+
+- The app now rates ads like the browser extension: sellers offering new items slightly below market price with
+  “Secure payment”, ratings or their own photos are no longer marked red too quickly.
+- A generic seller name such as “Privat” no longer costs points; it is only shown as a note.
+- For cheap items (under €30), different photos of the same product no longer count as “same photo”.
+- New items from an old account priced only slightly below market (up to 25%) are no longer limited to yellow.
+
 ## App 1.3.0 (Beta) – 05.12.2026
 
 - Vorbereitung für Google Play: `node release-app.mjs` baut zusätzlich ein signiertes App Bundle

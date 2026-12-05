@@ -52,6 +52,11 @@ pruefe('Deckel-Text', [...ohneSB.gruende].find((g) => g.id === 'deckel-neuware-a
   'Altes Konto mit wenigen Anzeigen und günstiger Neuware ohne „Sicher bezahlen“ – Muster gehackter Konten, Score höchstens 69.');
 pruefe('3 Jahre, 3 Anzeigen, ohne SB: kein Deckel', ids(b({ sicherBezahlen: false }, { ...alt3, anzeigenOnline: 3 })).includes('deckel-neuware-altes-konto'), false);
 pruefe('3 Jahre, gebraucht −35 %: kein Neuware-Deckel', ids(b({ titel: 'Dyson V15 Detect Absolute', beschreibung: 'Gebraucht.', sicherBezahlen: false }, alt3)).includes('deckel-neuware-altes-konto'), false);
+// Der Deckel greift erst ab der −20-Stufe (Neuware unter 75 %): −25 % ohne SB bleibt grün
+const minus25 = b({ preisCent: 30000, sicherBezahlen: false }, alt3);
+pruefe('3 Jahre, Neuware −25 %, ohne SB: kein Deckel, grün', [ids(minus25).includes('deckel-neuware-altes-konto'), punkte(minus25, 'preis-auffaellig'), ...erg(minus25)], [false, 10, 85, 'gruen']);
+pruefe('3 Jahre, Neuware −25 %, ohne SB, Bewertungen: 95', erg(b({ ...mitBew, preisCent: 30000, sicherBezahlen: false }, { ...alt3, bewertungen: 9 })), [95, 'gruen']);
+pruefe('3 Jahre, Neuware −26 % (−20-Stufe), ohne SB: Deckel', ids(b({ preisCent: 29600, sicherBezahlen: false }, alt3)).includes('deckel-neuware-altes-konto'), true);
 pruefe('3 Jahre, Neuware ohne Preisalarm: kein Deckel', ids(b({ preisCent: 38000, sicherBezahlen: false }, alt3)).includes('deckel-neuware-altes-konto'), false);
 // Ab 40 % unter Median (normale Stufen ab −20) bleibt es ein gehacktes Konto: rot
 pruefe('3 Jahre, Neuware −45 %: gehackt, rot', [ids(b({ preisCent: 22000 }, alt3)).includes('gehacktes-konto'), b({ preisCent: 22000 }, alt3).ampel], [true, 'rot']);

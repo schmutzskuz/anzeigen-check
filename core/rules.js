@@ -104,7 +104,7 @@
     // zwei positive Merkmale vor (davon eins stark), sinkt der Score nicht unter diesen Wert
     minVertrauenWiederverkaeufer: 41,
     wiederverkaeuferPositivAb: 2,
-    // Konto über 2 Jahre, höchstens 2 Anzeigen online, Preisalarm bei Neuware (Muster gehackter
+    // Konto über 2 Jahre, höchstens 2 Anzeigen online, Neuware-Preisalarm ab −20 (Muster gehackter
     // Konten): ohne "Sicher bezahlen" höchstens dieser Score (also nie grün)
     maxVertrauenNeuwareAltesKonto: 69,
     // Foto-Abgleich bei günstigen Artikeln strenger: verschiedene Fotos desselben Buchs oder
@@ -673,7 +673,8 @@
     const wiederverkaeufer = nurPreis && positivStark >= 1 && positivStark + positivSchwach >= GRENZEN.wiederverkaeuferPositivAb;
     // Altes Konto, wenige Anzeigen, Neuware zu günstig: Muster gehackter Konten (seit R1 kein
     // "gehacktes Konto" mehr) – grün nur mit "Sicher bezahlen"
-    const neuwareAltesKonto = preisAlarm && altesKonto && preisStufenFuer(ad) === PUNKTE.preisStufenNeuware
+    // Erst ab der −20-Stufe der Neuware-Preise (ein Wiederverkäufer mit −25 % bleibt grün möglich)
+    const neuwareAltesKonto = preisMittel && altesKonto && preisStufenFuer(ad) === PUNKTE.preisStufenNeuware
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen
       && ad.sicherBezahlen !== true;
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
