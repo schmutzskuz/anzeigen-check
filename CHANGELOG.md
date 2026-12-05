@@ -6,6 +6,18 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.7.4 (Webseite) – 05.12.2026
+
+- Play-Store-Test läuft: `playTestUrl` in `app/version.json` gesetzt
+  (`https://play.google.com/apps/testing/info.tagcheck.app`). app.html (DE/EN) zeigt den Knopf „Jetzt am Test
+  teilnehmen“ mit zwei Hinweisen (bis zu einem Tag, bis der Link funktioniert; die Fassung von der Webseite vorher
+  deinstallieren), der Balken oben lautet „Play-Store-Test läuft – jetzt teilnehmen →“.
+- Tester-Abschnitt und Danke-Meldung: statt „keine E-Mail“ jetzt „Sobald der Test für dich freigeschaltet ist,
+  bekommst du einmalig eine E-Mail mit dem Link.“
+- Datenschutzerklärung (DE/EN), Tester-Anmeldung: Die Adresse wird auch für diese einmalige E-Mail mit dem
+  Teilnahme-Link genutzt, sonst keine E-Mails.
+- Nur Webseite, keine neue APK; `schema.sql` muss nicht neu importiert werden.
+
 ## Erweiterung 1.3.1, App 1.4.0 (Beta), Backend 1.7.3 (Webseite) – 05.12.2026
 
 - **Neuware bei altem Konto:** Der Deckel 69 (Konto über 2 Jahre, höchstens 2 Anzeigen, Neuware-Preisalarm,

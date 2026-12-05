@@ -239,7 +239,9 @@ Formular) möglich.
   die Sprache der Seite (Deutsch oder Englisch). Es wird keine IP-Adresse gespeichert; für den
   Missbrauchsschutz gilt nur der IP-Hash des Anfragelimits (siehe „IP-Adresse“).
 - **Zweck:** Die Adresse wird allein dafür genutzt, dich in die Tester-Liste der Google Play Console
-  einzutragen, damit du an dem Test teilnehmen kannst. Eine E-Mail bekommst du von mir nicht.
+  einzutragen, damit du an dem Test teilnehmen kannst, und dir einmalig eine E-Mail mit dem Link zur
+  Teilnahme zu schicken, sobald der Test für dich freigeschaltet ist. Weitere E-Mails (z. B. Werbung oder
+  Newsletter) bekommst du nicht.
 - **Weitergabe:** Mit dem Eintrag in die Tester-Liste verarbeitet Google (Google Play) deine Adresse
   nach seinen eigenen Datenschutzbestimmungen. Sonst gebe ich sie nicht weiter.
 - **Löschung:** Spätestens nach dem Ende des Tests lösche ich alle Adressen auf dem Server; ein

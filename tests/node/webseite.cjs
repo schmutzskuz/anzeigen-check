@@ -111,13 +111,14 @@ for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
   pruefe(`${seite}: Absenden-Knopf`, formular.includes(`type="submit">${knopf}</button>`), true);
   const stellen = MELDUNGEN.map((id) => abschnitt.indexOf(`id="${id}"`));
   pruefe(`${seite}: fünf Meldungen vor dem Formular (für die Sprungmarken)`, [stellen.every((i) => i > 0 && i < abschnitt.indexOf('<form')), stellen.join() === [...stellen].sort((a, b) => a - b).join()], [true, true]);
-  pruefe(`${seite}: Danke-Text ohne E-Mail-Versprechen`, abschnitt.includes(sprache === 'de' ? 'Du bekommst keine E-Mail.' : 'You will not get an email.'), true);
+  const mail = sprache === 'de' ? 'Sobald der Test für dich freigeschaltet ist, bekommst du einmalig eine E-Mail mit dem Link.' : 'As soon as the test is unlocked for you, you will get a one-time email with the link.';
+  pruefe(`${seite}: Text und Danke-Meldung kündigen die einmalige E-Mail mit dem Link an`, [abschnitt.split(mail).length - 1, abschnitt.includes(sprache === 'de' ? 'keine E-Mail' : 'not get an email')], [2, false]);
   pruefe(`${seite}: Hinweis ganz oben mit Sprung zum Abschnitt, vor dem Download-Knopf`, [html.includes(`<a href="#tester">`), html.indexOf(oben) > 0 && html.indexOf(oben) < html.indexOf('<div class="knoepfe">'), html.indexOf('<div class="knoepfe">') < html.indexOf('<section id="tester">')], [true, true, true]);
   pruefe(`${seite}: Menü verweist auf #tester`, html.slice(html.indexOf('<nav'), html.indexOf('</nav>')).includes('href="#tester"'), true);
   // Stelle für den Teilnahme-Link: gesteuert von app/version.json (playTestUrl, leer = bald verfügbar)
   const platz = html.match(/<!-- playtest -->(.*?)<!-- \/playtest -->/s)?.[1] ?? '';
   const url = version.playTestUrl ?? '';
-  pruefe(`${seite}: Platz für den Teilnahme-Link passt zu playTestUrl`, url ? [platz.includes(`href="${url}"`), platz.includes(mitLink), platz.includes(bald)] : [platz.includes('href='), platz.includes(bald), platz.includes('class="hinweis"')], url ? [true, true, false] : [false, true, true]);
+  pruefe(`${seite}: Platz für den Teilnahme-Link passt zu playTestUrl`, url ? [platz.includes(`href="${url}"`), platz.includes(mitLink), platz.includes(bald), platz.includes(sprache === 'de' ? 'bis zu einem Tag dauern' : 'up to a day'), platz.includes(sprache === 'de' ? 'vorher deinstallieren' : 'uninstall it first')] : [platz.includes('href='), platz.includes(bald), platz.includes('class="hinweis"')], url ? [true, true, false, true, true] : [false, true, true]);
 }
 for (const [seite, zeile, ziel] of [['index.html', 'Android-Tester für den Play Store gesucht', 'app.html#tester'], ['en/index.html', 'Android testers wanted for the Play Store', 'app.html#tester']]) {
   const html = inhalt[seite];

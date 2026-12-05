@@ -225,7 +225,8 @@ form).
   language of the page (German or English). No IP address is stored; for protection against abuse
   only the IP hash of the request limit applies (see “IP address”).
 - **Purpose:** the address is used solely to add you to the tester list in the Google Play Console so
-  that you can take part in the test. I will not send you an email.
+  that you can take part in the test, and to send you a one-time email with the link to join as soon as
+  the test is unlocked for you. You will not get any other emails (e.g. advertising or newsletters).
 - **Disclosure:** by adding you to the tester list, Google (Google Play) processes your address under
   its own privacy policy. I do not pass it on otherwise.
 - **Deletion:** at the latest when the test ends I delete all addresses on the server; a daily

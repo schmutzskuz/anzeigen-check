@@ -581,14 +581,21 @@ function schreibeBeta(datei, sprache) {
 
 /**
  * Füllt <!-- playtest --> … <!-- /playtest --> in app.html (DE/EN): mit "playTestUrl" aus
- * app/version.json der Knopf "Jetzt am Test teilnehmen", ohne den Hinweis "bald verfügbar".
+ * app/version.json der Knopf "Jetzt am Test teilnehmen" mit zwei Hinweisen (bis zu einem Tag Wartezeit,
+ * vorher die Fassung von der Webseite deinstallieren), ohne den Hinweis "bald verfügbar".
  * Die Adresse prüft leseVersion() (nur https://play.google.com/…).
  */
 function schreibePlayTest(datei, sprache) {
   const url = APP_VERSION.playTestUrl;
   const de = sprache === 'de';
   const block = url
-    ? `<a class="knopf primaer" href="${html(url)}" rel="noopener">${de ? 'Jetzt am Test teilnehmen' : 'Join the test now'}</a>`
+    ? `<div class="tester-teilnahme"><a class="knopf primaer" href="${html(url)}" rel="noopener">${de ? 'Jetzt am Test teilnehmen' : 'Join the test now'}</a>`
+      + `<p class="hinweis">${de
+        ? 'Nach dem Eintragen kann es bis zu einem Tag dauern, bis der Link für dich funktioniert.'
+        : 'After signing up, it can take up to a day until the link works for you.'}</p>`
+      + `<p class="hinweis">${de
+        ? 'Falls du TagCheck schon von dieser Webseite installiert hast, bitte vorher deinstallieren.'
+        : 'If you already installed TagCheck from this website, please uninstall it first.'}</p></div>`
     : `<p class="hinweis">${de
       ? 'Der Link zum Test ist bald verfügbar. Schau dann einfach wieder hier vorbei.'
       : 'The link to the test will be available soon. Please check back here.'}</p>`;
