@@ -705,6 +705,14 @@ Ablauf, wenn ich „Meldungen auswerten“ sage:
    `TAGCHECK_MELDUNGEN_KEY` oder `tools/meldungen.local.json` (nicht im Git). Die Übersicht prüft
    je Anzeige, ob sie noch online ist (höchstens 60 Abrufe, 1,5 s Abstand; `--ohne-online` schaltet
    das ab), und rechnet jede Momentaufnahme mit den aktuellen Regeln nach.
+   **Ansicht im Browser:** `node tools/meldungen.mjs --html` schreibt `tools/meldungen-ansicht.html` (gitignored,
+   enthält Nutzerdaten) und öffnet sie (`--nicht-oeffnen` nur schreiben). Eigenständige Seite im Stil der Webseite: Zähler
+   (neu/erledigt/verworfen, Passt/Falsch bewertet), Filter nach Status und Art, Suche; je Meldung eine Karte (Ampel mit
+   Score, Titel und Preis als Link, Kommentar, Gründe, Gegen-Anzeigen mit Links, Status/Notiz, Beschreibung und Momentaufnahme
+   aufklappbar). „Als erledigt markieren“ und „Verwerfen“ kopieren nur den passenden Befehl (mit Notizfeld) in die
+   Zwischenablage; die Seite schreibt nichts auf den Server. Fremdtexte kommen nur escaped ins HTML (Content-Security-Policy).
+   Dasselbe für Tester: `node tools/tester.mjs --html` (`tools/tester-ansicht.html`, gitignored) mit Liste und Knopf
+   „Alle kopieren (kommagetrennt)“ für die Play Console. Gemeinsame Bausteine: `tools/ansicht.mjs`.
 2. **Einordnen:** Gelöschte Anzeigen mit „zu streng“ sind markiert – wahrscheinlich hat Kleinanzeigen
    sie als Betrug entfernt, TagCheck lag dann richtig. Gründe aus Datenbank, Foto-, Satz- und
    Verkäuferlisten-Treffern stehen nicht in der Momentaufnahme („ohne …“); bei noch online

@@ -4,6 +4,9 @@
  *   node tools/tester.mjs                 listet alle Adressen und gibt sie kommagetrennt aus
  *                                         (zum Einfügen in die Tester-Liste der Play Console)
  *   node tools/tester.mjs --komma         nur die kommagetrennte Liste, sonst nichts
+ *   node tools/tester.mjs --html          einfache Liste im Browser (Nummer, Adresse, Datum) mit Knopf „Alle kopieren
+ *                                         (kommagetrennt)“ für die Play Console: schreibt tools/tester-ansicht.html
+ *                                         (gitignored, enthält Adressen) und öffnet sie; --nicht-oeffnen schreibt nur
  *   node tools/tester.mjs --json          Rohdaten als JSON
  *   node tools/tester.mjs --loeschen 3,4  löscht nur die Einträge mit diesen Nummern (Spalte vorn in der
  *                                         Liste; höchstens 100) und zeigt danach die verbleibende Liste
@@ -13,8 +16,13 @@
  * TAGCHECK_SERVER und TAGCHECK_MELDUNGEN_KEY oder aus tools/meldungen.local.json.
  * Die Adressen gehören nicht ins Repo und nicht in Commits, Doku oder Tests.
  */
-import { pathToFileURL } from 'node:url';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { esc, oeffne, schreibeDatei, seite } from './ansicht.mjs';
 import { zugang } from './meldungen.mjs';
+
+const WURZEL = dirname(dirname(fileURLToPath(import.meta.url)));
+export const HTML_DATEI = join(WURZEL, 'tools', 'tester-ansicht.html');
 
 class Abbruch extends Error {}
 
@@ -91,13 +99,35 @@ export function uebersicht(tester) {
   return zeilen.join('\n');
 }
 
+const TESTER_SKRIPT = `
+document.getElementById('alle').addEventListener('click', function () {
+  kopiere(document.getElementById('alle').dataset.liste, document.getElementById('meldung'));
+});`;
+
+/** Eigenständige HTML-Seite: Liste (Nummer, Adresse, Datum) und Knopf zum Kopieren aller Adressen. */
+export function htmlAnsicht(tester, erzeugt = new Date()) {
+  const zeilen = tester.map((t) => `<tr><td>${esc(t.id)}</td><td>${esc(t.email)}</td><td>${esc(String(t.createdAt ?? '').slice(0, 16).replace('T', ' '))}</td><td>${esc(t.lang)}</td></tr>`).join('');
+  const inhalt = [
+    '<h1>TagCheck – Tester für den Play-Store-Test</h1>',
+    `<div class="klein">Erstellt am ${esc(erzeugt.toISOString().slice(0, 16).replace('T', ' '))} UTC · enthält E-Mail-Adressen, nicht weitergeben · die Seite schreibt nichts auf den Server</div>`,
+    `<div class="zaehler"><div class="zahl"><b>${esc(tester.length)}</b>Tester angemeldet</div></div>`,
+    `<div class="aktionen"><button type="button" class="an" id="alle" data-liste="${esc(kommaListe(tester))}"${tester.length ? '' : ' disabled'}>Alle kopieren (kommagetrennt)</button><span class="kopiert" id="meldung" aria-live="polite"></span></div>`,
+    tester.length ? `<p></p><table><thead><tr><th>Nr.</th><th>Adresse</th><th>Angemeldet</th><th>Sprache</th></tr></thead><tbody>
+${zeilen}
+</tbody></table>` : '<p class="klein">Noch keine Anmeldungen.</p>',
+  ].join('');
+  return seite({ titel: 'TagCheck – Tester', inhalt, skript: TESTER_SKRIPT });
+}
+
 async function hauptprogramm(liste) {
   const nummer = liste.indexOf('--loeschen');
   // Die Nummern direkt hinter --loeschen gehören dazu und sind keine unbekannte Angabe
   const rest = liste.filter((a, i) => !(nummer >= 0 && i === nummer + 1));
-  const bekannt = new Set(['--komma', '--json', '--loeschen-alle', '--loeschen']);
+  const bekannt = new Set(['--komma', '--json', '--html', '--nicht-oeffnen', '--loeschen-alle', '--loeschen']);
   const unbekannt = rest.filter((a) => !bekannt.has(a));
   if (unbekannt.length) throw new Abbruch(`Unbekannte Angabe: ${unbekannt.join(' ')}`);
+  if (liste.includes('--nicht-oeffnen') && !liste.includes('--html')) throw new Abbruch('--nicht-oeffnen nur zusammen mit --html.');
+  if (liste.includes('--html') && liste.some((a) => !['--html', '--nicht-oeffnen'].includes(a))) throw new Abbruch('--html steht allein (optional mit --nicht-oeffnen).');
   if (liste.includes('--loeschen-alle') && liste.length > 1) throw new Abbruch('--loeschen-alle steht allein.');
   if (nummer >= 0 && liste.length > 2) throw new Abbruch('--loeschen steht allein, mit den Nummern dahinter (z. B. --loeschen 3,4).');
   const ids = nummer >= 0 ? leseIds(liste[nummer + 1]) : null;
@@ -119,6 +149,12 @@ async function hauptprogramm(liste) {
     return;
   }
   const tester = await ladeTester(verbindung);
+  if (liste.includes('--html')) {
+    const datei = schreibeDatei(HTML_DATEI, htmlAnsicht(tester));
+    console.log(`${tester.length} Tester → ${relative(WURZEL, datei)}`);
+    if (!liste.includes('--nicht-oeffnen')) oeffne(datei);
+    return;
+  }
   if (liste.includes('--json')) console.log(JSON.stringify(tester, null, 2));
   else if (liste.includes('--komma')) console.log(kommaListe(tester));
   else console.log(uebersicht(tester));

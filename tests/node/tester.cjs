@@ -73,6 +73,15 @@ const pruefe = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stri
     pruefe(`--loeschen ${name}: Abbruch ohne Netz`, [r.status, muster.test(r.stderr)], [1, true]);
   }
 
+  // ---------- HTML-Ansicht (--html) ----------
+  const seite = T.htmlAnsicht([...tester, { id: 13, email: '"><script>x</script>@b.de', lang: 'de', createdAt: '2026-12-04T09:00:00Z' }], new Date('2026-12-05T10:00:00Z'));
+  pruefe('html: Zeilen mit Nummer, Adresse, Datum', [seite.includes('<td>12</td><td>zweite@beispiel.de</td><td>2026-12-03 11:20</td>'), (seite.match(/<tr><td>/g) || []).length], [true, 3]);
+  pruefe('html: Knopf „Alle kopieren (kommagetrennt)“ mit der Liste', seite.includes('data-liste="erste@beispiel.de,zweite@beispiel.de,&quot;&gt;&lt;script&gt;x&lt;/script&gt;@b.de"') && seite.includes('Alle kopieren (kommagetrennt)'), true);
+  pruefe('html: Adressen nur escaped, Content-Security-Policy', [seite.includes('<script>x'), seite.includes("default-src 'none'")], [false, true]);
+  pruefe('html: leere Liste, Knopf gesperrt', [T.htmlAnsicht([]).includes('Noch keine Anmeldungen.'), T.htmlAnsicht([]).includes(' disabled>')], [true, true]);
+  const fehler = spawnSync(process.execPath, [path.join(HILFE.WURZEL, 'tools', 'tester.mjs'), '--html', '--komma'], { encoding: 'utf8', env: { ...process.env, TAGCHECK_MELDUNGEN_KEY: 'k'.repeat(40) } });
+  pruefe('--html steht allein', [fehler.status, /steht allein/.test(fehler.stderr)], [1, true]);
+
   console.log(`${n - bad} / ${n} bestanden`);
   process.exitCode = bad ? 1 : 0;
 })();

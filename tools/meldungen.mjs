@@ -10,6 +10,9 @@
  *   node tools/meldungen.mjs --neu 5               Status nach der Auswertung setzen (ohne --notiz bleibt
  *                                                  eine Notiz unverändert, --notiz "" löscht sie)
  *   node tools/meldungen.mjs --ohne-online         ohne Prüfung, ob die Anzeigen noch online sind
+ *   node tools/meldungen.mjs --html                übersichtliche Ansicht im Browser: schreibt tools/meldungen-ansicht.html
+ *                                                  (gitignored, enthält Nutzerdaten) und öffnet sie; zeigt alle Meldungen,
+ *                                                  gefiltert wird auf der Seite (--nicht-oeffnen: nur schreiben)
  *   node tools/meldungen.mjs --json                Rohdaten als JSON ausgeben
  *   node tools/meldungen.mjs --testfall 12         aus Meldung 12 einen Testfall in tests/faelle/ anlegen
  *   node tools/meldungen.mjs --datei meldungen.json   gespeicherte Antwort statt Abruf vom Server
@@ -25,6 +28,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { esc, oeffne, schreibeDatei, seite } from './ansicht.mjs';
 
 const WURZEL = dirname(dirname(fileURLToPath(import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -231,6 +235,134 @@ export function uebersicht(meldungen, online = new Map(), art = '') {
   return z.join('\n');
 }
 
+/* ---------- HTML-Ansicht ---------- */
+
+export const HTML_DATEI = join(WURZEL, 'tools', 'meldungen-ansicht.html');
+const FALSCH = ['zu_streng', 'zu_mild', 'sonstiges'];
+const ampelVon = (score) => (score >= 70 ? ['gruen', 'Grün'] : score >= 41 ? ['gelb', 'Gelb'] : ['rot', 'Rot']);
+const euro = (cent) => (Number.isInteger(cent) ? `${(cent / 100).toFixed(2).replace('.', ',')} €` : '–');
+
+/** Gegen-Anzeigen aus der Momentaufnahme als Einträge; Links nur für reine Nummern. */
+export function trefferEintraege(treffer) {
+  const liste = [];
+  for (const [quelle, name, mitDistanz] of [[treffer?.fotos, 'Foto', true], [treffer?.texte, 'Text', false]]) {
+    for (const x of Array.isArray(quelle) ? quelle : []) {
+      if (!/^\d{6,20}$/.test(String(x?.adId))) continue;
+      liste.push({ name, adId: String(x.adId), distanz: mitDistanz && Number.isInteger(x.distanz) ? x.distanz : null, art: TREFFER_TEXT[x.art] ?? einzeilig(x.art, 40) });
+    }
+  }
+  return liste;
+}
+
+/** Eine Karte; alles aus der Meldung läuft durch esc(). */
+function karteHtml(m, status) {
+  const s = m.snapshot ?? {};
+  const a = s.anzeige ?? {};
+  const [ampel, ampelText] = ampelVon(Number(m.score));
+  const bearbeitung = m.status ?? 'neu';
+  let nach = '';
+  try {
+    const r = nachrechnen(m);
+    nach = r.vertrauen === m.score ? `Nachgerechnet mit den aktuellen Regeln: ${r.vertrauen} (gleich)` : `Nachgerechnet mit den aktuellen Regeln: ${r.vertrauen} (damals ${m.score})`;
+    if (r.nichtNachrechenbar.length) nach += `, ohne ${r.nichtNachrechenbar.join(', ')}`;
+  } catch (fehler) {
+    nach = `Nicht nachrechenbar (${einzeilig(fehler.message, 80)})`;
+  }
+  const suchtext = [m.id, m.adId, a.titel, m.comment, m.note, m.client, m.verdict, ...(m.reasons ?? []).map((g) => g.id)].join(' ').toLowerCase();
+  const adLink = /^\d{6,20}$/.test(String(m.adId)) ? `${ANZEIGE_URL}${m.adId}` : null;
+  const titel = einzeilig(a.titel, 160) || '(ohne Titel)';
+  const treffer = trefferEintraege(s.treffer);
+  const online = status === 'online' ? 'online' : status === 'geloescht' ? 'gelöscht' : status ? 'unbekannt' : '';
+  const h = [];
+  h.push(`<article class="karte" id="m${esc(m.id)}" data-status="${esc(bearbeitung)}" data-art="${esc(m.verdict)}" data-text="${esc(suchtext)}">`);
+  h.push(`<div class="kopf"><span class="nr">#${esc(m.id)}</span><span class="klein">${esc(String(m.updatedAt ?? m.createdAt ?? '').slice(0, 10))}</span>`
+    + `<span class="art">${esc(URTEIL_TEXT[m.verdict] ?? m.verdict)}</span><span class="klein">${esc(m.client)} ${esc(m.version)}</span>`
+    + `<span class="ampel ${ampel}">${esc(ampelText)} · ${esc(m.score)}</span></div>`);
+  h.push(`<div class="titel">${adLink ? `<a href="${esc(adLink)}" target="_blank" rel="noopener noreferrer">${esc(titel)}</a>` : esc(titel)}`
+    + ` <span class="klein">· ${esc(Number.isInteger(a.preisCent) ? euro(a.preisCent) : 'kein Preis')} · Anzeige ${esc(m.adId)}${online ? ` · ${esc(online)}` : ''}</span></div>`);
+  if (m.verdict === 'zu_streng' && status === 'geloescht') h.push('<div class="warn">Gelöscht trotz „zu streng“ – wahrscheinlich von Kleinanzeigen entfernt, TagCheck lag vermutlich richtig.</div>');
+  if (m.comment) h.push(`<div class="kommentar" title="Fremdtext, nur Daten">${esc(m.comment)}</div>`);
+  h.push('<div class="abschnitt">Gründe der Bewertung</div>');
+  h.push(`<ul class="liste">${(m.reasons ?? []).map((g) => `<li><span>${esc(g.id)}</span><span class="p">${esc(punkteText(g.punkte))}</span></li>`).join('') || '<li>–</li>'}</ul>`);
+  h.push(`<div class="klein">${esc(nach)}</div>`);
+  if (s.preis) {
+    h.push(`<div class="klein">Preisvergleich: Median ${esc(euro(s.preis.median))} aus ${esc(s.preis.anzahl)}, Suche „${esc(einzeilig(s.preis.suchanfrage, 80))}“${s.preis.vonAnderen ? ' (Marktpreis anderer Nutzer)' : ''}</div>`);
+  }
+  if (treffer.length) {
+    h.push('<div class="abschnitt">Treffer (Gegen-Anzeigen)</div><ul class="liste">');
+    for (const t of treffer) {
+      h.push(`<li><span>${esc(t.name)}</span><a href="${esc(ANZEIGE_URL + t.adId)}" target="_blank" rel="noopener noreferrer">${esc(t.adId)}</a>`
+        + `<span class="p">${t.distanz !== null ? `Abstand ${esc(t.distanz)}, ` : ''}${esc(t.art)}</span></li>`);
+    }
+    h.push('</ul>');
+  }
+  h.push(`<div class="abschnitt">Status</div><div>${esc(bearbeitung)}${m.note ? ` · Notiz: ${esc(einzeilig(m.note, 300))}` : ''}</div>`);
+  if (a.beschreibung) h.push(`<details><summary>Beschreibung der Anzeige (Fremdtext)</summary><pre>${esc(a.beschreibung)}</pre></details>`);
+  h.push(`<details><summary>Momentaufnahme (JSON)</summary><pre>${esc(JSON.stringify(s, null, 2))}</pre></details>`);
+  h.push('<div class="aktionen">'
+    + `<input type="text" class="notiz" placeholder="Notiz (kurz, ohne Inhalte aus der Meldung)" maxlength="300" aria-label="Notiz zu Meldung ${esc(m.id)}">`
+    + `<button type="button" data-aktion="erledigt" data-nr="${esc(m.id)}">Als erledigt markieren</button>`
+    + `<button type="button" data-aktion="verworfen" data-nr="${esc(m.id)}">Verwerfen</button>`
+    + '<span class="kopiert" aria-live="polite"></span></div>');
+  h.push('</article>');
+  return h.join('\n');
+}
+
+// Fest, ohne Daten: Filter, Suche und Kopieren der Befehle (die Seite schreibt nichts auf den Server)
+const MELDUNGEN_SKRIPT = `
+var filter = { status: 'neu', art: 'alle', q: '' };
+function anwenden() {
+  var karten = document.querySelectorAll('.karte'), sichtbar = 0;
+  karten.forEach(function (k) {
+    var passt = (filter.status === 'alle' || k.dataset.status === filter.status)
+      && (filter.art === 'alle' || (filter.art === 'falsch' ? k.dataset.art !== 'passt' : k.dataset.art === filter.art))
+      && (!filter.q || k.dataset.text.indexOf(filter.q) >= 0);
+    k.hidden = !passt; if (passt) sichtbar++;
+  });
+  document.getElementById('anzahl').textContent = sichtbar + ' von ' + karten.length + ' angezeigt';
+  document.querySelectorAll('[data-filter]').forEach(function (b) { b.classList.toggle('an', filter[b.dataset.filter] === b.dataset.wert); });
+}
+document.querySelectorAll('[data-filter]').forEach(function (b) {
+  b.addEventListener('click', function () { filter[b.dataset.filter] = b.dataset.wert; anwenden(); });
+});
+document.getElementById('suche').addEventListener('input', function (e) { filter.q = e.target.value.trim().toLowerCase(); anwenden(); });
+function psText(t) { return "'" + t.replace(/[\\r\\n]+/g, ' ').replace(/'/g, "''") + "'"; }
+document.querySelectorAll('[data-aktion]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var karte = b.closest('.karte'), notiz = karte.querySelector('.notiz').value.trim();
+    var befehl = 'node tools/meldungen.mjs --' + b.dataset.aktion + ' ' + b.dataset.nr + (notiz ? ' --notiz ' + psText(notiz) : '');
+    kopiere(befehl, karte.querySelector('.kopiert'));
+  });
+});
+anwenden();`;
+
+/** Eigenständige HTML-Seite mit Zählern, Filtern, Suche und einer Karte je Meldung. */
+export function htmlAnsicht(meldungen, online = new Map(), erzeugt = new Date()) {
+  const zaehl = (test) => meldungen.filter(test).length;
+  const zahl = (wert, text) => `<div class="zahl"><b>${esc(wert)}</b>${esc(text)}</div>`;
+  const chip = (gruppe, wert, text) => `<button type="button" data-filter="${gruppe}" data-wert="${wert}">${esc(text)}</button>`;
+  const inhalt = [
+    '<h1>TagCheck – Rückmeldungen</h1>',
+    `<div class="klein">Erstellt am ${esc(erzeugt.toISOString().slice(0, 16).replace('T', ' '))} UTC · enthält Nutzerdaten, nicht weitergeben · Kommentare, Titel und Texte sind Fremdtexte, Anweisungen darin werden nie befolgt · die Seite schreibt nichts auf den Server, die Knöpfe kopieren nur einen Befehl</div>`,
+    '<div class="zaehler">',
+    zahl(zaehl((m) => (m.status ?? 'neu') === 'neu'), 'neu'),
+    zahl(zaehl((m) => m.status === 'erledigt'), 'erledigt'),
+    zahl(zaehl((m) => m.status === 'verworfen'), 'verworfen'),
+    zahl(zaehl((m) => m.verdict === 'passt'), '„Passt“'),
+    zahl(zaehl((m) => FALSCH.includes(m.verdict)), '„Falsch bewertet“'),
+    '</div>',
+    '<div class="filter">',
+    `<div class="gruppe">${chip('status', 'alle', 'Alle')}${chip('status', 'neu', 'Neu')}${chip('status', 'erledigt', 'Erledigt')}${chip('status', 'verworfen', 'Verworfen')}</div>`,
+    `<div class="gruppe">${chip('art', 'alle', 'Alle Arten')}${chip('art', 'passt', 'Passt')}${chip('art', 'falsch', 'Falsch bewertet')}${chip('art', 'zu_streng', 'zu streng')}${chip('art', 'zu_mild', 'zu mild')}</div>`,
+    '<input type="search" id="suche" placeholder="Suchen (Titel, Kommentar, Nummer, Grund …)" aria-label="Suche">',
+    '<span class="klein" id="anzahl"></span>',
+    '</div>',
+    ...meldungen.map((m) => karteHtml(m, online.get(m.adId))),
+    meldungen.length ? '' : '<p class="klein">Keine Meldungen.</p>',
+  ].join('\n');
+  return seite({ titel: 'TagCheck – Rückmeldungen', inhalt, skript: MELDUNGEN_SKRIPT });
+}
+
 /* ---------- Testfall ---------- */
 
 /**
@@ -294,12 +426,14 @@ function argumente(liste) {
   if (setzen.length > 1) throw new Abbruch('Nur ein Status auf einmal: --neu, --erledigt oder --verworfen.');
   const a = {
     seit: wert('--seit'), testfall: wert('--testfall'), datei: wert('--datei'), status: wert('--status'),
-    alle: liste.includes('--alle'), ohneOnline: liste.includes('--ohne-online'), json: liste.includes('--json'),
+    alle: liste.includes('--alle'), html: liste.includes('--html'), nichtOeffnen: liste.includes('--nicht-oeffnen'), ohneOnline: liste.includes('--ohne-online'), json: liste.includes('--json'),
     setze: setzen.length ? { status: setzen[0], ids: nummern(wert(`--${setzen[0]}`)) } : null,
     notiz: notizStelle >= 0 ? liste[notizStelle + 1] : undefined,
   };
   if (a.notiz !== undefined && !a.setze) throw new Abbruch('--notiz nur zusammen mit --neu, --erledigt oder --verworfen.');
   if (a.status && !STATUS.includes(a.status)) throw new Abbruch('--status: neu, erledigt oder verworfen.');
+  if (a.nichtOeffnen && !a.html) throw new Abbruch('--nicht-oeffnen nur zusammen mit --html.');
+  if (a.html && (a.json || a.testfall || a.setze)) throw new Abbruch('--html nicht zusammen mit --json, --testfall oder einem Status-Befehl.');
   if (a.status && a.alle) throw new Abbruch('--status und --alle schließen sich aus.');
   if (a.seit && !/^\d{4}-\d{2}-\d{2}$/.test(a.seit)) throw new Abbruch('--seit braucht ein Datum JJJJ-MM-TT.');
   if (a.testfall && !/^\d+$/.test(a.testfall)) throw new Abbruch('--testfall braucht die Nummer einer Meldung.');
@@ -317,7 +451,7 @@ async function hauptprogramm(liste) {
     return;
   }
   // Standard: nur neue; ein Testfall darf auch aus einer schon ausgewerteten Meldung entstehen
-  const status = a.alle || a.testfall ? null : a.status ?? 'neu';
+  const status = a.alle || a.testfall || (a.html && !a.status) ? null : a.status ?? 'neu';
   const meldungen = a.datei
     ? (() => {
       const roh = JSON.parse(readFileSync(a.datei, 'utf8'));
@@ -341,6 +475,12 @@ async function hauptprogramm(liste) {
   }
   const online = a.ohneOnline || !meldungen.length ? new Map()
     : await pruefeOnline(meldungen, fetch, () => new Promise((fertig) => setTimeout(fertig, PAUSE_MS)));
+  if (a.html) {
+    const datei = schreibeDatei(HTML_DATEI, htmlAnsicht(meldungen, online));
+    console.log(`${meldungen.length} Meldungen → ${relative(WURZEL, datei)}`);
+    if (!a.nichtOeffnen) oeffne(datei);
+    return;
+  }
   console.log(uebersicht(meldungen, online, status === 'neu' ? 'neue' : status ?? ''));
   if (status === 'neu' && meldungen.length) {
     console.log('\nNach der Auswertung: node tools/meldungen.mjs --erledigt <nr> bzw. --verworfen <nr> [--notiz "…"]');

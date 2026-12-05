@@ -139,6 +139,38 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   pruefe('unbekannt (Netzfehler)', await W.onlineStatus('3600000001', async () => { throw new Error('offline'); }), 'unbekannt');
   pruefe('unbekannt (Sperre 403)', await W.onlineStatus('3600000001', antwortMit(403, '')), 'unbekannt');
 
+  // ---------- HTML-Ansicht (--html) ----------
+  const boese = '<img src=x onerror=alert(1)>"\'';
+  const hm = [
+    { ...meldung, id: 7, status: 'neu', verdict: 'zu_streng', client: 'chrome', version: '1.2.0', score: 35, comment: boese, note: null,
+      snapshot: { ...meldung.snapshot, anzeige: { ...meldung.snapshot.anzeige, titel: boese, beschreibung: `Text ${boese}` },
+        treffer: { fotos: [{ adId: '3329280467', distanz: 8, art: 'foto-fremder-verkaeufer' }, { adId: 'javascript:alert(1)', distanz: 1, art: 'x' }], texte: [{ adId: '3538584028', art: 'textbaustein' }] } } },
+    { ...meldung, id: 8, status: 'erledigt', verdict: 'passt', client: 'android', version: '1.2.0', score: 90, comment: null, note: 'Regel angepasst' },
+    { ...meldung, id: 9, status: 'verworfen', verdict: 'zu_mild', client: 'chrome', version: '1.2.0', score: 55, comment: null, note: null },
+  ];
+  const html = W.htmlAnsicht(hm, new Map([[hm[0].adId, 'geloescht']]), new Date('2026-12-05T10:00:00Z'));
+  pruefe('html: eigenständige Seite mit Content-Security-Policy', [html.startsWith('<!DOCTYPE html>'), html.includes("default-src 'none'"), /<script src|<link |<img src="http|@import|url\(/i.test(html)], [true, true, false]);
+  pruefe('html: Fremdtext nur escaped (kein Tag, kein Attribut-Ausbruch)', [html.includes('<img src=x'), html.includes('&lt;img src=x onerror=alert(1)&gt;&quot;&#39;')], [false, true]);
+  pruefe('html: drei Karten mit Status und Art', [(html.match(/<article class="karte"/g) || []).length, html.includes('data-status="erledigt"'), html.includes('data-art="zu_mild"')], [3, true, true]);
+  pruefe('html: Zähler neu/erledigt/verworfen und Passt/Falsch', [/<b>1<\/b>neu/.test(html), /<b>1<\/b>erledigt/.test(html), /<b>1<\/b>verworfen/.test(html), /<b>1<\/b>„Passt“/.test(html), /<b>2<\/b>„Falsch bewertet“/.test(html)], [true, true, true, true, true]);
+  pruefe('html: Ampel mit Score nach Schwellen (≥ 70 grün, 41–69 gelb, ≤ 40 rot)', [html.includes('class="ampel rot">Rot · 35'), html.includes('class="ampel gruen">Grün · 90'), html.includes('class="ampel gelb">Gelb · 55')], [true, true, true]);
+  pruefe('html: Anzeigen-Link nur mit Nummer, Treffer-Links nur mit Nummern', [html.includes('href="https://www.kleinanzeigen.de/s-anzeige/' + hm[0].adId + '"'), html.includes('s-anzeige/3329280467'), html.includes('s-anzeige/3538584028'), html.includes('href="javascript:')], [true, true, true, false]);
+  pruefe('html: Gelöscht-Hinweis bei „zu streng“, Notiz, aufklappbare Teile', [html.includes('Gelöscht trotz „zu streng“'), html.includes('Notiz: Regel angepasst'), html.includes('<details><summary>Beschreibung'), html.includes('<details><summary>Momentaufnahme')], [true, true, true, true]);
+  pruefe('html: Knöpfe „Als erledigt markieren“ und „Verwerfen“ je Karte', [(html.match(/data-aktion="erledigt"/g) || []).length, (html.match(/data-aktion="verworfen"/g) || []).length, html.includes('Als erledigt markieren'), html.includes('>Verwerfen<')], [3, 3, true, true]);
+  pruefe('html: Skript fest (enthält keine Meldungsdaten)', html.slice(html.indexOf('var filter =')).includes(String(hm[0].adId)), false);
+  pruefe('html: leere Liste', W.htmlAnsicht([]).includes('Keine Meldungen.'), true);
+  // Befehl im Skript so zusammenbauen wie die Seite (Quelltext der Funktion psText prüfen)
+  const befehl = /function psText\(t\) \{ return (.+?); \}/.exec(html);
+  const psText = befehl ? new Function('t', `return ${befehl[1]};`) : null;
+  pruefe('html: Notiz wird für PowerShell in einfache Anführungszeichen gesetzt', psText && psText("Regel 'X'\nangepasst"), "'Regel ''X'' angepasst'");
+  const Ansicht = await import(pathToFileURL(path.join(HILFE.WURZEL, 'tools', 'ansicht.mjs')).href);
+  pruefe('ansicht: esc und psText', [Ansicht.esc('<a href="x">&\'</a>'), Ansicht.psText("a'b")], ['&lt;a href=&quot;x&quot;&gt;&amp;&#39;&lt;/a&gt;', "'a''b'"]);
+  const gestartet = [];
+  Ansicht.oeffne('F:/x/y.html', (befehl2, args) => { gestartet.push([befehl2, args]); return { on() {}, unref() {} }; });
+  pruefe('ansicht: Browser wird mit der Datei gestartet', gestartet.length === 1 && JSON.stringify(gestartet[0]).includes('y.html'), true);
+  const ausgabe = require('child_process').spawnSync(process.execPath, [path.join(HILFE.WURZEL, 'tools', 'meldungen.mjs'), '--html', '--json'], { encoding: 'utf8', env: { ...process.env, TAGCHECK_MELDUNGEN_KEY: 'k'.repeat(40) } });
+  pruefe('--html mit --json wird abgelehnt', [ausgabe.status, /nicht zusammen/.test(ausgabe.stderr)], [1, true]);
+
   console.log(`${n - bad} / ${n} bestanden`);
   process.exitCode = bad ? 1 : 0;
 })();

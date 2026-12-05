@@ -20,3 +20,5 @@ tools/meldungen.local.json
 
 # Lokale Claude-Code-Dateien (z. B. Vorschau-Konfiguration)
 .claude/
+tools/meldungen-ansicht.html
+tools/tester-ansicht.html
