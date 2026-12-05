@@ -288,7 +288,7 @@
     }
   },
   "allgemeinerName": {
-    "message": "Generic seller name “$P1$”",
+    "message": "Generic seller name “$P1$” – says little on its own",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1278,6 +1278,22 @@
   },
   "meldenFehler": {
     "message": "Could not send: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "preisWiederverkaeufer": {
+    "message": "Cheap, but buyer protection or ratings present (possibly a reseller) – score at least $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deckelNeuwareAltesKonto": {
+    "message": "Old account with few ads selling cheap new goods without “Secure payment” – typical of hacked accounts, score at most $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"

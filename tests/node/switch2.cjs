@@ -79,19 +79,22 @@ const nurPreis = b({}, {}, tr({ suchPreis: vergleich }));
 console.log('nur nach der Suche          :', zeige(nurPreis));
 const nurListe = b({}, {}, tr({ verkaeuferListe: neueListe }));
 console.log('nur nach der Verkäuferliste :', zeige(nurListe));
-pruefe('nur Liste: gehackt über neue Anzeigen + Verstärker', [ids(nurListe), nurListe.vertrauen], ['abholung-sicher-bezahlen,allgemeiner-name,allgemeiner-name-verstaerker,gehacktes-konto', 75]);
+// Seit 1.3.0: Name allein macht aus "alle Anzeigen neu" kein gehacktes Konto mehr (Gelegenheitsverkäufer)
+pruefe('nur Liste: Name allein → kein gehacktes Konto', [ids(nurListe), nurListe.vertrauen], ['abholung-sicher-bezahlen,allgemeiner-name,etablierter-verkaeufer', 100]);
 const nach = b({}, {}, tr({ suchPreis: vergleich, verkaeuferListe: neueListe }));
 console.log('nach Suche und Liste        :', zeige(nach));
-pruefe('Borkum-Testfall: rot', [nach.vertrauen, nach.ampel], [30, 'rot']);
-pruefe('Testfall: Gründe', ids(nach), 'allgemeiner-name,allgemeiner-name-verstaerker,deckel-kombi,gehacktes-konto,preis-auffaellig');
+pruefe('Borkum-Testfall: rot', [nach.vertrauen, nach.ampel], [35, 'rot']);
+pruefe('Testfall: Gründe', ids(nach), 'allgemeiner-name,deckel-kombi,gehacktes-konto,preis-auffaellig');
 pruefe('Text Kombi-Deckel', [...nach.gruende].find((x) => x.id === 'deckel-kombi').text, 'Mehrere starke Warnsignale zusammen – Score höchstens 35.');
 pruefe('Kombi-Deckel ist Info (0 Punkte)', [...nach.gruende].find((x) => x.id === 'deckel-kombi').punkte, 0);
-pruefe('Testfall: Verstärker nur einmal', [...nach.gruende].filter((g) => g.id === 'allgemeiner-name-verstaerker').length, 1);
+pruefe('Testfall: kein Verstärker mehr', [...nach.gruende].filter((g) => g.id === 'allgemeiner-name-verstaerker').length, 0);
+pruefe('Testfall: Name ohne Punkte', [...nach.gruende].find((g) => g.id === 'allgemeiner-name').punkte, 0);
 pruefe('Testfall: gehackt nur einmal', [...nach.gruende].filter((g) => g.id === 'gehacktes-konto').length, 1);
 const texte = Object.fromEntries([...nach.gruende].map((g) => [g.id, g.text.replace(/\u00a0/g, ' ')]));
 pruefe('Text Bundle', texte['preis-auffaellig'], 'Preis deutlich unter vergleichbaren Angeboten (Median 630 €) – trotz zusätzlichem Zubehör');
-pruefe('Text Name', texte['allgemeiner-name'], 'Allgemeiner Verkäufername „privater Anbieter“');
-pruefe('Text gehackt über Liste', [...nurListe.gruende].find((x) => x.id === 'gehacktes-konto').text, 'Mögliches gehacktes Konto: älter als 2 Jahre, aber alle 2 aktiven Anzeigen in den letzten 3 Tagen eingestellt.');
+pruefe('Text Name', texte['allgemeiner-name'], 'Allgemeiner Verkäufername „privater Anbieter“ – sagt allein wenig aus');
+const listeFF = b({ beschreibung: 'Verkaufe meine Switch 2. Zahlung per PayPal Freunde und Familie.' }, {}, tr({ verkaeuferListe: neueListe }));
+pruefe('Text gehackt über Liste (mit F&F)', [...listeFF.gruende].find((x) => x.id === 'gehacktes-konto').text, 'Mögliches gehacktes Konto: älter als 2 Jahre, aber alle 2 aktiven Anzeigen in den letzten 3 Tagen eingestellt.');
 pruefe('ohne Abzeichen: rot', b({ abzeichen: [] }, { bewertungen: 0 }, tr({ suchPreis: vergleich, verkaeuferListe: neueListe })).ampel, 'rot');
 pruefe('Preistext ohne Bundle', [...b({ titel: 'Nintendo Switch 2 Zelda 40th Anniversary' }, {}, tr({ suchPreis: vergleich })).gruende].find((g) => g.id === 'preis-auffaellig').text.replace(/\u00a0/g, ' '),
   'Preis deutlich unter vergleichbaren Angeboten (Median 630 €)');
@@ -109,8 +112,10 @@ for (const name of ['MK', 'M.K.', 'M. K.', 'm.k.', 'A', 'J.S', 'S.N', 'Peter', '
   pruefe(`kein allgemeiner Name: ${name}`, R.istAllgemeinerName(name), false);
 
 /* ---------- Gehacktes Konto über neue Anzeigen ---------- */
-// Gehackt über neue Anzeigen braucht ein zweites Signal: hier den allgemeinen Namen
-const g = (l, v = {}, ad = {}) => ids(b({ ...ad }, { name: 'Privat', ...v }, tr({ verkaeuferListe: l })));
+// Gehackt über neue Anzeigen braucht ein zweites Signal: hier "Freunde und Familie"
+// (seit 1.3.0 reicht der allgemeine Name dafür nicht mehr)
+const FF = 'Verkaufe meine Switch 2. Zahlung per PayPal Freunde und Familie.';
+const g = (l, v = {}, ad = {}) => ids(b({ beschreibung: FF, ...ad }, { name: 'Privat', ...v }, tr({ verkaeuferListe: l })));
 const hatGehackt = (l, v, ad) => g(l, v, ad).includes('gehacktes-konto');
 pruefe('2 neue (eine teuer): gehackt', hatGehackt(neueListe), true);
 pruefe('5 neue: gehackt', hatGehackt(liste([anz(350, 0, '1'), anz(20, 0, '2'), anz(30, 1, '3'), anz(40, 2, '4'), anz(50, 2, '5')]), { anzeigenOnline: 5 }), true);
@@ -121,7 +126,7 @@ pruefe('nur 1 Anzeige: nicht', hatGehackt(liste([anz(350, 0, '1')]), { anzeigenO
 pruefe('Konto 1 Jahr alt: nicht', hatGehackt(neueListe, { aktivSeit: '2025-06-01' }), false);
 pruefe('"Anzeigen online" größer als Liste: nicht', hatGehackt(neueListe, { anzeigenOnline: 4 }), false);
 pruefe('unvollständige Liste ohne Gesamtzahl: nicht', hatGehackt(liste(neueListe.anzeigen, { unvollstaendig: true }), { anzeigenOnline: null }), false);
-pruefe('mit "Plötzlich viele" nicht doppelt', g(liste([anz(350, 0, '1'), anz(400, 0, '2'), anz(500, 1, '3')]), { anzeigenOnline: 3 }), 'abholung-sicher-bezahlen,allgemeiner-name,verkaeufer-ploetzlich');
+pruefe('mit "Plötzlich viele" nicht doppelt', g(liste([anz(350, 0, '1'), anz(400, 0, '2'), anz(500, 1, '3')]), { anzeigenOnline: 3 }), 'allgemeiner-name,freunde-familie,verkaeufer-ploetzlich');
 // Ohne zweites Signal keine Zeile
 const echt = (l, v = {}, treffer = {}) => ids(b({}, { name: 'Peter Schmidt', ...v }, tr({ verkaeuferListe: l, ...treffer })));
 pruefe('neue Anzeigen, echter Name, normaler Preis: keine Zeile', echt(neueListe, {}, { suchPreis: { median: 36000, anzahl: 7 } }), 'abholung-sicher-bezahlen,etablierter-verkaeufer');
@@ -240,6 +245,6 @@ pruefe('"S.N.": kein Abzug, kein Warnsignal', [sn.gruende.some((g) => g.punkte >
 // Englisch
 vm.runInContext(`AnzeigenCheck.i18n.setze('en', ${fs.readFileSync(`${EXT}_locales/en/messages.json`, 'utf8')});`, ctx);
 const en = Object.fromEntries([...b({}, {}, tr({ suchPreis: vergleich, verkaeuferListe: neueListe })).gruende].map((x) => [x.id, x.text.replace(/\u00a0/g, ' ')]));
-pruefe('englisch', [en['preis-auffaellig'], en['allgemeiner-name']], ['Price well below comparable offers (median €630) – despite additional accessories', 'Generic seller name “privater Anbieter”']);
+pruefe('englisch', [en['preis-auffaellig'], en['allgemeiner-name']], ['Price well below comparable offers (median €630) – despite additional accessories', 'Generic seller name “privater Anbieter” – says little on its own']);
 console.log(n - bad, '/', n, 'bestanden');
 process.exitCode = bad ? 1 : 0;

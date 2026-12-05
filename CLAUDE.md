@@ -370,6 +370,13 @@ Umgesetzt so:
   bestehenden Keystore per PEPK, Alpha-Test, `playTestUrl`) stehen in `docs/PLAYSTORE.md`, die Grafiken in
   `docs/playstore/` (`node tools/playstore-grafiken.cjs`).
 - Noch offen: Play Store (Alpha-Test eingerichtet, noch kein Release), automatische Updates, iOS.
+- **Offen: App-Release mit den Regeln aus Erweiterung 1.3.0.** App 1.3.0 ist als erstes Release im
+  geschlossenen Play-Store-Test in Prüfung (05.12.2026). Bis zur Freigabe **keine** höhere App-Version
+  (weder `app/version.json` noch GitHub-Release): Tester könnten die ältere Play-Version sonst nicht
+  installieren. Die App bekommt die Regeln aus Erweiterung 1.3.0 (Wiederverkäufer-Schutz, allgemeiner
+  Name, Foto-Grenze …) mit dem nächsten App-Release, das gleichzeitig auf GitHub und im Play-Test
+  erscheint. `app/www/core` wird zwar von `build.mjs` aktualisiert, ist aber nicht im Git und erst
+  mit dem nächsten Release in einer APK.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
@@ -409,14 +416,15 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Preisvergleich unsicher: Anzeige teurer als das 3-Fache des Such-Medians oder – nur bei Suche ohne Kategorie – billiger als ein Drittel: Info „Vergleich unsicher – andere Produkte gefunden“, der Such-Median wird nicht gewertet (Datenbank-Median schon) | 0 |
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
 | Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“). Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
-| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm, allgemeiner Verkäufername oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
-| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, ich; Initialen („S.N“) und „Familie Müller“ zählen nicht. Ist ein Warnsignal (startet Suche und Verkäuferliste) | +5 |
-| Verstärker: allgemeiner Verkäufername zusammen mit Preisalarm oder gehacktem Konto | +10 |
+| Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe **nach den normalen Stufen** (die Neuware-Strenge zählt hierfür nicht, seit 1.3.0) – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm ab −20 (normale Stufen) oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
+| **Neuware bei altem Konto** (1.3.0): Konto älter als 2 Jahre, höchstens 2 Anzeigen online, Preisalarm (jede Stufe) bei Neuware und **kein** „Sicher bezahlen“/„Direkt kaufen“ → Vertrauens-Score höchstens **69** (Muster gehackter Konten, auch mit Bewertungen), Info „Altes Konto mit wenigen Anzeigen und günstiger Neuware …“ | Deckel |
+| **Wiederverkäufer-Schutz** (1.3.0, „Mydealzer“): Preisalarm ist das einzige Warnsignal (daneben nur keine Abzeichen, ein Foto, viele Anzeigen, allgemeiner Name; nicht bei F&F) und mindestens 2 positive Merkmale, davon mindestens 1 starkes – stark: „Sicher bezahlen“, Bewertungen/gute Abzeichen, mindestens 5 eigene Fotos ohne Foto-Treffer; schwach: Abholung möglich, Rechnung/Garantie im Text („mit Rechnung“, „Rechnung vorhanden“, „Garantie bis …“, „noch 18 Monate Garantie“; nicht verneint), Konto älter als 1 Jahr → Vertrauens-Score mindestens **41**, kein Extrem-Deckel; Info „Günstig, aber Käuferschutz bzw. Bewertungen vorhanden …“ nur, wenn es den Score ändert | Untergrenze |
+| Allgemeiner Verkäufername: Privat, privater Anbieter, Privatverkauf, Familie, Verkäufer, Anbieter, ich; Initialen („S.N“) und „Familie Müller“ zählen nicht. Seit 1.3.0 nur Hinweis („sagt allein wenig aus“): Betrüger nehmen eher normale Namen. Bleibt Warnsignal (startet die Verkäuferliste), macht aber kein „gehacktes Konto“ mehr; der Verstärker (+10) ist entfallen | 0 |
 | Privatnutzer mit mehr als 10 Anzeigen online: „Viele Anzeigen für einen Privatnutzer – evtl. nicht angemeldeter Händler“ | +5 |
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
 | Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
 | Weitere Anzeigen: „Neues Konto mit mehreren teuren Geräten“ – Konto jünger als 90 Tage, mindestens 2 Anzeigen über 150 €, deren Titel ein Gerät nennt (die geöffnete zählt mit); **starkes Signal** für den Kombi-Deckel | +15 |
-| **Gleiches Foto bei genau einem anderen Verkäufer** | **+35** |
+| **Gleiches Foto bei genau einem anderen Verkäufer** (bei Artikeln unter 30 € nur bis Abstand 6 statt 10, seit 1.3.0: verschiedene Fotos desselben Buchs lagen bei 8–10; gilt für alle Foto-Regeln und die Foto-Preisgruppe) | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
@@ -533,6 +541,17 @@ IDs vergleichen lassen.
 - **Zwei Seitenlayouts:** Kleinanzeigen liefert neben dem Astro-Layout (JSON-Daten) noch ein
   älteres Layout ohne diese Daten aus; dort kommen die Werte aus dem DOM (Kategorie-Nummer aus
   dem Breadcrumb bzw. der Adresse).
+- **Geklaute echte Fotos bei mehreren Konten (Idee, noch nicht umgesetzt):** Ein Betrüger nutzte
+  laut Nutzerhinweis monatelang dieselben (von eBay geklauten) Fotos unter wechselnden Namen und Orten.
+  Sobald das Foto bei zwei oder mehr Konten in der Datenbank steht, zählt es nur als „Herstellerfoto“
+  (+5). Idee: echte Fotos (kein einfarbiger Rand, `istProduktbild` in `hash-image.js` = false) bei
+  mehreren anderen Verkäufern als starkes Warnsignal werten; nur Produktbilder bleiben „Herstellerfoto“.
+  Aufbewahrung der Bild-Hashes bleibt 365 Tage nach der letzten Prüfung (reicht für diesen Fall).
+- **Wiederverkäufer und gehackte Konten:** Ein altes Konto mit wenigen Anzeigen und Neuware unter
+  Marktpreis sieht für beide gleich aus. Bis 40 % unter Median entscheidet „Sicher bezahlen“ zwischen
+  grün und höchstens gelb (69); darüber bleibt es ein gehacktes Konto (rot).
+- **Foto-Grenze bei günstigen Artikeln:** Unter 30 € zählt ein Foto nur bis Abstand 6. Eine stark
+  nachbearbeitete Kopie eines billigen Artikels wird dort seltener erkannt.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
   Konten, sieht es wie ein Herstellerfoto aus und zählt nur +5.
 - **Neu eingestellte Anzeigen:** Wer seine Anzeige löscht und neu einstellt, bekommt eine neue,

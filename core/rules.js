@@ -44,8 +44,9 @@
     preisExtremAb: 50,
     freundeFamilie: 20,        // Zahlung ohne Käuferschutz verlangt
     gehacktesKonto: 20,        // altes Konto und sehr niedriger Preis oder nur ganz neue Anzeigen
-    allgemeinerName: 5,        // "Privat", "Anbieter", Initialen …
-    allgemeinerNameVerstaerker: 10, // allgemeiner Name zusammen mit Preisalarm oder gehacktem Konto
+    // "Privat", "Anbieter" …: nur ein Hinweis. Betrüger nehmen eher normale Namen; der Name startet
+    // aber weiter die Verkäuferliste (Warnsignal).
+    allgemeinerName: 0,
     vieleAnzeigenPrivat: 5,
     // Weitere Anzeigen des Verkäufers (Bestandsliste)
     ploetzlichAktiv: 15,       // altes Konto, plötzlich mehrere neue (nicht billige) Anzeigen
@@ -99,6 +100,17 @@
     jungTeuerAbCent: 15000,
     // Mit "Freunde und Familie" im Text höchstens dieser Vertrauens-Score (also nie grün)
     maxVertrauenFreundeFamilie: 69,
+    // Wiederverkäufer-Schutz: Ist ein günstiger Preis das einzige Warnsignal und liegen mindestens
+    // zwei positive Merkmale vor (davon eins stark), sinkt der Score nicht unter diesen Wert
+    minVertrauenWiederverkaeufer: 41,
+    wiederverkaeuferPositivAb: 2,
+    // Konto über 2 Jahre, höchstens 2 Anzeigen online, Preisalarm bei Neuware (Muster gehackter
+    // Konten): ohne "Sicher bezahlen" höchstens dieser Score (also nie grün)
+    maxVertrauenNeuwareAltesKonto: 69,
+    // Foto-Abgleich bei günstigen Artikeln strenger: verschiedene Fotos desselben Buchs oder
+    // Spiels (gleiche Hülle, ähnlicher Bildaufbau) liegen oft bei Abstand 8–10
+    billigFotoUnterCent: 3000,
+    billigFotoMaxDistanz: 6,
     // "Teuer": Produktbild-Regel und "junges Konto ohne Abzeichen" ab diesem Preis
     teuerAbCent: 30000,
     // Junges Konto ohne Abzeichen bei teurem Artikel zählt als starkes Signal (Kombi-Deckel)
@@ -134,6 +146,9 @@
   // Gründe, bei denen die Erweiterung von sich aus nach ähnlichen Anzeigen sucht
   // (zusätzlich verdächtige Formulierungen, siehe unten)
   // ("mitleid" enthält "Umzug ins Ausland", das früher eine Formulierung war)
+  // Gründe, die neben einem Preisalarm den Wiederverkäufer-Schutz nicht verhindern
+  const WEICHE_GRUENDE = ['preis-auffaellig', 'keine-abzeichen', 'ein-foto', 'viele-anzeigen-privat', 'allgemeiner-name'];
+
   const WARNSIGNALE = ['freunde-familie', 'konto-sehr-neu', 'kontakt-im-text', 'mitleid', 'allgemeiner-name',
     'abhol-versand-muster'];
   // Diese Formulierungen sind oft harmlos: Sie zählen im Score, lösen aber keine Suche aus
@@ -329,6 +344,16 @@
   const kurzerSatz = (satz) => (satz.length > 140 ? `${satz.slice(0, 137).trimEnd()}…` : satz);
 
   /* ---------- Hilfsfunktionen ---------- */
+
+  // Rechnung oder Garantie im Text: schwaches positives Merkmal für den Wiederverkäufer-Schutz
+  // ("mit Rechnung", "Rechnung vorhanden", "Garantie bis 2027", "noch 18 Monate Garantie";
+  // nicht "keine Rechnung", "ohne Garantie", "Privatverkauf, keine Garantie")
+  const RECHNUNG_GARANTIE = [
+    /(?<!\p{L})(?:mit|inkl\.?|inklusive|samt|plus)\s+(?:der\s+)?(?:original\s*)?(?:rechnung|kaufbeleg|kassenbon|quittung)(?!\p{L})/giu,
+    /(?<!\p{L})(?:rechnung|kaufbeleg|kassenbon|quittung)\s+(?:ist\s+|liegt\s+)?(?:vorhanden|bei|vor|dabei|anbei)(?!\p{L})/giu,
+    /(?<!\p{L})(?:hersteller|rest)?garantie\s+(?:noch\s+)?(?:bis|vorhanden|l(?:ä|ae)uft|g(?:ü|ue)ltig)(?!\p{L})/giu,
+    /(?<!\p{L})noch\s+\d+\s+(?:monate?|jahre?)\s+(?:hersteller)?garantie(?!\p{L})/giu,
+  ];
 
   /** Ist der Verkäufername nur eine allgemeine Bezeichnung wie "Privat" oder "Anbieter"? */
   function istAllgemeinerName(name) {
@@ -573,12 +598,16 @@
     // Konto, dessen aktive Anzeigen alle erst in den letzten Tagen eingestellt wurden.
     // Zählt einmal; "Plötzlich viele neue Anzeigen" sagt schon dasselbe.
     const altesKonto = Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt);
-    const gehacktPreis = preisMittel && altesKonto
+    // Neuware wird nach strengeren Stufen bewertet; für den Schluss auf ein gehacktes Konto zählen
+    // aber nur die normalen Stufen (ehrliche Wiederverkäufer bieten Neuware etwas unter Marktpreis an)
+    const preisMittelNormal = preisMittel && normalePreisPunkte(ad, preisBasis) >= PUNKTE.preisMittelAb;
+    const gehacktPreis = preisMittelNormal && altesKonto
       && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen;
-    // Nur neue Anzeigen allein sind bei alten Konten häufig harmlos (Gelegenheitsverkäufer):
-    // Das zählt erst zusammen mit Preisalarm, allgemeinem Verkäufernamen oder "Freunde und Familie".
+    // Nur neue Anzeigen allein sind bei alten Konten häufig harmlos (Gelegenheitsverkäufer, die
+    // regelmäßig neu einstellen): Das zählt erst zusammen mit einem Preisalarm ab der +20-Stufe
+    // (normale Stufen) oder "Freunde und Familie".
     const gehacktNeu = !gehacktPreis && altesKonto && !ploetzlich && liste?.alleNeu > 0
-      && (preisAlarm || allgemeinerName || freundeFamilie);
+      && (preisMittelNormal || freundeFamilie);
     if (gehacktPreis) {
       regel('gehacktes-konto', PUNKTE.gehacktesKonto,
         verkaeufer.anzeigenOnline === 1 ? t('gehacktEins', GRENZEN.etabliertJahre)
@@ -588,11 +617,6 @@
         t('gehacktAlleNeu', [GRENZEN.etabliertJahre, liste.alleNeu, GRENZEN.verkaeuferNeuTage]));
     }
     const gehackt = gehacktPreis || gehacktNeu;
-
-    // Ein allgemeiner Name wiegt schwerer, wenn Preis oder Konto ohnehin auffallen
-    if (allgemeinerName && (preisAlarm || gehackt)) {
-      regel('allgemeiner-name-verstaerker', PUNKTE.allgemeinerNameVerstaerker, t('allgemeinerNameVerstaerker'));
-    }
 
     // Entlastendes. Nutzt genau ein anderer Verkäufer dasselbe Foto (volle Punktzahl),
     // entlastet nichts: weder Impressum noch "Etablierter Verkäufer" noch Abholung mit
@@ -631,6 +655,27 @@
       }
     }
 
+    // Wiederverkäufer-Schutz: Der günstige Preis ist das einzige Warnsignal (daneben höchstens keine
+    // Abzeichen, ein Foto, viele Anzeigen) und es gibt mindestens zwei positive Merkmale, davon ein
+    // starkes. Dann nicht unter gelb und kein Extrem-Deckel.
+    const fotoRegelBekannt = gruende.some((g) => ['foto-fremder-verkaeufer', 'foto-original', 'herstellerfoto', 'nur-herstellerfoto'].includes(g.id));
+    const positivStark = [
+      ad.sicherBezahlen === true,
+      guteAbzeichen.length > 0 || verkaeufer.bewertungen > 0,
+      ad.bilder?.length >= GRENZEN.eigeneFotosAb && !fotoRegelBekannt,
+    ].filter(Boolean).length;
+    const positivSchwach = [
+      abholungMoeglich,
+      fundstellen(volltext, RECHNUNG_GARANTIE).length > 0,
+      Boolean(verkaeufer.aktivSeit) && kontoEtabliert(verkaeufer.aktivSeit, jetzt, 1),
+    ].filter(Boolean).length;
+    const nurPreis = preisAlarm && !freundeFamilie && gruende.every((g) => g.punkte <= 0 || WEICHE_GRUENDE.includes(g.id));
+    const wiederverkaeufer = nurPreis && positivStark >= 1 && positivStark + positivSchwach >= GRENZEN.wiederverkaeuferPositivAb;
+    // Altes Konto, wenige Anzeigen, Neuware zu günstig: Muster gehackter Konten (seit R1 kein
+    // "gehacktes Konto" mehr) – grün nur mit "Sicher bezahlen"
+    const neuwareAltesKonto = preisAlarm && altesKonto && preisStufenFuer(ad) === PUNKTE.preisStufenNeuware
+      && typeof verkaeufer.anzeigenOnline === 'number' && verkaeufer.anzeigenOnline <= GRENZEN.gehacktMaxAnzeigen
+      && ad.sicherBezahlen !== true;
     const summe = gruende.reduce((s, g) => s + g.punkte, 0);
     let risiko = Math.max(0, Math.min(100, summe));
     // Der Preisalarm zählt erst ab der 60-%-Stufe als starkes Signal
@@ -645,7 +690,7 @@
     if (starke.size + (jungOhneAbzeichen ? 1 : 0) >= GRENZEN.kombiMinSignale || fakeShop || sehrNeuMitPreis) {
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-kombi', 0, t('deckelKombi', GRENZEN.maxVertrauenKombi));
-    } else if (preisAlarm && preisGrund.punkte >= PUNKTE.preisExtremAb) {
+    } else if (preisAlarm && preisGrund.punkte >= PUNKTE.preisExtremAb && !wiederverkaeufer) {
       // Preis extrem weit unter Marktwert: allein schon rot
       risiko = Math.max(risiko, 100 - GRENZEN.maxVertrauenKombi);
       regel('deckel-preis-extrem', 0, t('deckelPreisExtrem', GRENZEN.maxVertrauenKombi));
@@ -656,6 +701,16 @@
     if (jungTeuer && risiko < 100 - GRENZEN.maxVertrauenJungTeuer) {
       risiko = 100 - GRENZEN.maxVertrauenJungTeuer;
       regel('deckel-jung-teuer', 0, t('deckelJungTeuer', [AC.i18n.euro(GRENZEN.jungTeuerAbCent), GRENZEN.maxVertrauenJungTeuer]));
+    }
+    const maxRisikoWiederverkaeufer = 100 - GRENZEN.minVertrauenWiederverkaeufer;
+    if (wiederverkaeufer && (risiko > maxRisikoWiederverkaeufer || preisGrund.punkte >= PUNKTE.preisExtremAb)) {
+      risiko = Math.min(risiko, maxRisikoWiederverkaeufer);
+      regel('preis-wiederverkaeufer', 0, t('preisWiederverkaeufer', GRENZEN.minVertrauenWiederverkaeufer));
+    }
+    const minRisikoNeuware = 100 - GRENZEN.maxVertrauenNeuwareAltesKonto;
+    if (neuwareAltesKonto && risiko < minRisikoNeuware) {
+      risiko = minRisikoNeuware;
+      regel('deckel-neuware-altes-konto', 0, t('deckelNeuwareAltesKonto', GRENZEN.maxVertrauenNeuwareAltesKonto));
     }
     const mindestRisiko = 100 - GRENZEN.maxVertrauenFreundeFamilie;
     if (freundeFamilie && risiko < mindestRisiko) {
@@ -833,6 +888,18 @@
     return AC.verkaeuferListe?.istNeuware?.(text) ? PUNKTE.preisStufenNeuware : PUNKTE.preisStufen;
   }
 
+  /**
+   * Risikopunkte des Preisalarms nach den normalen Stufen (ohne Neuware-Strenge), mit der
+   * Zubehör-Verschärfung wie beim Preisalarm. 0 ohne Vergleichsbasis oder über 70 %.
+   */
+  function normalePreisPunkte(ad, preisBasis) {
+    if (!(preisBasis?.median > 0) || !(ad.preisCent > 0)) return 0;
+    const stufen = PUNKTE.preisStufen;
+    const stufe = stufen.findIndex((s) => ad.preisCent < preisBasis.median * s.anteil);
+    if (stufe < 0) return 0;
+    return stufen[hatZusatzZubehoer(ad) ? Math.max(0, stufe - 1) : stufe].punkte;
+  }
+
   /** Bietet die Anzeige mehr als den Hauptartikel an (Bundle im Titel oder Zubehör im Text)? */
   function hatZusatzZubehoer(ad) {
     if (AC.suche?.istBundle?.(ad.titel) === true) return true;
@@ -869,7 +936,12 @@
    * Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen.
    * @returns {{art:'foto'|'suche'|'datenbank', median:number, anzahl:number}|null} Basis des Preisvergleichs
    */
-  function bewerteTreffer(ad, treffer, regel) {
+  function bewerteTreffer(ad, trefferRoh, regel) {
+    // Günstige Artikel: strengere Foto-Grenze (Abstand unbekannt = Treffer bleibt)
+    const billig = ad.preisCent > 0 && ad.preisCent < GRENZEN.billigFotoUnterCent;
+    const treffer = billig
+      ? { ...trefferRoh, imageMatches: (trefferRoh.imageMatches || []).filter((x) => !(Number.isInteger(x.distance) && x.distance > GRENZEN.billigFotoMaxDistanz)) }
+      : trefferRoh;
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
     // Gegen-Anzeigen für Links im Panel und die Rückmeldung (nur Anzeigen-IDs): höchstens 3, bei

@@ -72,7 +72,8 @@ pruefe('"ungeöffnet" ist Neuware: 74 % → 20', stufe(0.74, { titel: 'Apple iPh
 // Kombi: Konto jünger als 30 Tage ohne Abzeichen + Preisalarm ab der +20-Stufe
 const kleinAlarm = b({ preisCent: Math.round(139900 * 0.8) });
 console.log('junges Konto, 80 %   :', zeige(kleinAlarm));
-pruefe('junges Konto + kleiner Preisalarm (−10), Name "Privat": gelb', [preisPunkte(kleinAlarm), kleinAlarm.vertrauen, kleinAlarm.ampel], [10, 45, 'gelb']);
+// Seit 1.3.0 gibt der allgemeine Name keine Punkte und keinen Verstärker mehr
+pruefe('junges Konto + kleiner Preisalarm (−10), Name "Privat": gelb', [preisPunkte(kleinAlarm), kleinAlarm.vertrauen, kleinAlarm.ampel], [10, 60, 'gelb']);
 // Fehlalarm: neues Konto, versiegeltes Handy für 84 % → gelb mit Deckel 60
 const handy84 = b({ preisCent: Math.round(139900 * 0.84) }, { name: 'Lena' });
 console.log('neues Konto, 84 %    :', zeige(handy84));

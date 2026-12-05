@@ -288,7 +288,7 @@
     }
   },
   "allgemeinerName": {
-    "message": "Allgemeiner Verkäufername „$P1$“",
+    "message": "Allgemeiner Verkäufername „$P1$“ – sagt allein wenig aus",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1278,6 +1278,22 @@
   },
   "meldenFehler": {
     "message": "Senden nicht möglich: $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "preisWiederverkaeufer": {
+    "message": "Günstig, aber Käuferschutz bzw. Bewertungen vorhanden (evtl. Wiederverkäufer) – Score mindestens $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "deckelNeuwareAltesKonto": {
+    "message": "Altes Konto mit wenigen Anzeigen und günstiger Neuware ohne „Sicher bezahlen“ – Muster gehackter Konten, Score höchstens $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"

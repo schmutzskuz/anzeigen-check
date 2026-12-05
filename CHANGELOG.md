@@ -32,6 +32,42 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - If you install the app from Google Play in the future, updates come from there. The “Update available”
   notice with the GitHub download will no longer appear.
 
+## Erweiterung 1.3.0, Backend 1.7.2 (Webseite) – 05.12.2026
+
+- Rückmeldungen und Hinweise von mydealz ausgewertet: ehrliche Wiederverkäufer („Mydealzer“) mit Neuware etwas
+  unter Marktpreis landeten bei altem Konto mit wenigen Anzeigen als „mögliches gehacktes Konto“ im Rot.
+- **Gehacktes Konto (R1):** Der Schluss aus dem Preis nutzt nur noch die normalen Preisstufen, die strengeren
+  Neuware-Stufen zählen dafür nicht. „Alle Anzeigen neu“ aus der Verkäuferliste braucht jetzt einen Preisalarm
+  ab −20 (normale Stufen) oder „Freunde und Familie“.
+- **Neuware bei altem Konto:** Konto über 2 Jahre, höchstens 2 Anzeigen, Preisalarm bei Neuware und kein
+  „Sicher bezahlen“ → höchstens 69 (gelb), auch mit Bewertungen.
+- **Wiederverkäufer-Schutz (R2):** Ist der Preis das einzige Warnsignal und gibt es mindestens zwei positive
+  Merkmale (davon eins stark: „Sicher bezahlen“, Bewertungen, 5 eigene Fotos; schwach: Abholung, Rechnung oder
+  Garantie im Text, Konto über 1 Jahr), sinkt der Score nicht unter 41 und der Extrem-Deckel entfällt.
+  „Rechnung“/„Garantie“ werden dafür neu erkannt (nicht verneint).
+- **Allgemeiner Verkäufername (R3):** „Privat“, „Anbieter“ … nur noch Hinweis ohne Punkte, kein Verstärker
+  mehr, kein Auslöser für „gehacktes Konto“; startet weiter die Verkäuferliste.
+- **Foto-Abgleich:** Bei Artikeln unter 30 € zählt ein Foto nur bis Abstand 6 (vorher 10) als gleich
+  (Fehlalarme bei verschiedenen Fotos desselben Buchs, Rückmeldungen #11 und #19).
+- Neue Tests `tests/node/regeln-1.3.cjs`, angepasst `switch2.cjs` und `regeln-0.23.cjs`. Alle bekannten roten
+  Fälle bleiben rot (Borkum 30 → 35, Testfall B 25 → 35).
+- Die App bekommt die neuen Regeln erst mit dem nächsten App-Release (App 1.3.0 ist im Play-Store-Test in
+  Prüfung). Backend unverändert, nur die Webseite (Was ist neu?), `schema.sql` muss nicht neu importiert werden.
+
+### Für Nutzer
+
+- Wer neue Ware etwas unter Marktpreis anbietet und „Sicher bezahlen“, Bewertungen oder eigene Fotos hat,
+  wird nicht mehr vorschnell rot bewertet.
+- Ein allgemeiner Verkäufername wie „Privat“ kostet keine Punkte mehr, er wird nur noch als Hinweis gezeigt.
+- Bei günstigen Artikeln (unter 30 €) gelten verschiedene Fotos desselben Produkts nicht mehr als „gleiches Foto“.
+
+### For users
+
+- Sellers offering new items slightly below market price with “Secure payment”, ratings or their own photos are
+  no longer marked red too quickly.
+- A generic seller name such as “Privat” no longer costs points; it is only shown as a note.
+- For cheap items (under €30), different photos of the same product no longer count as “same photo”.
+
 ## Backend 1.7.1 (Webseite) – 05.12.2026
 
 - Datenschutzerklärung (DE/EN): eigener Abschnitt „Daten löschen lassen“ bzw. „Request data deletion“ mit den
