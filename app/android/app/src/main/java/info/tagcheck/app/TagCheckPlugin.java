@@ -2,7 +2,9 @@ package info.tagcheck.app;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -13,7 +15,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * Kleine Brücke zwischen Android und der Web-Oberfläche der App:
  * - nimmt Text aus "Teilen → TagCheck" an (beim Start und während die App läuft),
  * - öffnet Links im Browser bzw. in der Kleinanzeigen-App statt in der App selbst,
- *   dazu die Kontakt-Adresse im Mailprogramm.
+ *   dazu die Kontakt-Adresse im Mailprogramm,
+ * - nennt das Paket, über das die App installiert wurde (Google Play: com.android.vending).
  */
 @CapacitorPlugin(name = "TagCheck")
 public class TagCheckPlugin extends Plugin {
@@ -57,6 +60,29 @@ public class TagCheckPlugin extends Plugin {
         JSObject antwort = new JSObject();
         antwort.put("text", wartenderText);
         wartenderText = null;
+        call.resolve(antwort);
+    }
+
+    /**
+     * Liefert { paket } mit dem Installer-Paket der App (z. B. "com.android.vending" für Google Play)
+     * oder null, wenn sie von Hand (APK aus dem Browser, adb, Dateimanager) installiert wurde.
+     */
+    @PluginMethod
+    public void installer(PluginCall call) {
+        String installer = null;
+        try {
+            PackageManager pm = getContext().getPackageManager();
+            String paket = getContext().getPackageName();
+            if (Build.VERSION.SDK_INT >= 30) {
+                installer = pm.getInstallSourceInfo(paket).getInstallingPackageName();
+            } else {
+                installer = pm.getInstallerPackageName(paket);
+            }
+        } catch (Exception fehler) {
+            installer = null;
+        }
+        JSObject antwort = new JSObject();
+        antwort.put("paket", installer);
         call.resolve(antwort);
     }
 

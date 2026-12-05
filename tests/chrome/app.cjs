@@ -67,8 +67,8 @@ const server = http.createServer((req, res) => {
 
 // Ersetzt CapacitorHttp und die nativen Plugins, sobald capacitor.js geladen ist
 const ERSATZ = `(() => {
-  window.__geoeffnet = []; window.__teile = null; window.__zurueck = null; window.__beendet = false;
-  const tagcheck = { geteilterText: async () => ({ text: null }), addListener: (n, f) => { window.__teile = f; return Promise.resolve({ remove() {} }); }, oeffne: async ({ url }) => { window.__geoeffnet.push(url); } };
+  window.__geoeffnet = []; window.__teile = null; window.__zurueck = null; window.__beendet = false; window.__installer = null;
+  const tagcheck = { geteilterText: async () => ({ text: null }), addListener: (n, f) => { window.__teile = f; return Promise.resolve({ remove() {} }); }, oeffne: async ({ url }) => { window.__geoeffnet.push(url); }, installer: async () => ({ paket: window.__installer ?? null }) };
   const app = { getInfo: async () => ({ version: '0.1.0', build: '2' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
   const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
   let echt;
@@ -199,6 +199,21 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await zurueckInApp();
     await warte(800);
     pruefe('Update: veralteter Stand wird beim Zurückkehren neu abgerufen', updateAbrufe() === 2 && await werte(s, "!document.getElementById('update-hinweis').hidden"), updateAbrufe());
+    // Installation aus dem Play Store (com.android.vending): kein Hinweis, kein Abruf der Versionsdatei;
+    // andere Installer (Browser/Dateimanager) und "unbekannt" bleiben wie bisher
+    await werte(s, "window.__installer = 'com.android.vending'; document.getElementById('update-hinweis').hidden = false; AnzeigenCheck.speicher.set({ updatePruefung: { zeit: Date.now() - 2 * 3600 * 1000, versionName: '9.9.0', versionCode: 99, download: 'https://github.com/schmutzskuz/anzeigen-check/releases/latest' } }).then(() => 'ok')");
+    const vorPlay = updateAbrufe();
+    await zurueckInApp();
+    await warte(800);
+    pruefe('Update aus Play Store: Hinweis ausgeblendet, kein Abruf der Versionsdatei', await werte(s, "document.getElementById('update-hinweis').hidden") && updateAbrufe() === vorPlay, [updateAbrufe(), vorPlay]);
+    await werte(s, "window.__installer = 'com.android.chrome'; 'ok'");
+    await zurueckInApp();
+    await warte(800);
+    pruefe('Update bei anderem Installer (Browser): Hinweis wie bisher', await werte(s, "!document.getElementById('update-hinweis').hidden") && updateAbrufe() === vorPlay + 1, [updateAbrufe(), vorPlay]);
+    await werte(s, "window.__installer = null; document.getElementById('update-hinweis').hidden = true; 'ok'");
+    await zurueckInApp();
+    await warte(800);
+    pruefe('Update ohne Installer (APK von Hand): Hinweis wie bisher', await werte(s, "!document.getElementById('update-hinweis').hidden"));
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     anfragen.length = 0;
 

@@ -30,6 +30,7 @@ const ANDROID = join(APP, 'android');
 const WINDOWS = process.platform === 'win32';
 const REPO = 'schmutzskuz/anzeigen-check';
 /** Dateiname der APK mit Version, z. B. tagcheck-1.1.2.apk */
+export const aabName = (versionName) => `tagcheck-${versionName}.aab`;
 export const apkName = (versionName) => `tagcheck-${versionName}.apk`;
 /** Feste Download-Adresse der APK einer Version (Webseite, app-version.json) */
 export const downloadUrl = (versionName) => `https://github.com/${REPO}/releases/download/app-v${versionName}/${apkName(versionName)}`;
@@ -222,10 +223,10 @@ function hauptprogramm(argumente) {
   const start = Date.now();
   fuehreAus(process.execPath, ['build.mjs'], { cwd: WURZEL }, 'node build.mjs');
   fuehreAus(process.execPath, [capacitor, 'sync', 'android'], { cwd: APP }, 'Capacitor sync');
-  const gradleArgumente = ['assembleRelease', `-PtagcheckSignatur=${signaturDatei}`, '--console=plain'];
+  const gradleArgumente = ['assembleRelease', 'bundleRelease', `-PtagcheckSignatur=${signaturDatei}`, '--console=plain'];
   const umgebung = { ...process.env, JAVA_HOME: jdk };
   fuehreAus(WINDOWS ? 'cmd.exe' : './gradlew', WINDOWS ? ['/d', '/c', '.\\gradlew.bat', ...gradleArgumente] : gradleArgumente,
-    { cwd: ANDROID, env: umgebung }, 'Gradle assembleRelease');
+    { cwd: ANDROID, env: umgebung }, 'Gradle assembleRelease bundleRelease');
 
   const gebaut = join(ANDROID, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
   if (!existsSync(gebaut) || statSync(gebaut).mtimeMs < start - 24 * 60 * 60 * 1000) abbrechen(`Keine signierte APK gefunden: ${gebaut}`);
@@ -252,6 +253,24 @@ function hauptprogramm(argumente) {
   console.log(`\nSignierte APK: ${ziel} (${(inhalt.length / 1048576).toFixed(1)} MB)`);
   console.log(`  SHA-256 der Datei:       ${createHash('sha256').update(inhalt).digest('hex')}`);
   console.log(`  Fingerabdruck Schlüssel: ${fingerabdruck}`);
+
+  // App Bundle für Google Play (gleicher Schlüssel, gleicher versionCode); die APK bleibt für GitHub
+  const bundle = join(ANDROID, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
+  if (!existsSync(bundle) || statSync(bundle).mtimeMs < start - 24 * 60 * 60 * 1000) abbrechen(`Kein App Bundle gefunden: ${bundle}`);
+  let bundleZertifikat;
+  try {
+    bundleZertifikat = execFileSync(join(jdk, 'bin', WINDOWS ? 'keytool.exe' : 'keytool'), ['-printcert', '-jarfile', bundle], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (fehler) {
+    abbrechen(`Die Signatur des App Bundles ist ungültig:
+${fehler.stderr || fehler.message}`);
+  }
+  if (!probe && /CN=Android Debug/i.test(bundleZertifikat)) abbrechen('Das App Bundle ist mit dem Debug-Schlüssel unterschrieben – so nicht hochladen.');
+  const bundleFinger = bundleZertifikat.match(/SHA256:\s*([0-9A-F:]+)/i)?.[1]?.replace(/:/g, '').toLowerCase();
+  if (bundleFinger !== fingerabdruck.toLowerCase()) abbrechen('APK und App Bundle sind mit unterschiedlichen Schlüsseln signiert.');
+  const bundleZiel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.aab') : join(WURZEL, 'dist', aabName(version.versionName));
+  copyFileSync(bundle, bundleZiel);
+  console.log(`Signiertes App Bundle (Google Play): ${bundleZiel} (${(statSync(bundleZiel).size / 1048576).toFixed(1)} MB)`);
+  console.log('  Gleicher Schlüssel und gleicher versionCode wie die APK; versionCode muss bei jedem Upload steigen.');
 
   if (github) veroeffentliche(version, ziel);
   else if (!probe) console.log(`\nVeröffentlichen: node release-app.mjs --github (oder siehe docs/APP.md)`);

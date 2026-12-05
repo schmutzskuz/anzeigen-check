@@ -64,6 +64,7 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
 
   // ---------- Release ----------
   pruefe('APK-Name mit Version', R.apkName('1.1.2'), 'tagcheck-1.1.2.apk');
+  pruefe('Bundle-Name mit Version', R.aabName('1.3.0'), 'tagcheck-1.3.0.aab');
   pruefe('Download-Link mit Version', R.downloadUrl('1.1.2'), 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.1.2/tagcheck-1.1.2.apk');
   pruefe('Notizen nennen die Datei', R.releaseNotizen({ versionName: '1.1.2', beta: true }).includes('tagcheck-1.1.2.apk'), true);
   pruefe('Notizen mit Beta-Satz', /Testphase – Fehler bitte an info@tagcheck\.info melden/.test(R.releaseNotizen({ versionName: '1.0.0', beta: true })), true);

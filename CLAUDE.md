@@ -65,7 +65,8 @@ anzeigen-check/
 ├── release-app.mjs              # signierte Release-APK dist/tagcheck-<Version>.apk, GitHub-Release
 ├── tools/
 │   ├── meldungen.mjs            # Rückmeldungen abrufen, Übersicht, Status setzen, Testfall erzeugen
-│   ├── tester.mjs               # Tester für den Play-Store-Test: Liste (kommagetrennt), alle löschen
+│   ├── tester.mjs               # Tester für den Play-Store-Test: Liste (kommagetrennt), einzelne/alle löschen
+│   ├── playstore-grafiken.cjs   # Icon, Vorstellungsgrafik und Handy-Screenshots → docs/playstore/
 │   └── nachrechnen.cjs          # Momentaufnahme mit den aktuellen Regeln nachrechnen
 ├── tests/                       # ALLE Tests (siehe tests/LIESMICH.md)
 │   ├── alle.mjs                 # node tests/alle.mjs – Build + alle schnellen Tests

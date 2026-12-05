@@ -6,6 +6,32 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## App 1.3.0 (Beta) – 05.12.2026
+
+- Vorbereitung für Google Play: `node release-app.mjs` baut zusätzlich ein signiertes App Bundle
+  `dist/tagcheck-<Version>.aab` (gleicher Schlüssel und gleicher `versionCode` wie die APK; das Skript prüft,
+  dass beide denselben Fingerabdruck haben). `targetSdk` ist bereits 36 (Android 16).
+- Update-Hinweis: Wurde die App über Google Play installiert (Installer `com.android.vending`, neue
+  Plugin-Methode `installer()` in `TagCheckPlugin.java`), zeigt sie den eigenen Hinweis „Update verfügbar“ mit
+  GitHub-Download nicht und ruft `app-version.json` nicht mehr ab; Updates kommen dort über Google Play. Bei
+  GitHub-Installationen bleibt alles wie bisher. Test in `tests/chrome/app.cjs`.
+- `docs/PLAYSTORE.md`: Texte, Antworten für die Fragebögen und Anleitung (Play App Signing mit dem bestehenden
+  Schlüssel, erster Test, `playTestUrl`); Grafiken in `docs/playstore/`, erzeugt von
+  `tools/playstore-grafiken.cjs`.
+- Der Hinweisbalken auf der Webseite war schon in 1.6.3 behoben (Pfeil per geschütztem Leerzeichen, kurzer
+  Text unter 600 px).
+- Kein Backend-Update, `schema.sql` muss nicht neu importiert werden.
+
+### Für Nutzer
+
+- Wenn du die App künftig über Google Play installierst, bekommst du Updates dort. Der Hinweis „Update
+  verfügbar“ mit dem Download von GitHub erscheint dann nicht mehr.
+
+### For users
+
+- If you install the app from Google Play in the future, updates come from there. The “Update available”
+  notice with the GitHub download will no longer appear.
+
 ## Backend 1.7.0 – 04.12.2026
 
 - Tester-Verwaltung: `node tools/tester.mjs --loeschen 3,4` löscht nur einzelne Anmeldungen (Nummern aus der

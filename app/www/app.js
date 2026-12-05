@@ -368,10 +368,24 @@
    * der zuletzt gelesene Stand. Fehler bleiben still, dann zählt der gemerkte Stand.
    */
   let updateLaeuft = false;
+  /**
+   * Kommt die App aus dem Google Play Store (Installer-Paket com.android.vending), aktualisiert Play sie
+   * selbst: Dann gibt es weder den Hinweis noch den Abruf der Versionsdatei. Bei GitHub-Installationen
+   * (Browser, Dateimanager: anderer oder kein Installer) bleibt alles wie bisher.
+   */
+  async function ausPlayStore() {
+    const antwort = await TagCheck?.installer?.().catch(() => null);
+    return antwort?.paket === 'com.android.vending';
+  }
+
   async function pruefeUpdate() {
     if (updateLaeuft || !appVersion) return;
     updateLaeuft = true;
     try {
+      if (await ausPlayStore()) {
+        $('update-hinweis').hidden = true;
+        return;
+      }
       await pruefeUpdateJetzt(appVersion, appBuild);
     } finally {
       updateLaeuft = false;
