@@ -32,6 +32,17 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - If you install the app from Google Play in the future, updates come from there. The “Update available”
   notice with the GitHub download will no longer appear.
 
+## Backend 1.7.1 (Webseite) – 05.12.2026
+
+- Datenschutzerklärung (DE/EN): eigener Abschnitt „Daten löschen lassen“ bzw. „Request data deletion“ mit den
+  Sprungmarken `#loeschen` (deutsch) und `#deletion` (englisch; `#loeschen` leitet bei nicht deutschem Browser
+  dorthin um). Er nennt die App TagCheck, die Schritte zur Löschanfrage per E-Mail (Anzeigennummer bzw.
+  Tester-Adresse), was gelöscht wird, was sich nicht zuordnen lässt und die automatischen Fristen
+  (365/180/90 Tage). Link für die Play Console: `https://tagcheck.info/datenschutz.html#loeschen`.
+- `build.mjs`: Überschriften in den Markdown-Dateien können mit `{#anker}` eine ID bekommen; ein Anker innerhalb
+  eines Artikels blendet automatisch dessen Sprache ein.
+- Keine Schema-Änderung. Erweiterung (1.2.0) und App (1.3.0) unverändert.
+
 ## Backend 1.7.0 – 04.12.2026
 
 - Tester-Verwaltung: `node tools/tester.mjs --loeschen 3,4` löscht nur einzelne Anmeldungen (Nummern aus der

@@ -34,7 +34,7 @@ Prüfsummen abgleichen.
   nicht an Dritte weitergegeben (einzige Ausnahme: die Tester-Adresse in der Google Play Console, siehe
   „Tester-Anmeldung“).
 - Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
-  geprüft wurde.
+  geprüft wurde. Auf Wunsch lösche ich Daten sofort (siehe „Daten löschen lassen“).
 - Die **Android-App** überträgt dasselbe wie die Erweiterung; was dort anders ist, steht im
   Abschnitt „Android-App“.
 
@@ -292,6 +292,41 @@ daraus nicht ohne Weiteres erkennen. Rückmeldungen übermittelst du ausdrückli
 berechtigte Interesse liegt darin, Fehleinschätzungen zu erkennen und die Erkennung zu verbessern.
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
 Haken im Formular erteilst und jederzeit widerrufen kannst.
+
+## Daten löschen lassen {#loeschen}
+
+**Du willst, dass Daten aus der App TagCheck (bzw. der Erweiterung) auf dem Server gelöscht werden?** Schreib eine
+E-Mail an **info@tagcheck.info**. Eine Anmeldung oder ein Konto gibt es nicht, deshalb brauche ich
+eine Angabe, mit der ich die Daten finde:
+
+1. Schreib in den Betreff „TagCheck – Daten löschen“.
+2. Nenne **die Anzeigennummer(n)** (die Zahl am Ende des Links, z. B. `1234567890`) der Anzeigen, die du
+   geprüft hast, **und/oder** die **E-Mail-Adresse**, mit der du dich als Tester angemeldet hast
+   (die Adresse deines Google-Kontos). Schick die Mail von dieser Adresse.
+3. Ich lösche die Daten und bestätige es dir per E-Mail, in der Regel innerhalb von 7 Tagen, spätestens
+   nach einem Monat.
+
+**Was gelöscht wird:**
+
+- zu den genannten Anzeigennummern: die gespeicherten Anzeigendaten (Preis, Kategorie, Prüfsummen von
+  Titel und Beschreibung, Foto-Hashes, Verkäufer-Prüfsumme, grobe Region), die Satz-Prüfsummen und
+  alle Rückmeldungen mit Momentaufnahme
+- zur genannten Tester-Adresse: E-Mail-Adresse, Anmeldezeitpunkt und Sprache. Ich entferne dich auch aus
+  der Tester-Liste in der Google Play Console.
+
+**Was ich nicht zuordnen kann:** Ich speichere keine IP-Adressen und kein Benutzerkonto. Der IP-Hash für
+das Anfragelimit und für Rückmeldungen lässt sich keiner Person zuordnen und läuft von selbst ab.
+
+**Daten auf deinem Gerät** löschst du selbst: in der App unter **Einstellungen → Zwischenspeicher leeren**
+(oder durch Deinstallieren), in der Erweiterung unter **Einstellungen → Zwischenspeicher leeren**.
+
+**Automatische Löschfristen** (auch ohne Anfrage):
+
+- Anzeigendaten und Foto-Hashes: **365 Tage** nach der letzten Prüfung
+- Rückmeldungen mit Momentaufnahme: **180 Tage** nach der letzten Änderung
+- Tester-Adressen: nach dem Ende des Play-Store-Tests, spätestens nach **90 Tagen**
+
+Alle Fristen im Überblick stehen unter „Speicherdauer“.
 
 ## Speicherdauer
 

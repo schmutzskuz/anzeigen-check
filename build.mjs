@@ -302,7 +302,10 @@ function markdownZuHtml(markdown) {
     const ueberschrift = zeile.match(/^(#{1,3})\s+(.*)$/);
     if (ueberschrift) {
       const ebene = ueberschrift[1].length;
-      teile.push(`<h${ebene}>${inline(ueberschrift[2])}</h${ebene}>`);
+      // Sprungmarke: "## Titel {#anker}"
+      const anker = ueberschrift[2].match(/^(.*?)\s*\{#([\w-]+)\}$/);
+      const idAttr = anker ? ` id="${anker[2]}"` : '';
+      teile.push(`<h${ebene}${idAttr}>${inline(anker ? anker[1] : ueberschrift[2])}</h${ebene}>`);
       i++;
       continue;
     }
@@ -386,7 +389,8 @@ function rechtsSeite({ titel, quelle, de, en }) {
     code { font-size: 13px; background: var(--flaeche); padding: 1px 4px; border-radius: 4px; }
     ul { padding-left: 20px; }
     article { display: none; }
-    article:target, body:not(:has(article:target)) #de { display: block; }
+    article:target, article:has(:target), body:not(:has(:target)) #de { display: block; }
+    h2:target { background: #fff6d6; border-radius: 6px; padding: 4px 8px; margin-left: -8px; }
     @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
   </style>
 </head>
@@ -402,7 +406,10 @@ ${en}
   </main>
   <script>
     // Ohne Sprungmarke: englisch, wenn der Browser nicht deutsch eingestellt ist
-    if (!location.hash && !/^de\\b/i.test(navigator.language || '')) location.replace('#en');
+    var deutsch = /^de\\b/i.test(navigator.language || '');
+    if (!location.hash && !deutsch) location.replace('#en');
+    // #loeschen (Link für Stores) führt Nicht-Deutsche zum englischen Abschnitt
+    if (location.hash === '#loeschen' && !deutsch) location.replace('#deletion');
   </script>
 </body>
 </html>
