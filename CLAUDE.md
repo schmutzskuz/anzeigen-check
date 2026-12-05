@@ -80,7 +80,8 @@ anzeigen-check/
     ├── INSTALL.md               # einsteigerfreundlich
     ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
     ├── anbieter.json            # Name, Anschrift, E-Mail – einzige Quelle für Impressum/Datenschutz
-    └── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
+    ├── DATENSCHUTZ.md           # Datenschutzerklärung für die Stores
+    └── PLAYSTORE.md             # Google Play: Texte, Fragebögen, Anleitung (Grafiken: docs/playstore/)
 ```
 
 ---
@@ -361,7 +362,14 @@ Umgesetzt so:
   `https://play.google.com/…`, leer = „bald verfügbar“); `node build.mjs` schreibt ihn zwischen die
   Markierungen `<!-- playtest -->` auf app.html. Nur die Webseite ändert sich, keine neue APK nötig.
   Datenschutz: Einwilligung, Weitergabe an Google (Play Console), Löschung, Widerruf (DE/EN).
-- Noch offen: Play Store, automatische Updates, iOS.
+- **Google Play (App 1.3.0):** `node release-app.mjs` baut neben der APK ein signiertes **App Bundle**
+  `dist/tagcheck-<Version>.aab` (gleicher Schlüssel und `versionCode`, das Skript vergleicht die Fingerabdrücke;
+  `targetSdk` 36). Der `versionCode` muss bei jedem Upload steigen. Kommt die App aus dem Play Store
+  (Installer `com.android.vending`, Plugin-Methode `installer()`), blendet sie den „Update verfügbar“-Hinweis
+  aus und ruft `app-version.json` nicht ab. Texte, Fragebogen-Antworten und Anleitung (Play App Signing mit dem
+  bestehenden Keystore per PEPK, Alpha-Test, `playTestUrl`) stehen in `docs/PLAYSTORE.md`, die Grafiken in
+  `docs/playstore/` (`node tools/playstore-grafiken.cjs`).
+- Noch offen: Play Store (Alpha-Test eingerichtet, noch kein Release), automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
 Einfache Seite auf meinem Server: Anzeigen-ID oder Link eingeben → zeigt, was die Datenbank über
