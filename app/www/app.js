@@ -13,10 +13,11 @@
   const TagCheck = cap?.registerPlugin('TagCheck');
 
   const DROSSELUNG_MS = 150;
-  const ANZEIGE_TIMEOUT_MS = 20000;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen']);
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen',
+    // Schutz vor Sperren bei Kleinanzeigen: Pause und Abrufzähler bleiben auch nach dem Leeren
+    'kleinanzeigenSperre', 'kleinanzeigenAbrufe']);
   // Neue Version: beim Start und beim Zurückkehren in die App nachsehen, aber höchstens einmal pro
   // Stunde abrufen; Download nur von den Releases dieses Projekts
   const UPDATE_ABSTAND_MS = 60 * 60 * 1000;
@@ -215,10 +216,12 @@
 
     let antwort;
     try {
-      antwort = await AC.netz.holen(fund.url, { art: 'text', timeoutMs: ANZEIGE_TIMEOUT_MS });
+      // Über den Dienst: nacheinander, höchstens 10 Seiten je Minute, nie während einer Sperre
+      antwort = await dienst.holeAnzeige(fund.url);
     } catch (fehler) {
-      console.warn('[TagCheck]', fehler);
-      if (nummer === ladeNummer) zeigeMeldung('fehlerKleinanzeigenNichtErreichbar');
+      console.warn('[TagCheck]', fehler?.message ?? fehler);
+      const m = fehler?.meldung;
+      if (nummer === ladeNummer) zeigeMeldung(m?.schluessel || 'fehlerKleinanzeigenNichtErreichbar', m?.werte);
       return;
     }
     if (nummer !== ladeNummer) return;

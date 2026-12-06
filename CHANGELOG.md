@@ -29,6 +29,18 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   „1080p“, „120Hz“) fallen aus Suchanfrage und Titelvergleich; „Olive“ zählt als Farbe. Produktnamen mit Zahlen
   bleiben („RTX 4090“, „WH-1000XM5“, „i7-12700K“). Live geprüft: „Sony PlayStation 5 Pro CFI-7121 2TB“ sucht ohne
   „7121“, „Sony PS5 Pro 4K“ findet Vergleichspreise (vorher keine), „iPhone 17 Pro 256GB Olive“ 9 statt 5.
+- **Schonende Abrufe bei Kleinanzeigen (hohe Priorität):** Ein Tester meldete eine IP-Sperre bei Kleinanzeigen.
+  Alle Abrufe von Kleinanzeigen (Seiten und Fotos) laufen jetzt in `core/dienst.js` nacheinander durch eine
+  gemeinsame Kette: zwischen zwei Seiten mindestens 2 s, höchstens 10 Seiten- bzw. Suchabrufe je Minute über alle
+  Prüfungen (Protokoll `kleinanzeigenAbrufe`, übersteht Neustarts), zwischen zwei Fotos 120 ms, höchstens 120 Fotos
+  je Minute; vorher 4 Fotos parallel. Eigene Fotos höchstens 10 statt 20, jedes Foto nur einmal geladen (Hash je
+  Adresse gemerkt, die Suche lädt die eigenen Fotos nicht erneut). Die App lädt die Anzeigenseite über denselben
+  Dienst (`holeAnzeige`). Sperr- und Fehlerseiten (403/429, bei Fotos nur 429, kleine Seite mit „IP-Bereich“,
+  „vorübergehend gesperrt“, „ungewöhnlicher Datenverkehr“, Captcha) setzen `kleinanzeigenSperre`: 30 Minuten keine
+  Abrufe, keine Wiederholung, ein automatischer Versuch zählt nicht; die Prüfung läuft mit den vorhandenen Daten
+  weiter und zeigt „Kleinanzeigen schränkt gerade Abrufe ein …“. Die App behält die Desktop-Kennung: Mit einer
+  mobilen Kennung liefert Kleinanzeigen Anzeige und Suche in einem anderen Aufbau ohne die ausgewerteten Daten
+  (live geprüft). Test: `tests/node/drosselung-1.4.cjs`.
 - Chrome-Tests laufen jetzt immer im hellen Schema (`--blink-settings=preferredColorScheme=1`), das dunkle wird
   eigens geprüft. Neue Tests: `tests/node/suche-1.4.cjs`, `tests/node/fotos-1.4.cjs`, App und Panel in
   `tests/chrome/app.cjs`, `rueckmeldung.cjs`, `gesamt.cjs`.
@@ -43,6 +55,8 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   eine Farbe wie „Olive“ steht.
 - App: Mit dem Knopf „Zur Anzeige“ öffnest du die geprüfte Anzeige direkt in der Kleinanzeigen-App.
 - App: In den Einstellungen kannst du unter „Was ist neu“ die letzten Änderungen nachlesen.
+- Schonendere Abfragen bei Kleinanzeigen: TagCheck lädt Seiten und Fotos nacheinander, mit Pausen und weniger
+  Fotos. Schränkt Kleinanzeigen Abrufe ein, pausiert TagCheck 30 Minuten und prüft mit den vorhandenen Daten weiter.
 
 ### For users
 
@@ -54,6 +68,8 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   or a colour such as “Olive”.
 - App: The “Open ad” button opens the checked ad directly in the Kleinanzeigen app.
 - App: Under “What’s new” in the settings you can read the latest changes.
+- Gentler requests to Kleinanzeigen: TagCheck loads pages and photos one after another, with pauses and fewer
+  photos. If Kleinanzeigen limits requests, TagCheck pauses for 30 minutes and checks with the data it already has.
 
 ## Backend 1.7.5 (Webseite) – 05.12.2026
 

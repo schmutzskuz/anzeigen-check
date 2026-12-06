@@ -144,6 +144,8 @@
         const beschreibung = anzahl === 0 ? t('abgleichKeine') : anzahl === 1 ? t('abgleichEine') : t('abgleichMehrere', anzahl);
         text = t('abgleichErgebnis', [beschreibung, priceCount]);
         if (abgleich.fehlendeFotos) text += ` ${t('nichtVerglicheneFotos', abgleich.fehlendeFotos)}`;
+        // Kleinanzeigen schränkt Abrufe ein: geprüft wurde nur mit den vorhandenen Fotos
+        if (abgleich.gesperrt) text += ` ${t('fehlerKleinanzeigenSperre', String(abgleich.gesperrt))}`;
       }
       return abschnitt(`ac-abgleich ac-abgleich-${abgleich.status}`, t('abschnittDatenbank'),
         h('p', {}, text, ' ', einstellungen));

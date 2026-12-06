@@ -1328,5 +1328,13 @@
   },
   "darstellungHilfe": {
     "message": "Hell, dunkel oder passend zur Einstellung deines Geräts."
+  },
+  "fehlerKleinanzeigenSperre": {
+    "message": "Kleinanzeigen schränkt gerade Abrufe ein. TagCheck pausiert Abrufe bis $P1$ Uhr – prüfe die Anzeige später erneut.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }

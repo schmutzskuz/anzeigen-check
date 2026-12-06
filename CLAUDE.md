@@ -314,7 +314,9 @@ Umgesetzt so:
   Erkannt werden Links auf (www.|m.)(ebay-)kleinanzeigen.de und reine Anzeigennummern.
 - Abrufe in der App: nur `www.kleinanzeigen.de`, `img.kleinanzeigen.de` und `api.tagcheck.info`
   (fest), ohne Cookies. Kleinanzeigen bekommt eine Desktop-Browserkennung (`DESKTOP_UA` in
-  `netz.js`), weil die mobile Seite keine `resultAds`/Astro-Daten enthält. Der Server bekommt
+  `netz.js`), weil die mobile Seite keine `resultAds`/Astro-Daten enthält (erneut geprüft 06.12.2026: mit
+  Android-Kennung liest weder `parser.leseAnzeige` die Anzeige noch `leseErgebnisse` die Suche). Die Anzeigenseite
+  lädt die App über `dienst.holeAnzeige` (gleiche Drosselung und Sperre wie alle Abrufe). Der Server bekommt
   `Origin: android-app://info.tagcheck.app` → in `config.php` unter `allowed_origins` eintragen.
 - Speicher: IndexedDB (`app/www/speicher.js`), `allowBackup="false"`. Einstellungen: Sprache,
   Preisvergleich automatisch, Anonyme Hashes teilen, Zwischenspeicher leeren, Datenschutz, Ko-fi.
@@ -808,6 +810,17 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
 - Content Script: vor jedem `chrome.*`-Aufruf prüfen, ob `chrome.runtime?.id` existiert. Nach
   dem Neuladen der Erweiterung ist der Kontext verwaist; dann still beenden und Panel entfernen
   (keine Fehler wie „Extension context invalidated“).
+- **Schonende Abrufe bei Kleinanzeigen (feste Regel, seit Erweiterung 1.4.0 / App 1.5.0):** TagCheck darf
+  Nutzer nie in eine Sperre bringen. Jeder Abruf von `www.kleinanzeigen.de` oder `img.kleinanzeigen.de` läuft über
+  `seitenAbruf`/`bildAbruf` in `core/dienst.js`, nie direkt über `holen`/`fetch`: nacheinander, nie parallel; zwischen
+  zwei Seiten mindestens 2 s, höchstens 10 Seiten- bzw. Suchabrufe je Minute über alle Prüfungen; zwischen Fotos
+  120 ms, höchstens 120 Fotos je Minute; je Anzeige höchstens 10 eigene Fotos (`MAX_BILDER`), jedes Foto nur einmal
+  laden (Hash je Adresse gemerkt), Ergebnisse aus den Caches nutzen. Sperr- oder Fehlerseite (403/429, bei Fotos 429,
+  kleine Seite mit „IP-Bereich“, „vorübergehend gesperrt“, „ungewöhnlicher Datenverkehr“, Captcha; `istSperrseite`):
+  sofort 30 Minuten keine Abrufe (`kleinanzeigenSperre`), keine Wiederholung, Hinweis
+  `fehlerKleinanzeigenSperre`, Prüfung läuft mit den vorhandenen Daten weiter. Neue Abrufe (weitere Seiten, mehr
+  Fotos, Seite 2 der Bestandsliste) nur mit Begründung und nur innerhalb dieser Grenzen; Test
+  `tests/node/drosselung-1.4.cjs`.
 - Sicherheit (siehe `docs/SICHERHEIT.md`): fremde Daten nur als Text ins DOM (`h()` bzw. `textContent`),
   neue Link-/Bildziele nur über `ERLAUBTE_LINKS`/`sicheresBild` in `core/ansicht.js`, neue Felder in
   Server-Antworten zuerst in `bereinigeAntwort()` (`core/dienst.js`) eintragen. App: neue Abrufziele

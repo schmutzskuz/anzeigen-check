@@ -146,11 +146,25 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     };
   })()`);
 
-  await werte(swS, '__p.antwort = 403');
+  // Fehler ohne Sperre (500): Meldung, nicht gemerkt
+  await werte(swS, '__p.antwort = 500');
   await klick(2000);
-  pruefe('abgelehnt (403)', (await suchbereich()).includes('abgelehnt (HTTP 403)'), await suchbereich());
+  pruefe('abgelehnt (500)', (await suchbereich()).includes('abgelehnt (HTTP 500)'), await suchbereich());
   pruefe('Fehlschlag wird nicht gemerkt', (await werte(swS, "chrome.storage.local.get('suche:3582865528').then((a) => Object.keys(a).length)")) === 0);
-  await warte(9000);
+  await warte(10500);
+  // Sperrseite (429): Hinweis, 30 Minuten Pause, danach kein Abruf mehr
+  await werte(swS, '__p.antwort = 429');
+  await klick(2000);
+  const sperrText = await suchbereich();
+  const sperre = await werte(swS, "chrome.storage.local.get('kleinanzeigenSperre').then((a) => a.kleinanzeigenSperre - Date.now())");
+  pruefe('429: Hinweis „schränkt gerade Abrufe ein“', sperrText.includes('schränkt gerade Abrufe ein'), sperrText);
+  pruefe('429: Pause etwa 30 Minuten', sperre > 29 * 60000 && sperre <= 30 * 60000, sperre);
+  const vorSperre = (await werte(swS, '__p.suchen.length'));
+  await warte(10500);
+  await klick(2000);
+  pruefe('während der Pause: kein Abruf', (await werte(swS, '__p.suchen.length')) === vorSperre && (await suchbereich()).includes('schränkt gerade Abrufe ein'), [await werte(swS, '__p.suchen.length'), vorSperre, await suchbereich()]);
+  await werte(swS, "chrome.storage.local.remove(['kleinanzeigenSperre', 'kleinanzeigenAbrufe'])");
+  await warte(10500);
   await werte(swS, '__p.antwort = 200');
   await klick(6000);
   const ergebnis = await suchbereich();
@@ -217,9 +231,13 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   // Herstellerfoto: zwei fremde Verkäufer zeigen das erste Foto der Anzeige
   await werte(swS, "chrome.storage.local.set({ backendUrl: '' })");
+  // Die Suchseite nennt bei zwei Ergebnissen die Bildadresse des ersten eigenen Fotos (jede Adresse
+  // wird nur einmal geladen, ein anderer Inhalt unter derselben Adresse käme deshalb nicht an)
   await werte(swS, `(() => { const vorher = globalThis.fetch; const s = ${JSON.stringify(suchseite)}; const e = AnzeigenCheck.suche.leseErgebnisse(s);
-    const k = (u) => u.split('?')[0].split('/').pop(); const ziele = new Set([k(e[1].bildUrl), k(e[2].bildUrl)]);
-    globalThis.fetch = (url, o) => vorher(url.includes('img.kleinanzeigen') && ziele.has(k(url)) ? 'https://img.kleinanzeigen.de/api/v1/prod-ads/images/5d/5da0f258-1064-4c31-a6d1-90a80aad0105?rule=$_59.AUTO' : url, o); })()`);
+    const k = (u) => u.split('?')[0].split('/').pop(); const eigen = '5da0f258-1064-4c31-a6d1-90a80aad0105';
+    const geaendert = s.split(k(e[1].bildUrl)).join(eigen).split(k(e[2].bildUrl)).join(eigen);
+    globalThis.fetch = (url, o) => (url.includes('s-suchanfrage') ? vorher(url, o).then((r) => new Response(geaendert, { status: r.status })) : vorher(url, o)); })()`);
+  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await warte(10500);
   await oeffne('3582865540');
   await klick(6000);
@@ -286,11 +304,11 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   // Abgelehnte automatische Suche wird nicht wiederholt
   await warte(10500);
-  await werte(swS, 'globalThis.__psStatus = 403');
+  await werte(swS, 'globalThis.__psStatus = 500');
   await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000996');
   await warte(1000);
-  pruefe('abgelehnt: Meldung', (await ps()) === 4 && (await panel()).includes('abgelehnt (HTTP 403)') && (await panel()).includes('Vertrauens-Score: 69 von 100'), [await ps(), await panel()]);
+  pruefe('abgelehnt: Meldung', (await ps()) === 4 && (await panel()).includes('abgelehnt (HTTP 500)') && (await panel()).includes('Vertrauens-Score: 69 von 100'), [await ps(), await panel()]);
   await warte(10500);
   await oeffne('3500000996');
   await warte(2000);
@@ -449,7 +467,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const p4 = await verbinde(pop4.targetId);
   pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
   await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");
-  await warte(800);
+  await warte(1500);
   pruefe('Optionen zurück auf „Wie System“ (hell)', !(await werte(o3, "document.documentElement.classList.contains('dunkel')")) && !(await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-dunkel')")));
 
   // ---------- Weitere Anzeigen des Verkäufers ----------
@@ -646,7 +664,8 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('nach dem Neuladen: Panel still entfernt', await werte(tab, "!document.getElementById('ac-panel') && !document.getElementById('ac-bildersuche')"));
   pruefe('keine Fehler aus verwaistem Kontext', !neueFehler.some((z) => /context invalidated|reading 'local'|reading 'sendMessage'|reading 'getURL'/i.test(z)), neueFehler);
 
-  const erwartet = /Failed to fetch|ERR_NAME_NOT_RESOLVED/;
+  // Warnung bei der absichtlich ausgelösten Sperre (429) ist erwartet
+  const erwartet = /Failed to fetch|ERR_NAME_NOT_RESOLVED|Kleinanzeigen schränkt Abrufe ein/;
   const unerwartet = fehlerLog.filter((z) => !erwartet.test(z));
   pruefe('keine unerwarteten Konsolenfehler', unerwartet.length === 0, unerwartet);
   console.log(n - bad, '/', n, 'bestanden');

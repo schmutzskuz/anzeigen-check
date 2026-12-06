@@ -22,8 +22,8 @@
 
   const PLATTFORM = 'kleinanzeigen';
   const BILD_PRAEFIX = 'https://img.kleinanzeigen.de/';
-  const MAX_BILDER = 20;
-  const GLEICHZEITIGE_BILDER = 4;
+  // Eigene Fotos je Anzeige: Kopien stecken fast immer in den ersten Fotos (schont Kleinanzeigen)
+  const MAX_BILDER = 10;
   const BILD_TIMEOUT_MS = 15000;
   const API_TIMEOUT_MS = 20000;
   const CACHE_PRAEFIX = 'check:';
@@ -56,6 +56,29 @@
   const MARKT_MIN_ANZAHL = 5;
   const MAX_ANDERE_AUSZUEGE = 40;
   // Rückmeldungen ("Passt" / "Falsch bewertet"): je Anzeige gemerkt, so lange wie der Server sie aufhebt
+  /*
+   * Schonende Abrufe bei Kleinanzeigen (feste Regel, siehe CLAUDE.md): Seiten und Fotos werden
+   * nacheinander geladen, nie parallel; zwischen zwei Seiten mindestens 2 s, zwischen zwei Fotos
+   * eine kleine Pause; höchstens 10 Seiten- bzw. Suchabrufe und 120 Fotos je Minute über alle
+   * Prüfungen. Erkennt TagCheck eine Sperr- oder Fehlerseite (403, 429, Captcha, "IP-Bereich
+   * gesperrt", "ungewöhnlicher Datenverkehr"), ruft es 30 Minuten lang nichts mehr von Kleinanzeigen
+   * ab und wiederholt nichts; die Prüfung läuft mit den vorhandenen Daten weiter.
+   */
+  const KA_SEITE = /^https:\/\/www\.kleinanzeigen\.de\//;
+  const SEITEN_JE_MINUTE = 10;
+  const SEITEN_ABSTAND_MS = 2000;
+  const BILDER_JE_MINUTE = 120;
+  const BILD_PAUSE_MS = 120;
+  const MINUTE_MS = 60 * 1000;
+  const SEITEN_PROTOKOLL = 'kleinanzeigenAbrufe';
+  const SPERRE_SCHLUESSEL = 'kleinanzeigenSperre';
+  const SPERRE_DAUER_MS = 30 * 60 * 1000;
+  // Sperrseiten sind klein; echte Seiten (Anzeige, Suche, Verkäuferliste) haben mehrere 100 KB.
+  // Text-Merkmale zählen deshalb nur bei kleinen Seiten (eine Beschreibung mit "Captcha" schadet nicht).
+  const SPERRSEITE_MAX_ZEICHEN = 50000;
+  const SPERR_TEXT = /IP-Bereich|vor(?:ü|&uuml;|ue)bergehend gesperrt|ungew(?:ö|&ouml;|oe)hnliche[nrs]? (?:Daten)?verkehr|unusual traffic|captcha|access denied|zugriff verweigert|too many requests/i;
+  const HASH_MERKEN = 400;
+
   const MELDUNG_PRAEFIX = 'meldung:';
   const MELDUNG_MERKEN_MS = 180 * 24 * 60 * 60 * 1000;
   const URTEILE = ['passt', 'zu_streng', 'zu_mild', 'sonstiges'];
@@ -73,6 +96,18 @@
     }
   }
   const alsMeldung = (fehler) => fehler?.meldung ?? { text: String(fehler?.message ?? fehler) };
+
+  /** Sperr- oder Fehlerseite von Kleinanzeigen? (HTTP 403/429 oder kleine Seite mit Sperrtext) */
+  function istSperrseite(status, text) {
+    if (status === 403 || status === 429) return true;
+    return typeof text === 'string' && text.length < SPERRSEITE_MAX_ZEICHEN && SPERR_TEXT.test(text);
+  }
+
+  /** Uhrzeit "HH:MM" (Ortszeit) für den Hinweis, bis wann Abrufe pausieren. */
+  const uhrzeit = (zeit) => {
+    const d = new Date(zeit);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
 
   async function sha256Hex(text) {
     const puffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -173,40 +208,144 @@
     // Foto-Hashes der zuletzt geprüften Anzeigen (für die Momentaufnahme einer Rückmeldung)
     const fotoHashesJeAnzeige = new Map();
 
-    /** Lädt ein Foto von img.kleinanzeigen.de ohne Cookies. */
+    /* ---------- Schonende Abrufe bei Kleinanzeigen ---------- */
+
+    // Alle Abrufe von Kleinanzeigen (Seiten und Fotos) laufen nacheinander durch diese Kette
+    let abrufKette = Promise.resolve();
+    let letzteSeite = 0;
+    const bildZeiten = [];
+    const pause = (ms) => new Promise((fertig) => setTimeout(fertig, ms));
+
+    function inReihe(aufgabe) {
+      const lauf = abrufKette.then(aufgabe);
+      abrufKette = lauf.catch(() => {});
+      return lauf;
+    }
+
+    /** Zeitpunkt, bis zu dem Abrufe wegen einer Sperrseite pausieren, sonst 0. */
+    async function sperreBis() {
+      const bis = Number(await lies(SPERRE_SCHLUESSEL)) || 0;
+      // Mehr als die Sperrdauer in der Zukunft: Die Systemuhr wurde zurückgestellt
+      return bis > Date.now() && bis - Date.now() <= SPERRE_DAUER_MS ? bis : 0;
+    }
+
+    const sperrMeldung = (bis) => Object.assign(new Meldung('fehlerKleinanzeigenSperre', uhrzeit(bis)), { sperre: true });
+
+    async function pruefeSperre() {
+      const bis = await sperreBis();
+      if (bis) throw sperrMeldung(bis);
+    }
+
+    /** Sperrseite erkannt: 30 Minuten keine Abrufe mehr. */
+    async function setzeSperre() {
+      const bis = Date.now() + SPERRE_DAUER_MS;
+      await speicher.set({ [SPERRE_SCHLUESSEL]: bis });
+      console.warn('[TagCheck] Kleinanzeigen schränkt Abrufe ein – Pause bis', uhrzeit(bis));
+      return sperrMeldung(bis);
+    }
+
+    /** Seitenabrufe der letzten Minute (über Neustarts hinweg gemerkt). */
+    async function seitenDerLetztenMinute() {
+      const jetzt = Date.now();
+      return ((await lies(SEITEN_PROTOKOLL)) || []).filter((zeit) => jetzt - zeit < MINUTE_MS && zeit <= jetzt);
+    }
+
+    /** Sekunden, bis ein weiterer Seitenabruf erlaubt ist (0 = sofort). */
+    async function seitenWartezeit() {
+      const liste = await seitenDerLetztenMinute();
+      if (liste.length < SEITEN_JE_MINUTE) return 0;
+      return Math.max(1, Math.ceil((Math.min(...liste) + MINUTE_MS - Date.now()) / 1000));
+    }
+
+    /**
+     * Ruft eine Seite von www.kleinanzeigen.de ab: nacheinander, mindestens 2 s Abstand, höchstens
+     * 10 je Minute (sonst wird gewartet), nie während einer Sperre. Eine Sperrseite setzt die Sperre.
+     * @returns die Antwort von holen ({ ok, status, daten, url })
+     */
+    function seitenAbruf(url, { cookies }) {
+      if (!KA_SEITE.test(url)) return Promise.reject(new Error('Unerwartete Adresse'));
+      return inReihe(async () => {
+        await pruefeSperre();
+        const warten = Math.max(letzteSeite + SEITEN_ABSTAND_MS - Date.now(), (await seitenWartezeit()) * 1000);
+        if (warten > 0) await pause(Math.min(warten, MINUTE_MS));
+        await pruefeSperre();
+        letzteSeite = Date.now();
+        await speicher.set({ [SEITEN_PROTOKOLL]: [...(await seitenDerLetztenMinute()), letzteSeite] });
+        const antwort = await holen(url, { art: 'text', cookies, timeoutMs: SUCHE_TIMEOUT_MS });
+        if (istSperrseite(antwort.status, antwort.daten)) throw await setzeSperre();
+        return antwort;
+      });
+    }
+
+    /** Lädt ein Foto von img.kleinanzeigen.de ohne Cookies: nacheinander, kleine Pause, höchstens 120 je Minute. */
+    function bildAbruf(url) {
+      return inReihe(async () => {
+        await pruefeSperre();
+        const jetzt = Date.now();
+        while (bildZeiten.length && jetzt - bildZeiten[0] >= MINUTE_MS) bildZeiten.shift();
+        if (bildZeiten.length >= BILDER_JE_MINUTE) await pause(bildZeiten[0] + MINUTE_MS - jetzt);
+        bildZeiten.push(Date.now());
+        // Zwischenspeicher: die Galerie hat das Bild meist schon geladen
+        const antwort = await holen(url, { art: 'blob', cookies: false, zwischenspeicher: true, timeoutMs: BILD_TIMEOUT_MS });
+        // Bei Fotos zählt nur 429 als Sperre (403/404 gibt es auch für gelöschte Bilder)
+        if (antwort.status === 429) throw await setzeSperre();
+        await pause(BILD_PAUSE_MS);
+        return antwort;
+      });
+    }
+
+    // Zuletzt geladene Fotos (für die Produktbild-Prüfung direkt nach dem Hash) und Hashes je Adresse
+    const letzteBilder = new Map();
+    const hashJeUrl = new Map();
+    const merke = (karte, schluessel, wert, hoechstens) => {
+      karte.delete(schluessel);
+      karte.set(schluessel, wert);
+      if (karte.size > hoechstens) karte.delete(karte.keys().next().value);
+    };
+
     async function ladeBild(url) {
       if (!url.startsWith(BILD_PRAEFIX)) throw new Error('Unerwartete Bildadresse');
-      // Zwischenspeicher: die Galerie hat das Bild meist schon geladen
-      const antwort = await holen(url, { art: 'blob', cookies: false, zwischenspeicher: true, timeoutMs: BILD_TIMEOUT_MS });
+      if (letzteBilder.has(url)) return letzteBilder.get(url);
+      const antwort = await bildAbruf(url);
       if (!antwort.ok) throw new Error(`Bild: HTTP ${antwort.status}`);
+      merke(letzteBilder, url, antwort.daten, 4);
       return antwort.daten;
     }
 
-    const bildHash = async (url) => AC.bildHash.dHashAusBlob(await ladeBild(url));
+    /** Hash eines Fotos; jede Adresse wird nur einmal geladen (Prüfung und Suche teilen sich das). */
+    async function bildHash(url) {
+      if (hashJeUrl.has(url)) return hashJeUrl.get(url);
+      const hash = await AC.bildHash.dHashAusBlob(await ladeBild(url));
+      merke(hashJeUrl, url, hash, HASH_MERKEN);
+      return hash;
+    }
 
     /**
-     * Hasht Bilder mit begrenzter Parallelität; die Reihenfolge bleibt erhalten.
-     * @returns jeHash: je URL der Hash oder null (nicht ladbar, ohne Aussagekraft, keine URL)
+     * Hasht Bilder nacheinander; die Reihenfolge bleibt erhalten. Während einer Sperre wird
+     * nichts geladen (bekannte Hashes zählen weiter).
+     * @returns jeHash: je URL der Hash oder null (nicht ladbar, ohne Aussagekraft, keine URL);
+     *   gesperrtBis: Zeitpunkt, falls Kleinanzeigen Abrufe einschränkt
      */
     async function bildHashes(urls) {
       const jeHash = new Array(urls.length).fill(null);
-      let naechstes = 0;
       let fehlgeschlagen = 0;
-      async function arbeiter() {
-        while (naechstes < urls.length) {
-          const i = naechstes++;
-          if (!urls[i]) continue;
-          try {
-            const hash = await bildHash(urls[i]);
-            if (AC.bildHash.istAussagekraeftig(hash)) jeHash[i] = hash;
-          } catch (fehler) {
-            fehlgeschlagen++;
-            console.warn('[TagCheck]', urls[i], fehler.message);
-          }
+      let gesperrtBis = 0;
+      for (let i = 0; i < urls.length; i++) {
+        if (!urls[i]) continue;
+        if (gesperrtBis && !hashJeUrl.has(urls[i])) {
+          fehlgeschlagen++;
+          continue;
+        }
+        try {
+          const hash = await bildHash(urls[i]);
+          if (AC.bildHash.istAussagekraeftig(hash)) jeHash[i] = hash;
+        } catch (fehler) {
+          fehlgeschlagen++;
+          if (fehler?.sperre) gesperrtBis = await sperreBis();
+          else console.warn('[TagCheck]', urls[i], fehler.message);
         }
       }
-      await Promise.all(Array.from({ length: Math.min(GLEICHZEITIGE_BILDER, urls.length) }, arbeiter));
-      return { jeHash, hashes: jeHash.filter(Boolean), fehlgeschlagen };
+      return { jeHash, hashes: jeHash.filter(Boolean), fehlgeschlagen, gesperrtBis };
     }
 
     /** Schlüssel eines Verkäufers für die Satz-Hashes: aus der Nutzernummer (für fremde Anzeigen nur die bekannt). */
@@ -217,7 +356,7 @@
 
     /** Baut den Anfrage-Inhalt von action=check. */
     async function baueAnfrage(anzeige, teilen) {
-      const { hashes, fehlgeschlagen } = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
+      const { hashes, fehlgeschlagen, gesperrtBis } = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
       merkeFotoHashes(anzeige.anzeigenId, hashes);
       const kategorie = anzeige.kategorie?.join(' > ').replace(/\p{C}/gu, '') || null;
       // Variante aus der Beschreibung: Der Server liefert Preise von Anzeigen, deren Titel
@@ -227,6 +366,7 @@
       const wortListe = (woerter) => [...new Set(woerter.map(AC.textHash.wortHash))];
       return {
         fehlgeschlagen,
+        gesperrtBis,
         inhalt: {
           platform: PLATTFORM,
           adId: anzeige.anzeigenId,
@@ -292,6 +432,9 @@
         const rest = letzte + SUCHE_ABSTAND_MS - Date.now();
         // rest > Abstand heißt: Die Systemuhr wurde zurückgestellt
         if (rest > 0 && rest <= SUCHE_ABSTAND_MS) return Math.ceil(rest / 1000);
+        // Höchstens 10 Seitenabrufe je Minute über alle Prüfungen
+        const kontingent = await seitenWartezeit();
+        if (kontingent) return kontingent;
         await speicher.set({ [SUCHE_ZEITPUNKT]: Date.now() });
         return 0;
       });
@@ -321,8 +464,9 @@
     async function holeSeite(url, abgelehnt) {
       let antwort;
       try {
-        antwort = await holen(url, { art: 'text', cookies: true, timeoutMs: SUCHE_TIMEOUT_MS });
-      } catch {
+        antwort = await seitenAbruf(url, { cookies: true });
+      } catch (fehler) {
+        if (fehler?.sperre) throw fehler;
         throw new Meldung('fehlerKleinanzeigenNichtErreichbar');
       }
       if (!antwort.ok) throw new Meldung(abgelehnt, antwort.status);
@@ -339,10 +483,11 @@
     /** Anzeigen mit gleichem Foto oder sehr ähnlichem Titel. */
     async function vergleiche(anzeige, ergebnisse) {
       const andere = ergebnisse.filter((e) => e.adId !== String(anzeige.anzeigenId));
+      // Eigene Fotos kennt die Prüfung meist schon (Hash je Adresse gemerkt, kein neuer Abruf)
       const eigene = await bildHashes((anzeige.bilder || []).slice(0, MAX_BILDER));
-      const fremde = eigene.hashes.length
+      const fremde = eigene.hashes.length && !eigene.gesperrtBis
         ? await bildHashes(andere.map((e) => e.bildUrl))
-        : { jeHash: [], fehlgeschlagen: 0 };
+        : { jeHash: [], fehlgeschlagen: 0, gesperrtBis: eigene.gesperrtBis };
 
       const treffer = [];
       // Verkäufer nur als laufende Nummer merken: gleiche Nummer = gleicher Verkäufer
@@ -397,6 +542,7 @@
         // ohne eigene Fotos war kein Fotovergleich möglich
         fotosVerglichen: eigene.hashes.length > 0,
         fehlendeFotos: eigene.fehlgeschlagen + fremde.fehlgeschlagen,
+        gesperrtBis: eigene.gesperrtBis || fremde.gesperrtBis || 0,
       };
     }
 
@@ -488,13 +634,20 @@
         }
       }
 
-      // 3. Selbst bei Kleinanzeigen suchen (Mindestabstand)
+      // 3. Selbst bei Kleinanzeigen suchen (Mindestabstand, Minutenlimit, nie während einer Sperre)
       if (!ergebnisse) {
+        await pruefeSperre();
         const wartenSekunden = await reserviereSuche();
         if (wartenSekunden) return { ok: false, wartenSekunden };
         // Vor dem Aufruf merken, damit eine abgelehnte Suche nicht bei jedem Besuch wiederholt wird
         await merkeVersuch();
-        ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorie);
+        try {
+          ergebnisse = await holeSuchergebnisse(woerter.join(' '), kategorie);
+        } catch (fehler) {
+          // Wegen einer Sperre ausgefallen: Der automatische Versuch zählt nicht, nach der Pause erneut
+          if (fehler?.sperre && automatisch) await speicher.remove(merker);
+          throw fehler;
+        }
         await speicher.set({ [ANFRAGE_PRAEFIX + anfrage]: { zeit: Date.now(), ergebnisse: ergebnisse.map(fuerAnfrageCache) } });
       } else {
         await merkeVersuch();
@@ -605,11 +758,18 @@
         const frueher = await lies(merker);
         if (frueher && Date.now() - frueher.zeit < VERKAEUFER_MERKEN_MS) return { ok: false, schonVersucht: true };
       }
+      await pruefeSperre();
       const wartenSekunden = await reserviereSuche();
       if (wartenSekunden) return { ok: false, wartenSekunden };
       if (automatisch) await speicher.set({ [merker]: { zeit: Date.now() } });
 
-      const html = await holeSeite(AC.selectors.verkaeuferListe.url(userId), 'fehlerVerkaeuferAbgelehnt');
+      let html;
+      try {
+        html = await holeSeite(AC.selectors.verkaeuferListe.url(userId), 'fehlerVerkaeuferAbgelehnt');
+      } catch (fehler) {
+        if (fehler?.sperre && automatisch) await speicher.remove(merker);
+        throw fehler;
+      }
       const liste = AC.verkaeuferListe.lese(html, Date.now());
       if (!liste) throw new Meldung('fehlerVerkaeuferUnlesbar');
 
@@ -699,8 +859,10 @@
         return { ok: true, daten: eintrag.daten, fehlendeFotos: 0 };
       }
 
-      const { inhalt, fehlgeschlagen } = await baueAnfrage(anzeige, teilen);
+      const { inhalt, fehlgeschlagen, gesperrtBis } = await baueAnfrage(anzeige, teilen);
       const daten = await frageBackend(backendUrl, 'check', inhalt);
+      // Kleinanzeigen schränkt Abrufe ein: mit den vorhandenen Fotos geprüft, Hinweis im Panel
+      if (gesperrtBis) return { ok: true, daten, fehlendeFotos: fehlgeschlagen, gesperrt: uhrzeit(gesperrtBis) };
       // Unvollständige Prüfungen nicht merken, damit beim nächsten Aufruf neu versucht wird
       if (!fehlgeschlagen) {
         await speicher.set({ [schluessel]: { zeit: Date.now(), stand: STAND, backendUrl, teilen, daten } });
@@ -789,8 +951,27 @@
       return null;
     }
 
-    return { bearbeite, pruefeEinmal, saetzeEinmal, sucheEinmal, verkaeuferEinmal, pruefeProduktbild };
+    /**
+     * App: lädt die Anzeigenseite selbst (gleiche Drosselung und Sperre wie Suche und Verkäuferliste).
+     * @returns { ok, status, daten, url } oder wirft eine Meldung (Sperre, nicht erreichbar)
+     */
+    async function holeAnzeige(url) {
+      try {
+        return await seitenAbruf(url, { cookies: false });
+      } catch (fehler) {
+        if (fehler?.sperre) throw fehler;
+        throw new Meldung('fehlerKleinanzeigenNichtErreichbar');
+      }
+    }
+
+    /** Pausieren die Abrufe gerade? { bis: "HH:MM" } oder null */
+    const sperre = async () => {
+      const bis = await sperreBis();
+      return bis ? { bis: uhrzeit(bis) } : null;
+    };
+
+    return { bearbeite, pruefeEinmal, saetzeEinmal, sucheEinmal, verkaeuferEinmal, pruefeProduktbild, holeAnzeige, sperre };
   }
 
-  AC.dienst = { erzeuge, bereinigeAntwort, Meldung };
+  AC.dienst = { erzeuge, bereinigeAntwort, Meldung, istSperrseite, SPERRE_DAUER_MS, SEITEN_JE_MINUTE, MAX_BILDER };
 })();

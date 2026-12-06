@@ -334,7 +334,7 @@
 
       const antwort = await sende({ typ: 'ac:pruefen', anzeige: fuerHintergrund(ziel.daten) });
       if (!gueltig(ziel)) return;
-      if (antwort?.ok) ziel.abgleich = { status: 'fertig', treffer: antwort.daten, fehlendeFotos: antwort.fehlendeFotos };
+      if (antwort?.ok) ziel.abgleich = { status: 'fertig', treffer: antwort.daten, fehlendeFotos: antwort.fehlendeFotos, gesperrt: antwort.gesperrt ?? null };
       else if (antwort?.aus) ziel.abgleich = { status: 'aus' };
       else ziel.abgleich = { status: 'fehler', fehler: antwort?.fehler ?? null };
       plane();

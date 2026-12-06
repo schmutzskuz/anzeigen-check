@@ -1328,5 +1328,13 @@
   },
   "darstellungHilfe": {
     "message": "Light, dark or matching your device setting."
+  },
+  "fehlerKleinanzeigenSperre": {
+    "message": "Kleinanzeigen is currently limiting requests. TagCheck pauses requests until $P1$ – please check the listing again later.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
   }
 }
