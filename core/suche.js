@@ -45,7 +45,28 @@
     + 'beige tuerkis burgunder burgundy bordeaux black white grey gray silver blue red green yellow purple '
     + 'titan titanium natur natural space spacegrau graphit graphite mitternacht midnight polarstern starlight '
     + 'polar sierra alpin alpine deep wuestensand desert ultramarin teal cosmic jet sage lavendel lavender '
-    + 'creme cream sand anthrazit dunkelblau hellblau dunkelgrau hellgrau mint').split(' '));
+    + 'creme cream sand anthrazit dunkelblau hellblau dunkelgrau hellgrau mint oliv olive olivgruen').split(' '));
+
+  // Technische Zusätze ohne Unterscheidungskraft für die Suche: Fast jedes Angebot hat sie, nur
+  // wenige nennen sie im Titel ("PS5 Pro 4K"). Sie fehlen in Suchanfrage und Titelvergleich.
+  const TECHNIK = new Set(('4k 8k uhd hdr hdr10 fhd fullhd qhd 720p 1080p 1440p 2160p').split(' '));
+  const istTechnik = (form) => TECHNIK.has(form) || /^\d{2,3}(hz|fps)$/.test(form);
+
+  /**
+   * Modell- und Teilenummern des Herstellers ("CFI-7121", "HEG-001", "MQ6T3ZD/A"): Kaum jemand nennt
+   * sie im Titel, als Suchwort oder Pflichtwort verhindern sie also fast jeden Treffer.
+   * Produktnamen mit Zahlen bleiben ("PS5", "RTX 4090", "WH-1000XM5", "i7-12700K", "Galaxy S24").
+   */
+  const MODELLNUMMER = /^[a-z]{2,4}-[a-z]?\d{3,5}[a-z]{0,2}$/i;
+  const KEINE_MODELLNUMMER = /^(?:rtx|gtx|rx|gt)-/i;
+  function istModellnummer(wort) {
+    const text = String(wort);
+    if (MODELLNUMMER.test(text)) return !KEINE_MODELLNUMMER.test(text);
+    // Teilenummern mit vielen Wechseln zwischen Buchstaben und Ziffern ("MQ6T3ZD")
+    const roh = text.replace(/[-.]/g, '');
+    if (roh.length < 6 || !/\d/.test(roh) || !/\p{L}/u.test(roh)) return false;
+    return (roh.match(/\p{L}+|\d+/gu) || []).length >= 5;
+  }
 
   /**
    * Besteht ein (ggf. zusammengesetztes) Wort nur aus Füllwörtern?
@@ -93,8 +114,11 @@
   /** Bedeutungstragende Wörter eines Titels: { wort (Original), form (normalisiert) } ohne Doppelte. */
   function titelWoerter(titel) {
     // "256 GB" und "256GB" sind dieselbe Angabe
-    const text = String(titel ?? '').replace(/(\d)\s+(gb|tb)(?![\p{L}\p{N}])/giu, '$1$2');
+    const text = String(titel ?? '').replace(/(\d)\s+(gb|tb)(?![\p{L}\p{N}])/giu, '$1$2')
+      // Länderkennung hinter Teilenummern ("MQ6T3ZD/A") gehört zur Nummer
+      .replace(/\b([A-Z0-9]{5,})\/[A-Z]{1,2}\b/g, '$1');
     const alle = [...text.matchAll(/[\p{L}\p{N}]+(?:[-.][\p{L}\p{N}]+)*/gu)]
+      .filter(([wort]) => !istModellnummer(wort))
       .flatMap(([wort]) => trenneBindestriche(wort))
       .map((wort) => ({ wort, form: AC.textHash.normalisiere(wort, { zahlenBehalten: true }) }))
       .filter((eintrag) => eintrag.form);
@@ -104,8 +128,8 @@
       if (istAbkuerzungImTitel(form, alle, i)) return false;
       // Einzelne Großbuchstaben hinter dem ersten Wort sind Modellbezeichnungen ("Series X")
       const modellBuchstabe = i > 0 && /^[A-Z]$/.test(wort);
-      // Farben spielen für Suche und Vergleich keine Rolle ("Burgunder", "Space Grau")
-      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form) && !modellBuchstabe) || FARBEN.has(form)
+      // Farben und technische Zusätze spielen für Suche und Vergleich keine Rolle ("Burgunder", "4K")
+      const nutzlos = gesehen.has(form) || (form.length < 2 && !/\d/.test(form) && !modellBuchstabe) || FARBEN.has(form) || istTechnik(form)
         || istFuellwort(form, alle[i + 1]?.form);
       gesehen.add(form);
       return !nutzlos;

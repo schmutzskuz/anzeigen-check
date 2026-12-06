@@ -99,5 +99,36 @@
   },
   "updateLaden": {
     "message": "Herunterladen"
+  },
+  "appZurAnzeige": {
+    "message": "Zur Anzeige"
+  },
+  "appZurAnzeigeHilfe": {
+    "message": "Öffnet die Anzeige in der Kleinanzeigen-App oder im Browser"
+  },
+  "appNeuTitel": {
+    "message": "Neu in Version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appNeuOk": {
+    "message": "OK"
+  },
+  "appNeuAbschnitt": {
+    "message": "Was ist neu"
+  },
+  "appNeuVersion": {
+    "message": "Version $P1$ · $P2$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
   }
 }

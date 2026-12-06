@@ -1,7 +1,7 @@
 /** Einstellungsseite: Sprache, Server-Adresse, Datenteilung, automatische Suche, Verbindungstest. */
 (() => {
   'use strict';
-  const { einstellungen, i18n } = globalThis.AnzeigenCheck;
+  const { einstellungen, i18n, darstellung } = globalThis.AnzeigenCheck;
   const api = globalThis.browser ?? globalThis.chrome;
   const t = (schluessel, werte) => i18n.t(schluessel, werte);
   const element = (id) => document.getElementById(id);
@@ -32,6 +32,7 @@
       teilen: element('teilen').checked,
       autoSuche: element('autosuche').checked,
       sprache: element('sprache').value,
+      darstellung: darstellung.gueltig(element('darstellung').value),
     });
     element('backend').value = backendUrl;
     status(t('gespeichert'), 'gut');
@@ -44,6 +45,14 @@
     await i18n.laden(sprache);
     i18n.uebersetzeSeite();
     status('');
+  }
+
+  /** Die Darstellung gilt sofort: hier, im Popup und in geöffneten Anzeigen. */
+  async function darstellungWechseln() {
+    const wert = darstellung.gueltig(element('darstellung').value);
+    await einstellungen.speichere({ darstellung: wert });
+    darstellung.wendeAn(wert);
+    status(t('gespeichert'), 'gut');
   }
 
   async function holeJson(url, optionen) {
@@ -99,6 +108,8 @@
 
   async function start() {
     const werte = await einstellungen.lade();
+    darstellung.wendeAn(werte.darstellung);
+    darstellung.beobachteSystem(() => darstellung.wendeAn(element('darstellung').value));
     await i18n.laden(werte.sprache);
     i18n.uebersetzeSeite();
 
@@ -115,6 +126,7 @@
     element('formular').noValidate = true;
     element('formular').addEventListener('submit', speichern);
     element('sprache').addEventListener('change', spracheWechseln);
+    element('darstellung').addEventListener('change', darstellungWechseln);
     element('testen').addEventListener('click', testen);
     element('leeren').addEventListener('click', leeren);
     element('kopieren').addEventListener('click', async () => {
@@ -127,6 +139,7 @@
     });
 
     element('sprache').value = i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
+    element('darstellung').value = darstellung.gueltig(werte.darstellung);
     element('backend').value = werte.backendUrl;
     element('teilen').checked = werte.teilen !== false;
     element('autosuche').checked = werte.autoSuche !== false;

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://img.kleinanzeigen.de; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="light dark">
   <title>TagCheck</title>
   <link rel="stylesheet" href="core/panel.css">
   <link rel="stylesheet" href="app.css">
@@ -38,9 +38,10 @@
 
     <!-- Ergebnis: dasselbe Panel wie in der Erweiterung (core/ansicht.js) -->
     <section id="ansicht-ergebnis" class="ansicht" hidden>
+      <!-- Öffnet die Anzeige außerhalb der App (Kleinanzeigen-App, sonst Browser) -->
+      <button type="button" id="anzeige-oeffnen" class="haupt zur-anzeige" data-i18n-title="appZurAnzeigeHilfe" hidden><span data-i18n="appZurAnzeige"></span> <span class="pfeil" aria-hidden="true">↗</span></button>
       <div id="ergebnis"></div>
       <div class="knoepfe">
-        <button type="button" id="anzeige-oeffnen" class="zweit" data-i18n="appOeffnen"></button>
         <button type="button" id="neue-pruefung" class="zweit" data-i18n="appNeuePruefung"></button>
       </div>
       <div id="bilder"></div>
@@ -58,6 +59,14 @@
         </select>
         <p class="erklaerung" data-i18n="spracheHilfe"></p>
 
+        <label for="darstellung" class="abstand" data-i18n="darstellungLabel"></label>
+        <select id="darstellung">
+          <option value="system" data-i18n="darstellungSystem"></option>
+          <option value="hell" data-i18n="darstellungHell"></option>
+          <option value="dunkel" data-i18n="darstellungDunkel"></option>
+        </select>
+        <p class="erklaerung" data-i18n="darstellungHilfe"></p>
+
         <label class="haken">
           <input type="checkbox" id="autosuche">
           <span data-i18n="autosucheLabel"></span>
@@ -71,6 +80,12 @@
         <p class="erklaerung" data-i18n="teilenHilfe"></p>
         <p id="einstellungen-status" class="erklaerung" role="status"></p>
       </div>
+
+      <!-- Was ist neu: die letzten Versionen aus CHANGELOG.md (beim Bauen eingepackt) -->
+      <details class="karte neu-liste" id="neu-liste">
+        <summary><h2 data-i18n="appNeuAbschnitt"></h2></summary>
+        <div id="neu-eintraege"></div>
+      </details>
 
       <div class="karte">
         <h2 data-i18n="abschnittErweitert"></h2>
@@ -176,9 +191,20 @@
     </div>
   </section>
 
+  <!-- Was ist neu: einmal nach einem Update (nicht bei der ersten Installation) -->
+  <section id="neu-fenster" role="dialog" aria-modal="true" aria-labelledby="neu-titel" hidden>
+    <div class="neu-karte">
+      <h2 id="neu-titel"></h2>
+      <ul id="neu-punkte"></ul>
+      <button type="button" id="neu-ok" class="haupt" data-i18n="appNeuOk"></button>
+    </div>
+  </section>
+
   <script src="capacitor.js"></script>
   <script src="fassung.js"></script>
   <script src="core/i18n.js"></script>
+  <script src="core/darstellung.js"></script>
+  <script src="core/neuigkeiten.js"></script>
   <script src="core/selectors.js"></script>
   <script src="core/parser.js"></script>
   <script src="core/verkaeufer.js"></script>

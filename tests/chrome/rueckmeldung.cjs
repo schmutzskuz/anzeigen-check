@@ -9,7 +9,7 @@ const path = require('path');
 const S = HILFE.tempOrdner('chrome');
 const SAMPLES = HILFE.SAMPLES;
 const chrome = spawn(HILFE.chrome(), [
-  '--headless=new', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
+  '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--window-size=1100,900',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
@@ -163,6 +163,53 @@ const server = require('http').createServer((q, a) => {
   pruefe('„Passt“: ein Klick sendet', meldungen.length === 2 && meldungen[1].verdict === 'passt' && (await melden()).text.startsWith('Danke für dein Feedback!'), meldungen[1]);
   await oeffne('3582865528');
   pruefe('nach Neuladen: Dank gemerkt, zugeklappt', (await melden()).text.startsWith('Danke für dein Feedback!') && (await offeneAbschnitte()) === 'false,false', await melden());
+
+  // ---------- Hinweis "Neu in Version X" nach einem Update ----------
+  const version = await werte(swS, 'chrome.runtime.getManifest().version');
+  const neuZeile = () => werte(tab, "(() => { const a = document.querySelector('#ac-panel .ac-neu'); return a ? { text: a.textContent, offen: a.classList.contains('ac-neu-offen'), punkte: a.querySelectorAll('li').length, vorMelden: a.nextElementSibling?.classList.contains('ac-melden') } : null; })()");
+  const gespeichertNeu = () => werte(swS, "chrome.storage.local.get('neuHinweis').then((w) => w.neuHinweis ?? null)");
+  pruefe('ohne Update kein Hinweis', (await neuZeile()) === null);
+  await werte(swS, `chrome.storage.local.set({ neuHinweis: '${version}' })`);
+  await oeffne('3582865532');
+  let neu = await neuZeile();
+  pruefe('nach Update: dezente Zeile „Neu in Version X – ansehen“ unter dem Titel', neu && neu.text === `Neu in Version ${version} – ansehen×` && !neu.offen && neu.vorMelden, neu);
+  await foto('5-neu-hinweis');
+  await klick('.ac-neu .ac-link');
+  neu = await neuZeile();
+  pruefe('„ansehen“ klappt die Neuerungen im Panel auf', neu?.offen && neu.punkte >= 1 && neu.text.startsWith(`Neu in Version ${version}`), neu);
+  pruefe('angesehen: kommt nicht wieder (Eintrag gelöscht)', (await gespeichertNeu()) === null);
+  await foto('6-neu-offen');
+  await klick('.ac-neu-weg');
+  pruefe('× schließt die aufgeklappten Neuerungen', (await neuZeile()) === null, await neuZeile());
+  await oeffne('3582865533');
+  pruefe('nächste Anzeige: kein Hinweis mehr', (await neuZeile()) === null);
+  await werte(swS, `chrome.storage.local.set({ neuHinweis: '${version}' })`);
+  await oeffne('3582865534');
+  await klick('.ac-neu-weg');
+  pruefe('Wegklicken ohne Ansehen: Hinweis weg und gelöscht', (await neuZeile()) === null && (await gespeichertNeu()) === null);
+  await werte(swS, "chrome.storage.local.set({ neuHinweis: '0.0.1' })");
+  await oeffne('3582865535');
+  pruefe('Hinweis einer anderen Version wird nicht gezeigt', (await neuZeile()) === null);
+
+  // ---------- Darstellung dunkel ----------
+  await werte(swS, "chrome.storage.local.set({ darstellung: 'dunkel' })");
+  await oeffne('3582865536');
+  const farben = () => werte(tab, "(() => { const p = document.getElementById('ac-panel'); const f = (x) => getComputedStyle(p.querySelector(x)); return { dunkel: p.classList.contains('ac-dunkel'), hinter: getComputedStyle(p).backgroundColor, text: getComputedStyle(p).color, ampel: f('.ac-urteil').color, passt: f('.ac-melde-passt').backgroundColor, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+  let fa = await farben();
+  pruefe('dunkel: Panel und Bildersuche dunkel, Text und Ampel hell', fa.dunkel && fa.leiste && fa.hinter === 'rgb(30, 33, 37)' && fa.text === 'rgb(230, 231, 233)' && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(fa.ampel) && fa.passt === 'rgb(28, 51, 38)', fa);
+  await foto('7-dunkel');
+  await werte(swS, "chrome.storage.local.set({ darstellung: 'hell' })");
+  await warte(800);
+  fa = await farben();
+  pruefe('Wechsel auf hell gilt sofort ohne Neuladen', !fa.dunkel && fa.hinter === 'rgb(255, 255, 255)' && fa.passt === 'rgb(229, 242, 233)', fa);
+  await werte(swS, "chrome.storage.local.set({ darstellung: 'system' })");
+  await warte(500);
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }, tab);
+  await warte(800);
+  pruefe('„Wie System“: folgt dem dunklen System sofort', (await farben()).dunkel, await farben());
+  await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }, tab);
+  await warte(800);
+  pruefe('„Wie System“: zurück auf hell', !(await farben()).dunkel);
 
   await werte(swS, "chrome.storage.local.set({ sprache: 'en' })");
   await oeffne('3582865530');

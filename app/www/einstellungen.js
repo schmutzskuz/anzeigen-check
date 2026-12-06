@@ -13,6 +13,7 @@
     teilen: true, // anonyme Hashes in der Datenbank speichern
     autoSuche: true, // Preisvergleich bei jeder Anzeige von selbst
     sprache: 'auto', // 'auto' (Gerätesprache), 'en' oder 'de'
+    darstellung: 'system', // 'system' (wie das Handy), 'hell' oder 'dunkel'
   });
 
   /** Wie in der Erweiterung: '' = abgeschaltet, null = ungültig, sonst Adresse ohne /api.php. */
@@ -29,7 +30,7 @@
   }
 
   async function lade() {
-    const gespeichert = await AC.speicher.get(['teilen', 'autoSuche', 'sprache']);
+    const gespeichert = await AC.speicher.get(['teilen', 'autoSuche', 'sprache', 'darstellung']);
     // Server-Adresse fest eingebaut (gespeicherte Werte zählen nicht)
     return { ...STANDARD, ...gespeichert, backendUrl: SERVER };
   }

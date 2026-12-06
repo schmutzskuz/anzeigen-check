@@ -42,8 +42,12 @@
    * @param aktionen     { suchen(), verkaeufer(), einstellungen(), melde(urteil, kommentar), meldeFormular(offen) } für die Buttons
    * @param einklappbar  Kopf klappt das Panel ein und aus (Erweiterung); in der App immer offen
    * @param eingeklappt  { lies(), setze(wert) } gemerkter Zustand des ganzen Panels
+   * @param neuHinweis   optional { lies() → { version, punkte[], offen } | null, ansehen(), weg() }:
+   *                     einmaliger Hinweis "Neu in Version X" nach einem Update (Erweiterung)
+   * @param dunkel       optional () → true für das dunkle Farbschema (Einstellung "Darstellung")
    */
-  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt }) {
+  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt, neuHinweis = null, dunkel = () => false }) {
+    const schema = () => (dunkel() ? ' ac-dunkel' : '');
     function sicheresBild(url) {
       if (typeof url !== 'string') return null;
       const eigene = eigeneBilder();
@@ -81,7 +85,7 @@
           // Für Screenreader: "Vertrauens-Score: 40 von 100"
           scoreText ? h('span', { class: 'ac-sr' }, scoreText) : null),
         pfeil);
-      const panel = h('aside', { id: PANEL_ID, class: `ac-${ampel}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
+      const panel = h('aside', { id: PANEL_ID, class: `ac-${ampel}${schema()}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
         kopf,
         h('div', { class: 'ac-inhalt' },
           titel ? h('p', { class: 'ac-titel' }, titel) : null,
@@ -471,6 +475,30 @@
         : [t('andereAnzeigenAnsehen'), ' ', ...ids.flatMap((id, i) => [i ? ' · ' : null, link(id, String(i + 1))])]));
     }
 
+    /**
+     * Einmaliger, dezenter Hinweis nach einem Update: eine graue Zeile "Neu in Version X – ansehen"
+     * mit ×; "ansehen" klappt die Punkte im Panel auf. Ansehen oder Wegklicken beendet den Hinweis.
+     */
+    function neuAbschnitt() {
+      const neu = neuHinweis?.lies?.();
+      if (!neu || !Array.isArray(neu.punkte) || !neu.punkte.length) return null;
+      const weg = knopfMit('ac-neu-weg', '×', () => neuHinweis.weg());
+      weg.setAttribute('aria-label', t('neuAusblenden'));
+      weg.title = t('neuAusblenden');
+      if (!neu.offen) {
+        return h('section', { class: 'ac-neu', 'aria-label': t('neuInVersion', neu.version) },
+          h('p', { class: 'ac-neu-zeile' },
+            h('span', {}, t('neuInVersion', neu.version), ' – '),
+            knopfMit('ac-link', t('neuAnsehen'), () => neuHinweis.ansehen())),
+          weg);
+      }
+      return h('section', { class: 'ac-neu ac-neu-offen', 'aria-label': t('neuInVersion', neu.version) },
+        h('div', { class: 'ac-neu-text' },
+          h('h3', {}, t('neuInVersion', neu.version)),
+          h('ul', { class: 'ac-neu-liste' }, ...neu.punkte.map((punkt) => h('li', {}, String(punkt))))),
+        weg);
+    }
+
     /** Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein). */
     function panel(zustand) {
       const { ergebnis, abgleich, suche } = zustand;
@@ -489,6 +517,7 @@
         scoreText: t('vertrauensScore', ergebnis.vertrauen),
         titel: zustand.titel,
       }, [
+        neuAbschnitt(),
         meldenAbschnitt(zustand),
         abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
           liste,
@@ -519,7 +548,7 @@
               title: `${name}: ${t(suche.titel)}`,
             }, suche.name))));
       });
-      return h('section', { id: LEISTE_ID, lang: AC.i18n.sprache },
+      return h('section', { id: LEISTE_ID, class: schema().trim() || null, lang: AC.i18n.sprache },
         h('h2', {}, t('bildersucheUeberschrift')),
         h('div', { class: 'ac-raster' }, ...karten));
     }

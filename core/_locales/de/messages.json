@@ -1299,5 +1299,34 @@
         "content": "$1"
       }
     }
+  },
+  "neuInVersion": {
+    "message": "Neu in Version $P1$",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "neuAnsehen": {
+    "message": "ansehen"
+  },
+  "neuAusblenden": {
+    "message": "Hinweis ausblenden"
+  },
+  "darstellungLabel": {
+    "message": "Darstellung"
+  },
+  "darstellungSystem": {
+    "message": "Wie System"
+  },
+  "darstellungHell": {
+    "message": "Hell"
+  },
+  "darstellungDunkel": {
+    "message": "Dunkel"
+  },
+  "darstellungHilfe": {
+    "message": "Hell, dunkel oder passend zur Einstellung deines Geräts."
   }
 }

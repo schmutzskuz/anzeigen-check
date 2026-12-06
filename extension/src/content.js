@@ -100,6 +100,12 @@
       // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen
       einstellungen: () => sende({ typ: 'ac:einstellungen' }),
     },
+    dunkel: () => AC.darstellung.istDunkel(darstellung),
+    neuHinweis: {
+      lies: () => neuHinweisDaten(),
+      ansehen: () => beendeNeuHinweis(true),
+      weg: () => beendeNeuHinweis(false),
+    },
     eingeklappt: {
       lies: () => eingeklappt,
       setze: (wert) => {
@@ -108,6 +114,29 @@
       },
     },
   });
+
+  /* ---------- Hinweis "Neu in Version X" (einmal nach einem Update) ---------- */
+
+  const SPEICHER_NEU = 'neuHinweis';
+  // Einstellung "Darstellung" ('system' | 'hell' | 'dunkel')
+  let darstellung = 'system';
+  // null = kein Hinweis; sonst { version, offen }
+  let neu = null;
+
+  /** Version und Punkte für das Panel, in der eingestellten Sprache. */
+  function neuHinweisDaten() {
+    if (!neu) return null;
+    const liste = AC.neuigkeiten?.[AC.i18n.sprache === 'de' ? 'de' : 'en'] ?? [];
+    const eintrag = liste.find((e) => e.version === neu.version);
+    return eintrag ? { version: neu.version, punkte: eintrag.punkte, offen: neu.offen } : null;
+  }
+
+  /** Angesehen (bleibt auf dieser Seite aufgeklappt) oder weggeklickt: kommt nicht wieder. */
+  function beendeNeuHinweis(angesehen) {
+    neu = angesehen && neu ? { ...neu, offen: true } : null;
+    mitApi(() => api.storage.local.remove(SPEICHER_NEU).catch(() => {}));
+    neuZeichnen();
+  }
 
   const ablauf = AC.ablauf.erzeuge({
     sende,
@@ -232,6 +261,17 @@
     }
     await AC.i18n.laden();
     if (!kontextGueltig()) return;
+    try {
+      const version = api.runtime.getManifest().version;
+      const gespeichert = await api.storage.local.get([SPEICHER_NEU, 'darstellung']);
+      darstellung = AC.darstellung.gueltig(gespeichert.darstellung);
+      if (gespeichert[SPEICHER_NEU] === version) neu = { version, offen: false };
+      // Ohne Punkte für diese Version (nur Technik) gibt es nichts zu zeigen
+      if (neu && !neuHinweisDaten()) beendeNeuHinweis(false);
+    } catch {
+      neu = null;
+    }
+    if (!kontextGueltig()) return;
 
     // Für das Popup in der Werkzeugleiste
     api.runtime.onMessage.addListener((nachricht, _absender, antworte) => {
@@ -242,8 +282,22 @@
 
     // Sprachwechsel in den Einstellungen sofort übernehmen
     api.storage.onChanged.addListener((aenderungen, bereich) => {
-      if (beendet || bereich !== 'local' || !('sprache' in aenderungen)) return;
-      AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
+      if (beendet || bereich !== 'local') return;
+      if ('sprache' in aenderungen) AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
+      if ('darstellung' in aenderungen) {
+        darstellung = AC.darstellung.gueltig(aenderungen.darstellung.newValue);
+        neuZeichnen();
+      }
+      // In einem anderen Tab angesehen oder weggeklickt: hier auch ausblenden (aufgeklappt bleibt)
+      if (SPEICHER_NEU in aenderungen && aenderungen[SPEICHER_NEU].newValue === undefined && neu && !neu.offen) {
+        neu = null;
+        neuZeichnen();
+      }
+    });
+
+    // "Wie System": Wechsel zwischen hell und dunkel sofort übernehmen
+    AC.darstellung.beobachteSystem(() => {
+      if (!beendet && darstellung === 'system') neuZeichnen();
     });
 
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich

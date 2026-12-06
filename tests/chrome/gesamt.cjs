@@ -11,7 +11,7 @@ const path = require('path');
 const S = HILFE.tempOrdner('chrome');
 const SAMPLES = HILFE.SAMPLES;
 const chrome = spawn(HILFE.chrome(), [
-  '--headless=new', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
+  '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--window-size=1100,900',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
@@ -435,6 +435,22 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('Name/Beschreibung aus _locales', ext2.length === 1 && !ext2[0].includes('__MSG_'), ext2);
   await werte(o3, "(() => { const s = document.getElementById('sprache'); s.value = 'de'; s.dispatchEvent(new Event('change')); })()");
   await warte(800);
+
+  // ---------- Darstellung: Einstellungen, Popup und Panel ----------
+  pruefe('Optionen: Darstellung „Wie System“ mit drei Werten', (await werte(o3, "document.getElementById('darstellung').value + '|' + [...document.getElementById('darstellung').options].map((o) => o.textContent).join(',')")) === 'system|Wie System,Hell,Dunkel');
+  await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'dunkel'; s.dispatchEvent(new Event('change')); })()");
+  await warte(1200);
+  pruefe('Optionen dunkel: sofort, gespeichert', (await werte(o3, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.querySelector('main')).backgroundColor")) === 'true|rgb(30, 33, 37)'
+    && (await werte(swS, "chrome.storage.local.get('darstellung').then((w) => w.darstellung)")) === 'dunkel');
+  { const b = await cdp('Page.captureScreenshot', {}, o3); fs.writeFileSync(path.join(S, 'optionen-dunkel.png'), Buffer.from(b.data, 'base64')); }
+  pruefe('Panel dunkel ohne Neuladen', await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-dunkel')"));
+  const pop4 = await cdp('Target.createTarget', { url: 'chrome-extension://' + id + '/popup/popup.html' });
+  await warte(1000);
+  const p4 = await verbinde(pop4.targetId);
+  pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
+  await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");
+  await warte(800);
+  pruefe('Optionen zurück auf „Wie System“ (hell)', !(await werte(o3, "document.documentElement.classList.contains('dunkel')")) && !(await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-dunkel')")));
 
   // ---------- Weitere Anzeigen des Verkäufers ----------
   const vk = () => werte(swS, 'globalThis.__vk || 0');

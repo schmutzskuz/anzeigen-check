@@ -6,6 +6,24 @@
   --leise: #6b7076;
   --flaeche: #f4f4f2;
   --rand: #d4d4cf;
+  --hinter: #fff;
+  --knopf: #1e2b3c;
+  --knopf-hover: #2d3f56;
+  --schatten: 0 4px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Dunkles Schema (Einstellung "Darstellung"), Farben wie im Panel */
+:root.dunkel {
+  --akzent: #9fbadb;
+  --akzent-hover: #bcd0e8;
+  --text: #e6e7e9;
+  --leise: #a6abb1;
+  --flaeche: #15171a;
+  --rand: #444b53;
+  --hinter: #1e2125;
+  --knopf: #3d5878;
+  --knopf-hover: #4a6890;
+  --schatten: 0 4px 20px rgba(0, 0, 0, 0.45);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -23,9 +41,9 @@ main {
   max-width: 600px;
   margin: 0 auto;
   padding: 24px;
-  background: #fff;
+  background: var(--hinter);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--schatten);
 }
 
 .marke { display: flex; align-items: center; gap: 12px; }
@@ -44,7 +62,7 @@ input[type="url"] {
   padding: 8px 10px;
   border: 1px solid var(--rand);
   border-radius: 8px;
-  background: #fff;
+  background: var(--hinter);
   color: var(--text);
   font: inherit;
 }
@@ -61,15 +79,15 @@ button {
   padding: 8px 14px;
   border: 1px solid var(--rand);
   border-radius: 8px;
-  background: #fff;
+  background: var(--hinter);
   color: var(--akzent);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
 }
 button:hover { border-color: var(--akzent); }
-button.haupt { border-color: var(--akzent); background: var(--akzent); color: #fff; }
-button.haupt:hover { background: var(--akzent-hover); }
+button.haupt { border-color: var(--knopf); background: var(--knopf); color: #fff; }
+button.haupt:hover { background: var(--knopf-hover); }
 button:disabled { opacity: 0.6; cursor: wait; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
@@ -104,3 +122,4 @@ footer a:hover { color: var(--akzent); text-decoration-color: currentColor; }
 .erweitert .kennung { margin-top: 20px; }
 input[readonly] { color: var(--leise); background: var(--flaeche); }
 footer { display: flex; gap: 20px; flex-wrap: wrap; }
+.erklaerung + label { margin-top: 18px; }

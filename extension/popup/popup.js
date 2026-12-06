@@ -48,6 +48,9 @@
   }
 
   async function lade() {
+    const { darstellung } = globalThis.AnzeigenCheck;
+    const gespeichert = await api.storage.local.get('darstellung').catch(() => ({}));
+    darstellung.wendeAn(gespeichert.darstellung);
     await i18n.laden();
     i18n.uebersetzeSeite();
     try {

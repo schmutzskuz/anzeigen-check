@@ -19,6 +19,47 @@
   --ac-gelb: #a87500;
   --ac-gruen: #2e7d4f;
   --ac-grau: #8a8f94;
+  --ac-hinter: #fff;
+  --ac-schatten: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --ac-knopf: #1e2b3c;
+  --ac-knopf-hover: #2d3f56;
+  --ac-knopf-text: #fff;
+  --ac-passt-hinter: #e5f2e9;
+  --ac-passt-rand: #c2dfcc;
+  --ac-passt-text: #1f6b40;
+  --ac-falsch-hinter: #fbe9e7;
+  --ac-falsch-rand: #f0cbc6;
+  --ac-falsch-text: #9f2f22;
+}
+
+/*
+ * Dunkles Schema (Einstellung "Darstellung": Dunkel bzw. "Wie System" bei dunklem System).
+ * Ampelfarben heller und kräftiger, damit sie auf dunklem Grund klar lesbar bleiben (Kontrast ≥ 4,5:1).
+ */
+#ac-panel.ac-dunkel,
+#ac-bildersuche.ac-dunkel {
+  --ac-akzent: #9fbadb;
+  --ac-akzent-hover: #bcd0e8;
+  --ac-text: #e6e7e9;
+  --ac-leise: #a6abb1;
+  --ac-flaeche: #2a2e34;
+  --ac-rand: #444b53;
+  --ac-rot: #ff8473;
+  --ac-gelb: #f2b63c;
+  --ac-gruen: #5fcf8f;
+  --ac-grau: #8f959c;
+  --ac-hinter: #1e2125;
+  --ac-schatten: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --ac-knopf: #3d5878;
+  --ac-knopf-hover: #4a6890;
+  --ac-knopf-text: #fff;
+  --ac-passt-hinter: #1c3326;
+  --ac-passt-rand: #2f5a40;
+  --ac-passt-text: #8fdcb0;
+  --ac-falsch-hinter: #3a2220;
+  --ac-falsch-rand: #6b3631;
+  --ac-falsch-text: #ffaaa0;
+  color-scheme: dark;
 }
 
 #ac-panel,
@@ -49,11 +90,11 @@
   max-width: calc(100vw - 32px);
   max-height: calc(100vh - 32px);
   overflow: hidden;
-  background: #fff;
+  background: var(--ac-hinter);
   color: var(--ac-text);
   border: 0;
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: var(--ac-schatten);
   font-size: 13px;
   font-weight: 400;
   line-height: 1.45;
@@ -128,14 +169,14 @@
 
 #ac-panel .ac-suchen {
   padding: 7px 14px;
-  background: var(--ac-akzent);
-  border: 1px solid var(--ac-akzent);
+  background: var(--ac-knopf);
+  border: 1px solid var(--ac-knopf);
   border-radius: 8px;
-  color: #fff;
+  color: var(--ac-knopf-text);
   font-weight: 500;
   cursor: pointer;
 }
-#ac-panel .ac-suchen:hover { background: var(--ac-akzent-hover); }
+#ac-panel .ac-suchen:hover { background: var(--ac-knopf-hover); }
 #ac-panel .ac-suchen:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
 #ac-panel .ac-suchen:disabled { background: var(--ac-flaeche); border-color: var(--ac-flaeche); color: var(--ac-leise); cursor: wait; }
 #ac-panel .ac-meldung { margin: 0 0 8px; overflow-wrap: anywhere; }
@@ -191,9 +232,9 @@
 #ac-bildersuche {
   margin: 16px 0;
   padding: 16px;
-  background: #fff;
+  background: var(--ac-hinter);
   border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--ac-schatten);
   color: var(--ac-text);
   font-size: 13px;
   line-height: 1.45;
@@ -247,11 +288,11 @@
   text-align: center;
   cursor: pointer;
 }
-#ac-panel .ac-melde-passt { background: #e5f2e9; border-color: #c2dfcc; color: #1f6b40; }
-#ac-panel .ac-melde-falsch { background: #fbe9e7; border-color: #f0cbc6; color: #9f2f22; }
-#ac-panel .ac-melde-passt:hover { border-color: #1f6b40; }
+#ac-panel .ac-melde-passt { background: var(--ac-passt-hinter); border-color: var(--ac-passt-rand); color: var(--ac-passt-text); }
+#ac-panel .ac-melde-falsch { background: var(--ac-falsch-hinter); border-color: var(--ac-falsch-rand); color: var(--ac-falsch-text); }
+#ac-panel .ac-melde-passt:hover { border-color: var(--ac-passt-text); }
 #ac-panel .ac-melde-falsch:hover,
-#ac-panel .ac-melde-falsch[aria-expanded="true"] { border-color: #9f2f22; }
+#ac-panel .ac-melde-falsch[aria-expanded="true"] { border-color: var(--ac-falsch-text); }
 #ac-panel .ac-melde-knopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
 #ac-panel .ac-melde-knopf:disabled { opacity: 0.6; cursor: wait; }
 #ac-panel .ac-melde-hinweis { margin-top: 4px; color: var(--ac-leise); font-size: 11px; }
@@ -266,7 +307,7 @@
   display: block;
   width: 100%;
   padding: 6px 8px;
-  background: #fff;
+  background: var(--ac-hinter);
   border: 1px solid var(--ac-rand);
   border-radius: 8px;
   color: var(--ac-text);
@@ -279,3 +320,25 @@
 #ac-panel .ac-melden .ac-suchen { margin-top: 0; }
 #ac-panel .ac-melde-danke { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-weight: 600; }
 #ac-panel .ac-melde-danke .ac-link { font-weight: 400; }
+
+/* ---------- Einmaliger Hinweis nach einem Update ("Neu in Version X") ---------- */
+
+#ac-panel .ac-neu { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; color: var(--ac-leise); font-size: 12px; }
+#ac-panel .ac-neu-zeile { flex: 1; min-width: 0; }
+#ac-panel .ac-neu-offen { padding: 10px 12px; background: var(--ac-flaeche); border-radius: 8px; }
+#ac-panel .ac-neu-text { flex: 1; min-width: 0; }
+#ac-panel .ac-neu h3 { margin-bottom: 6px; color: var(--ac-text); font-size: 12px; font-weight: 600; }
+#ac-panel .ac-neu-liste { display: flex; flex-direction: column; gap: 4px; padding-left: 16px; color: var(--ac-text); list-style: disc; }
+#ac-panel .ac-neu-weg {
+  flex: none;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ac-grau);
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+#ac-panel .ac-neu-weg:hover { color: var(--ac-text); }
+#ac-panel .ac-neu-weg:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 1px; }

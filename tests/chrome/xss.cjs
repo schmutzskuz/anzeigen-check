@@ -9,7 +9,7 @@ const path = require('path');
 const S = HILFE.tempOrdner('chrome');
 const SAMPLES = HILFE.SAMPLES;
 const chrome = spawn(HILFE.chrome(), [
-  '--headless=new', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
+  '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--window-size=1100,900',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',

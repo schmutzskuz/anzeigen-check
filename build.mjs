@@ -108,6 +108,7 @@ function kopiereKern() {
       if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== neu) writeFileSync(pfad, neu);
     }
     cpSync(join(kern, '_locales'), locales, { recursive: true, force: true });
+    schreibeNeuigkeiten(ordner, ordner.startsWith(APP_WWW) ? 'App' : 'Erweiterung');
   }
   if (existsSync(APP_WWW)) {
     ergaenzeAppTexte();
@@ -145,15 +146,70 @@ function ergaenzeAppTexte() {
   }
 }
 
-/** app/www/fassung.js aus app/version.json: Beta-Schalter der App. */
+/** app/www/fassung.js aus app/version.json: Beta-Schalter und Version der App. */
 function schreibeAppFassung() {
   writeFileSync(join(APP_WWW, 'fassung.js'), `/* Erzeugt von build.mjs aus app/version.json – dort ändern. */
 (() => {
   'use strict';
   const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
-  AC.appFassung = Object.freeze({ beta: ${APP_VERSION.beta} });
+  AC.appFassung = Object.freeze({ beta: ${APP_VERSION.beta}, version: ${JSON.stringify(APP_VERSION.versionName)} });
 })();
 `);
+}
+
+/* ---------- "Was ist neu" für Erweiterung und App (offline eingepackt) ---------- */
+
+const NEU_HOECHSTENS = 8;
+
+/** Markdown-Auszeichnungen entfernen: Die Punkte kommen nur als Text ins Panel bzw. die App. */
+const nurText = (text) => text.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/`([^`]+)`/g, '$1')
+  .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+/**
+ * Die letzten Versionen eines Produkts ("Erweiterung" oder "App") mit den Punkten aus
+ * "### Für Nutzer" bzw. "### For users": [{ version, datum, punkte[] }], neueste zuerst.
+ */
+function neuigkeitenFuer(produkt, sprache) {
+  const unter = sprache === 'de' ? 'Für Nutzer' : 'For users';
+  const text = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+  const liste = [];
+  for (const abschnitt of text.split(/^## /m).slice(1)) {
+    const [kopf, ...rest] = abschnitt.split('\n');
+    const [versionen, datum = ''] = kopf.split(/\s+–\s+/);
+    const version = versionen.match(new RegExp(`(?:^|,\\s*)${produkt} (\\d+\\.\\d+\\.\\d+)`))?.[1];
+    if (!version) continue;
+    const teil = rest.join('\n').split(/^### /m).find((t) => t.startsWith(`${unter}\n`));
+    if (!teil) continue;
+    const punkte = [];
+    for (const zeile of teil.split('\n').slice(1)) {
+      if (zeile.startsWith('- ')) punkte.push(zeile.slice(2).trim());
+      else if (/^ {2}\S/.test(zeile) && punkte.length) punkte[punkte.length - 1] += ` ${zeile.trim()}`;
+      else if (zeile.trim()) break;
+    }
+    // Punkte, die mit "App:" bzw. "Erweiterung:"/"Extension:" beginnen, gelten nur für dieses Produkt
+    const fremd = produkt === 'App' ? /^(?:Erweiterung|Extension):\s*/ : /^App:\s*/;
+    const eigen = produkt === 'App' ? /^App:\s*/ : /^(?:Erweiterung|Extension):\s*/;
+    const passend = punkte.filter((p) => !fremd.test(p)).map((p) => nurText(p.replace(eigen, '')));
+    if (!passend.length) continue;
+    liste.push({ version, datum: datum.trim(), punkte: passend });
+    if (liste.length >= NEU_HOECHSTENS) break;
+  }
+  return liste;
+}
+
+/** core/neuigkeiten.js (nur in den Kopien): AC.neuigkeiten = { de: [...], en: [...] }. */
+function schreibeNeuigkeiten(ordner, produkt) {
+  const daten = { de: neuigkeitenFuer(produkt, 'de'), en: neuigkeitenFuer(produkt, 'en') };
+  if (!daten.de.length || !daten.en.length) abbrechen(`CHANGELOG.md: keine "Für Nutzer"-Punkte für ${produkt}.`);
+  const inhalt = `/* Erzeugt von build.mjs aus CHANGELOG.md ("Für Nutzer"/"For users") – dort ändern. */
+(() => {
+  'use strict';
+  const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
+  AC.neuigkeiten = ${JSON.stringify(daten, null, 2)};
+})();
+`;
+  const pfad = join(ordner, 'neuigkeiten.js');
+  if (!existsSync(pfad) || readFileSync(pfad, 'utf8') !== inhalt) writeFileSync(pfad, inhalt);
 }
 
 /**

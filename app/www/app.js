@@ -16,7 +16,7 @@
   const ANZEIGE_TIMEOUT_MS = 20000;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'einfuehrungGesehen', 'updatePruefung']);
+  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen']);
   // Neue Version: beim Start und beim Zurückkehren in die App nachsehen, aber höchstens einmal pro
   // Stunde abrufen; Download nur von den Releases dieses Projekts
   const UPDATE_ABSTAND_MS = 60 * 60 * 1000;
@@ -33,6 +33,8 @@
   let ansichtVorher = 'start';
   let dienst = null;
   let appVersion = '';
+  // Einstellung "Darstellung" ('system' | 'hell' | 'dunkel')
+  let darstellung = 'system';
 
   /* ---------- Plattform: Dienst, Ablauf, Darstellung ---------- */
 
@@ -60,6 +62,7 @@
     },
     einklappbar: false,
     eingeklappt: { lies: () => false, setze: () => {} },
+    dunkel: () => AC.darstellung.istDunkel(darstellung),
   });
 
   /* ---------- Ansichten ---------- */
@@ -75,6 +78,10 @@
   }
 
   function zurueck() {
+    if (!$('neu-fenster').hidden) {
+      schliesseNeuFenster();
+      return true;
+    }
     if (!$('einfuehrung').hidden) return zurueckInEinfuehrung();
     if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
     else if (ansichtJetzt === 'ergebnis') zeige('start');
@@ -296,7 +303,10 @@
     $('sprache').value = AC.i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
     $('autosuche').checked = werte.autoSuche !== false;
     $('teilen').checked = werte.teilen !== false;
+    darstellung = AC.darstellung.gueltig(werte.darstellung);
+    $('darstellung').value = darstellung;
     $('server').textContent = AC.einstellungen.SERVER;
+    fuelleNeuListe();
     $('einstellungen-status').textContent = '';
   }
 
@@ -315,12 +325,94 @@
     $('einstellungen-status').textContent = t('gespeichert');
     neuZeichnen();
   });
+  $('darstellung').addEventListener('change', async () => {
+    darstellung = AC.darstellung.gueltig($('darstellung').value);
+    wendeDarstellungAn();
+    await speichere({ darstellung });
+  });
   $('leeren').addEventListener('click', async () => {
     const alles = await AC.speicher.get(null);
     const weg = Object.keys(alles).filter((schluessel) => !BLEIBT.has(schluessel));
     if (weg.length) await AC.speicher.remove(weg);
     $('einstellungen-status').textContent = t('cacheGeleert', weg.length);
   });
+
+  /* ---------- Darstellung (hell/dunkel) ---------- */
+
+  /** Seite und Panel im gewählten Schema; das Panel wird dafür neu gezeichnet. */
+  function wendeDarstellungAn() {
+    AC.darstellung.wendeAn(darstellung);
+    neuZeichnen();
+  }
+  AC.darstellung.beobachteSystem(() => {
+    if (darstellung === 'system') wendeDarstellungAn();
+  });
+
+  /* ---------- Was ist neu ---------- */
+
+  /** Einträge der eingestellten Sprache: [{ version, datum (TT.MM.JJJJ), punkte[] }], neueste zuerst. */
+  const neuigkeiten = () => AC.neuigkeiten?.[AC.i18n.sprache === 'de' ? 'de' : 'en'] ?? [];
+
+  /** "05.12.2026" → "5. Dezember 2026" bzw. "5 December 2026". */
+  function datumText(datum) {
+    const [tag, monat, jahr] = String(datum).split('.').map((x) => Number.parseInt(x, 10));
+    if (!jahr) return String(datum ?? '');
+    return new Date(Date.UTC(jahr, monat - 1, tag)).toLocaleDateString(AC.i18n.sprache === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  const punkteListe = (punkte) => punkte.map((punkt) => {
+    const li = document.createElement('li');
+    li.textContent = String(punkt);
+    return li;
+  });
+
+  /** Einstellungen: die letzten Versionen zum Nachlesen. */
+  function fuelleNeuListe() {
+    const bloecke = neuigkeiten().flatMap((eintrag) => {
+      const kopf = document.createElement('p');
+      kopf.className = 'neu-version';
+      kopf.textContent = t('appNeuVersion', [eintrag.version, datumText(eintrag.datum)]);
+      const liste = document.createElement('ul');
+      liste.append(...punkteListe(eintrag.punkte));
+      return [kopf, liste];
+    });
+    $('neu-eintraege').replaceChildren(...bloecke);
+    $('neu-liste').hidden = !bloecke.length;
+  }
+
+  let neuVersion = null;
+
+  /** Fenster mit den Neuerungen der installierten Version. */
+  function zeigeNeuFenster(version) {
+    const eintrag = neuigkeiten().find((e) => e.version === version);
+    if (!eintrag) return false;
+    neuVersion = version;
+    $('neu-titel').textContent = t('appNeuTitel', version);
+    $('neu-punkte').replaceChildren(...punkteListe(eintrag.punkte));
+    $('neu-fenster').hidden = false;
+    document.body.classList.add('neu-offen');
+    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = true;
+    $('neu-ok').focus();
+    return true;
+  }
+
+  function schliesseNeuFenster() {
+    $('neu-fenster').hidden = true;
+    document.body.classList.remove('neu-offen');
+    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = false;
+    if (neuVersion) AC.speicher.set({ neuGesehen: neuVersion }).catch(() => {});
+    neuVersion = null;
+  }
+  $('neu-ok').addEventListener('click', schliesseNeuFenster);
+
+  /**
+   * Einmal pro Version nach einem Update: Wer die Einführung schon kennt, hatte eine ältere Version.
+   * Bei der ersten Installation (Einführung noch nicht gesehen) nur merken, kein Fenster.
+   */
+  function pruefeNeuigkeiten(version, gemerkt) {
+    if (!version || gemerkt.neuGesehen === version) return;
+    if (!gemerkt.einfuehrungGesehen || !zeigeNeuFenster(version)) AC.speicher.set({ neuGesehen: version }).catch(() => {});
+  }
 
   /* ---------- Start ---------- */
 
@@ -331,6 +423,11 @@
     $('einfuehrung').setAttribute('aria-label', t('introTitel'));
     setzeIntroSeite(introSeite);
     $('version').textContent = t('appVersion', appVersion);
+    if (!$('ansicht-einstellungen').hidden) fuelleNeuListe();
+    if (neuVersion) {
+      $('neu-titel').textContent = t('appNeuTitel', neuVersion);
+      $('neu-punkte').replaceChildren(...punkteListe(neuigkeiten().find((e) => e.version === neuVersion)?.punkte ?? []));
+    }
     if (updateVersion) $('update-text').textContent = t('updateVerfuegbar', updateVersion);
   }
 
@@ -429,9 +526,12 @@
       sprache: async () => (await AC.speicher.get('sprache')).sprache,
       url: (ziel) => `_locales/${ziel}/messages.json`,
     };
+    // Darstellung vor allem anderen, damit nichts hell aufblitzt
+    darstellung = AC.darstellung.gueltig((await AC.speicher.get('darstellung').catch(() => ({}))).darstellung);
+    AC.darstellung.wendeAn(darstellung);
     const [info, gemerkt] = await Promise.all([
       App ? App.getInfo().catch(() => null) : null,
-      AC.speicher.get('einfuehrungGesehen').catch(() => ({})),
+      AC.speicher.get(['einfuehrungGesehen', 'neuGesehen']).catch(() => ({})),
       AC.i18n.laden(),
     ]);
     const version = info?.version ?? '0.0.0';
@@ -442,6 +542,7 @@
     for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');
     if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
+    pruefeNeuigkeiten(AC.appFassung?.version || version, gemerkt ?? {});
     appBuild = Number.parseInt(info?.build, 10) || null;
     pruefeUpdate();
 

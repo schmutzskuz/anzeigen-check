@@ -80,7 +80,7 @@ const ERSATZ = `(() => {
 })();`;
 
 const chrome = spawn(HILFE.chrome(), [
-  '--headless=new', `--user-data-dir=${path.join(S, 'chrome-app-' + Date.now())}`, '--remote-debugging-pipe',
+  '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-app-' + Date.now())}`, '--remote-debugging-pipe',
   '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--lang=de-DE',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
@@ -154,6 +154,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(1200);
     pruefe('Einführung: geschlossen, wartender Link geprüft', !(await intro()).offen && anfragen.some((a) => a.url.endsWith('/s-anzeige/9999999999')), anfragen.map((a) => a.url));
     pruefe('Einführung: gemerkt, Inhalt wieder bedienbar', await werte(s, "AnzeigenCheck.speicher.get('einfuehrungGesehen').then((w) => w.einfuehrungGesehen === true && !document.querySelector('body > main').inert)"));
+    pruefe('Erste Installation: kein „Was ist neu“, Version gemerkt', await werte(s, "AnzeigenCheck.speicher.get('neuGesehen').then((w) => document.getElementById('neu-fenster').hidden && w.neuGesehen === AnzeigenCheck.appFassung.version)"));
     await werte(s, "document.getElementById('neue-pruefung').click(); 'ok'");
 
     // ---------- Beta-Kennzeichnung ----------
@@ -234,6 +235,13 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Geteilt: Score und Titel', await werte(s, "/^\\d+$/.test(document.querySelector('#ac-panel .ac-zahl').textContent) && document.querySelector('#ac-panel .ac-titel').textContent.length > 3"));
     pruefe('Bildersuche-Buttons', await werte(s, "document.querySelectorAll('#bilder .ac-knoepfe a').length >= 3"));
     pruefe('Status-Icon groß und eigen', await werte(s, "document.querySelector('#ac-panel .ac-status').getAttribute('src').includes('/icons/') && document.querySelector('#ac-panel .ac-status').getAttribute('src').endsWith('-128.png')"));
+    // "Zur Anzeige": gut sichtbar über dem Ergebnis, öffnet außerhalb der App
+    const zur = await werte(s, "(() => { const k = document.getElementById('anzeige-oeffnen'); const r = k.getBoundingClientRect(); return { sichtbar: !k.hidden && r.height >= 44, text: k.textContent.replace(/\\s+/g, ' ').trim(), haupt: k.classList.contains('haupt'), ueber: r.bottom <= document.getElementById('ac-panel').getBoundingClientRect().top + 1, imBild: r.top >= 0 && r.bottom <= window.innerHeight }; })()");
+    pruefe('Zur Anzeige: Hauptknopf über dem Ergebnis, ohne Scrollen sichtbar', zur.sichtbar && zur.text === 'Zur Anzeige ↗' && zur.haupt && zur.ueber && zur.imBild, zur);
+    await werte(s, "window.__geoeffnet.length = 0; document.getElementById('anzeige-oeffnen').click(); 'ok'");
+    await warte(100);
+    pruefe('Zur Anzeige: öffnet die Anzeige extern (Plugin)', JSON.stringify(await werte(s, 'window.__geoeffnet')) === JSON.stringify([`https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916`]) && (await werte(s, 'location.pathname')) === '/index.html', await werte(s, 'window.__geoeffnet'));
+    await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     await warte(7000);
     const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('.ac-kurz')].map((e) => e.textContent) })");
     pruefe('Datenbank-Abgleich fertig', /Datenbank/.test(nachAbgleich.abgleich || '') && !/läuft/.test(nachAbgleich.abgleich || ''), nachAbgleich);
@@ -357,13 +365,34 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '9999999999'; document.querySelector('#eingabe button').click(); 'ok'");
     await warte(800);
     pruefe('Gelöscht: Meldung', /nicht gefunden/.test(await werte(s, "document.querySelector('#ac-panel .ac-leer')?.textContent || ''")));
+    pruefe('Gelöscht: kein „Zur Anzeige“', await werte(s, "document.getElementById('anzeige-oeffnen').hidden"));
+    // Wieder eine lesbare Anzeige für die Darstellung im dunklen Schema
+    await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);
+    await warte(1200);
 
     // Einstellungen, Sprache, Zurück-Taste
     await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
     await warte(300);
     pruefe('Einstellungen: Server fest', await werte(s, "document.getElementById('server').textContent") === 'https://api.tagcheck.info');
     pruefe('Einstellungen: Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
+    pruefe('Einstellungen: Darstellung „Wie System“', await werte(s, "document.getElementById('darstellung').value === 'system' && [...document.getElementById('darstellung').options].map((o) => o.textContent).join('|') === 'Wie System|Hell|Dunkel'"));
+    const neuListe = await werte(s, "({ titel: document.querySelector('#neu-liste summary').textContent.trim(), versionen: [...document.querySelectorAll('#neu-eintraege .neu-version')].map((p) => p.textContent), punkte: document.querySelectorAll('#neu-eintraege li').length, version: AnzeigenCheck.appFassung.version })");
+    pruefe('Einstellungen: „Was ist neu“ mit den letzten Versionen', neuListe.titel === 'Was ist neu' && neuListe.versionen.length >= 2 && neuListe.versionen.length <= 8 && neuListe.versionen[0].startsWith(`Version ${neuListe.version} · `) && /\d{4}$/.test(neuListe.versionen[0]) && neuListe.punkte >= neuListe.versionen.length, neuListe);
+    await werte(s, "document.getElementById('neu-liste').open = true; 'ok'");
     await foto(s, '4-einstellungen');
+    await werte(s, "document.getElementById('neu-liste').open = false; const d = document.getElementById('darstellung'); d.value = 'dunkel'; d.dispatchEvent(new Event('change')); 'ok'");
+    await warte(400);
+    const dunkel = await werte(s, "({ klasse: document.documentElement.classList.contains('dunkel'), schema: getComputedStyle(document.documentElement).colorScheme, hinter: getComputedStyle(document.body).backgroundColor, karte: getComputedStyle(document.querySelector('.karte')).backgroundColor, text: getComputedStyle(document.body).color })");
+    pruefe('Dunkel: Seite dunkel, Text hell', dunkel.klasse && dunkel.schema === 'dark' && dunkel.hinter === 'rgb(21, 23, 26)' && dunkel.karte === 'rgb(30, 33, 37)' && dunkel.text === 'rgb(230, 231, 233)', dunkel);
+    pruefe('Dunkel: gespeichert', await werte(s, "AnzeigenCheck.einstellungen.lade().then((w) => w.darstellung === 'dunkel')"));
+    await foto(s, '4-einstellungen-dunkel');
+    await werte(s, 'window.__zurueck(); "ok"');
+    await warte(400);
+    const panelDunkel = await werte(s, "(() => { const p = document.getElementById('ac-panel'); const st = getComputedStyle(p); return { klasse: p.classList.contains('ac-dunkel'), hinter: st.backgroundColor, ampel: getComputedStyle(p.querySelector('.ac-urteil')).color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+    pruefe('Dunkel: Panel und Bildersuche im dunklen Schema, Ampel hell', panelDunkel.klasse && panelDunkel.leiste && panelDunkel.hinter === 'rgb(30, 33, 37)' && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(panelDunkel.ampel), panelDunkel);
+    await foto(s, '3-ergebnis-dunkel');
+    await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
+    await warte(300);
     await werte(s, "const w = document.getElementById('sprache'); w.value = 'en'; w.dispatchEvent(new Event('change')); 'ok'");
     await warte(600);
     pruefe('Sprache englisch', await werte(s, "document.querySelector('#ansicht-einstellungen h1').textContent") === 'Settings', await werte(s, "document.querySelector('#ansicht-einstellungen h1').textContent"));
@@ -385,9 +414,21 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(2500);
     await foto(s, '5-englisch');
     pruefe('Kein waagerechtes Scrollen', await werte(s, 'document.documentElement.scrollWidth <= window.innerWidth'), await werte(s, '[document.documentElement.scrollWidth, window.innerWidth]'));
+    // Zurück auf hell; danach ein Update simulieren (ältere Version gesehen)
+    await werte(s, "AnzeigenCheck.speicher.set({ darstellung: 'hell', neuGesehen: '0.0.1' }).then(() => 'ok')");
     // ---------- Zweiter Start: keine Einführung; "?" öffnet sie wieder ----------
     await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
     await warte(1500);
+    const neuFenster = await werte(s, "({ offen: !document.getElementById('neu-fenster').hidden, titel: document.getElementById('neu-titel').textContent, punkte: [...document.querySelectorAll('#neu-punkte li')].map((li) => li.textContent), ok: document.getElementById('neu-ok').textContent, version: AnzeigenCheck.appFassung.version, gesperrt: document.querySelector('body > main').inert, hell: !document.documentElement.classList.contains('dunkel') })");
+    pruefe('Nach Update: „Was ist neu“-Fenster mit Punkten der Version (englisch)', neuFenster.offen && neuFenster.titel === `New in version ${neuFenster.version}` && neuFenster.punkte.length >= 1 && neuFenster.punkte.every((p) => p.length > 10 && !/[*`]/.test(p)) && neuFenster.ok === 'OK' && neuFenster.gesperrt, neuFenster);
+    pruefe('Nach Update: Darstellung hell aus dem Speicher', neuFenster.hell);
+    await foto(s, 'neu-fenster');
+    await klick('neu-ok');
+    await warte(200);
+    pruefe('„Was ist neu“: OK schließt und merkt die Version', await werte(s, "AnzeigenCheck.speicher.get('neuGesehen').then((w) => document.getElementById('neu-fenster').hidden && !document.querySelector('body > main').inert && w.neuGesehen === AnzeigenCheck.appFassung.version)"));
+    await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
+    await warte(1500);
+    pruefe('„Was ist neu“: erscheint nur einmal pro Version', await werte(s, "document.getElementById('neu-fenster').hidden"));
     pruefe('Zweiter Start: keine Einführung', !(await intro()).offen);
     await klick('hilfe');
     await warte(300);

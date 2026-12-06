@@ -33,6 +33,14 @@
         </select>
         <p class="erklaerung" data-i18n="spracheHilfe"></p>
 
+        <label for="darstellung" data-i18n="darstellungLabel"></label>
+        <select id="darstellung">
+          <option value="system" data-i18n="darstellungSystem"></option>
+          <option value="hell" data-i18n="darstellungHell"></option>
+          <option value="dunkel" data-i18n="darstellungDunkel"></option>
+        </select>
+        <p class="erklaerung" data-i18n="darstellungHilfe"></p>
+
         <label class="haken">
           <input type="checkbox" id="autosuche">
           <span data-i18n="autosucheLabel"></span>
@@ -83,6 +91,7 @@
   </main>
 
   <script src="../core/i18n.js"></script>
+  <script src="../core/darstellung.js"></script>
   <script src="../src/ausgabe.js"></script>
   <script src="../src/einstellungen.js"></script>
   <script src="options.js"></script>

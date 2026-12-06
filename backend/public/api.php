@@ -28,7 +28,7 @@
  */
 declare(strict_types=1);
 
-const VERSION = '1.7.5';
+const VERSION = '1.8.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;

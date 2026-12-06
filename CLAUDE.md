@@ -33,7 +33,8 @@ anzeigen-check/
 │   ├── dienst.js                # Server-Client, Fotos/Hashes, Suche, Verkäuferliste, Sperren, Caches
 │   ├── ablauf.js                # Zustand je Anzeige, automatische Abrufe, Treffer zusammenführen
 │   ├── ansicht.js               # Panel und Bildersuche (h(), ERLAUBTE_LINKS, sicheresBild)
-│   ├── i18n.js, panel.css
+│   ├── darstellung.js           # Einstellung „Darstellung“ (Wie System / Hell / Dunkel)
+│   ├── i18n.js, panel.css       # (neuigkeiten.js erzeugt build.mjs nur in den Kopien, aus CHANGELOG.md)
 │   └── _locales/{en,de}/messages.json
 ├── extension/
 │   ├── manifest.json            # Manifest V3, Chrome + Firefox
@@ -157,8 +158,10 @@ Umgesetzt so:
 - Füllwörter (Händler, neu, OVP, VB, Festpreis, Top, Zustand, original, versiegelt, Rechnung,
   Garantie usw.) fliegen aus Suchanfrage und Titelvergleich; Liste oben in `suche.js`.
   Modellzusätze (Pro, Max, Plus, Ultra, Mini …) wiegen wie Zahlen und fallen nicht weg
-  („Apple iPhone 18 Pro Max 256GB“). Farben (`FARBEN` in `suche.js`) zählen weder in der Suche
-  noch im Vergleich. „256 GB“ = „256GB“. Im Vergleich sind Marke (`MARKEN`) und Speicher nicht
+  („Apple iPhone 18 Pro Max 256GB“). Farben (`FARBEN` in `suche.js`, seit 1.4.0 auch „Olive“) zählen weder in der Suche
+  noch im Vergleich, ebenso wenig (seit 1.4.0) Modell- und Teilenummern (`istModellnummer`: „CFI-7121“, „HEG-001“,
+  „MQ6T3ZD/A“; nicht „RTX 4090“, „WH-1000XM5“, „i7-12700K“) und technische Zusätze (`TECHNIK`: „4K“, „UHD“, „1080p“,
+  „120Hz“). „256 GB“ = „256GB“. Im Vergleich sind Marke (`MARKEN`) und Speicher nicht
   Pflicht; nennt ein Angebot eine andere Speichergröße, passt es nicht, ohne Angabe schon.
 - **Gerät in untypischer Kategorie:** Nennt der Titel ein Gerät (`geraeteTyp` in `suche.js`, Wortliste:
   Konsolen, Handys, Tablets, Notebooks, PCs mit Hardware-Hinweis, Grafikkarten; nicht bei Zubehör oder
@@ -295,7 +298,7 @@ Umgesetzt so:
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
 
-### Android-App (seit 0.1.0, aktuell 1.4.0 Beta, 05.12.2026)
+### Android-App (seit 0.1.0, aktuell 1.5.0 Beta, 06.12.2026)
 - Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
   `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
 - Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
@@ -371,6 +374,20 @@ Umgesetzt so:
   `docs/playstore/` (`node tools/playstore-grafiken.cjs`).
 - Geschlossener Play-Store-Test freigegeben und aktiv (05.12.2026, App 1.3.0). Jedes App-Release erscheint
   gleichzeitig auf GitHub (APK) und im Play-Test (AAB aus `node release-app.mjs`).
+- **Was ist neu (App 1.5.0 / Erweiterung 1.4.0):** `build.mjs` schreibt die „Für Nutzer“/„For users“-Punkte der letzten
+  8 Versionen je Produkt (Überschrift nennt „App X“ bzw. „Erweiterung X“; Punkte mit „App:“ bzw. „Erweiterung:“ vorn
+  nur für dieses Produkt) als `neuigkeiten.js` in `app/www/core/` und `extension/core/` (`AC.neuigkeiten`, offline).
+  App: Fenster `#neu-fenster` einmal pro Version nach einem Update (`neuGesehen`; bei der ersten Installation nur
+  gemerkt), „OK“ bzw. Zurück-Taste schließt; Einstellungen: aufklappbar „Was ist neu“. Erweiterung: `background.js`
+  setzt bei `onInstalled` mit `reason: 'update'` `neuHinweis` = Version; das Panel zeigt dann oben die graue Zeile
+  „Neu in Version X – ansehen“ mit ×, „ansehen“ klappt die Punkte im Panel auf; Ansehen oder × löscht den Eintrag.
+- **Darstellung (1.4.0/1.5.0):** Einstellung `darstellung` (`system` | `hell` | `dunkel`, Standard `system`) in App und
+  Erweiterung (Einstellungen, Popup, Panel, Bildersuche); `core/darstellung.js` rechnet aus, ob dunkel gilt, und folgt
+  System-Wechseln. Eigene Seiten bekommen die Klasse `dunkel` an `<html>`, Panel/Bildersuche `ac-dunkel`; Farben als
+  Variablen in `panel.css`, `app.css`, `popup.css`, `options.css`. Chrome-Tests laufen fest im hellen Schema
+  (`--blink-settings=preferredColorScheme=1`), das dunkle wird eigens geprüft.
+- **„Zur Anzeige“ (App 1.5.0):** Hauptknopf `#anzeige-oeffnen` über dem Ergebnis, öffnet über `oeffneExtern`
+  (Plugin `oeffne`: Kleinanzeigen-App, sonst Browser).
 - Noch offen: Play Store (öffentliches Release), automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)
@@ -419,7 +436,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
 | Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
 | Weitere Anzeigen: „Neues Konto mit mehreren teuren Geräten“ – Konto jünger als 90 Tage, mindestens 2 Anzeigen über 150 €, deren Titel ein Gerät nennt (die geöffnete zählt mit); **starkes Signal** für den Kombi-Deckel | +15 |
-| **Gleiches Foto bei genau einem anderen Verkäufer** (bei Artikeln unter 30 € nur bis Abstand 6 statt 10, seit 1.3.0: verschiedene Fotos desselben Buchs lagen bei 8–10; gilt für alle Foto-Regeln und die Foto-Preisgruppe) | **+35** |
+| **Gleiches Foto bei genau einem anderen Verkäufer** (bei Artikeln unter 30 € nur bis Abstand 6 statt 10, seit 1.3.0: verschiedene Fotos desselben Buchs lagen bei 8–10; **seit 1.4.0 auch bei einfacher Bildstruktur**: hat einer der beiden Hashes höchstens 16 Bit-Wechsel (`bitWechsel`/`istEinfach` in `hash-image.js`; Median echter Fotos ≈ 21), nur bis Abstand 6 – das Backend markiert solche Treffer mit `simple`; gilt für alle Foto-Regeln, die Foto-Preisgruppe und die Suchtreffer) | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
@@ -546,6 +563,12 @@ IDs vergleichen lassen.
   Marktpreis sieht für beide gleich aus. Bis 25 % unter Median kann es grün bleiben; von 25 bis 40 % unter
   Median entscheidet „Sicher bezahlen“ zwischen grün und höchstens gelb (69); darüber bleibt es ein
   gehacktes Konto (rot).
+- **Foto-Grenze allgemein (Idee, nicht umgesetzt):** Eine allgemeine Grenze 8 statt 10 würde weitere Zufallstreffer
+  bei 9–10 vermeiden, aber auch leicht nachbearbeitete echte Kopien verlieren. Bewusst nicht umgesetzt (1.4.0); erst
+  mit mehr Meldungen neu bewerten.
+- **Sehr einfache Hashes auch bei Abstand ≤ 6:** Hashes mit nur 8–12 Bit-Wechseln (z. B. Produktfoto auf weißer
+  Fläche) treffen fremde Fotos manchmal schon bei Abstand 6 (Zelda-A-Prüfung am 06.12.2026: Jacke und Gaming-PC bei
+  6). Eine weitere Stufe (≤ 12 Wechsel → höchstens Abstand 3–4) wäre möglich, ist aber nicht umgesetzt.
 - **Foto-Grenze bei günstigen Artikeln:** Unter 30 € zählt ein Foto nur bis Abstand 6. Eine stark
   nachbearbeitete Kopie eines billigen Artikels wird dort seltener erkannt.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
@@ -627,7 +650,10 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   Body: `{ platform, adId, sellerHash, titleHash, descHash, priceCents, category, plz2, imageHashes[], share }`
   → speichert (wenn `share`) und liefert:
   `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], priceCents, selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
-  (`priceCents` = gespeicherter Preis des Treffers, für den Preisvergleich über gleiche Fotos; nicht bei `checkImages`)
+  (`priceCents` = gespeicherter Preis des Treffers, für den Preisvergleich über gleiche Fotos; nicht bei `checkImages`;
+  `simple` (Backend 1.8.0, auch bei `checkImages`) = true, wenn die Anzeige nur über Paare mit einfacher Struktur
+  (≤ 16 Bit-Wechsel) und Abstand über 6 passt – Erweiterung/App ab 1.4.0/1.5.0 werten sie nicht; gibt es gültige
+  Paare, enthalten `distance` und `photos` nur diese; ältere Clients ignorieren das Feld)
   Optional im Body: `titleWords[]` (≤ 20, FNV-1a-64 je normalisiertem Titelwort mit Vorsilbe „w:“,
   gespeichert in `ad_words`), `variantWords[]` (≤ 8) und `excludeWords[]` (≤ 80) → Antwort
   `variantPrices: [{ adId, priceCents }]` (≤ 50, andere Verkäufer, gleiche Kategorie, alle
@@ -757,6 +783,8 @@ Ruhig und aufgeräumt, kein „KI-Look“, Panel, Popup und Einstellungen einhei
   Rückmelde-Knöpfe (👍 👎, getönt) und ☕ beim Link
   „Projekt unterstützen“ (https://ko-fi.com/tagcheck), der nur in Einstellungen und Popup
   steht, nie im Panel auf der Anzeigenseite.
+Dunkles Schema (Einstellung „Darstellung“): Fläche `#1e2125`, Text `#e6e7e9`, Akzent für Links `#9fbadb`, Knöpfe
+`#3d5878`; Ampelfarben hell und kräftig (`#ff8473`, `#f2b63c`, `#5fcf8f`), Kontrast ≥ 4,5:1.
 Icons in `extension/icons/`: `icon-*` (Erweiterung), Status-Icons `gruen-*`, `gelb-*`, `rot-*`,
 `neutral-*` (je 16/32/48/128 + SVG). Das Status-Icon steht im Panel-Kopf und – per
 `action.setIcon` je Tab – in der Werkzeugleiste; Standard und andere Seiten: neutral.

@@ -6,6 +6,55 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 1.4.0, App 1.5.0 (Beta), Backend 1.8.0 – 06.12.2026
+
+- **Foto-Regel, einfache Bildstruktur:** Hat ein Foto-Hash höchstens 16 Bit-Wechsel (je Hash-Zeile die Wechsel
+  zwischen Nachbar-Bits, `bitWechsel` in `core/hash-image.js`), zählt ein gleiches Foto nur bis Abstand 6 statt 10.
+  Solche Hashes (große ruhige Flächen, Text auf weißem Grund) kollidierten bei 7–10 mit fremden Fotos (Meldungen
+  #30, #24, #22, #15, Bücher). Backend: `imageMatches` in `check` und `checkImages` hat das Feld `simple` (true =
+  passt nur über einfache Paare mit Abstand über 6); gibt es gültige Paare, enthalten `distance` und `photos` nur
+  diese. Ältere Erweiterungen und Apps ignorieren das Feld. `schema.sql` unverändert (berechnet aus `dhash`).
+- **Was ist neu:** `build.mjs` packt die Punkte aus „Für Nutzer“/„For users“ der letzten 8 Versionen je Produkt als
+  `core/neuigkeiten.js` in die Kopien (`extension/core/`, `app/www/core/`). Erweiterung: nach einem Update
+  (`runtime.onInstalled`, nicht bei der Erstinstallation) einmalig die graue Zeile „Neu in Version X – ansehen“ im
+  Panel; „ansehen“ klappt die Punkte im Panel auf, ansehen oder × beendet den Hinweis (`neuHinweis` im Speicher).
+  App: Fenster einmal pro Version nach einem Update (`neuGesehen`), nicht bei der ersten Installation; in den
+  Einstellungen „Was ist neu“ mit den letzten Versionen. `fassung.js` enthält jetzt auch die App-Version.
+- **Darstellung hell/dunkel:** Einstellung „Darstellung“ (Wie System, Hell, Dunkel) in App und Erweiterung
+  (Einstellungen, Popup, Panel, Bildersuche), gemeinsam über `core/darstellung.js`; dunkles Schema mit hellen,
+  kräftigen Ampelfarben (Kontrast ≥ 4,5:1). Änderungen gelten sofort, auch in offenen Anzeigen.
+- **App „Zur Anzeige“:** Hauptknopf über dem Ergebnis, öffnet die Anzeige außerhalb der App (Kleinanzeigen-App,
+  sonst Browser) wie „andere Anzeige ansehen“.
+- **Suche:** Modell- und Teilenummern („CFI-7121“, „HEG-001“, „MQ6T3ZD/A“) und technische Zusätze („4K“, „UHD“,
+  „1080p“, „120Hz“) fallen aus Suchanfrage und Titelvergleich; „Olive“ zählt als Farbe. Produktnamen mit Zahlen
+  bleiben („RTX 4090“, „WH-1000XM5“, „i7-12700K“). Live geprüft: „Sony PlayStation 5 Pro CFI-7121 2TB“ sucht ohne
+  „7121“, „Sony PS5 Pro 4K“ findet Vergleichspreise (vorher keine), „iPhone 17 Pro 256GB Olive“ 9 statt 5.
+- Chrome-Tests laufen jetzt immer im hellen Schema (`--blink-settings=preferredColorScheme=1`), das dunkle wird
+  eigens geprüft. Neue Tests: `tests/node/suche-1.4.cjs`, `tests/node/fotos-1.4.cjs`, App und Panel in
+  `tests/chrome/app.cjs`, `rueckmeldung.cjs`, `gesamt.cjs`.
+
+### Für Nutzer
+
+- Neu: dunkle Darstellung. In den Einstellungen wählst du „Wie System“, „Hell“ oder „Dunkel“.
+- Nach einem Update siehst du kurz, was neu ist.
+- Weniger Fehlalarme bei „Gleiches Foto“: Fotos mit wenig Struktur (z. B. Text auf weißem Grund, große einfarbige
+  Flächen) werden nicht mehr mit anderen Fotos verwechselt.
+- Der Preisvergleich findet mehr passende Angebote, wenn im Titel eine Modellnummer (z. B. „CFI-7121“), „4K“ oder
+  eine Farbe wie „Olive“ steht.
+- App: Mit dem Knopf „Zur Anzeige“ öffnest du die geprüfte Anzeige direkt in der Kleinanzeigen-App.
+- App: In den Einstellungen kannst du unter „Was ist neu“ die letzten Änderungen nachlesen.
+
+### For users
+
+- New: dark mode. In the settings, choose “Same as system”, “Light” or “Dark”.
+- After an update you briefly see what’s new.
+- Fewer false alarms for “Same photo”: photos with little structure (e.g. text on a white background, large plain
+  areas) are no longer mixed up with other photos.
+- The price comparison finds more matching offers when the title contains a model number (e.g. “CFI-7121”), “4K”
+  or a colour such as “Olive”.
+- App: The “Open ad” button opens the checked ad directly in the Kleinanzeigen app.
+- App: Under “What’s new” in the settings you can read the latest changes.
+
 ## Backend 1.7.5 (Webseite) – 05.12.2026
 
 - Tester-Karte auf app.html (DE/EN) in zwei Schritte geteilt: „1. Eintragen“ (Text, Feld, Einwilligung, dunkler

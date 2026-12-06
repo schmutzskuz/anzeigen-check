@@ -8,13 +8,27 @@
   --gelb: #a87500;
   --gruen: #2e7d4f;
   --grau: #8a8f94;
+  --hinter: #fff;
+}
+
+/* Dunkles Schema (Einstellung "Darstellung"), Farben wie im Panel */
+:root.dunkel {
+  --akzent: #9fbadb;
+  --text: #e6e7e9;
+  --leise: #a6abb1;
+  --rand: #444b53;
+  --rot: #ff8473;
+  --gelb: #f2b63c;
+  --gruen: #5fcf8f;
+  --grau: #8f959c;
+  --hinter: #1e2125;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
   width: 320px;
-  background: #fff;
+  background: var(--hinter);
   color: var(--text);
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }

@@ -12,7 +12,30 @@
   --rand: #dcdcd8;
   --rot: #c0392b;
   --schatten: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --hinter: #fff;
+  --knopf: #1e2b3c;
+  --knopf-hover: #2d3f56;
+  --gruen: #2e7d4f;
+  --gelb: #8a6000;
   color-scheme: light;
+}
+
+/* Dunkles Schema (Einstellung "Darstellung"), Farben wie im Panel (core/panel.css) */
+:root.dunkel {
+  --akzent: #9fbadb;
+  --akzent-hover: #bcd0e8;
+  --text: #e6e7e9;
+  --leise: #a6abb1;
+  --flaeche: #15171a;
+  --rand: #444b53;
+  --rot: #ff8473;
+  --schatten: 0 4px 20px rgba(0, 0, 0, 0.45);
+  --hinter: #1e2125;
+  --knopf: #3d5878;
+  --knopf-hover: #4a6890;
+  --gruen: #5fcf8f;
+  --gelb: #f2b63c;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -103,7 +126,7 @@ main { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 64
 .update-hinweis {
   margin: 0 0 12px;
   padding: 10px 14px;
-  background: #fff;
+  background: var(--hinter);
   border-radius: 12px;
   box-shadow: var(--schatten);
   font-size: 14px;
@@ -115,7 +138,7 @@ h1 { margin: 4px 0 0; font-size: 22px; }
 h2 { margin: 0 0 8px; color: var(--leise); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .untertitel { margin: 0; color: var(--leise); }
 
-.karte { padding: 16px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+.karte { padding: 16px; background: var(--hinter); border-radius: 12px; box-shadow: var(--schatten); }
 
 /* ---------- Eingabe ---------- */
 
@@ -127,7 +150,7 @@ textarea, select {
   padding: 10px 12px;
   border: 1px solid var(--rand);
   border-radius: 8px;
-  background: #fff;
+  background: var(--hinter);
   color: var(--text);
   font: inherit;
   font-size: 16px; /* verhindert Zoomen beim Antippen */
@@ -143,9 +166,9 @@ button.haupt, button.zweit {
   font: inherit;
   font-weight: 600;
 }
-button.haupt { display: block; width: 100%; margin-top: 12px; border: 0; background: var(--akzent); color: #fff; }
-button.haupt:active { background: var(--akzent-hover); }
-button.zweit { border: 1px solid var(--rand); background: #fff; color: var(--akzent); }
+button.haupt { display: block; width: 100%; margin-top: 12px; border: 0; background: var(--knopf); color: #fff; }
+button.haupt:active { background: var(--knopf-hover); }
+button.zweit { border: 1px solid var(--rand); background: var(--hinter); color: var(--akzent); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
 .knoepfe button { flex: 1 1 150px; }
 .hinweis { margin: 0; color: var(--leise); font-size: 14px; }
@@ -162,6 +185,51 @@ code { font-size: 13px; overflow-wrap: anywhere; }
 .karte .zweit { margin-top: 12px; }
 .links { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 4px 0; }
 .links a { color: var(--akzent); font-weight: 600; text-underline-offset: 3px; }
+
+label.abstand { margin-top: 16px; }
+
+/* "Zur Anzeige": gut sichtbar über dem Ergebnis, öffnet außerhalb der App */
+button.zur-anzeige { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 0; }
+.zur-anzeige .pfeil { font-size: 17px; line-height: 1; }
+
+/* Was ist neu: aufklappbare Karte in den Einstellungen */
+.neu-liste summary { display: flex; align-items: center; list-style: none; cursor: pointer; }
+.neu-liste summary::-webkit-details-marker { display: none; }
+.neu-liste summary h2 { margin: 0; }
+.neu-liste summary::after { content: "▾"; margin-left: auto; color: var(--leise); font-size: 12px; }
+.neu-liste[open] summary::after { content: "▴"; }
+.neu-version { margin: 16px 0 6px; font-weight: 600; font-size: 14px; }
+.neu-version:first-child { margin-top: 12px; }
+.neu-liste ul, #neu-punkte { margin: 0; padding-left: 20px; }
+.neu-liste li, #neu-punkte li { font-size: 14px; }
+.neu-liste li + li, #neu-punkte li + li { margin-top: 6px; }
+
+/* Was ist neu: Fenster nach einem Update */
+#neu-fenster {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background: rgba(0, 0, 0, 0.45);
+}
+.neu-karte {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 440px;
+  max-height: 100%;
+  padding: 20px;
+  background: var(--hinter);
+  border-radius: 12px;
+  box-shadow: var(--schatten);
+}
+.neu-karte h2 { margin-bottom: 12px; color: var(--text); font-size: 18px; font-weight: 700; text-transform: none; letter-spacing: normal; }
+#neu-punkte { overflow-y: auto; }
+.neu-karte .haupt { flex: none; margin-top: 18px; }
+body.neu-offen { overflow: hidden; }
 
 /* ---------- Panel aus der Erweiterung, hier als Karte im Fluss ---------- */
 
@@ -229,14 +297,14 @@ body.intro-offen { overflow: hidden; }
 
 /* Abbildungen: einfache Formen im Stil der App, keine Fotos */
 .bild { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 310px; user-select: none; }
-.miniaturkarte { width: 100%; max-width: 270px; padding: 14px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+.miniaturkarte { width: 100%; max-width: 270px; padding: 14px; background: var(--hinter); border-radius: 12px; box-shadow: var(--schatten); }
 .miniaturkarte .foto { display: block; height: 64px; border-radius: 8px; background: var(--flaeche); }
 .miniaturkarte .zeile { display: block; height: 8px; margin-top: 10px; border-radius: 4px; background: var(--rand); }
 .miniaturkarte .zeile.lang { width: 85%; }
 .miniaturkarte .zeile.kurz { width: 45%; }
 .teilenknopf { display: flex; align-items: center; justify-content: center; gap: 6px; width: max-content; margin: 12px 0 0 auto; padding: 6px 12px; border: 1.5px solid var(--akzent); border-radius: 8px; color: var(--akzent); font-size: 13px; font-weight: 600; }
 .pfeil-unten { color: var(--leise); font-size: 20px; line-height: 1; }
-.teilenblatt { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; max-width: 270px; padding: 14px 18px 10px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); }
+.teilenblatt { display: flex; align-items: flex-start; justify-content: space-between; width: 100%; max-width: 270px; padding: 14px 18px 10px; background: var(--hinter); border-radius: 12px; box-shadow: var(--schatten); }
 .appkreis { width: 44px; height: 44px; border-radius: 12px; background: var(--rand); opacity: 0.6; }
 .teilenblatt .ziel { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; }
 .teilenblatt .ziel img { border-radius: 12px; outline: 2px solid var(--akzent); outline-offset: 2px; }
@@ -252,10 +320,10 @@ body.intro-offen { overflow: hidden; }
 .ampeln li + li { margin-top: 2px; }
 .ampeln b { min-width: 52px; font-weight: 600; }
 .urteil.rot, .ampeln .rot { color: var(--rot); }
-.ampeln .gruen { color: #2e7d4f; }
-.ampeln .gelb { color: #8a6000; }
+.ampeln .gruen { color: var(--gruen); }
+.ampeln .gelb { color: var(--gelb); }
 .bild-daten { flex-direction: row; gap: 6px; }
-.kasten { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; padding: 14px 8px; background: #fff; border-radius: 12px; box-shadow: var(--schatten); color: var(--akzent); text-align: center; font-size: 12px; }
+.kasten { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; padding: 14px 8px; background: var(--hinter); border-radius: 12px; box-shadow: var(--schatten); color: var(--akzent); text-align: center; font-size: 12px; }
 .kasten span { color: var(--leise); }
 .leitung { display: flex; flex-direction: column; align-items: center; min-width: 76px; color: var(--leise); text-align: center; font-size: 11px; line-height: 1.3; }
 .pfeil-rechts { color: var(--akzent); font-size: 24px; line-height: 1.2; }

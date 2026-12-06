@@ -47,6 +47,15 @@ if (typeof importScripts === 'function') {
     version: api.runtime.getManifest().version,
   });
 
+  /* ---------- Nach einem Update: einmaliger Hinweis "Neu in Version X" im Panel ---------- */
+
+  // Nicht bei der Erstinstallation; das Content Script zeigt den Hinweis, bis er angesehen oder
+  // weggeklickt wurde (dann löscht es den Eintrag)
+  api.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
+    const version = api.runtime.getManifest().version;
+    if (reason === 'update' && previousVersion !== version) api.storage.local.set({ neuHinweis: version }).catch(() => {});
+  });
+
   /* ---------- Symbol in der Werkzeugleiste ---------- */
 
   const STATUS_ICONS = ['gruen', 'gelb', 'rot', 'neutral'];

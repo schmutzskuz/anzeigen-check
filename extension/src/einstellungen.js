@@ -9,6 +9,7 @@
     teilen: true, // anonyme Hashes in der Datenbank speichern
     autoSuche: true, // bei Warnsignalen von selbst nach ähnlichen Anzeigen suchen
     sprache: 'auto', // 'auto' (Browsersprache), 'en' oder 'de'
+    darstellung: 'system', // 'system' (wie Browser/Betriebssystem), 'hell' oder 'dunkel'
   });
   // Frühere Standardadresse (bis 1.0.3): gespeicherte Werte zeigen auf denselben Server, sie werden
   // beim Laden auf die neue Adresse umgestellt
