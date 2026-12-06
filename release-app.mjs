@@ -195,7 +195,8 @@ function veroeffentliche(version, apk) {
   }
   if (spawnSync('gh', ['auth', 'status'], { stdio: 'ignore' }).status !== 0) abbrechen('gh ist nicht angemeldet: gh auth login');
   const git = (...a) => execFileSync('git', a, { cwd: WURZEL, encoding: 'utf8' }).trim();
-  if (git('status', '--porcelain')) abbrechen('Es gibt nicht committete Änderungen. Erst committen (nicht pushen), dann erneut.');
+  // Nicht versionierte Dateien (z. B. lokale Notizen) stören Tag und Release nicht
+  if (git('status', '--porcelain', '--untracked-files=no')) abbrechen('Es gibt nicht committete Änderungen. Erst committen (nicht pushen), dann erneut.');
   git('fetch', '--quiet', 'origin', 'main');
   // Der Stand muss auf origin/main aufbauen; noch nicht gepushte Commits sind erwünscht
   if (spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: WURZEL }).status !== 0) {
