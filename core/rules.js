@@ -855,7 +855,8 @@
     if (!treffer?.length) return [];
     const offen = String(ad.anzeigenId);
     const eigene = new Set([offen, ...liste.anzeigen.map((a) => String(a.adId))]);
-    const fremde = treffer.filter((x) => !x.sameSeller && !eigene.has(String(x.adId)));
+    // simple: gleich nur wegen einfacher Bildstruktur (Backend ab 1.8.0), zählt nicht
+    const fremde = treffer.filter((x) => !x.sameSeller && x.simple !== true && !eigene.has(String(x.adId)));
 
     const gruppen = new Map(); // Foto-Hash → eigene Anzeigen mit diesem Vorschaubild
     for (const a of liste.anzeigen) {
@@ -938,11 +939,14 @@
    * @returns {{art:'foto'|'suche'|'datenbank', median:number, anzahl:number}|null} Basis des Preisvergleichs
    */
   function bewerteTreffer(ad, trefferRoh, regel) {
-    // Günstige Artikel: strengere Foto-Grenze (Abstand unbekannt = Treffer bleibt)
+    // Günstige Artikel: strengere Foto-Grenze (Abstand unbekannt = Treffer bleibt). Treffer, die das
+    // Backend als "simple" markiert (gleich nur wegen einfacher Bildstruktur, Abstand über 6), zählen nie.
     const billig = ad.preisCent > 0 && ad.preisCent < GRENZEN.billigFotoUnterCent;
-    const treffer = billig
-      ? { ...trefferRoh, imageMatches: (trefferRoh.imageMatches || []).filter((x) => !(Number.isInteger(x.distance) && x.distance > GRENZEN.billigFotoMaxDistanz)) }
-      : trefferRoh;
+    const treffer = {
+      ...trefferRoh,
+      imageMatches: (trefferRoh.imageMatches || []).filter((x) => x.simple !== true
+        && !(billig && Number.isInteger(x.distance) && x.distance > GRENZEN.billigFotoMaxDistanz)),
+    };
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
     // Gegen-Anzeigen für Links im Panel und die Rückmeldung (nur Anzeigen-IDs): höchstens 3, bei

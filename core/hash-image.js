@@ -1,7 +1,7 @@
 /**
  * dHash (64 Bit) für Fotos: Bild auf 9×8 Graustufen verkleinern, in jeder Zeile
  * benachbarte Pixel vergleichen. Ergebnis: 16-stelliger Hex-String.
- * Gleiches Bild = Hamming-Distanz ≤ 10.
+ * Gleiches Bild = Hamming-Distanz ≤ 10, bei Fotos mit einfacher Struktur ≤ 6 (siehe paarZaehlt).
  *
  * Verkleinert wird selbst durch Mittelwerte je Feld, nicht durch den Browser:
  * Chrome und Firefox skalieren unterschiedlich, die Hashes in der Datenbank
@@ -15,6 +15,14 @@
   const HOEHE = 8;
   // Fast einfarbige Bilder (z. B. weiße Fläche) hätten alle denselben Hash
   const MIN_BITS = 4;
+  // Gleiches Foto bis zu diesem Abstand (wie MAX_DISTANZ_BILD im Backend)
+  const MAX_ABSTAND = 10;
+  // Einfache Bildstruktur (heller Gegenstand mittig vor gleichmäßigem Hintergrund): höchstens so
+  // viele Bit-Wechsel innerhalb der 8 Zeilen. Solche Hashes ähneln sich, egal was abgebildet ist
+  // (gemessen: Thermomix-Zubehör, Game Boy und Gaming-PC lagen bei Abstand 7–10). Median echter
+  // Fotos: etwa 21 Wechsel. Gleiche Regel in backend/src/Matcher.php.
+  const EINFACH_MAX_WECHSEL = 16;
+  const EINFACH_MAX_ABSTAND = 6;
 
   /** Mittlere Helligkeit je Feld eines 9×8-Rasters aus RGBA-Pixeldaten. */
   function graustufenRaster(pixel, breite, hoehe) {
@@ -128,5 +136,32 @@
   /** Hamming-Distanz zweier Hashes (Anzahl unterschiedlicher Bits). */
   const distanz = (a, b) => (BigInt(`0x${a}`) ^ BigInt(`0x${b}`)).toString(2).replace(/0/g, '').length;
 
-  AC.bildHash = { dHashAusBlob, dHashAusPixeln, istAussagekraeftig, distanz, istProduktbild, istProduktbildPixel, randGleichheit };
+  /** Bit-Wechsel innerhalb der 8 Zeilen (je Zeile 8 Bit, 7 Nachbarpaare). */
+  function bitWechsel(hex) {
+    let wechsel = 0;
+    for (let zeile = 0; zeile < 8; zeile++) {
+      const bits = parseInt(hex.slice(zeile * 2, zeile * 2 + 2), 16);
+      // Nachbarbits vergleichen: x XOR (x >> 1), nur die unteren 7 Paare
+      let x = (bits ^ (bits >> 1)) & 0x7f;
+      while (x) {
+        wechsel += x & 1;
+        x >>= 1;
+      }
+    }
+    return wechsel;
+  }
+
+  /** true bei einfacher Bildstruktur (höchstens EINFACH_MAX_WECHSEL Bit-Wechsel). */
+  const istEinfach = (hex) => /^[0-9a-f]{16}$/.test(hex) && bitWechsel(hex) <= EINFACH_MAX_WECHSEL;
+
+  /** Höchster Abstand, bis zu dem zwei Fotos als gleich gelten. */
+  const maxAbstand = (a, b) => (istEinfach(a) || istEinfach(b) ? EINFACH_MAX_ABSTAND : MAX_ABSTAND);
+
+  /** Zählen die beiden Fotos als gleich? */
+  const paarZaehlt = (a, b) => distanz(a, b) <= maxAbstand(a, b);
+
+  AC.bildHash = {
+    dHashAusBlob, dHashAusPixeln, istAussagekraeftig, distanz, istProduktbild, istProduktbildPixel, randGleichheit,
+    bitWechsel, istEinfach, maxAbstand, paarZaehlt, MAX_ABSTAND, EINFACH_MAX_WECHSEL, EINFACH_MAX_ABSTAND,
+  };
 })();

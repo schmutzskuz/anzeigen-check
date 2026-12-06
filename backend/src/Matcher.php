@@ -11,6 +11,14 @@ declare(strict_types=1);
 final class Matcher
 {
     public const MAX_DISTANZ_BILD = 10;
+    /**
+     * Fotos mit einfacher Bildstruktur (höchstens EINFACH_MAX_WECHSEL Bit-Wechsel innerhalb der
+     * 8 Hash-Zeilen, z. B. heller Gegenstand mittig vor gleichmäßigem Hintergrund) ähneln sich,
+     * egal was abgebildet ist. Ist eines der beiden Fotos so einfach, gelten sie nur bis
+     * EINFACH_MAX_ABSTAND als gleich. Gleiche Regel in core/hash-image.js (paarZaehlt).
+     */
+    public const EINFACH_MAX_WECHSEL = 16;
+    public const EINFACH_MAX_ABSTAND = 6;
     public const MAX_DISTANZ_TEXT = 8;
     /**
      * Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie).
@@ -100,8 +108,12 @@ final class Matcher
      * photos nennt die angefragten Hashes, zu denen die Anzeige passt.
      * selfFirst ist true, wenn die angefragte Anzeige schon länger bekannt ist als die
      * gefundene (first_seen = erste Prüfung mit Teilen, nicht das Einstelldatum).
+     * simple (ab 1.8.0) ist true, wenn die Anzeige nur über Fotopaare mit einfacher Bildstruktur
+     * und Abstand über EINFACH_MAX_ABSTAND passt; neuere Erweiterungen werten sie dann nicht.
+     * Ältere kennen das Feld nicht und zählen sie wie bisher. Gibt es gültige Paare, nennen
+     * distance und photos nur diese.
      *
-     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, priceCents:?int, selfFirst:bool}>
+     * @return list<array{adId:string, sameSeller:bool, distance:int, sellerRef:int, photos:list<string>, priceCents:?int, selfFirst:bool, simple:bool}>
      */
     public function bildTreffer(array $a, array $ohne = [], int $jeBild = self::MAX_TREFFER_JE_BILD,
         int $maximum = self::MAX_FOTO_TREFFER): array
@@ -117,9 +129,10 @@ final class Matcher
 
         $abstand = 'BIT_COUNT(i.dhash ^ ' . self::HEX . ')';
         $abfrage = $this->pdo->prepare(
-            'SELECT ad_id, seller_hash, same_seller, distance, first_seen, price_cents
+            'SELECT ad_id, seller_hash, same_seller, distance, first_seen, price_cents, hash
              FROM (
                 SELECT a.ad_id, a.seller_hash, a.first_seen, a.last_seen, a.price_cents, (a.seller_hash = ?) AS same_seller,
+                       LPAD(LOWER(HEX(i.dhash)), 16, \'0\') AS hash,
                        ' . $abstand . ' AS distance,
                        ROW_NUMBER() OVER (PARTITION BY a.seller_hash
                                           ORDER BY ' . $abstand . ', a.last_seen DESC) AS nr
@@ -146,13 +159,37 @@ final class Matcher
                     'priceCents' => $zeile['price_cents'] === null ? null : (int) $zeile['price_cents'],
                     // DATETIME-Strings "JJJJ-MM-TT hh:mm:ss" lassen sich direkt vergleichen
                     'selfFirst' => $eigenesErstes !== false && $eigenesErstes < $zeile['first_seen'],
+                    'simple' => true,
+                    'alleFotos' => [],
+                    'abstandAlle' => (int) $zeile['distance'],
                 ];
-                $treffer[$id]['distance'] = min($treffer[$id]['distance'], (int) $zeile['distance']);
-                if (!in_array($hash, $treffer[$id]['photos'], true)) {
-                    $treffer[$id]['photos'][] = $hash;
+                $t = &$treffer[$id];
+                $abstand = (int) $zeile['distance'];
+                $gueltig = $abstand <= self::maxAbstand($hash, (string) $zeile['hash']);
+                $t['abstandAlle'] = min($t['abstandAlle'], $abstand);
+                if (!in_array($hash, $t['alleFotos'], true)) {
+                    $t['alleFotos'][] = $hash;
                 }
+                if ($gueltig) {
+                    // Erstes gültiges Paar: Abstand ab jetzt nur aus gültigen Paaren
+                    $t['distance'] = $t['simple'] ? $abstand : min($t['distance'], $abstand);
+                    $t['simple'] = false;
+                    if (!in_array($hash, $t['photos'], true)) {
+                        $t['photos'][] = $hash;
+                    }
+                }
+                unset($t);
             }
         }
+        // Nur über einfache Fotos passend: alle Fotos und der kleinste Abstand bleiben sichtbar
+        foreach ($treffer as &$t) {
+            if ($t['simple']) {
+                $t['photos'] = $t['alleFotos'];
+                $t['distance'] = $t['abstandAlle'];
+            }
+            unset($t['alleFotos'], $t['abstandAlle']);
+        }
+        unset($t);
         $treffer = array_values($treffer);
         // Fremde Verkäufer zuerst, dann nach Ähnlichkeit
         usort($treffer, static fn (array $x, array $y): int
@@ -198,6 +235,24 @@ final class Matcher
             unset($t['selfFirst'], $t['priceCents']);
             return $t;
         }, $treffer);
+    }
+
+    /** Bit-Wechsel innerhalb der 8 Zeilen eines 16-stelligen Hex-Hashes (je Zeile 7 Nachbarpaare). */
+    public static function bitWechsel(string $hex): int
+    {
+        $wechsel = 0;
+        for ($zeile = 0; $zeile < 8; $zeile++) {
+            $bits = hexdec(substr($hex, $zeile * 2, 2));
+            $wechsel += substr_count(decbin(($bits ^ ($bits >> 1)) & 0x7f), '1');
+        }
+        return $wechsel;
+    }
+
+    /** Höchster Abstand, bis zu dem zwei Fotos als gleich gelten. */
+    public static function maxAbstand(string $a, string $b): int
+    {
+        return self::bitWechsel($a) <= self::EINFACH_MAX_WECHSEL || self::bitWechsel($b) <= self::EINFACH_MAX_WECHSEL
+            ? self::EINFACH_MAX_ABSTAND : self::MAX_DISTANZ_BILD;
     }
 
     /** Andere Anzeigen mit fast gleichem Beschreibungstext. */

@@ -38,7 +38,6 @@
   // Merkt, dass für eine Anzeige schon einmal automatisch gesucht wurde (auch erfolglos)
   const AUTO_PRAEFIX = 'autosuche:';
   const SUCHE_TIMEOUT_MS = 20000;
-  const MAX_BILD_DISTANZ = 10; // wie MAX_DISTANZ_BILD im Backend
 
   // Weitere Anzeigen des Verkäufers: höchstens ein Abruf je Verkäufer, Ergebnis 24 h gemerkt.
   // Es gelten dieselben Sperren wie bei der Suche (gemeinsamer Mindestabstand).
@@ -102,6 +101,8 @@
         adId, distance, sameSeller: x.sameSeller === true,
         sellerRef: ganzzahl(x.sellerRef, 0, 1_000_000) ?? 0,
         photos: liste(x.photos, 50).map(hex16).filter(Boolean),
+        // Backend ab 1.8.0: true = gilt nur wegen einfacher Bildstruktur als gleich (Abstand über 6)
+        simple: x.simple === true,
       };
       if (mitPreis) {
         treffer.priceCents = ganzzahl(x.priceCents, 0, MAX_PREIS);
@@ -355,7 +356,8 @@
         const hash = fremde.jeHash[i];
         const abstaende = hash
           ? [...new Set(eigene.hashes)].map((h) => ({ foto: h, distanz: AC.bildHash.distanz(h, hash) }))
-            .filter((a) => a.distanz <= MAX_BILD_DISTANZ)
+            // bis Abstand 10, bei einfacher Bildstruktur eines der beiden Fotos nur bis 6
+            .filter((a) => a.distanz <= AC.bildHash.maxAbstand(a.foto, hash))
           : [];
         const gleichesFoto = abstaende.length > 0;
         const eigeneId = anzeige.verkaeufer?.id;
