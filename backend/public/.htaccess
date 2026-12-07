@@ -1,0 +1,10 @@
+# Die API-Subdomain gehört nicht in Suchmaschinen (auch Fehlerseiten und Weiterleitungen)
+<IfModule mod_headers.c>
+  Header always set X-Robots-Tag "noindex"
+</IfModule>
+
+# Startadresse zur Webseite weiterleiten (sonst zeigt Plesk seine Standardseite);
+# api.php, datenschutz.html und robots.txt bleiben unter dieser Adresse erreichbar
+<IfModule mod_alias.c>
+  RedirectMatch 301 "^/(index\.html?)?$" "https://tagcheck.info/"
+</IfModule>

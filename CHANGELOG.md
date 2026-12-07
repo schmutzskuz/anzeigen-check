@@ -6,6 +6,12 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.8.1 – 07.12.2026
+
+- **API-Subdomain nicht in Suchmaschinen:** `api.tagcheck.info/` leitet per 301 auf `https://tagcheck.info/` weiter
+  (vorher die Plesk-Standardseite), alle Antworten der Subdomain tragen `X-Robots-Tag: noindex`, dazu `robots.txt` mit
+  `Disallow: /`. `api.php` und `datenschutz.html` bleiben unverändert erreichbar.
+
 ## Erweiterung 1.4.0, App 1.5.0 (Beta), Backend 1.8.0 – 06.12.2026
 
 - **Foto-Regel, einfache Bildstruktur:** Hat ein Foto-Hash höchstens 16 Bit-Wechsel (je Hash-Zeile die Wechsel

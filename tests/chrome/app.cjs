@@ -363,7 +363,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(1200);
     pruefe('Nur Nummer: Anzeige gelesen', await werte(s, "!!document.querySelector('#ac-panel .ac-titel')"));
     await werte(s, "document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '9999999999'; document.querySelector('#eingabe button').click(); 'ok'");
-    await warte(800);
+    await warte(2500); // 2 s Mindestabstand zwischen zwei Seitenabrufen
     pruefe('Gelöscht: Meldung', /nicht gefunden/.test(await werte(s, "document.querySelector('#ac-panel .ac-leer')?.textContent || ''")));
     pruefe('Gelöscht: kein „Zur Anzeige“', await werte(s, "document.getElementById('anzeige-oeffnen').hidden"));
     // Wieder eine lesbare Anzeige für die Darstellung im dunklen Schema

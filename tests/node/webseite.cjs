@@ -142,6 +142,13 @@ for (const seite of [...SEITEN, ...NEU]) {
 }
 const htaccess = fs.readFileSync(path.join(WEB, '.htaccess'), 'utf8');
 pruefe('.htaccess: no-cache für css, js und html sowie die Versionsdatei', [/<FilesMatch "\\.\(css\|js\|html\)\$">[\s\S]*Cache-Control "no-cache"/.test(htaccess), htaccess.includes('<Files "app-version.json">')], [true, true]);
+
+// API-Subdomain: nicht in Suchmaschinen, Startadresse leitet weiter, api.php bleibt erreichbar
+const apiHtaccess = fs.readFileSync(path.join(WEB, '..', 'backend', 'public', '.htaccess'), 'utf8');
+const umleitung = new RegExp(apiHtaccess.match(/RedirectMatch 301 "([^"]+)" "https:\/\/tagcheck\.info\/"/)?.[1] ?? '(?!)');
+pruefe('API: nur die Startadresse wird weitergeleitet', ['/', '/index.html', '/api.php', '/datenschutz.html', '/robots.txt'].map((p) => umleitung.test(p)), [true, true, false, false, false]);
+const robots = fs.readFileSync(path.join(WEB, '..', 'backend', 'public', 'robots.txt'), 'utf8').split('\n').map((z) => z.trim()).filter(Boolean);
+pruefe('API: noindex für alle Antworten, robots.txt sperrt alles', [/Header always set X-Robots-Tag "noindex"/.test(apiHtaccess), robots], [true, ['User-agent: *', 'Disallow: /']]);
 // Meldungen sind ohne CSS verborgen (hidden); es kann nie mehr als eine sichtbar sein
 for (const seite of ['app.html', 'en/app.html']) {
   const meldungen = [...inhalt[seite].matchAll(/<p class="tester-meldung [^"]*" id="tester-[a-z]+"[^>]*>/g)].map((m) => m[0]);

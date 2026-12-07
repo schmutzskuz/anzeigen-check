@@ -604,6 +604,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 
 ## Backend
 
+- API-Subdomain nicht in Suchmaschinen (1.8.1): `backend/public/.htaccess` (301 von `/` auf die Webseite,
+  `X-Robots-Tag: noindex` für alle Antworten) und `backend/public/robots.txt` (`Disallow: /`).
 - PHP 8.2+, MySQL/MariaDB, PDO mit Prepared Statements, keine Frameworks, kein Composer nötig.
 - Läuft auf meinem Plesk-Server, Deploy per Git. Document Root = `backend/public/`.
 - `config.php` (nicht im Git, `config.example.php` als Vorlage): DB-Zugang, Salt, erlaubte Origins.
