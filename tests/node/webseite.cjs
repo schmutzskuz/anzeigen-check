@@ -194,5 +194,14 @@ for (const s of ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.
 }
 pruefe('App-Texte: gleiche Schlüssel in beiden Sprachen', de, en);
 
+// Hauptadresse ohne www: Sitemap nennt jede Seite, nichts auf der Webseite zeigt auf www
+const sitemap = fs.readFileSync(path.join(WEB, 'sitemap.xml'), 'utf8');
+const html = ['', 'en'].flatMap((o) => fs.readdirSync(path.join(WEB, o)).filter((f) => f.endsWith('.html')).map((f) => (o ? o + '/' + f : f)));
+pruefe('Sitemap: jede Seite mit der Adresse ohne www',
+  sitemap.split('<loc>').slice(1).map((teil) => teil.split('<')[0]).sort(),
+  html.map((f) => 'https://tagcheck.info/' + f.replace('index.html', '')).sort());
+pruefe('Webseite: kein Verweis auf www.tagcheck.info', [...html, 'sitemap.xml', 'robots.txt'].filter((f) => fs.readFileSync(path.join(WEB, f), 'utf8').includes('www.tagcheck.info')), []);
+pruefe('robots.txt nennt die Sitemap', fs.readFileSync(path.join(WEB, 'robots.txt'), 'utf8').includes('Sitemap: https://tagcheck.info/sitemap.xml'), true);
+
 console.log(`${n - bad} / ${n} bestanden`);
 process.exitCode = bad ? 1 : 0;

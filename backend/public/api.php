@@ -28,7 +28,7 @@
  */
 declare(strict_types=1);
 
-const VERSION = '1.8.1';
+const VERSION = '1.8.2';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
@@ -70,7 +70,7 @@ function fehler(int $status, string $meldung): never
 function testerWeiter(string $anker): never
 {
     $seite = Tester::sprache($_POST['sprache'] ?? null) === 'en' ? 'en/app.html' : 'app.html';
-    header('Location: https://www.tagcheck.info/' . $seite . '#' . $anker, true, 303);
+    header('Location: https://tagcheck.info/' . $seite . '#' . $anker, true, 303);
     exit;
 }
 

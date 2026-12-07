@@ -9,6 +9,7 @@ const { execFileSync } = require('child_process');
 const sql = UMGEBUNG.mysql;
 const B = `http://127.0.0.1:${UMGEBUNG.PORT_WEB}/api.php`;
 const WWW = 'https://www.tagcheck.info';
+const ZIEL = 'https://tagcheck.info'; // Hauptadresse ohne www
 let n = 0;
 let bad = 0;
 const ok = (name, c, info) => { n++; if (!c) { bad++; console.log('FEHLER', JSON.stringify(name), info === undefined ? '' : JSON.stringify(info).slice(0, 600)); } };
@@ -37,48 +38,48 @@ UMGEBUNG.starte().then(async (pfade) => {
 
   // ---------- Anmeldung ----------
   r = await anmelden(gut('Test.User@Gmail.com'));
-  ok('Anmeldung: Weiterleitung auf die deutsche Seite mit Danke', ziel(r) === `303 ${WWW}/app.html#tester-danke`, ziel(r));
+  ok('Anmeldung: Weiterleitung auf die deutsche Seite mit Danke', ziel(r) === `303 ${ZIEL}/app.html#tester-danke`, ziel(r));
   ok('Adresse klein geschrieben gespeichert, Sprache de', sql('SELECT email, lang FROM testers') === 'test.user@gmail.com\tde', sql('SELECT email, lang FROM testers'));
   ok('Zeitpunkt gesetzt', sql("SELECT COUNT(*) FROM testers WHERE created_at > (CURRENT_TIMESTAMP - INTERVAL 1 MINUTE)") === '1');
   ok('Tabelle speichert nur Adresse, Zeitpunkt und Sprache (keine IP)', sql("SELECT GROUP_CONCAT(COLUMN_NAME ORDER BY ORDINAL_POSITION) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'testers'") === 'id,email,lang,created_at');
 
   r = await anmelden(gut('Zweite@Beispiel.de', { sprache: 'en' }));
-  ok('englische Seite: Weiterleitung auf /en/', ziel(r) === `303 ${WWW}/en/app.html#tester-danke`, ziel(r));
+  ok('englische Seite: Weiterleitung auf /en/', ziel(r) === `303 ${ZIEL}/en/app.html#tester-danke`, ziel(r));
   ok('Sprache en gespeichert', sql("SELECT lang FROM testers WHERE email = 'zweite@beispiel.de'") === 'en');
   r = await anmelden(gut('dritte@beispiel.de', { sprache: 'fr' }));
-  ok('unbekannte Sprache: deutsch', ziel(r) === `303 ${WWW}/app.html#tester-danke` && sql("SELECT lang FROM testers WHERE email = 'dritte@beispiel.de'") === 'de', ziel(r));
+  ok('unbekannte Sprache: deutsch', ziel(r) === `303 ${ZIEL}/app.html#tester-danke` && sql("SELECT lang FROM testers WHERE email = 'dritte@beispiel.de'") === 'de', ziel(r));
   r = await anmelden(gut('vierte@beispiel.de'), { origin: 'https://tagcheck.info' });
-  ok('auch von tagcheck.info ohne www', ziel(r) === `303 ${WWW}/app.html#tester-danke` && anzahl() === 4, ziel(r));
+  ok('auch von tagcheck.info ohne www', ziel(r) === `303 ${ZIEL}/app.html#tester-danke` && anzahl() === 4, ziel(r));
   r = await anmelden(gut(' Leerzeichen@Beispiel.de '));
   ok('Leerzeichen um die Adresse fallen weg', ziel(r).endsWith('#tester-danke') && sql("SELECT COUNT(*) FROM testers WHERE email = 'leerzeichen@beispiel.de'") === '1', ziel(r));
 
   // ---------- doppelte Adressen ----------
   const vorher = anzahl();
   r = await anmelden(gut('TEST.USER@gmail.COM'));
-  ok('doppelte Adresse: gleiche Bestätigung, nichts doppelt', ziel(r) === `303 ${WWW}/app.html#tester-danke` && anzahl() === vorher, [ziel(r), anzahl(), vorher]);
+  ok('doppelte Adresse: gleiche Bestätigung, nichts doppelt', ziel(r) === `303 ${ZIEL}/app.html#tester-danke` && anzahl() === vorher, [ziel(r), anzahl(), vorher]);
 
   // ---------- ungültige Adressen ----------
   const ungueltig = { leer: '', 'ohne @': 'abc', 'ohne Domain': 'a@', 'ohne Punkt': 'a@b', Leerzeichen: 'a b@c.de', Umlaut: 'ä@beispiel.de', 'zu lang': `${'a'.repeat(250)}@b.de`, Steuerzeichen: 'a\u0000@b.de', 'zwei @': 'a@b@c.de', Punkt: 'a@.de', Skript: '<script>@x.de' };
   for (const [name, email] of Object.entries(ungueltig)) {
     r = await anmelden(gut(email));
-    ok(`ungültige Adresse (${name}): zurück mit Fehler, nicht gespeichert`, ziel(r) === `303 ${WWW}/app.html#tester-fehler` && anzahl() === vorher, [ziel(r), anzahl()]);
+    ok(`ungültige Adresse (${name}): zurück mit Fehler, nicht gespeichert`, ziel(r) === `303 ${ZIEL}/app.html#tester-fehler` && anzahl() === vorher, [ziel(r), anzahl()]);
   }
   r = await anmelden(null, { roh: 'email[]=a@b.de&einwilligung=1' });
-  ok('Adresse als Liste statt Text: Fehler', ziel(r) === `303 ${WWW}/app.html#tester-fehler` && anzahl() === vorher, ziel(r));
+  ok('Adresse als Liste statt Text: Fehler', ziel(r) === `303 ${ZIEL}/app.html#tester-fehler` && anzahl() === vorher, ziel(r));
   r = await anmelden(null, { roh: 'einwilligung=1' });
-  ok('ohne Adressfeld: Fehler', ziel(r) === `303 ${WWW}/app.html#tester-fehler`, ziel(r));
+  ok('ohne Adressfeld: Fehler', ziel(r) === `303 ${ZIEL}/app.html#tester-fehler`, ziel(r));
   r = await anmelden(gut('kaputt'), { origin: WWW });
-  ok('englische Fehlermeldung bleibt auf der englischen Seite', ziel(await anmelden(gut('kaputt', { sprache: 'en' }))) === `303 ${WWW}/en/app.html#tester-fehler`);
+  ok('englische Fehlermeldung bleibt auf der englischen Seite', ziel(await anmelden(gut('kaputt', { sprache: 'en' }))) === `303 ${ZIEL}/en/app.html#tester-fehler`);
 
   // ---------- Einwilligung ----------
   r = await anmelden({ email: 'ohne@einwilligung.de', sprache: 'de', homepage: '' });
-  ok('ohne Einwilligung: zurück, nicht gespeichert', ziel(r) === `303 ${WWW}/app.html#tester-einwilligung` && sql("SELECT COUNT(*) FROM testers WHERE email = 'ohne@einwilligung.de'") === '0', ziel(r));
+  ok('ohne Einwilligung: zurück, nicht gespeichert', ziel(r) === `303 ${ZIEL}/app.html#tester-einwilligung` && sql("SELECT COUNT(*) FROM testers WHERE email = 'ohne@einwilligung.de'") === '0', ziel(r));
   r = await anmelden(gut('leer@einwilligung.de', { einwilligung: '' }));
-  ok('leere Einwilligung zählt nicht', ziel(r) === `303 ${WWW}/app.html#tester-einwilligung`, ziel(r));
+  ok('leere Einwilligung zählt nicht', ziel(r) === `303 ${ZIEL}/app.html#tester-einwilligung`, ziel(r));
 
   // ---------- Honeypot ----------
   r = await anmelden(gut('bot@beispiel.de', { homepage: 'https://spam.example' }));
-  ok('Honeypot gefüllt: sieht aus wie Erfolg, wird nicht gespeichert', ziel(r) === `303 ${WWW}/app.html#tester-danke` && sql("SELECT COUNT(*) FROM testers WHERE email = 'bot@beispiel.de'") === '0', ziel(r));
+  ok('Honeypot gefüllt: sieht aus wie Erfolg, wird nicht gespeichert', ziel(r) === `303 ${ZIEL}/app.html#tester-danke` && sql("SELECT COUNT(*) FROM testers WHERE email = 'bot@beispiel.de'") === '0', ziel(r));
 
   // ---------- Herkunft ----------
   const erweiterung = 'chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh';
@@ -95,21 +96,21 @@ UMGEBUNG.starte().then(async (pfade) => {
   sql('DELETE FROM rate_limit');
   let letzte = null;
   for (let i = 0; i < 62; i++) letzte = await anmelden(gut('rate@limit', { email: 'ungueltig' }));
-  ok('mehr als 60 Anfragen pro Minute: zurück mit „zu viele“, kein JSON', ziel(letzte) === `303 ${WWW}/app.html#tester-zuviele`, ziel(letzte));
+  ok('mehr als 60 Anfragen pro Minute: zurück mit „zu viele“, kein JSON', ziel(letzte) === `303 ${ZIEL}/app.html#tester-zuviele`, ziel(letzte));
   sql('DELETE FROM rate_limit');
 
   // ---------- Obergrenze je Stunde und insgesamt ----------
   sql('DELETE FROM testers');
   sql("INSERT INTO testers (email, lang) WITH RECURSIVE z(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM z WHERE i < 30) SELECT CONCAT('s', i, '@stunde.de'), 'de' FROM z");
   r = await anmelden(gut('einer.zu.viel@beispiel.de'));
-  ok('30 neue Adressen in der Stunde: weitere werden abgewiesen', ziel(r) === `303 ${WWW}/app.html#tester-zuviele` && anzahl() === 30, [ziel(r), anzahl()]);
+  ok('30 neue Adressen in der Stunde: weitere werden abgewiesen', ziel(r) === `303 ${ZIEL}/app.html#tester-zuviele` && anzahl() === 30, [ziel(r), anzahl()]);
   sql("UPDATE testers SET created_at = CURRENT_TIMESTAMP - INTERVAL 2 HOUR");
   r = await anmelden(gut('wieder.moeglich@beispiel.de'));
   ok('nach einer Stunde geht es wieder', ziel(r).endsWith('#tester-danke') && anzahl() === 31, [ziel(r), anzahl()]);
   sql('DELETE FROM testers');
   sql("INSERT INTO testers (email, lang, created_at) WITH RECURSIVE z(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM z WHERE i < 1000) SELECT CONCAT('g', i, '@gesamt.de'), 'de', CURRENT_TIMESTAMP - INTERVAL 2 DAY FROM z");
   r = await anmelden(gut('nummer.1001@beispiel.de'));
-  ok('1000 Adressen insgesamt: weitere werden abgewiesen', ziel(r) === `303 ${WWW}/app.html#tester-zuviele` && anzahl() === 1000, [ziel(r), anzahl()]);
+  ok('1000 Adressen insgesamt: weitere werden abgewiesen', ziel(r) === `303 ${ZIEL}/app.html#tester-zuviele` && anzahl() === 1000, [ziel(r), anzahl()]);
   sql('DELETE FROM testers');
   sql('DELETE FROM rate_limit');
 
@@ -171,7 +172,7 @@ UMGEBUNG.starte().then(async (pfade) => {
   // ---------- Tabelle fehlt (Schema noch nicht importiert) ----------
   sql('DROP TABLE testers');
   r = await anmelden(gut('ohne@tabelle.de'));
-  ok('ohne Tabelle: Formular kommt mit technischer Meldung zurück, keine JSON-Seite', ziel(r) === `303 ${WWW}/app.html#tester-technisch`, ziel(r));
+  ok('ohne Tabelle: Formular kommt mit technischer Meldung zurück, keine JSON-Seite', ziel(r) === `303 ${ZIEL}/app.html#tester-technisch`, ziel(r));
   r = await fetch(`${B}?action=health`);
   ok('health meldet die fehlende Tabelle', r.status === 500, r.status);
   UMGEBUNG.importiereSchema();

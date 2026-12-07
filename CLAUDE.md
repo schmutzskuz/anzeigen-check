@@ -344,7 +344,8 @@ Umgesetzt so:
   `website/assets/app-*.webp` sind Bildschirmfotos davon) – bei Änderungen beides anpassen.
 - **Update-Hinweis (App 1.1.0, seit 1.1.3 stündlich):** Die App liest beim Start und beim Zurückkehren
   (`visibilitychange`, höchstens einmal pro Stunde) `https://tagcheck.info/app-version.json` (`Cache-Control: no-cache`,
-  auch per `website/.htaccess`; `tagcheck.info` leitet auf `www.` um, CapacitorHttp folgt)
+  auch per `website/.htaccess`; Hauptadresse ist `https://tagcheck.info` ohne www; Canonical, hreflang, og:url, `website/sitemap.xml` und Weiterleitungen
+  des Servers nutzen nur diese, `www` leitet in Plesk („bevorzugte Domain“) dorthin um)
   (von `build.mjs` aus `app/version.json` geschrieben, geht mit dem Push live) und zeigt bei
   neuerem `versionCode` „Update verfügbar“ mit Link auf die APK der Version (Rückfall in der App:
   `releases/latest`). Deshalb immer erst das Release, dann pushen (siehe GitHub-Release).

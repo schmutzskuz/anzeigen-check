@@ -6,6 +6,11 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.8.2 (Webseite) – 07.12.2026
+
+- **Hauptadresse ohne www:** Nach der Tester-Anmeldung leitet der Server auf `https://tagcheck.info/…` zurück.
+  Neu: `sitemap.xml` und `robots.txt` für die Webseite, beide mit der Adresse ohne www.
+
 ## Backend 1.8.1 – 07.12.2026
 
 - **API-Subdomain nicht in Suchmaschinen:** `api.tagcheck.info/` leitet per 301 auf `https://tagcheck.info/` weiter
