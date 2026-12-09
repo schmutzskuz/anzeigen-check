@@ -6,6 +6,12 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.8.3 (Webseite) – 09.12.2026
+
+- **Firefox-Link:** Die Firefox-Erweiterung ist bei addons.mozilla.org freigegeben. Der Knopf „Für Firefox“ auf der
+  Startseite (DE/EN) zeigt jetzt auf https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/, der Hinweis
+  „wird gerade geprüft“ ist entfernt.
+
 ## Backend 1.8.2 (Webseite) – 07.12.2026
 
 - **Hauptadresse ohne www:** Nach der Tester-Anmeldung leitet der Server auf `https://tagcheck.info/…` zurück.
