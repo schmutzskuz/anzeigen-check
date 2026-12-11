@@ -11,7 +11,7 @@ Grafiken liegen in `docs/playstore/` und lassen sich mit `node tools/playstore-g
 |---|---|
 | `icon-512.png` | App-Symbol (512 × 512) |
 | `vorstellungsgrafik-1024x500.png` | Vorstellungsgrafik (1024 × 500) |
-| `screenshot-1-einfuehrung.png` bis `screenshot-4-rot.png` | Handy-Screenshots (je 1080 × 1920): Einführung, grünes, gelbes und rotes Ergebnis |
+| `screenshot-1-einfuehrung.png` bis `screenshot-5-linkpruefung.png` | Handy-Screenshots (je 1080 × 1920): Einführung, grünes, gelbes und rotes Ergebnis, Link-Prüfung mit roter Warnung |
 
 Die Anzeigen auf den Screenshots sind unkenntlich gemacht: neutraler Titel „Spielkonsole mit Zubehör“, keine
 Anzeigenfotos, erfundene Anzeigennummern.
@@ -60,7 +60,9 @@ Was TagCheck prüft:
 • Verkäufer: sehr junge Konten, fehlende Bewertungen, allgemeine Namen wie „Privat“, möglicherweise gehackte Konten, neue Konten mit mehreren teuren Geräten.
 • Entlastend: lange online, gesenkter Preis, viele eigene Fotos, etablierte Verkäufer, Abholung mit „Sicher bezahlen“.
 
-Zu jedem Grund gibt es, wenn möglich, einen Link zur Anzeige, die denselben Text oder dasselbe Foto nutzt, und unter den Fotos die Rückwärts-Bildersuche (Google Lens, TinEye, Bing).
+Zu jedem Grund gibt es, wenn möglich, einen Link zur Anzeige, die denselben Text oder dasselbe Foto nutzt, und unter den Fotos die Rückwärts-Bildersuche (Google Lens, TinEye, Bing). Bei Gelb und Rot sagt dir „Was jetzt?“ in wenigen Sätzen, wie du dich schützt.
+
+Link aus dem Chat prüfen: Schreibt dir jemand „Zahlung erhalten – hier bestätigen“ mit einem Link? Teile die Nachricht an TagCheck oder füge sie ein. TagCheck zeigt sofort, ob die Adresse wirklich zu Kleinanzeigen gehört, nur so aussieht oder ein Kurzlink mit unbekanntem Ziel ist – ohne den Link zu öffnen und ohne etwas zu senden.
 
 Wichtig:
 • Das ist nur eine erste Einschätzung, kein Urteil und kein Beweis. Auch seriöse Anzeigen können auffallen, und Betrüger können durchrutschen. Verlass dich nie allein auf die Ampel.
@@ -85,7 +87,9 @@ What TagCheck checks:
 • Seller: very new accounts, missing ratings, generic names such as “Privat”, possibly hacked accounts, new accounts with several expensive devices.
 • In favour: online for a long time, reduced price, many own photos, established sellers, pickup with “Sicher bezahlen” (secure payment).
 
-Where possible, each reason links to the listing that uses the same text or photo, and below the photos there is a reverse image search (Google Lens, TinEye, Bing).
+Where possible, each reason links to the listing that uses the same text or photo, and below the photos there is a reverse image search (Google Lens, TinEye, Bing). For yellow and red, “What now?” tells you in a few sentences how to protect yourself.
+
+Check a link from the chat: someone writes “Payment received – confirm here” and sends a link? Share the message with TagCheck or paste it. TagCheck instantly shows whether the address really belongs to Kleinanzeigen, only looks like it, or is a short link with an unknown destination – without opening the link and without sending anything.
 
 Important:
 • This is only a first impression, not a verdict and not proof. Honest listings can stand out, and scammers can slip through. Never rely on the traffic light alone.
@@ -279,7 +283,7 @@ danach nicht mehr ändern.**
 1. Name, Kurzbeschreibung und ausführliche Beschreibung aus Teil 1 einfügen.
 2. **App-Symbol:** `docs/playstore/icon-512.png`.
 3. **Vorstellungsgrafik:** `docs/playstore/vorstellungsgrafik-1024x500.png`.
-4. **Telefon-Screenshots:** die vier Dateien `screenshot-1-…` bis `screenshot-4-…` in dieser Reihenfolge.
+4. **Telefon-Screenshots:** die fünf Dateien `screenshot-1-…` bis `screenshot-5-…` in dieser Reihenfolge.
 5. Optional **Übersetzung** (Englisch) hinzufügen und die englischen Texte einfügen.
 6. Speichern.
 

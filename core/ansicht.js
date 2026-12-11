@@ -45,8 +45,10 @@
    * @param neuHinweis   optional { lies() → { version, punkte[], offen } | null, ansehen(), weg() }:
    *                     einmaliger Hinweis "Neu in Version X" nach einem Update (Erweiterung)
    * @param dunkel       optional () → true für das dunkle Farbschema (Einstellung "Darstellung")
+   * @param app          true nur in der App: Ergebnis im App-Aufbau (Kopf mit Urteil, Score und Rückmeldung zum
+   *                     Verschieben in die Kopfleiste, Karten, zweispaltige Zeilen). Die Erweiterung setzt es nie.
    */
-  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt, neuHinweis = null, dunkel = () => false }) {
+  function erzeuge({ statusBild, eigeneBilder, aktionen, einklappbar = true, eingeklappt, neuHinweis = null, dunkel = () => false, app = false }) {
     const schema = () => (dunkel() ? ' ac-dunkel' : '');
     function sicheresBild(url) {
       if (typeof url !== 'string') return null;
@@ -118,8 +120,12 @@
      * @param status 'ok' (grün: hat geklappt) oder 'grau' (nicht möglich bzw. nur Information)
      */
     function klappAbschnitt(zustand, art, klasse, kurzzeile, status, ...inhalt) {
+      // App: zweispaltige Zeile [Bezeichnung, Wert]; Erweiterung: eine Kurzzeile
+      const kurz = Array.isArray(kurzzeile)
+        ? [h('span', { class: 'ac-zeile-name' }, kurzzeile[0]), h('span', { class: 'ac-zeile-wert' }, kurzzeile[1])]
+        : [h('span', { class: `ac-kurz ac-kurz-${status}` }, kurzzeile)];
       const bereich = h('details', { class: `ac-abschnitt ac-klapp ${klasse}` },
-        h('summary', {}, h('span', { class: `ac-kurz ac-kurz-${status}` }, kurzzeile)),
+        h('summary', {}, ...kurz),
         h('div', { class: 'ac-klapp-inhalt' }, ...inhalt));
       bereich.open = zustand.klapp?.[art] === true;
       bereich.addEventListener('toggle', () => {
@@ -129,7 +135,7 @@
     }
 
     /** Abschnitt zum Stand des Datenbank-Abgleichs. */
-    function abgleichAbschnitt(abgleich) {
+    function abgleichAbschnitt(abgleich, zustand = null) {
       if (!abgleich) return null;
       const einstellungen = h('button', { type: 'button', class: 'ac-link' }, t('einstellungen'));
       einstellungen.addEventListener('click', () => aktionen.einstellungen());
@@ -147,8 +153,22 @@
         // Kleinanzeigen schränkt Abrufe ein: geprüft wurde nur mit den vorhandenen Fotos
         if (abgleich.gesperrt) text += ` ${t('fehlerKleinanzeigenSperre', String(abgleich.gesperrt))}`;
       }
+      if (app && zustand) {
+        return klappAbschnitt(zustand, 'datenbank', `ac-abgleich ac-abgleich-${abgleich.status}`,
+          [t('abschnittDatenbank'), abgleichWertApp(abgleich)], 'grau', h('p', {}, text, ' ', einstellungen));
+      }
       return abschnitt(`ac-abgleich ac-abgleich-${abgleich.status}`, t('abschnittDatenbank'),
         h('p', {}, text, ' ', einstellungen));
+    }
+
+    /** App: kurzer Wert der Zeile "Datenbank". */
+    function abgleichWertApp(abgleich) {
+      if (abgleich.status === 'laeuft') return t('appWertLaeuft');
+      if (abgleich.status === 'aus') return t('appWertAus');
+      if (abgleich.status === 'fehler') return t('appWertFehler');
+      const { imageMatches, textMatches } = abgleich.treffer;
+      const anzahl = new Set([...imageMatches, ...textMatches].map((x) => x.adId)).size;
+      return anzahl ? t('appWertTreffer', anzahl) : t('appWertKeineTreffer');
     }
 
     /** Ein Eintrag der Liste "Ähnliche Anzeigen". */
@@ -222,6 +242,21 @@
       return [t('kurzPreisOffen'), 'grau'];
     }
 
+    /** App: kurzer Wert der Zeile "Preisvergleich" (gleiche Fälle wie sucheKurz). */
+    function sucheWertApp(suche, preisBasis, preis, unsicher) {
+      const benoetigt = AC.rules.GRENZEN.preisMinVergleichswerte;
+      if (preisBasis?.art === 'foto') return t('appWertPreisFoto', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]);
+      if (suche?.status === 'laeuft') return t('appWertLaeuft');
+      if (suche?.status === 'meldung' && suche.meldung?.schluessel === 'wartenAuto') return t('appWertWartet');
+      if (suche?.status === 'meldung') return t('appWertFehler');
+      if (unsicher) return t('appWertUnsicher');
+      if (preis?.anzahl >= benoetigt) {
+        return t(preis.vonAnderen ? 'appWertPreisAndere' : 'appWertPreis', [AC.i18n.euro(preis.median), preis.anzahl]);
+      }
+      if (suche?.status === 'fertig' || preis) return t('appWertZuWenige', preis?.anzahl ?? 0);
+      return t('appWertOffen');
+    }
+
     /**
      * Abschnitt mit Button bzw. Ergebnis der Suche nach ähnlichen Anzeigen.
      * @param preis Vergleichspreise aus Suche und Datenbank (vereintePreise)
@@ -240,7 +275,8 @@
         return element;
       };
       const [kurz, status] = sucheKurz(suche, preisBasis, preis, unsicher);
-      const teil = (...inhalt) => klappAbschnitt(zustand, 'suche', 'ac-suche', kurz, status, ...inhalt);
+      const zeile = app ? [t('appZeilePreis'), sucheWertApp(suche, preisBasis, preis, unsicher)] : kurz;
+      const teil = (...inhalt) => klappAbschnitt(zustand, 'suche', 'ac-suche', zeile, status, ...inhalt);
 
       // Vor der Suche: Variante und ggf. Preise aus der Datenbank
       if (!suche) return teil(varianteZeile, preisAbsatz, preisBasis?.art === 'foto' ? null : angebotListe(preis), knopf(t('sucheKnopf')));
@@ -344,7 +380,11 @@
         : verkaeufer?.status === 'laeuft' ? t('kurzVerkaeuferLaeuft')
           : verkaeufer?.status === 'meldung' ? t('kurzPreisMeldung', meldungText(verkaeufer.meldung))
             : t('kurzVerkaeuferOffen', ueberschrift);
-      return klappAbschnitt(zustand, 'verkaeufer', 'ac-verkaeufer', kurz, 'grau', h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
+      const wert = liste ? (weitere > 0 ? t('appWertGeprueft', weitere) : t('appWertKeine'))
+        : verkaeufer?.status === 'laeuft' ? t('appWertLaeuft')
+          : verkaeufer?.status === 'meldung' ? t('appWertFehler') : t('appWertNichtGeprueft');
+      return klappAbschnitt(zustand, 'verkaeufer', 'ac-verkaeufer', app ? [ueberschrift, wert] : kurz, 'grau',
+        h('div', { class: 'ac-verkaeufer-inhalt' }, ...inhalt));
     }
 
     const URTEILE_FALSCH = [['zu_streng', 'meldenZuStreng'], ['zu_mild', 'meldenZuMild'], ['sonstiges', 'meldenSonstiges']];
@@ -443,6 +483,61 @@
         h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')));
     }
 
+    /** Symbol als Inline-SVG (nur Schmuck; der Knopf trägt das aria-label). */
+    function symbol(pfad) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      for (const [name, wert] of Object.entries({
+        viewBox: '0 0 24 24', width: '22', height: '22', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.6',
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false',
+      })) svg.setAttribute(name, wert);
+      const linie = document.createElementNS(ns, 'path');
+      linie.setAttribute('d', pfad);
+      svg.append(linie);
+      return svg;
+    }
+    const HAKEN = 'M5 12.5l4.5 4.5L19 7.5';
+    const KREUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
+
+    /** App: quadratischer Rückmelde-Knopf nur mit Symbol. */
+    function symbolKnopf(art, pfad, text, aktion, gesperrt) {
+      const element = knopfMit(`ac-symbol-knopf ac-melde-${art}`, '', aktion, gesperrt);
+      element.setAttribute('aria-label', text);
+      element.title = text;
+      element.append(symbol(pfad));
+      return element;
+    }
+
+    /**
+     * App: Rückmeldung in zwei Teilen – die Zeile "Stimmt die Einschätzung?" mit Haken und X (kommt in den
+     * Kopf) und darunter im Inhalt Formular, Fehler bzw. Dank. Verhalten wie meldenAbschnitt.
+     * @returns [zeile | null, rest | null]
+     */
+    function meldenApp(zustand) {
+      if (zustand.abgleich?.status === 'aus' || typeof aktionen.melde !== 'function') return [null, null];
+      const r = zustand.rueckmeldung;
+      if (r?.status === 'gesendet') {
+        return [null, h('section', { class: 'ac-melden ac-karte', 'aria-label': t('abschnittRueckmeldung') },
+          h('div', { class: 'ac-melde-danke' },
+            h('p', { role: 'status' }, t('meldenDanke')),
+            knopfMit('ac-link', t('meldenAendern'), () => aktionen.meldeFormular(true))))];
+      }
+      const sendet = r?.status === 'sendet';
+      const offen = r?.status === 'formular' || (['fehler', 'sendet'].includes(r?.status) && r.verdict !== 'passt');
+      const passt = symbolKnopf('passt', HAKEN, t(sendet && r.verdict === 'passt' ? 'meldenSendet' : 'meldenPasst'), () => aktionen.melde('passt'), sendet);
+      const falsch = symbolKnopf('falsch', KREUZ, t('meldenFalsch'), () => aktionen.meldeFormular(!offen), sendet);
+      falsch.setAttribute('aria-expanded', String(offen));
+      const zeile = h('section', { class: 'ac-melde-zeile', 'aria-label': t('abschnittRueckmeldung') },
+        h('p', { class: 'ac-melde-frage' }, t('meldenFrage')),
+        h('div', { class: 'ac-melde-knoepfe' }, passt, falsch));
+      const fehler = !offen && r?.status === 'fehler' ? h('p', { class: 'ac-meldung', role: 'alert' }, t('meldenFehler', meldungText(r.fehler))) : null;
+      const rest = fehler || offen
+        ? h('section', { class: 'ac-melden ac-karte', 'aria-label': t('abschnittRueckmeldung') },
+          fehler, offen ? meldeEingabe(zustand, r) : null, offen ? h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')) : null)
+        : null;
+      return [zeile, rest];
+    }
+
     /** Merkt Fokus und Cursor im Kommentarfeld des angezeigten Panels. */
     function merkeFokus() {
       const feld = document.activeElement;
@@ -501,16 +596,65 @@
         weg);
     }
 
-    /** Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein). */
-    function panel(zustand) {
+    /** Liste der Gründe (Text, Links zu Gegen-Anzeigen, Punkte). */
+    const gruendeListe = (ergebnis) => (ergebnis.gruende.length
+      ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
+        h('li', { class: grundArt(g.punkte) },
+          h('span', { class: 'ac-grund' }, g.text, andereAnzeigen(g)),
+          h('span', { class: 'ac-punkte' }, punkteText(g.punkte)))))
+      : h('p', { class: 'ac-leer' }, t('keineAuffaelligkeiten')));
+
+    /** "Was jetzt?": bis zu 3 Tipps bei Gelb und Rot (core/tipps.js), sonst nichts. */
+    function tippsAbschnitt(ergebnis, klasse = '') {
+      const tipps = AC.tipps?.fuer(ergebnis) ?? [];
+      if (!tipps.length) return null;
+      return abschnitt(`ac-tipps-abschnitt${klasse}`, t('abschnittWasJetzt'),
+        h('ul', { class: 'ac-tipps' }, ...tipps.map((schluessel) => h('li', {}, t(schluessel)))));
+    }
+
+    /**
+     * App-Aufbau: Kopf (Urteil, Titel, Score) und Rückmeldezeile stehen vorn im Panel; app.js verschiebt sie in
+     * die Kopfleiste. Danach Karten: Gründe, "Was jetzt?", Zeilen für Preisvergleich, weitere Anzeigen und Datenbank.
+     */
+    function panelApp(zustand) {
       const { ergebnis, abgleich, suche } = zustand;
       merkeFokus();
-      const liste = ergebnis.gruende.length
-        ? h('ul', { class: 'ac-gruende' }, ...ergebnis.gruende.map((g) =>
-          h('li', { class: grundArt(g.punkte) },
-            h('span', { class: 'ac-grund' }, g.text, andereAnzeigen(g)),
-            h('span', { class: 'ac-punkte' }, punkteText(g.punkte)))))
-        : h('p', { class: 'ac-leer' }, t('keineAuffaelligkeiten'));
+      const [meldeZeile, meldeRest] = meldenApp(zustand);
+      const kopf = h('div', { class: 'ac-kopf ac-app-kopf' },
+        h('div', { class: 'ac-kopf-links' },
+          h('span', { class: 'ac-urteil' }, ergebnis.ampelText),
+          zustand.titel ? h('span', { class: 'ac-titel' }, zustand.titel) : null),
+        h('div', { class: 'ac-kopf-rechts', 'aria-hidden': 'true' },
+          h('span', { class: 'ac-zahl' }, String(ergebnis.vertrauen)),
+          h('span', { class: 'ac-von' }, '/100')),
+        h('span', { class: 'ac-sr' }, t('vertrauensScore', ergebnis.vertrauen)));
+      const zeilen = [
+        suchAbschnitt(zustand, suche, ergebnis.preisBasis, AC.ablauf.vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
+        verkaeuferAbschnitt(zustand),
+        abgleichAbschnitt(abgleich, zustand),
+      ].filter(Boolean);
+      const meldeHinweis = meldeZeile && !meldeRest ? h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')) : null;
+      return h('aside', { id: PANEL_ID, class: `ac-app ac-${ergebnis.ampel}${schema()}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
+        kopf,
+        meldeZeile,
+        h('div', { class: 'ac-inhalt' },
+          meldeRest,
+          h('section', { class: 'ac-abschnitt ac-karte ac-gruende-abschnitt' },
+            h('h3', {}, t('abschnittGruende')),
+            gruendeListe(ergebnis),
+            ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
+          tippsAbschnitt(ergebnis, ' ac-karte'),
+          zeilen.length ? h('div', { class: 'ac-karte ac-zeilen' }, ...zeilen) : null,
+          h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
+          meldeHinweis));
+    }
+
+    /** Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein). */
+    function panel(zustand) {
+      if (app) return panelApp(zustand);
+      const { ergebnis, abgleich, suche } = zustand;
+      merkeFokus();
+      const liste = gruendeListe(ergebnis);
 
       return panelGeruest({
         ampel: ergebnis.ampel,
@@ -524,6 +668,7 @@
         abschnitt('ac-gruende-abschnitt', t('abschnittGruende'),
           liste,
           ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
+        tippsAbschnitt(ergebnis),
         suchAbschnitt(zustand, suche, ergebnis.preisBasis, AC.ablauf.vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
         verkaeuferAbschnitt(zustand),
         abgleichAbschnitt(abgleich),

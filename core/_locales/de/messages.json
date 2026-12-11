@@ -1339,5 +1339,35 @@
         "content": "$1"
       }
     }
+  },
+  "abschnittWasJetzt": {
+    "message": "Was jetzt?"
+  },
+  "tippFreundeFamilie": {
+    "message": "Nur über „Sicher bezahlen“ kaufen – niemals PayPal „Freunde und Familie“."
+  },
+  "tippChat": {
+    "message": "Bleib im Kleinanzeigen-Chat, wechsle nicht zu WhatsApp oder E-Mail."
+  },
+  "tippLink": {
+    "message": "Öffne keine Links aus der Anzeige und gib dort nichts ein."
+  },
+  "tippVorkasse": {
+    "message": "Keine Anzahlung oder Reservierungsgebühr überweisen."
+  },
+  "tippBeweisfoto": {
+    "message": "Frag nach einem Foto mit Zettel und heutigem Datum – oder schau dir die Ware vor Ort an."
+  },
+  "tippVergleichen": {
+    "message": "Öffne die andere Anzeige und vergleiche Verkäufer und Ort."
+  },
+  "tippAbholung": {
+    "message": "Bestehe auf Abholung mit Adresse oder auf „Sicher bezahlen“."
+  },
+  "tippZeitdruck": {
+    "message": "Lass dich nicht drängen – wer ehrlich verkauft, wartet auch einen Tag."
+  },
+  "tippAllgemein": {
+    "message": "Bezahle möglichst über „Sicher bezahlen“."
   }
 }

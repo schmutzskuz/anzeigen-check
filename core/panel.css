@@ -342,3 +342,8 @@
 }
 #ac-panel .ac-neu-weg:hover { color: var(--ac-text); }
 #ac-panel .ac-neu-weg:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 1px; }
+
+/* ---------- „Was jetzt?“ – Tipps bei Gelb und Rot (core/tipps.js) ---------- */
+
+#ac-panel .ac-tipps { display: flex; flex-direction: column; gap: 6px; padding-left: 16px; list-style: disc; }
+#ac-panel .ac-tipps li::marker { color: var(--ac-ampel); }

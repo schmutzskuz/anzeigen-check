@@ -64,15 +64,48 @@
     einklappbar: false,
     eingeklappt: { lies: () => false, setze: () => {} },
     dunkel: () => AC.darstellung.istDunkel(darstellung),
+    // App-Aufbau: Kopf und Rückmeldezeile wandern in die Kopfleiste (siehe zeigeErgebnisKopf)
+    app: true,
   });
+
+  /* ---------- Kopf und Fußleiste ---------- */
+
+  /**
+   * Farbe der Kopfleiste: Ampelstufe des Ergebnisses bzw. der Link-Prüfung ('rot' | 'gelb' | 'gruen' | 'grau'),
+   * leer = neutral dunkelblau (Start, Laden, Fehler, Einstellungen).
+   */
+  function setzeStufe(stufe) {
+    if (stufe) document.body.dataset.stufe = stufe;
+    else delete document.body.dataset.stufe;
+  }
+
+  /** Inhalt unter der ersten Kopfzeile (Urteil, Score, Rückmeldung) – leer blendet den Bereich aus. */
+  function zeigeErgebnisKopf(...teile) {
+    $('ergebnis-kopf').replaceChildren(...teile);
+    $('ergebnis-kopf').hidden = !teile.length;
+  }
+
+  /** Kopf ohne Ergebnis: neutral, nur die erste Zeile; keine Fußleiste. */
+  function kopfNeutral() {
+    setzeStufe('');
+    zeigeErgebnisKopf();
+    $('fussleiste').hidden = true;
+  }
 
   /* ---------- Ansichten ---------- */
 
   function zeige(name) {
     if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
     ansichtJetzt = name;
-    for (const art of ['start', 'ergebnis', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
+    for (const art of ['start', 'ergebnis', 'link', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
     $('zurueck').hidden = name === 'start';
+    // Farbiger Kopf und Fußleiste nur beim Ergebnis bzw. bei der Link-Prüfung
+    if (name === 'ergebnis' && zustand.ergebnis) {
+      setzeStufe(zustand.ergebnis.ampel);
+      zustand.signatur = null;
+      plane();
+    } else if (name === 'link' && letzteLinkpruefung) zeigeLinkErgebnis(letzteLinkpruefung);
+    else kopfNeutral();
     $('zu-einstellungen').hidden = name === 'einstellungen';
     if (name === 'einstellungen') fuelleEinstellungen();
     window.scrollTo(0, 0);
@@ -85,7 +118,7 @@
     }
     if (!$('einfuehrung').hidden) return zurueckInEinfuehrung();
     if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
-    else if (ansichtJetzt === 'ergebnis') zeige('start');
+    else if (ansichtJetzt === 'ergebnis' || ansichtJetzt === 'link') zeige('start');
     else return false;
     return true;
   }
@@ -103,7 +136,7 @@
     erststart = beimErststart;
     $('einfuehrung').hidden = false;
     document.body.classList.add('intro-offen');
-    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = true;
+    for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = true;
     $('intro-wartet').hidden = true;
     bahn.scrollLeft = 0;
     setzeIntroSeite(0);
@@ -121,7 +154,7 @@
   function schliesseEinfuehrung() {
     $('einfuehrung').hidden = true;
     document.body.classList.remove('intro-offen');
-    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = false;
+    for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = false;
     erststart = false;
     AC.speicher.set({ einfuehrungGesehen: true }).catch(() => {});
     const text = wartenderText;
@@ -196,11 +229,111 @@
     zustand.meldung = { schluessel, werte };
     $('ergebnis').replaceChildren(ansicht.lesefehler(t(schluessel, werte)));
     $('bilder').replaceChildren();
-    $('anzeige-oeffnen').hidden = true;
+    kopfNeutral();
+  }
+
+  /* ---------- Link aus dem Chat prüfen ---------- */
+
+  // Stufe der Link-Prüfung → Farbe des Kopfes
+  const LINK_FARBE = { falsch: 'rot', kurz: 'gelb', fremd: 'grau', paypal: 'gruen', echt: 'gruen' };
+  const LINK_STUFE = { falsch: 'linkStufeFalsch', kurz: 'linkStufeKurz', fremd: 'linkStufeFremd', paypal: 'linkStufePaypal', echt: 'linkStufeEcht' };
+  let letzteLinkpruefung = null;
+
+  /** Element mit Text (nur textContent, nie HTML). */
+  function el(tag, klasse, ...kinder) {
+    const element = document.createElement(tag);
+    if (klasse) element.className = klasse;
+    for (const kind of kinder) {
+      if (kind === null || kind === undefined || kind === false) continue;
+      element.append(typeof kind === 'string' ? document.createTextNode(kind) : kind);
+    }
+    return element;
+  }
+
+  /** Symbol im Kopf der Link-Prüfung (Haken, Ausrufezeichen, Fragezeichen). */
+  function linkSymbol(stufe) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    for (const [name, wert] of Object.entries({ viewBox: '0 0 48 48', width: '52', height: '52', fill: 'none', stroke: 'currentColor',
+      'stroke-width': '3.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) svg.setAttribute(name, wert);
+    const pfade = {
+      gruen: ['M24 4a20 20 0 1 0 0 40a20 20 0 1 0 0-40', 'M15 24.5l6 6L33.5 18'],
+      rot: ['M24 5L44 41H4Z', 'M24 18v11', 'M24 35v.5'],
+      gelb: ['M24 4a20 20 0 1 0 0 40a20 20 0 1 0 0-40', 'M18.5 18.5a5.5 5.5 0 1 1 7.5 5.1c-1.3.6-2 1.6-2 3v1.4', 'M24 34v.5'],
+      grau: ['M24 4a20 20 0 1 0 0 40a20 20 0 1 0 0-40', 'M24 22v12', 'M24 15v.5'],
+    }[stufe];
+    for (const d of pfade) {
+      const pfad = document.createElementNS(ns, 'path');
+      pfad.setAttribute('d', d);
+      svg.append(pfad);
+    }
+    return svg;
+  }
+
+  /** Adresse als Text, der Host hervorgehoben (nie anklickbar). */
+  function adressZeile(a) {
+    const start = a.hostImText ? a.adresse.indexOf(a.hostImText) : -1;
+    const zeile = el('p', 'link-adresse');
+    if (start < 0) zeile.append(document.createTextNode(a.adresse));
+    else {
+      zeile.append(document.createTextNode(a.adresse.slice(0, start)), el('strong', 'link-host', a.hostImText),
+        document.createTextNode(a.adresse.slice(start + a.hostImText.length)));
+    }
+    return zeile;
+  }
+
+  /** Erklärung zu einer Adresse. */
+  function linkTexte(a) {
+    switch (a.grund) {
+      case 'echt': return [t('linkGrundEcht')];
+      case 'paypal': return [t('linkGrundPaypal')];
+      case 'marke': return [t('linkFalschWarnung'), t('linkGrundMarke', a.marke)];
+      case 'tippfehler': return [t('linkFalschWarnung'), t('linkGrundTippfehler')];
+      case 'punycode': return [t('linkFalschWarnung'), t('linkGrundPunycode')];
+      case 'at': return [t('linkFalschWarnung'), t('linkGrundAt', a.host)];
+      case 'kurzlink': return [t('linkGrundKurzlink')];
+      case 'ip': return [t('linkGrundIp')];
+      default: return [t('linkGrundFremd')];
+    }
+  }
+
+  /** Zeigt das Ergebnis der Link-Prüfung: farbiger Kopf nach der schlimmsten Adresse, je Adresse eine Karte. */
+  function zeigeLinkErgebnis(pruefung) {
+    letzteLinkpruefung = pruefung;
+    const farbe = LINK_FARBE[pruefung.schlimmste] || 'grau';
+    setzeStufe(farbe);
+    $('fussleiste').hidden = true;
+    const anzahl = pruefung.adressen.length;
+    zeigeErgebnisKopf(el('div', 'ac-kopf link-kopf',
+      el('div', 'ac-kopf-links',
+        el('span', 'ac-urteil', t(LINK_STUFE[pruefung.schlimmste])),
+        el('span', 'ac-titel', anzahl > 1 ? t('appLinkMehrere', anzahl) : t('appLinkUntertitel'))),
+      el('div', 'ac-kopf-rechts', linkSymbol(farbe))));
+    $('link-ergebnis').replaceChildren(...pruefung.adressen.map((a) => {
+      const anders = a.host !== a.hostImText.toLowerCase().replace(/\.$/, '');
+      return el('section', `karte link-karte link-${LINK_FARBE[a.stufe]}`,
+        el('p', 'link-stufe', t(LINK_STUFE[a.stufe])),
+        adressZeile(a),
+        // Punycode bzw. @-Trick: die tatsächliche Seite zusätzlich nennen
+        anders ? el('p', 'link-echter-host', '→ ', el('code', '', a.host)) : null,
+        ...linkTexte(a).map((text, i) => el('p', i === 0 && a.stufe === 'falsch' ? 'link-warnung' : 'link-text', text)));
+    }));
+  }
+
+  /** Prüft die Adressen in einem Text. @returns true, wenn mindestens eine Adresse gefunden wurde */
+  function pruefeLink(text) {
+    const pruefung = AC.linkpruefung.pruefe(text);
+    if (!pruefung.adressen.length) return false;
+    ++ladeNummer;
+    letzteLinkpruefung = pruefung;
+    zeige('link');
+    return true;
   }
 
   async function pruefe(eingabe) {
     const fund = findeAnzeige(eingabe);
+    // Kein Anzeigenlink, aber eine andere Adresse (z. B. aus dem Chat): Link-Prüfung statt Fehlermeldung
+    if (!fund && pruefeLink(eingabe)) return;
     if (!fund) {
       zeige('start');
       $('link').value = String(eingabe ?? '').trim().slice(0, 500);
@@ -237,7 +370,6 @@
     zustand = AC.ablauf.leererZustand(daten.anzeigenId);
     zustand.daten = daten;
     zustand.link = daten.url || url;
-    $('anzeige-oeffnen').hidden = false;
     aktualisiere();
   }
 
@@ -252,6 +384,13 @@
       zustand.signatur = signatur;
       const neu = ansicht.panel(zustand);
       $('ergebnis').replaceChildren(neu);
+      // Urteil, Score und Rückmeldezeile in die feste Kopfleiste verschieben (nicht doppelt bauen)
+      if (ansichtJetzt === 'ergebnis') {
+        zeigeErgebnisKopf(...neu.querySelectorAll(':scope > .ac-kopf, :scope > .ac-melde-zeile'));
+        setzeStufe(ergebnis.ampel);
+        $('ergebnis-kopf').classList.toggle('dunkel-kopf', AC.darstellung.istDunkel(darstellung));
+        $('fussleiste').hidden = false;
+      }
       ansicht.nachEinfuegen(neu);
     }
     if (zustand.bilderSprache !== AC.i18n.sprache) {
@@ -278,6 +417,7 @@
   /** Alles neu zeichnen (nach einem Sprachwechsel). */
   function neuZeichnen() {
     if (!zustand.daten && zustand.meldung) zeigeMeldung(zustand.meldung.schluessel, zustand.meldung.werte);
+    if (ansichtJetzt === 'link' && letzteLinkpruefung) zeigeLinkErgebnis(letzteLinkpruefung);
     zustand.signatur = null;
     zustand.bilderSprache = null;
     plane();
@@ -394,7 +534,7 @@
     $('neu-punkte').replaceChildren(...punkteListe(eintrag.punkte));
     $('neu-fenster').hidden = false;
     document.body.classList.add('neu-offen');
-    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = true;
+    for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = true;
     $('neu-ok').focus();
     return true;
   }
@@ -402,7 +542,7 @@
   function schliesseNeuFenster() {
     $('neu-fenster').hidden = true;
     document.body.classList.remove('neu-offen');
-    for (const el of document.querySelectorAll('body > header, body > main')) el.inert = false;
+    for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = false;
     if (neuVersion) AC.speicher.set({ neuGesehen: neuVersion }).catch(() => {});
     neuVersion = null;
   }
@@ -439,6 +579,19 @@
     pruefe($('link').value);
   });
   $('link').addEventListener('input', () => { $('eingabe-fehler').hidden = true; });
+  $('linkform').addEventListener('submit', (ereignis) => {
+    ereignis.preventDefault();
+    if (pruefeLink($('chatlink').value)) return;
+    $('link-fehler').textContent = t('appLinkKeiner');
+    $('link-fehler').hidden = false;
+  });
+  $('chatlink').addEventListener('input', () => { $('link-fehler').hidden = true; });
+  $('link-neu').addEventListener('click', () => {
+    $('chatlink').value = '';
+    letzteLinkpruefung = null;
+    zeige('start');
+    $('chatlink').focus();
+  });
   $('zu-einstellungen').addEventListener('click', () => zeige('einstellungen'));
   $('zurueck').addEventListener('click', zurueck);
   $('neue-pruefung').addEventListener('click', () => {

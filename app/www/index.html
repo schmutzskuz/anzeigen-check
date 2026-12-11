@@ -10,13 +10,18 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
+  <!-- Kopf, fest oben: Farbe der Ampelstufe (body[data-stufe]), sonst neutral dunkelblau.
+       Bei einem Ergebnis stehen darunter Urteil, Score und Rückmeldung (aus dem Panel hierher verschoben). -->
   <header class="kopfleiste">
-    <button type="button" id="zurueck" class="symbol" hidden data-i18n-title="appZurueck" aria-label="">‹</button>
-    <img src="icons/icon.svg" width="28" height="28" alt="" class="logo">
-    <span class="name">TagCheck</span>
-    <span id="beta-schild" class="beta-schild" data-i18n="betaSchild" hidden></span>
-    <button type="button" id="hilfe" class="hilfe" data-i18n-title="introHilfe">?</button>
-    <button type="button" id="zu-einstellungen" class="textknopf" data-i18n="einstellungen"></button>
+    <div class="kopf-zeile">
+      <button type="button" id="zurueck" class="symbol" hidden data-i18n-title="appZurueck" aria-label="">‹</button>
+      <img src="icons/icon.svg" width="28" height="28" alt="" class="logo">
+      <span class="name">TagCheck</span>
+      <span id="beta-schild" class="beta-schild" data-i18n="betaSchild" hidden></span>
+      <button type="button" id="hilfe" class="hilfe" data-i18n-title="introHilfe">?</button>
+      <button type="button" id="zu-einstellungen" class="textknopf" data-i18n="einstellungen"></button>
+    </div>
+    <div id="ergebnis-kopf" class="ergebnis-kopf" hidden></div>
   </header>
 
   <main>
@@ -32,19 +37,35 @@
         <button type="submit" class="haupt" data-i18n="appPruefen"></button>
       </form>
       <p class="hinweis" data-i18n="appTeilenHinweis"></p>
+      <!-- Link aus dem Chat prüfen (core/linkpruefung.js): nur die Adresse, nichts wird geöffnet oder gesendet -->
+      <form id="linkform" class="karte" autocomplete="off">
+        <h2 class="karten-titel" data-i18n="appLinkTitel"></h2>
+        <p class="erklaerung" data-i18n="appLinkErklaerung"></p>
+        <label for="chatlink" class="abstand-klein" data-i18n="appLinkLabel"></label>
+        <textarea id="chatlink" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appLinkPlatzhalter"></textarea>
+        <p id="link-fehler" class="fehler" role="alert" hidden></p>
+        <button type="submit" class="zweit breit" data-i18n="appLinkPruefen"></button>
+      </form>
       <p class="hinweis" data-i18n="appDatenHinweis"></p>
       <p class="hinweis beta-hinweis" hidden><span data-i18n="betaVorMail"></span> <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> <span data-i18n="betaNachMail"></span></p>
     </section>
 
-    <!-- Ergebnis: dasselbe Panel wie in der Erweiterung (core/ansicht.js) -->
+    <!-- Ergebnis: Panel aus core/ansicht.js im App-Aufbau (Kopf wandert in die Kopfleiste) -->
     <section id="ansicht-ergebnis" class="ansicht" hidden>
-      <!-- Öffnet die Anzeige außerhalb der App (Kleinanzeigen-App, sonst Browser) -->
-      <button type="button" id="anzeige-oeffnen" class="haupt zur-anzeige" data-i18n-title="appZurAnzeigeHilfe" hidden><span data-i18n="appZurAnzeige"></span> <span class="pfeil" aria-hidden="true">↗</span></button>
       <div id="ergebnis"></div>
       <div class="knoepfe">
         <button type="button" id="neue-pruefung" class="zweit" data-i18n="appNeuePruefung"></button>
       </div>
       <div id="bilder"></div>
+    </section>
+
+    <!-- Ergebnis der Link-Prüfung: Adressen nur als Text, nie als Link -->
+    <section id="ansicht-link" class="ansicht" hidden>
+      <div id="link-ergebnis"></div>
+      <p class="hinweis" data-i18n="appLinkLokal"></p>
+      <div class="knoepfe">
+        <button type="button" id="link-neu" class="zweit" data-i18n="appLinkNeu"></button>
+      </div>
     </section>
 
     <section id="ansicht-einstellungen" class="ansicht" hidden>
@@ -101,6 +122,11 @@
     </section>
   </main>
 
+  <!-- Fußleiste, fest unten: öffnet die Anzeige außerhalb der App (Kleinanzeigen-App, sonst Browser) -->
+  <footer id="fussleiste" class="fussleiste" hidden>
+    <button type="button" id="anzeige-oeffnen" class="zur-anzeige" data-i18n-title="appZurAnzeigeHilfe"><span data-i18n="appZurAnzeige"></span> <span class="pfeil" aria-hidden="true">↗</span></button>
+  </footer>
+
   <!-- Einführung: beim ersten Start und über "?" in der Kopfleiste, drei Seiten zum Wischen -->
   <section id="einfuehrung" role="dialog" aria-modal="true" hidden>
     <div class="intro-kopf">
@@ -134,17 +160,18 @@
           <li data-i18n="introTeilenSchritt3"></li>
         </ol>
         <p data-i18n="introTeilenAlternative"></p>
+        <p class="intro-neu" data-i18n="introLinkpruefung"></p>
       </article>
 
       <article class="intro-seite">
         <div class="bild bild-ergebnis" aria-hidden="true">
-          <div class="miniaturkarte">
+          <div class="miniaturkarte mini-ergebnis">
             <div class="ergebniskopf">
-              <img src="icons/rot-128.png" alt="" width="40" height="40">
-              <span><span class="zahl">35<small>/100</small></span><span class="urteil rot" data-i18n="ampelRot"></span></span>
+              <span class="urteil" data-i18n="ampelRot"></span>
+              <span class="zahl">35<small>/100</small></span>
             </div>
-            <div class="grund"><span data-i18n="introBildGrund1"></span><b>−35</b></div>
-            <div class="grund"><span data-i18n="introBildGrund2"></span><b>−30</b></div>
+            <div class="grund"><b>−35</b><span data-i18n="introBildGrund1"></span></div>
+            <div class="grund"><b>−30</b><span data-i18n="introBildGrund2"></span></div>
           </div>
           <ul class="ampeln">
             <li class="gruen"><b>70–100</b> <span data-i18n="ampelGruen"></span></li>
@@ -214,6 +241,8 @@
   <script src="core/rules.js"></script>
   <script src="core/dienst.js"></script>
   <script src="core/ablauf.js"></script>
+  <script src="core/tipps.js"></script>
+  <script src="core/linkpruefung.js"></script>
   <script src="core/ansicht.js"></script>
   <script src="speicher.js"></script>
   <script src="einstellungen.js"></script>

@@ -2,8 +2,13 @@
 //   icon-512.png                      App-Symbol 512 × 512 (volle Fläche, Google rundet selbst ab)
 //   vorstellungsgrafik-1024x500.png   Vorstellungsgrafik im Stil der Webseite
 //   screenshot-1-einfuehrung.png … 4  Handy-Bildschirmfotos der echten App-Oberfläche (1080 × 1920)
+//   screenshot-5-linkpruefung.png     Link-Prüfung mit roter Warnung (nachgemachte Adresse)
+// und für die Hilfeseite der Webseite website/assets/app-{teilen,ergebnis,daten,link}[-en].webp (720 × 1360)
 //
 //   node tools/playstore-grafiken.cjs [Zielordner]
+//
+// TAGCHECK_VORSCHAU=<ordner> legt dort zusätzlich vorschau-rot-dunkel.png und vorschau-link-gruen.png ab
+// (zum Ansehen, nicht für den Store).
 //
 // Die App (app/www, vorher node build.mjs) läuft in Chrome ohne Fenster mit nachgebildeten Plugins; alle
 // Abrufe beantwortet ein lokaler Server. Anzeigendaten kommen aus den gespeicherten Beispielseiten, werden
@@ -21,6 +26,9 @@ const WWW = `${HILFE.WURZEL}/app/www`;
 const ZIEL = path.resolve(process.argv[2] || `${HILFE.WURZEL}/docs/playstore`);
 const TEMP = HILFE.tempOrdner('playstore');
 const PORT = 3919;
+const WEBSEITE = `${HILFE.WURZEL}/website/assets`;
+const VORSCHAU = process.env.TAGCHECK_VORSCHAU ? path.resolve(process.env.TAGCHECK_VORSCHAU) : null;
+if (VORSCHAU) fs.mkdirSync(VORSCHAU, { recursive: true });
 fs.mkdirSync(ZIEL, { recursive: true });
 if (!fs.existsSync(`${WWW}/capacitor.js`) || !fs.existsSync(`${WWW}/core/dienst.js`)) {
   console.error('App nicht vorbereitet: im Ordner app einmal "npm install", danach node build.mjs');
@@ -35,8 +43,8 @@ const verkaeuferseite = bereinige(fs.readFileSync(HILFE.SAMPLES + 'verkaeufer1.h
 const ID = '3582865528';
 const BILD = fs.readFileSync(`${WWW}/icons/neutral-128.png`).toString('base64');
 
-// Was der Server antwortet: grün = nichts gefunden, gelb = fast gleicher Text bei einem anderen Verkäufer,
-// rot = zusätzlich ein Marktpreis, der weit über dem Preis der Anzeige liegt
+// Was der Server antwortet: grün = nichts gefunden, gelb = gleiches Foto bei einem anderen Verkäufer,
+// rot = dazu fast gleicher Text und ein Marktpreis weit über dem Preis der Anzeige
 let variante = 'gruen';
 let preisCent = 0;
 function antworte(o) {
@@ -47,8 +55,9 @@ function antworte(o) {
     if (aktion === 'check' && o.data?.priceCents) preisCent = o.data.priceCents;
     const daten = {
       check: {
-        imageMatches: [],
-        textMatches: variante !== 'gruen' ? [{ adId: '3500000002', sameSeller: false, distance: 2 }] : [],
+        // gelb: gleiches Foto bei genau einem anderen Verkäufer; rot: dazu gleicher Text und niedriger Preis
+        imageMatches: variante !== 'gruen' && o.data?.imageHashes?.length ? [{ adId: '3500000001', sameSeller: false, distance: 2, sellerRef: 1, photos: [o.data.imageHashes[0]] }] : [],
+        textMatches: variante === 'rot' ? [{ adId: '3500000002', sameSeller: false, distance: 2 }] : [],
         priceMedian: null, priceCount: 0, variantPrices: [],
       },
       market: { market: variante === 'rot' && preisCent ? { median: preisCent * 3, count: 19, reporters: 3, ageSeconds: 60 } : null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] }, feedback: { gespeichert: true },
@@ -58,7 +67,8 @@ function antworte(o) {
   if (url === 'https://tagcheck.info/app-version.json') return { status: 404, headers: {}, data: '', url };
   if (url.startsWith('https://img.kleinanzeigen.de/')) return { status: 200, headers: { 'Content-Type': 'image/png' }, data: BILD, url };
   if (url.startsWith('https://www.kleinanzeigen.de/s-anzeige/') && url.includes(ID)) return html(anzeige, `https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916`);
-  if (url.startsWith('https://www.kleinanzeigen.de/s-suchanfrage.html')) return html(suchseite);
+  // gelb: Suche ohne Ergebnisse, sonst zählt das überall gleiche Ersatzbild als Herstellerfoto
+  if (url.startsWith('https://www.kleinanzeigen.de/s-suchanfrage.html')) return html(variante === 'gelb' ? '<html><body></body></html>' : suchseite);
   if (url.startsWith('https://www.kleinanzeigen.de/s-bestandsliste.html')) return html(verkaeuferseite);
   console.log('  (unbekannte Adresse)', url);
   return html('unbekannt', url, 404);
@@ -176,6 +186,22 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
       speichere(name, data);
     };
+    const vorschauFoto = async (name) => {
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
+      fs.writeFileSync(path.join(VORSCHAU, name), Buffer.from(data, 'base64'));
+      console.log(`  ${path.join(VORSCHAU, name)}`);
+    };
+    // Unkenntlich machen: neutraler Titel, keine Anzeigenfotos; „Zur Anzeige“ bleibt (Fußleiste)
+    const unkenntlich = async () => {
+      await werte(`(() => {
+        for (const el of document.querySelectorAll('#ergebnis-kopf .ac-titel, #ac-panel .ac-titel')) el.textContent = 'Spielkonsole mit Zubehör';
+        const bilder = document.getElementById('bilder');
+        if (bilder) bilder.style.display = 'none';
+        window.scrollTo(0, 0);
+        return 'ok';
+      })()`);
+      await warte(300);
+    };
 
     // 1. Einführung (erster Start)
     await lade(`http://127.0.0.1:${PORT}/index.html`);
@@ -193,21 +219,62 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       await lade(`http://127.0.0.1:${PORT}/index.html`);
       await werte("new Promise((ok) => { const d = indexedDB.deleteDatabase('tagcheck'); d.onsuccess = d.onerror = d.onblocked = () => ok('ok'); })");
       await lade(`http://127.0.0.1:${PORT}/index.html`);
-      await werte("AnzeigenCheck.speicher.set({ einfuehrungGesehen: true }).then(() => 'ok')");
+      await werte("AnzeigenCheck.speicher.set({ einfuehrungGesehen: true, darstellung: 'hell' }).then(() => 'ok')");
       await lade(`http://127.0.0.1:${PORT}/index.html`);
       await werte(`document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
       await warte(9000);
-      // Unkenntlich machen: neutraler Titel, keine Anzeigenfotos
-      await werte(`(() => {
-        for (const el of document.querySelectorAll('#ac-panel .ac-titel')) el.textContent = 'Spielkonsole mit Zubehör';
-        for (const id of ['bilder', 'anzeige-oeffnen']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; }
-        window.scrollTo(0, 0);
-        return 'ok';
-      })()`);
-      await warte(300);
-      const score = await werte("document.querySelector('#ac-panel .ac-zahl')?.textContent");
+      await unkenntlich();
+      const score = await werte("document.querySelector('#ergebnis-kopf .ac-zahl')?.textContent");
       console.log(`  Variante ${v}: Score ${score}`);
       await handyFoto(`screenshot-${nr}-${name}.png`);
+      if (v === 'rot' && VORSCHAU) {
+        await werte("AnzeigenCheck.speicher.set({ darstellung: 'dunkel' }).then(() => { AnzeigenCheck.darstellung.wendeAn('dunkel'); document.getElementById('zu-einstellungen').click(); return 'ok'; })");
+        await warte(300);
+        await werte("(() => { const d = document.getElementById('darstellung'); d.value = 'dunkel'; d.dispatchEvent(new Event('change')); document.getElementById('zurueck').click(); return 'ok'; })()");
+        await warte(800);
+        await unkenntlich();
+        await vorschauFoto('vorschau-rot-dunkel.png');
+        await werte("(() => { const d = document.getElementById('darstellung'); document.getElementById('zu-einstellungen').click(); d.value = 'hell'; d.dispatchEvent(new Event('change')); return 'ok'; })()");
+        await warte(300);
+      }
+    }
+
+    // 5. Link-Prüfung: nachgemachte Adresse aus einer Chat-Nachricht (Beispieladresse, wird nicht abgerufen)
+    await lade(`http://127.0.0.1:${PORT}/index.html`);
+    await werte("document.getElementById('chatlink').value = 'Zahlung erhalten! Bitte hier bestätigen: https://kleinanzeigen-sicher-bezahlen.example/zahlung/bestaetigen'; document.querySelector('#linkform button').click(); 'ok'");
+    await warte(400);
+    await handyFoto('screenshot-5-linkpruefung.png');
+    if (VORSCHAU) {
+      await werte("document.getElementById('link-neu').click(); document.getElementById('chatlink').value = 'https://www.kleinanzeigen.de/s-anzeige/beispiel/3590000000-279-1234'; document.querySelector('#linkform button').click(); 'ok'");
+      await warte(400);
+      await vorschauFoto('vorschau-link-gruen.png');
+    }
+
+    // Webseite (app.html, DE/EN): die drei Seiten der Einführung und die Link-Prüfung als WebP, 720 × 1360
+    console.log(`Webseite nach ${WEBSEITE}:`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 680, deviceScaleFactor: 2, mobile: true }, s);
+    const webFoto = async (name) => {
+      const { data } = await cdp('Page.captureScreenshot', { format: 'webp', quality: 82 }, s);
+      fs.writeFileSync(path.join(WEBSEITE, name), Buffer.from(data, 'base64'));
+      console.log(`  ${name}`);
+    };
+    for (const [sprache, endung] of [['de', ''], ['en', '-en']]) {
+      await lade(`http://127.0.0.1:${PORT}/index.html`);
+      await werte(`AnzeigenCheck.speicher.set({ sprache: '${sprache}', darstellung: 'hell', einfuehrungGesehen: true }).then(() => 'ok')`);
+      await lade(`http://127.0.0.1:${PORT}/index.html`);
+      await werte("document.getElementById('hilfe').click(); 'ok'");
+      await warte(500);
+      for (const [i, name] of ['teilen', 'ergebnis', 'daten'].entries()) {
+        await werte(`(() => { const b = document.getElementById('intro-bahn'); b.scrollTo({ left: ${i} * b.clientWidth }); return 'ok'; })()`);
+        await warte(700);
+        await webFoto(`app-${name}${endung}.webp`);
+      }
+      await werte("document.getElementById('intro-ueberspringen').click(); 'ok'");
+      await warte(300);
+      const nachricht = sprache === 'de' ? 'Zahlung erhalten! Bitte hier bestätigen: ' : 'Payment received! Please confirm here: ';
+      await werte(`document.getElementById('chatlink').value = '${nachricht}https://kleinanzeigen-sicher-bezahlen.example/zahlung'; document.querySelector('#linkform button').click(); 'ok'`);
+      await warte(400);
+      await webFoto(`app-link${endung}.webp`);
     }
   } catch (fehler) {
     console.error('Fehler:', fehler.message);

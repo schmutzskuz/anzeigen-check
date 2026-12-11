@@ -32,7 +32,9 @@ anzeigen-check/
 │   ├── verkaeufer.js            # Bestandsliste des Verkäufers lesen und auswerten
 │   ├── dienst.js                # Server-Client, Fotos/Hashes, Suche, Verkäuferliste, Sperren, Caches
 │   ├── ablauf.js                # Zustand je Anzeige, automatische Abrufe, Treffer zusammenführen
-│   ├── ansicht.js               # Panel und Bildersuche (h(), ERLAUBTE_LINKS, sicheresBild)
+│   ├── ansicht.js               # Panel und Bildersuche (h(), ERLAUBTE_LINKS, sicheresBild); App-Aufbau mit app: true
+│   ├── tipps.js                 # „Was jetzt?“: Regel-IDs → bis zu 3 Tipps bei Gelb/Rot
+│   ├── linkpruefung.js          # Link-Prüfung gegen Chat-Phishing (nur Logik, kein Netz; genutzt von der App)
 │   ├── darstellung.js           # Einstellung „Darstellung“ (Wie System / Hell / Dunkel)
 │   ├── i18n.js, panel.css       # (neuigkeiten.js erzeugt build.mjs nur in den Kopien, aus CHANGELOG.md)
 │   └── _locales/{en,de}/messages.json
@@ -341,7 +343,8 @@ Umgesetzt so:
 - **Einführung:** 3 Wischseiten in `app/www/index.html` (`#einfuehrung`), beim ersten Start
   (`einfuehrungGesehen`) und über „?“; geteilte Links warten beim ersten Start. Die Hilfeseiten
   `website/app.html` und `website/en/app.html` entsprechen ihr inhaltlich (Bilder
-  `website/assets/app-*.webp` sind Bildschirmfotos davon) – bei Änderungen beides anpassen.
+  `website/assets/app-*.webp` sind Bildschirmfotos davon, erzeugt von `node tools/playstore-grafiken.cjs`, dazu
+  `app-link(-en).webp` für den Abschnitt „Link aus dem Chat prüfen“) – bei Änderungen beides anpassen.
 - **Update-Hinweis (App 1.1.0, seit 1.1.3 stündlich):** Die App liest beim Start und beim Zurückkehren
   (`visibilitychange`, höchstens einmal pro Stunde) `https://tagcheck.info/app-version.json` (`Cache-Control: no-cache`,
   auch per `website/.htaccess`; Hauptadresse ist `https://tagcheck.info` ohne www; Canonical, hreflang, og:url, `website/sitemap.xml` und Weiterleitungen
@@ -389,8 +392,26 @@ Umgesetzt so:
   System-Wechseln. Eigene Seiten bekommen die Klasse `dunkel` an `<html>`, Panel/Bildersuche `ac-dunkel`; Farben als
   Variablen in `panel.css`, `app.css`, `popup.css`, `options.css`. Chrome-Tests laufen fest im hellen Schema
   (`--blink-settings=preferredColorScheme=1`), das dunkle wird eigens geprüft.
-- **„Zur Anzeige“ (App 1.5.0):** Hauptknopf `#anzeige-oeffnen` über dem Ergebnis, öffnet über `oeffneExtern`
-  (Plugin `oeffne`: Kleinanzeigen-App, sonst Browser).
+- **„Zur Anzeige“ (App 1.5.0):** Hauptknopf `#anzeige-oeffnen`, seit 1.6.0 in der festen Fußleiste `#fussleiste`, öffnet
+  über `oeffneExtern` (Plugin `oeffne`: Kleinanzeigen-App, sonst Browser).
+- **Ergebnis-Design der App (1.6.0, nur App):** `AC.ansicht.erzeuge({ …, app: true })` baut `panelApp`: vorn im Panel
+  `.ac-kopf.ac-app-kopf` (Urteil, Titel, Score) und `.ac-melde-zeile` (Haken/X als Inline-SVG, aria-label „Passt“ /
+  „Falsch bewertet“); `app.js` **verschiebt** beide in `#ergebnis-kopf` der festen Kopfleiste (nicht doppelt bauen).
+  Formular, Fehler und Dank der Rückmeldung stehen als Karte im Inhalt. Danach Karten: Gründe (Punkte links, Stufenfarbe),
+  „Was jetzt?“, Zeilen `[Bezeichnung, Wert]` für Preisvergleich / Weitere Anzeigen / Datenbank (aufklappbar, Inhalt wie
+  bisher). Kopffarbe über `body[data-stufe]` (rot `#b0564c` 4,9:1, gelb `#8c6418` 5,3:1, grün `#3b7a5a` 5,1:1,
+  grau `#5c636b` 6,1:1 zu Weiß; ohne Ergebnis neutral `#1e2b3c`); Dunkel: Kopf bleibt, Karten aus den Dunkel-Variablen,
+  „Zur Anzeige“ hell. Stile nur in `app/www/app.css` (`#ac-panel.ac-app`), die Erweiterung setzt `app` nie.
+- **„Was jetzt?“ (Erweiterung 1.5.0 / App 1.6.0):** `core/tipps.js` (`AC.tipps.fuer(ergebnis)`) ordnet Regel-IDs Tipps zu
+  (Texte `tipp*` in beiden messages.json); höchstens 3, schwerster Grund zuerst, keine doppelten, nur bei Gelb/Rot, sonst
+  `tippAllgemein`. Abschnitt direkt unter den Gründen, in Panel und App.
+- **Link-Prüfung (App 1.6.0):** `core/linkpruefung.js` (`AC.linkpruefung.pruefe(text)`) findet alle Adressen im Text (auch
+  ohne https://, E-Mail-Adressen zählen nicht) und stuft sie ein: `echt` (kleinanzeigen.de / ebay-kleinanzeigen.de und
+  Subdomains), `paypal` (paypal.com/.de), `falsch` (Markenwörter wie kleinanzeige, ebay, sicherbezahl, paypal, dhl, hermes,
+  dpd; Levenshtein ≤ 2 zu „kleinanzeigen“; Punycode/Unicode; @ vor dem Host), `kurz` (Kurzlink-Dienste, IP) oder `fremd`.
+  **Nie ein Netzabruf, nichts wird geöffnet, gespeichert oder gemeldet.** App: geteilter Text ohne Anzeigenlink öffnet die
+  Prüfung (`#ansicht-link`), auf dem Start das Formular `#linkform`; Adresse nur als Text (`el()`/textContent), Host
+  hervorgehoben, Kopf in der Farbe der schlimmsten Stufe. Texte `appLink*`/`link*` in `app/texte`.
 - Noch offen: Play Store (öffentliches Release), automatische Updates, iOS.
 
 ### Phase 5 – Mobile Webseite (später)

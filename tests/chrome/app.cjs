@@ -224,30 +224,64 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await foto(s, '1-start');
 
     // Ungültige Eingabe
+    await werte(s, "document.getElementById('link').value = 'irgendwas ohne Adresse'; document.querySelector('#eingabe button').click(); 'ok'");
+    await warte(300);
+    pruefe('Ungültige Eingabe: Meldung', await werte(s, "!document.getElementById('eingabe-fehler').hidden && document.getElementById('eingabe-fehler').textContent.startsWith('Keine Kleinanzeigen-Anzeige')"));
+
+    // ---------- Link-Prüfung (core/linkpruefung.js): nichts wird abgerufen, Adresse nur als Text ----------
+    const linkLage = () => werte(s, "({ sichtbar: !document.getElementById('ansicht-link').hidden, stufe: document.body.dataset.stufe, kopf: document.querySelector('#ergebnis-kopf .ac-urteil')?.textContent, karten: [...document.querySelectorAll('#link-ergebnis .link-karte')].map((k) => k.querySelector('.link-stufe').textContent), host: [...document.querySelectorAll('#link-ergebnis .link-host')].map((h) => h.textContent), links: document.querySelectorAll('#link-ergebnis a').length, kopfFarbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: document.getElementById('fussleiste').hidden })");
+    const vorLink = anfragen.length;
     await werte(s, "document.getElementById('link').value = 'https://example.com/irgendwas'; document.querySelector('#eingabe button').click(); 'ok'");
     await warte(300);
-    pruefe('Ungültiger Link: Meldung', await werte(s, "!document.getElementById('eingabe-fehler').hidden && document.getElementById('eingabe-fehler').textContent.startsWith('Keine Kleinanzeigen-Anzeige')"));
+    let lk = await linkLage();
+    pruefe('Fremde Adresse im Anzeigen-Feld: Link-Prüfung grau', lk.sichtbar && lk.stufe === 'grau' && lk.kopf === 'Keine Kleinanzeigen-Seite' && lk.host.join() === 'example.com' && lk.links === 0 && lk.fuss, lk);
+    await werte(s, "window.__zurueck(); 'ok'");
+    await warte(200);
+    pruefe('Link-Prüfung: Zurück zum Start, Kopf neutral', await werte(s, "!document.getElementById('ansicht-start').hidden && !document.body.dataset.stufe && getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor === 'rgb(30, 43, 60)'"));
+    await werte(s, "document.getElementById('chatlink').value = 'Zahlung erhalten! Hier bestätigen: https://kleinanzeigen.de.zahlung-sicher.example/confirm?id=5'; document.querySelector('#linkform button').click(); 'ok'");
+    await warte(300);
+    lk = await linkLage();
+    pruefe('Chat-Link gefälscht: rot, Host hervorgehoben, kein anklickbarer Link', lk.sichtbar && lk.stufe === 'rot' && lk.kopf === 'Nachgemachte Adresse' && lk.kopfFarbe === 'rgb(176, 86, 76)' && lk.host.join() === 'kleinanzeigen.de.zahlung-sicher.example' && lk.links === 0, lk);
+    pruefe('Chat-Link gefälscht: Warnung', /gibt sich als Kleinanzeigen aus/.test(await werte(s, "document.querySelector('#link-ergebnis .link-warnung')?.textContent || ''")));
+    await foto(s, 'link-rot');
+    await werte(s, "window.__teile({ text: 'Deine Anzeige: https://www.kleinanzeigen.de/s-vorschau.html und https://bit.ly/3abc' }); 'ok'");
+    await warte(300);
+    lk = await linkLage();
+    pruefe('Geteilter Text mit zwei Adressen: je eine Karte, schlimmste zählt', lk.sichtbar && lk.stufe === 'gelb' && lk.karten.join('|') === 'Echte Kleinanzeigen-Adresse|Kurzlink – Ziel unbekannt', lk);
+    await werte(s, "document.getElementById('link-neu').click(); document.getElementById('chatlink').value = 'https://m.kleinanzeigen.de/s-anzeigen/meins'; document.querySelector('#linkform button').click(); 'ok'");
+    await warte(300);
+    lk = await linkLage();
+    pruefe('Echte Kleinanzeigen-Adresse: grün mit Hinweis zu Kartendaten', lk.stufe === 'gruen' && lk.kopf === 'Echte Kleinanzeigen-Adresse' && /nie Kartendaten/.test(await werte(s, "document.querySelector('#link-ergebnis .link-text').textContent")), lk);
+    await foto(s, 'link-gruen');
+    await werte(s, "document.getElementById('chatlink').value = 'ohne Link'; document.getElementById('link-neu').click(); document.getElementById('chatlink').value = 'nur Text'; document.querySelector('#linkform button').click(); 'ok'");
+    await warte(200);
+    pruefe('Link-Prüfung ohne Adresse: Hinweis', await werte(s, "!document.getElementById('link-fehler').hidden && document.getElementById('ansicht-link').hidden"));
+    pruefe('Link-Prüfung: keine Abrufe', anfragen.length === vorLink, anfragen.slice(vorLink).map((a) => a.url));
+    await werte(s, "document.getElementById('chatlink').value = ''; document.getElementById('link-fehler').hidden = true; 'ok'");
 
     // Teilen aus der Kleinanzeigen-App
     await werte(s, `window.__teile({ text: 'Schau dir das an: https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916?utm_source=sharesheet&utm_medium=social' }); 'ok'`);
     await warte(800);
     pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
-    pruefe('Geteilt: Score und Titel', await werte(s, "/^\\d+$/.test(document.querySelector('#ac-panel .ac-zahl').textContent) && document.querySelector('#ac-panel .ac-titel').textContent.length > 3"));
+    pruefe('Geteilt: Score und Titel im Kopf', await werte(s, "/^\\d+$/.test(document.querySelector('#ergebnis-kopf .ac-zahl').textContent) && document.querySelector('#ergebnis-kopf .ac-titel').textContent.length > 3 && !document.querySelector('#ac-panel .ac-zahl')"));
     pruefe('Bildersuche-Buttons', await werte(s, "document.querySelectorAll('#bilder .ac-knoepfe a').length >= 3"));
-    pruefe('Status-Icon groß und eigen', await werte(s, "document.querySelector('#ac-panel .ac-status').getAttribute('src').includes('/icons/') && document.querySelector('#ac-panel .ac-status').getAttribute('src').endsWith('-128.png')"));
-    // "Zur Anzeige": gut sichtbar über dem Ergebnis, öffnet außerhalb der App
-    const zur = await werte(s, "(() => { const k = document.getElementById('anzeige-oeffnen'); const r = k.getBoundingClientRect(); return { sichtbar: !k.hidden && r.height >= 44, text: k.textContent.replace(/\\s+/g, ' ').trim(), haupt: k.classList.contains('haupt'), ueber: r.bottom <= document.getElementById('ac-panel').getBoundingClientRect().top + 1, imBild: r.top >= 0 && r.bottom <= window.innerHeight }; })()");
-    pruefe('Zur Anzeige: Hauptknopf über dem Ergebnis, ohne Scrollen sichtbar', zur.sichtbar && zur.text === 'Zur Anzeige ↗' && zur.haupt && zur.ueber && zur.imBild, zur);
+    const kopfFarbe = await werte(s, "({ stufe: document.body.dataset.stufe, farbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, schrift: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-urteil')).color, zahl: parseFloat(getComputedStyle(document.querySelector('#ergebnis-kopf .ac-zahl')).fontSize), fest: getComputedStyle(document.querySelector('.kopfleiste')).position })");
+    pruefe('Kopf in Stufenfarbe, weiße Schrift, Score 56 px, fest oben', ['rot', 'gelb', 'gruen'].includes(kopfFarbe.stufe) && { rot: 'rgb(176, 86, 76)', gelb: 'rgb(140, 100, 24)', gruen: 'rgb(59, 122, 90)' }[kopfFarbe.stufe] === kopfFarbe.farbe && kopfFarbe.schrift === 'rgb(255, 255, 255)' && kopfFarbe.zahl === 56 && kopfFarbe.fest === 'sticky', kopfFarbe);
+    // "Zur Anzeige": fest in der Fußleiste, öffnet außerhalb der App
+    const zur = await werte(s, "(() => { const k = document.getElementById('anzeige-oeffnen'); const r = k.getBoundingClientRect(); return { sichtbar: !document.getElementById('fussleiste').hidden && r.height === 52, text: k.textContent.replace(/\\s+/g, ' ').trim(), unten: Math.abs(window.innerHeight - r.bottom) < 30, fest: getComputedStyle(document.getElementById('fussleiste')).position === 'fixed' }; })()");
+    pruefe('Zur Anzeige: Knopf 52 px fest unten in der Fußleiste', zur.sichtbar && zur.text === 'Zur Anzeige ↗' && zur.unten && zur.fest, zur);
     await werte(s, "window.__geoeffnet.length = 0; document.getElementById('anzeige-oeffnen').click(); 'ok'");
     await warte(100);
     pruefe('Zur Anzeige: öffnet die Anzeige extern (Plugin)', JSON.stringify(await werte(s, 'window.__geoeffnet')) === JSON.stringify([`https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916`]) && (await werte(s, 'location.pathname')) === '/index.html', await werte(s, 'window.__geoeffnet'));
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     await warte(7000);
-    const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('.ac-kurz')].map((e) => e.textContent) })");
+    const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('#ac-panel .ac-zeilen summary')].map((e) => e.textContent) })");
     pruefe('Datenbank-Abgleich fertig', /Datenbank/.test(nachAbgleich.abgleich || '') && !/läuft/.test(nachAbgleich.abgleich || ''), nachAbgleich);
     const suchAnfragen = anfragen.filter((a) => a.url.includes('s-suchanfrage.html'));
     pruefe('Preisvergleich automatisch gesucht (genau 1 Abruf)', suchAnfragen.length === 1, anfragen.map((a) => a.url));
-    pruefe('Kurzzeile Preisvergleich', nachAbgleich.kurz.some((k) => /Preisvergleich/.test(k)), nachAbgleich);
+    pruefe('Zeilen: Preisvergleich, weitere Anzeigen, Datenbank', nachAbgleich.kurz.length === 3 && /^Preisvergleich/.test(nachAbgleich.kurz[0]) && /^Weitere Anzeigen/.test(nachAbgleich.kurz[1]) && /^Datenbank/.test(nachAbgleich.kurz[2]), nachAbgleich);
+    const tipps = await werte(s, "({ ueber: document.querySelector('#ac-panel .ac-tipps-abschnitt h3')?.textContent, zahl: document.querySelectorAll('#ac-panel .ac-tipps li').length, nachGruenden: document.querySelector('#ac-panel .ac-gruende-abschnitt')?.nextElementSibling?.classList.contains('ac-tipps-abschnitt'), ampel: document.body.dataset.stufe })");
+    pruefe('„Was jetzt?“ direkt unter den Gründen (nur gelb/rot)', tipps.ampel === 'gruen' ? !tipps.ueber : tipps.ueber === 'Was jetzt?' && tipps.zahl >= 1 && tipps.zahl <= 3 && tipps.nachGruenden, tipps);
     await foto(s, '2-ergebnis');
 
     // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei gleichem Foto und Text, öffnet außerhalb der App
@@ -275,16 +309,16 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
 
     // ---------- Abschnitte starten zugeklappt ----------
     const offeneAbschnitte = () => werte(s, "[...document.querySelectorAll('#ac-panel .ac-klapp')].map((d) => d.open)");
-    pruefe('Abschnitte starten zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false]', await offeneAbschnitte());
+    pruefe('Abschnitte starten zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false,false]', await offeneAbschnitte());
 
     // ---------- Rückmeldung "Passt" / "Falsch bewertet" ----------
-    const melden = () => werte(s, "(() => { const a = document.querySelector('#ac-panel .ac-melden'); return a ? { text: a.textContent, knoepfe: [...a.querySelectorAll('button')].map((b) => b.textContent), formular: !!a.querySelector('textarea'), fehler: a.querySelector('[role=alert]:not([hidden])')?.textContent ?? null } : null; })()");
-    const knopf = (auswahl) => werte(s, `document.querySelector('#ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
+    const melden = () => werte(s, "(() => { const teile = [document.querySelector('#ergebnis-kopf .ac-melde-zeile'), document.querySelector('#ac-panel .ac-melden')].filter(Boolean); if (!teile.length) return null; const hinweis = document.querySelector('#ac-panel .ac-melde-hinweis')?.textContent ?? ''; return { text: teile.map((a) => a.textContent).join(''), hinweis, knoepfe: teile.flatMap((a) => [...a.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.textContent)), formular: teile.some((a) => !!a.querySelector('textarea')), fehler: teile.map((a) => a.querySelector('[role=alert]:not([hidden])')?.textContent).find(Boolean) ?? null }; })()");
+    const knopf = (auswahl) => werte(s, `document.querySelector('#ergebnis-kopf ${auswahl}, #ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
     let mz = await melden();
-    pruefe('Melden: Frage, zwei Knöpfe und Hinweis', mz && mz.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet' && mz.text.startsWith('Stimmt die Einschätzung?') && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
-    const lage = await werte(s, "(() => { const f = (x) => getComputedStyle(document.querySelector('#ac-panel ' + x)); const reihe = [...document.querySelector('#ac-panel .ac-inhalt').children].map((c) => c.classList[c.classList.length - 1] || c.tagName); return { reihe: reihe.slice(0, 3), passt: f('.ac-melde-passt').backgroundColor, falsch: f('.ac-melde-falsch').backgroundColor, knopf: parseFloat(f('.ac-melde-passt').fontSize), zahl: parseFloat(f('.ac-zahl').fontSize), unten: document.querySelector('#ac-panel .ac-melde-falsch').getBoundingClientRect().bottom, hoehe: window.innerHeight }; })()");
-    pruefe('Melden: direkt unter Score und Titel, vor den Gründen', lage.reihe.join() === 'ac-titel,ac-melden,ac-gruende-abschnitt', lage.reihe);
-    pruefe('Melden: grün und rot hinterlegt, kleiner als der Score', lage.passt === 'rgb(229, 242, 233)' && lage.falsch === 'rgb(251, 233, 231)' && lage.knopf < lage.zahl, lage);
+    pruefe('Melden: Frage, zwei Knöpfe und Hinweis', mz && mz.knoepfe.join('|') === 'Passt|Falsch bewertet' && mz.text === 'Stimmt die Einschätzung?' && mz.hinweis === 'Die Anzeigedaten werden zur Prüfung mitgesendet.', mz);
+    const lage = await werte(s, "(() => { const f = (x) => document.querySelector('#ergebnis-kopf ' + x); const r = f('.ac-melde-passt').getBoundingClientRect(); return { imKopf: !!f('.ac-melde-zeile') && !document.querySelector('#ac-panel .ac-melde-zeile'), groesse: [r.width, r.height], radius: getComputedStyle(f('.ac-melde-passt')).borderRadius, hinter: getComputedStyle(f('.ac-melde-passt')).backgroundColor, passt: getComputedStyle(f('.ac-melde-passt')).color, falsch: getComputedStyle(f('.ac-melde-falsch')).color, svg: !!f('.ac-melde-passt svg') && f('.ac-melde-passt').textContent === '', unten: f('.ac-melde-falsch').getBoundingClientRect().bottom, hoehe: window.innerHeight }; })()");
+    pruefe('Melden: Zeile im Kopf, weiße Symbolknöpfe 44 × 44', lage.imKopf && lage.groesse.join() === '44,44' && lage.radius === '10px' && lage.hinter === 'rgb(255, 255, 255)' && lage.svg, lage);
+    pruefe('Melden: Haken grün, X rot', lage.passt === 'rgb(47, 122, 82)' && lage.falsch === 'rgb(165, 72, 63)', lage);
     pruefe('Melden: ohne Scrollen sichtbar', lage.unten < lage.hoehe, lage);
     await foto(s, 'melden-zeile');
     // Aufgeklappter Abschnitt bleibt beim Neuzeichnen offen
@@ -293,9 +327,9 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await knopf('.ac-melde-falsch');
     await warte(400);
     mz = await melden();
-    pruefe('Melden: Formular klappt unter den Knöpfen auf', mz.formular && mz.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet|Senden|Abbrechen' && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
-    pruefe('Melden: „Falsch bewertet“ als aufgeklappt markiert', await werte(s, "document.querySelector('#ac-panel .ac-melde-falsch').getAttribute('aria-expanded') === 'true'"));
-    pruefe('Abschnitt bleibt beim Neuzeichnen offen', JSON.stringify(await offeneAbschnitte()) === '[true,false]', await offeneAbschnitte());
+    pruefe('Melden: Formular klappt unter dem Kopf auf', mz.formular && mz.knoepfe.join('|') === 'Passt|Falsch bewertet|Senden|Abbrechen' && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
+    pruefe('Melden: „Falsch bewertet“ als aufgeklappt markiert', await werte(s, "document.querySelector('#ergebnis-kopf .ac-melde-falsch').getAttribute('aria-expanded') === 'true'"));
+    pruefe('Abschnitt bleibt beim Neuzeichnen offen', JSON.stringify(await offeneAbschnitte()) === '[true,false,false]', await offeneAbschnitte());
     await knopf('.ac-melde-falsch');
     await warte(400);
     pruefe('Melden: zweiter Klick klappt zu', !(await melden()).formular);
@@ -342,7 +376,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const neu = anfragen.slice(vorher).map((a) => a.url);
     pruefe('Zweites Öffnen: Suche aus dem Speicher', !neu.some((u) => u.includes('s-suchanfrage')) && neu.some((u) => u.includes('/s-anzeige/')), neu);
     pruefe('Zweites Öffnen: Rückmeldung gemerkt', /Danke für dein Feedback!/.test((await melden())?.text ?? ''));
-    pruefe('Zweites Öffnen: Abschnitte wieder zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false]', await offeneAbschnitte());
+    pruefe('Zweites Öffnen: Abschnitte wieder zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false,false]', await offeneAbschnitte());
     await knopf('.ac-link');
     await warte(300);
     mz = await melden();
@@ -361,11 +395,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     // Nur die Nummer (Weiterleitung) und gelöschte Anzeige
     await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = 'Anzeigennr.: ${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(1200);
-    pruefe('Nur Nummer: Anzeige gelesen', await werte(s, "!!document.querySelector('#ac-panel .ac-titel')"));
+    pruefe('Nur Nummer: Anzeige gelesen', await werte(s, "!!document.querySelector('#ergebnis-kopf .ac-titel')"));
     await werte(s, "document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '9999999999'; document.querySelector('#eingabe button').click(); 'ok'");
     await warte(2500); // 2 s Mindestabstand zwischen zwei Seitenabrufen
     pruefe('Gelöscht: Meldung', /nicht gefunden/.test(await werte(s, "document.querySelector('#ac-panel .ac-leer')?.textContent || ''")));
-    pruefe('Gelöscht: kein „Zur Anzeige“', await werte(s, "document.getElementById('anzeige-oeffnen').hidden"));
+    pruefe('Gelöscht: kein „Zur Anzeige“, Kopf neutral', await werte(s, "document.getElementById('fussleiste').hidden && !document.body.dataset.stufe && document.getElementById('ergebnis-kopf').hidden"));
     // Wieder eine lesbare Anzeige für die Darstellung im dunklen Schema
     await werte(s, `document.getElementById('neue-pruefung').click(); document.getElementById('link').value = '${ID}'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(1200);
@@ -388,8 +422,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await foto(s, '4-einstellungen-dunkel');
     await werte(s, 'window.__zurueck(); "ok"');
     await warte(400);
-    const panelDunkel = await werte(s, "(() => { const p = document.getElementById('ac-panel'); const st = getComputedStyle(p); return { klasse: p.classList.contains('ac-dunkel'), hinter: st.backgroundColor, ampel: getComputedStyle(p.querySelector('.ac-urteil')).color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
-    pruefe('Dunkel: Panel und Bildersuche im dunklen Schema, Ampel hell', panelDunkel.klasse && panelDunkel.leiste && panelDunkel.hinter === 'rgb(30, 33, 37)' && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(panelDunkel.ampel), panelDunkel);
+    const panelDunkel = await werte(s, "(() => { const p = document.getElementById('ac-panel'); return { klasse: p.classList.contains('ac-dunkel'), karte: getComputedStyle(p.querySelector('.ac-karte')).backgroundColor, kopf: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: getComputedStyle(document.getElementById('fussleiste')).backgroundColor, zur: [getComputedStyle(document.getElementById('anzeige-oeffnen')).backgroundColor, getComputedStyle(document.getElementById('anzeige-oeffnen')).color], punkte: getComputedStyle(p.querySelector('.ac-risiko .ac-punkte') || p.querySelector('.ac-punkte')).color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+    pruefe('Dunkel: Karten dunkel, Kopf in Stufenfarbe, „Zur Anzeige“ hell', panelDunkel.klasse && panelDunkel.leiste && panelDunkel.karte === 'rgb(30, 33, 37)' && ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(panelDunkel.kopf) && panelDunkel.fuss === 'rgb(30, 33, 37)' && panelDunkel.zur.join() === 'rgb(230, 231, 233),rgb(28, 31, 35)', panelDunkel);
     await foto(s, '3-ergebnis-dunkel');
     await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
     await warte(300);

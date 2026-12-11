@@ -130,5 +130,185 @@
         "content": "$2"
       }
     }
+  },
+  "appZeilePreis": {
+    "message": "Preisvergleich"
+  },
+  "appWertPreis": {
+    "message": "Ø $P1$ · $P2$ Angebote",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertPreisAndere": {
+    "message": "Ø $P1$ · $P2$ Angebote (andere Nutzer)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertPreisFoto": {
+    "message": "Ø $P1$ · $P2$ mit gleichem Foto",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertZuWenige": {
+    "message": "nur $P1$ Angebote",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertUnsicher": {
+    "message": "unsicher"
+  },
+  "appWertLaeuft": {
+    "message": "läuft …"
+  },
+  "appWertWartet": {
+    "message": "startet gleich"
+  },
+  "appWertOffen": {
+    "message": "noch nicht"
+  },
+  "appWertFehler": {
+    "message": "nicht möglich"
+  },
+  "appWertGeprueft": {
+    "message": "$P1$ geprüft",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertKeine": {
+    "message": "keine"
+  },
+  "appWertNichtGeprueft": {
+    "message": "nicht geprüft"
+  },
+  "appWertTreffer": {
+    "message": "$P1$ Treffer",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertKeineTreffer": {
+    "message": "keine Treffer"
+  },
+  "appWertAus": {
+    "message": "aus"
+  },
+  "introLinkpruefung": {
+    "message": "Neu: Auch Links aus dem Chat prüft TagCheck – teilen oder einfügen."
+  },
+  "appLinkTitel": {
+    "message": "Link aus dem Chat prüfen"
+  },
+  "appLinkErklaerung": {
+    "message": "Jemand schickt dir einen Link, um eine Zahlung zu „bestätigen“? Füge die Nachricht hier ein. Der Link wird nicht geöffnet."
+  },
+  "appLinkLabel": {
+    "message": "Nachricht oder Link"
+  },
+  "appLinkPlatzhalter": {
+    "message": "z. B. „Zahlung erhalten – hier bestätigen: …“"
+  },
+  "appLinkPruefen": {
+    "message": "Link prüfen"
+  },
+  "appLinkKeiner": {
+    "message": "In diesem Text ist kein Link zu finden."
+  },
+  "appLinkUntertitel": {
+    "message": "Link-Prüfung"
+  },
+  "appLinkMehrere": {
+    "message": "$P1$ Adressen geprüft",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appLinkLokal": {
+    "message": "Geprüft wird nur die Adresse, direkt auf deinem Handy. Der Link wird nicht geöffnet, nichts wird gesendet oder gespeichert."
+  },
+  "appLinkNeu": {
+    "message": "Weiteren Link prüfen"
+  },
+  "linkStufeEcht": {
+    "message": "Echte Kleinanzeigen-Adresse"
+  },
+  "linkStufePaypal": {
+    "message": "Echte PayPal-Seite"
+  },
+  "linkStufeFalsch": {
+    "message": "Nachgemachte Adresse"
+  },
+  "linkStufeKurz": {
+    "message": "Kurzlink – Ziel unbekannt"
+  },
+  "linkStufeFremd": {
+    "message": "Keine Kleinanzeigen-Seite"
+  },
+  "linkGrundEcht": {
+    "message": "Um Geld zu empfangen, musst du nie Kartendaten eingeben."
+  },
+  "linkGrundPaypal": {
+    "message": "Echte PayPal-Seite – aber Vorsicht bei „Freunde und Familie“."
+  },
+  "linkGrundMarke": {
+    "message": "Die Adresse enthält „$P1$“, gehört aber nicht zur echten Seite.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkGrundTippfehler": {
+    "message": "Die Adresse sieht aus wie kleinanzeigen.de, ist aber anders geschrieben."
+  },
+  "linkGrundPunycode": {
+    "message": "Die Adresse enthält Zeichen, die nur wie normale Buchstaben aussehen."
+  },
+  "linkGrundAt": {
+    "message": "Alles vor dem @ ist Tarnung – die Seite gehört zu $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkGrundKurzlink": {
+    "message": "Wohin dieser Kurzlink führt, ist nicht zu sehen. Nicht öffnen, nichts eingeben."
+  },
+  "linkGrundIp": {
+    "message": "Statt eines Namens steht hier nur eine Zahlenfolge (IP-Adresse). Nicht öffnen, nichts eingeben."
+  },
+  "linkGrundFremd": {
+    "message": "Zahlungen bei Kleinanzeigen laufen nur in der Kleinanzeigen-App oder auf kleinanzeigen.de – nie über fremde Seiten."
+  },
+  "linkFalschWarnung": {
+    "message": "Diese Seite gibt sich als Kleinanzeigen aus, ist es aber nicht. Nichts eingeben, nicht bezahlen."
   }
 }

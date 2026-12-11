@@ -6,6 +6,12 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.8.4 (Webseite) – 12.12.2026
+
+- Hilfeseite der App (`app.html`, DE/EN): neuer Abschnitt „Link aus dem Chat prüfen“, Hinweis auf „Was jetzt?“,
+  Bildschirmfotos `assets/app-*.webp` im neuen Design (erzeugt von `tools/playstore-grafiken.cjs`), dazu
+  `app-link(-en).webp`. „Was ist neu?“ mit den Punkten von Erweiterung 1.5.0 / App 1.6.0.
+
 ## Backend 1.8.3 (Webseite) – 09.12.2026
 
 - **Firefox-Link:** Die Firefox-Erweiterung ist bei addons.mozilla.org freigegeben. Der Knopf „Für Firefox“ auf der
@@ -21,16 +27,37 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   Abzeichen sogar gegen „keine Abzeichen“ (Meldung #37). Test: `tests/faelle/meldung-37.json`.
 - `tools/nachrechnen.cjs`: Ein „Original“-Foto-Treffer mit älterer Gegen-Anzeige stammt aus der Verkäuferliste und wird
   nicht mehr als eigenes Foto nachgebaut (Meldung #32 wurde sonst fälschlich zu +35 und rot).
+- **„Was jetzt?“** (`core/tipps.js`, App und Erweiterung): Bei Gelb und Rot stehen direkt unter den Gründen bis zu
+  3 konkrete Tipps zu den schwersten Gründen (F&F, Kontaktdaten, Vorkasse, Preis/gehacktes Konto, fremdes Foto/Text,
+  Abhol-Versand-Muster, Zeitdruck), sonst ein allgemeiner Tipp. Test: `tests/node/tipps.cjs`.
+- **App: neues Ergebnis-Design** (nur App, Option `app: true` in `AC.ansicht.erzeuge`; die Erweiterung bleibt bis auf
+  „Was jetzt?“ unverändert): fester Kopf in der Stufenfarbe (rot `#b0564c`, gelb `#8c6418`, grün `#3b7a5a`, weiße
+  Schrift ≥ 4,5:1) mit Urteil, Titel, Score (56 px) und der Rückmeldung als zwei Symbolknöpfe (Haken/X); Inhalt als
+  Karten (Gründe mit Punkten links, „Was jetzt?“, zweispaltige Zeilen Preisvergleich / Weitere Anzeigen / Datenbank);
+  feste Fußleiste mit „Zur Anzeige“. Einführung: Ergebnisbild im neuen Stil.
+- **App: Link-Prüfung gegen Chat-Phishing** (`core/linkpruefung.js`, reine Logik ohne Netzabruf): Geteilter Text ohne
+  Anzeigenlink bzw. das neue Feld „Link aus dem Chat prüfen“ auf dem Startbildschirm stuft jede Adresse ein – echt
+  (kleinanzeigen.de und Subdomains, PayPal mit Hinweis), nachgemacht (Markenwörter, Tippfehler bis Levenshtein 2,
+  Punycode, @-Trick), Kurzlink/IP oder fremde Seite. Die Adresse erscheint nur als Text, der Host hervorgehoben.
+  Test: `tests/node/linkpruefung.cjs` (44 Fälle), `tests/chrome/app.cjs`.
+- `tools/playstore-grafiken.cjs`: Screenshots im neuen Design, neu `screenshot-5-linkpruefung.png` und die
+  Bilder der Hilfeseite `website/assets/app-*.webp`; `TAGCHECK_VORSCHAU=<ordner>` legt zusätzlich Vorschaubilder ab.
 
 ### Für Nutzer
 
+- App: Neues, übersichtlicheres Ergebnis – die Farbe oben zeigt sofort, wie die Anzeige eingeschätzt wird, und die Bewertung ist immer sichtbar.
+- App: Neue Link-Prüfung – schickt dir jemand im Chat einen Link „Zahlung erhalten – hier bestätigen“, zeigt TagCheck, ob die Seite echt ist.
+- Neu „Was jetzt?“: Bei Gelb und Rot stehen unter den Gründen konkrete Tipps, wie du dich schützt.
+- Schlechte Bewertungen des Verkäufers fließen jetzt in die Einschätzung ein.
 - Weniger Fehlalarme bei günstigen Artikeln: Ein paar Euro unter dem Marktpreis lösen keinen Preisalarm mehr aus.
-- Verkäufer mit „Na ja Zufriedenheit“ werden als Warnsignal gewertet.
 
 ### For users
 
+- App: new, clearer result – the colour at the top shows the assessment at a glance, and the rating buttons are always visible.
+- App: new link check – if someone sends you a “Payment received – confirm here” link in the chat, TagCheck shows whether the site is real.
+- New “What now?”: for yellow and red, concrete tips on how to protect yourself appear below the reasons.
+- Poor seller ratings now count towards the assessment.
 - Fewer false alarms for cheap items: a few euros below the market price no longer trigger a price alert.
-- Sellers with “Na ja” satisfaction ratings now count as a warning sign.
 
 ## Backend 1.8.2 (Webseite) – 07.12.2026
 

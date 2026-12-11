@@ -130,5 +130,185 @@
         "content": "$2"
       }
     }
+  },
+  "appZeilePreis": {
+    "message": "Price comparison"
+  },
+  "appWertPreis": {
+    "message": "Ø $P1$ · $P2$ offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertPreisAndere": {
+    "message": "Ø $P1$ · $P2$ offers (other users)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertPreisFoto": {
+    "message": "Ø $P1$ · $P2$ with the same photo",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "appWertZuWenige": {
+    "message": "only $P1$ offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertUnsicher": {
+    "message": "uncertain"
+  },
+  "appWertLaeuft": {
+    "message": "running …"
+  },
+  "appWertWartet": {
+    "message": "starting soon"
+  },
+  "appWertOffen": {
+    "message": "not yet"
+  },
+  "appWertFehler": {
+    "message": "not possible"
+  },
+  "appWertGeprueft": {
+    "message": "$P1$ checked",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertKeine": {
+    "message": "none"
+  },
+  "appWertNichtGeprueft": {
+    "message": "not checked"
+  },
+  "appWertTreffer": {
+    "message": "$P1$ matches",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appWertKeineTreffer": {
+    "message": "no matches"
+  },
+  "appWertAus": {
+    "message": "off"
+  },
+  "introLinkpruefung": {
+    "message": "New: TagCheck also checks links from the chat – share or paste them."
+  },
+  "appLinkTitel": {
+    "message": "Check a link from the chat"
+  },
+  "appLinkErklaerung": {
+    "message": "Someone sends you a link to “confirm” a payment? Paste the message here. The link is not opened."
+  },
+  "appLinkLabel": {
+    "message": "Message or link"
+  },
+  "appLinkPlatzhalter": {
+    "message": "e.g. “Payment received – confirm here: …”"
+  },
+  "appLinkPruefen": {
+    "message": "Check link"
+  },
+  "appLinkKeiner": {
+    "message": "There is no link in this text."
+  },
+  "appLinkUntertitel": {
+    "message": "Link check"
+  },
+  "appLinkMehrere": {
+    "message": "$P1$ addresses checked",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "appLinkLokal": {
+    "message": "Only the address is checked, right on your phone. The link is not opened, nothing is sent or stored."
+  },
+  "appLinkNeu": {
+    "message": "Check another link"
+  },
+  "linkStufeEcht": {
+    "message": "Real Kleinanzeigen address"
+  },
+  "linkStufePaypal": {
+    "message": "Real PayPal site"
+  },
+  "linkStufeFalsch": {
+    "message": "Fake address"
+  },
+  "linkStufeKurz": {
+    "message": "Short link – destination unknown"
+  },
+  "linkStufeFremd": {
+    "message": "Not a Kleinanzeigen site"
+  },
+  "linkGrundEcht": {
+    "message": "To receive money, you never have to enter card details."
+  },
+  "linkGrundPaypal": {
+    "message": "Real PayPal site – but be careful with “Friends and Family”."
+  },
+  "linkGrundMarke": {
+    "message": "The address contains “$P1$” but does not belong to the real site.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkGrundTippfehler": {
+    "message": "The address looks like kleinanzeigen.de but is spelled differently."
+  },
+  "linkGrundPunycode": {
+    "message": "The address contains characters that only look like normal letters."
+  },
+  "linkGrundAt": {
+    "message": "Everything before the @ is a disguise – the site belongs to $P1$.",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "linkGrundKurzlink": {
+    "message": "You can’t see where this short link leads. Don’t open it, don’t enter anything."
+  },
+  "linkGrundIp": {
+    "message": "Instead of a name there is only a number (IP address). Don’t open it, don’t enter anything."
+  },
+  "linkGrundFremd": {
+    "message": "Payments on Kleinanzeigen only happen in the Kleinanzeigen app or on kleinanzeigen.de – never via other sites."
+  },
+  "linkFalschWarnung": {
+    "message": "This site pretends to be Kleinanzeigen, but it isn’t. Don’t enter anything, don’t pay."
   }
 }

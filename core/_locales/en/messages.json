@@ -1339,5 +1339,35 @@
         "content": "$1"
       }
     }
+  },
+  "abschnittWasJetzt": {
+    "message": "What now?"
+  },
+  "tippFreundeFamilie": {
+    "message": "Only buy via “Sicher bezahlen” (secure payment) – never PayPal “Friends and Family”."
+  },
+  "tippChat": {
+    "message": "Stay in the Kleinanzeigen chat, don’t switch to WhatsApp or email."
+  },
+  "tippLink": {
+    "message": "Don’t open links from the listing and don’t enter anything there."
+  },
+  "tippVorkasse": {
+    "message": "Don’t transfer a deposit or reservation fee."
+  },
+  "tippBeweisfoto": {
+    "message": "Ask for a photo with a note showing today’s date – or look at the item in person."
+  },
+  "tippVergleichen": {
+    "message": "Open the other listing and compare the seller and location."
+  },
+  "tippAbholung": {
+    "message": "Insist on pickup at a real address or on “Sicher bezahlen” (secure payment)."
+  },
+  "tippZeitdruck": {
+    "message": "Don’t let yourself be rushed – an honest seller can wait a day."
+  },
+  "tippAllgemein": {
+    "message": "Pay via “Sicher bezahlen” (secure payment) if you can."
   }
 }
