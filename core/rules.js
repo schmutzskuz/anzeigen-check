@@ -18,6 +18,8 @@
     kontoSehrNeu: 20,          // jünger als 30 Tage
     kontoNeu: 8,               // jünger als 6 Monate
     keineAbzeichen: 10,
+    // Bewertungsstufe "Na ja Zufriedenheit" (schlechteste Stufe bei Kleinanzeigen)
+    schlechteBewertung: 10,
     // Textanalyse: Signale im Anzeigentext, zusammen höchstens textMax
     kontaktImText: 15,
     zeitdruck: 10,
@@ -110,6 +112,9 @@
     // Foto-Abgleich bei günstigen Artikeln strenger: verschiedene Fotos desselben Buchs oder
     // Spiels (gleiche Hülle, ähnlicher Bildaufbau) liegen oft bei Abstand 8–10
     billigFotoUnterCent: 3000,
+    // Preisalarm erst, wenn der Preis mindestens so weit unter dem Median liegt (bei einer DVD für 8 €
+    // findet die Suche Staffel-Boxen; um ein paar Euro lohnt sich kein Betrug)
+    preisMinAbstandCent: 3000,
     billigFotoMaxDistanz: 6,
     // "Teuer": Produktbild-Regel und "junges Konto ohne Abzeichen" ab diesem Preis
     teuerAbCent: 30000,
@@ -530,6 +535,9 @@
     if (Array.isArray(ad.abzeichen) && ad.abzeichen.length === 0 && !(verkaeufer.bewertungen > 0)) {
       regel('keine-abzeichen', PUNKTE.keineAbzeichen, t('keineAbzeichen'));
     }
+    if ((ad.abzeichen || []).some((a) => NEGATIVES_ABZEICHEN.test(a))) {
+      regel('schlechte-bewertung', PUNKTE.schlechteBewertung, t('schlechteBewertung'));
+    }
 
     // Textanalyse (Kontaktdaten, Vorkasse, Zeitdruck, Mitleid, Links, Übersetzung, Schreibweise)
     for (const s of textSignale(volltext)) regel(s.id, s.punkte, s.text);
@@ -897,6 +905,7 @@
   function normalePreisPunkte(ad, preisBasis) {
     if (!(preisBasis?.median > 0) || !(ad.preisCent > 0)) return 0;
     const stufen = PUNKTE.preisStufen;
+    if (preisBasis.median - ad.preisCent < GRENZEN.preisMinAbstandCent) return 0;
     const stufe = stufen.findIndex((s) => ad.preisCent < preisBasis.median * s.anteil);
     if (stufe < 0) return 0;
     return stufen[hatZusatzZubehoer(ad) ? Math.max(0, stufe - 1) : stufe].punkte;
@@ -975,7 +984,8 @@
     if (preisPruefbar && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
       preisBasis = { art: 'foto', ...fotoGruppe };
       const stufen = preisStufenFuer(ad);
-      const stufe = stufen.findIndex((s) => ad.preisCent < fotoGruppe.median * s.anteil);
+      const stufe = fotoGruppe.median - ad.preisCent < GRENZEN.preisMinAbstandCent ? -1
+        : stufen.findIndex((s) => ad.preisCent < fotoGruppe.median * s.anteil);
       if (stufe >= 0) {
         const zubehoer = hatZusatzZubehoer(ad);
         regel('preis-auffaellig', stufen[zubehoer ? Math.max(0, stufe - 1) : stufe].punkte,
@@ -993,7 +1003,8 @@
       const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
       if (vergleich) preisBasis = { art: vergleich === s ? 'suche' : 'datenbank', median: vergleich.median, anzahl: vergleich.anzahl };
       const stufen = preisStufenFuer(ad);
-      const stufe = vergleich ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
+      const stufe = vergleich && vergleich.median - ad.preisCent >= GRENZEN.preisMinAbstandCent
+        ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
       if (stufe >= 0) {
         // Mehr Zubehör als die Grundausstattung und trotzdem billiger: eine Stufe härter
         const zubehoer = hatZusatzZubehoer(ad);

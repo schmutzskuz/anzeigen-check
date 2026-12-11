@@ -79,11 +79,18 @@ const istId = (x) => /^\d{6,20}$/.test(String(x ?? ''));
  * Abstand, deshalb: alle Fotos gelten als dasselbe eigene Foto; "fremder Verkäufer"/"Original" =
  * ein Verkäufer, "Herstellerfoto" = je Anzeige ein Verkäufer. Wie viele Sätze ein Textbaustein
  * hatte, steht nur in den gemeldeten Punkten (+25 = mehrere).
+ * Ein "Original"-Treffer mit älterer Gegen-Anzeige kann nicht vom eigenen Foto stammen (dann wäre die
+ * Gegen-Anzeige das Original), sondern nur aus der Verkäuferliste: Er wird nicht nachgebaut und zählt
+ * als nicht nachrechenbar.
  * @returns {{imageMatches, textMatches, satzTreffer, arten: Set<string>}|null} null ohne snapshot.treffer
  */
-function trefferAus(snapshotTreffer, gemeldet, PUNKTE) {
+/** "Original"-Treffer, dessen Gegen-Anzeige älter ist: stammt aus der Verkäuferliste */
+const ausVerkaeuferliste = (x, eigeneId) => x.art === 'foto-original' && istId(eigeneId) && BigInt(x.adId) < BigInt(eigeneId);
+
+function trefferAus(snapshotTreffer, gemeldet, PUNKTE, eigeneId = null) {
   if (!snapshotTreffer || typeof snapshotTreffer !== 'object') return null;
-  const fotos = (Array.isArray(snapshotTreffer.fotos) ? snapshotTreffer.fotos : []).filter((x) => istId(x?.adId) && FOTO_ARTEN.includes(x.art));
+  const fotos = (Array.isArray(snapshotTreffer.fotos) ? snapshotTreffer.fotos : [])
+    .filter((x) => istId(x?.adId) && FOTO_ARTEN.includes(x.art) && !ausVerkaeuferliste(x, eigeneId));
   const texte = (Array.isArray(snapshotTreffer.texte) ? snapshotTreffer.texte : []).filter((x) => istId(x?.adId) && TEXT_ARTEN.includes(x.art));
   const imageMatches = fotos.map((x, i) => ({
     adId: String(x.adId), sameSeller: x.art === 'foto-gleicher-verkaeufer',
@@ -110,7 +117,7 @@ function trefferWegfall(snapshotTreffer, ad, gruendeJetzt, AC) {
   const grenze = `unter ${(G.billigFotoUnterCent / 100).toLocaleString('de-DE')} €`;
   const weg = [];
   for (const x of Array.isArray(snapshotTreffer?.fotos) ? snapshotTreffer.fotos : []) {
-    if (!istId(x?.adId) || !FOTO_ARTEN.includes(x.art)) continue;
+    if (!istId(x?.adId) || !FOTO_ARTEN.includes(x.art) || ausVerkaeuferliste(x, ad.anzeigenId)) continue;
     const abstand = Number.isInteger(x.distanz) ? x.distanz : null;
     if (billig && abstand !== null && abstand > G.billigFotoMaxDistanz) weg.push(`Foto-Treffer fällt weg (${grenze}, Abstand ${abstand})`);
     else if (!ids.has(x.art) && x.art !== 'foto-gleicher-verkaeufer') weg.push(`Foto-Treffer fällt weg (Abstand ${abstand ?? '?'})`);
@@ -133,7 +140,7 @@ function nachrechnen(meldung) {
   const snapshot = meldung.snapshot ?? {};
   const preis = snapshot.preis;
   const gemeldet = Array.isArray(meldung.reasons) ? meldung.reasons : [];
-  const ausSnapshot = trefferAus(snapshot.treffer, gemeldet, AC.rules.PUNKTE);
+  const ausSnapshot = trefferAus(snapshot.treffer, gemeldet, AC.rules.PUNKTE, meldung.adId);
   const suchPreis = preis && Number.isInteger(preis.median) && preis.anzahl > 0
     ? { median: preis.median, anzahl: preis.anzahl, kategorie: preis.kategorie ?? null, vonAnderen: preis.vonAnderen === true }
     : null;

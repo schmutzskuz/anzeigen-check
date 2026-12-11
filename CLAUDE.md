@@ -298,7 +298,7 @@ Umgesetzt so:
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
 
-### Android-App (seit 0.1.0, aktuell 1.5.0 Beta, 06.12.2026)
+### Android-App (seit 0.1.0, aktuell 1.6.0 Beta, 12.12.2026)
 - Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
   `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
 - Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
@@ -414,6 +414,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Konto jünger als 30 Tage ohne Abzeichen bei Preis über 150 €: Vertrauens-Score höchstens **60** (gelb), Info „Neues Konto ohne Bewertungen bei einem Preis über 150 €“ | Deckel |
 | Konto jünger als 6 Monate (wenn nicht schon oben) | +8 |
 | Keine Abzeichen / keine Bewertungen | +10 |
+| Schlechte Bewertungen: Abzeichen „Na ja Zufriedenheit“ (seit 1.5.0; zählt auch nicht als gutes Abzeichen) | +10 |
 | **Textanalyse** (zusammen höchstens +30, schwerste zuerst; Gekürztes bleibt als Info sichtbar): | |
 | – Telefonnummer, E-Mail, WhatsApp, Telegram oder Signal im Text | +15 |
 | – Vorkasse, Anzahlung, Kaution, „vorab überweisen“, Reservierungsgebühr (nicht verneint; Kaution nicht bei Vermietung) | +15 |
@@ -430,7 +431,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Nur ein Herstellerfoto bei teurem Artikel: genau ein Foto, Preis über 300 €, Foto ist ein Produktbild (Rand je Seite 5 % fast überall gleichfarbig, `istProduktbild` in `hash-image.js`; geprüft im Hintergrund nur in diesem Fall) | +10 |
 | Preisvergleich unsicher: Anzeige teurer als das 3-Fache des Such-Medians oder – nur bei Suche ohne Kategorie – billiger als ein Drittel: Info „Vergleich unsicher – andere Produkte gefunden“, der Such-Median wird nicht gewertet (Datenbank-Median schon) | 0 |
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
-| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“). Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
+| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. **Erst ab 30 € unter dem Median** (seit 1.5.0, `preisMinAbstandCent`; eine DVD für 8 € fand Staffel-Boxen um 31,50 €), gilt auch für die Foto-Preisgruppe und „gehacktes Konto“. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“). Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe **nach den normalen Stufen** (die Neuware-Strenge zählt hierfür nicht, seit 1.3.0) – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm ab −20 (normale Stufen) oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
 | **Neuware bei altem Konto** (1.3.0): Konto älter als 2 Jahre, höchstens 2 Anzeigen online, Preisalarm bei Neuware **ab der −20-Stufe** (unter 75 % des Medians; seit 1.3.1, die −10-Stufe reicht nicht) und **kein** „Sicher bezahlen“/„Direkt kaufen“ → Vertrauens-Score höchstens **69** (Muster gehackter Konten, auch mit Bewertungen), Info „Altes Konto mit wenigen Anzeigen und günstiger Neuware …“ | Deckel |
 | **Wiederverkäufer-Schutz** (1.3.0, „Mydealzer“): Preisalarm ist das einzige Warnsignal (daneben nur keine Abzeichen, ein Foto, viele Anzeigen, allgemeiner Name; nicht bei F&F) und mindestens 2 positive Merkmale, davon mindestens 1 starkes – stark: „Sicher bezahlen“, Bewertungen/gute Abzeichen, mindestens 5 eigene Fotos ohne Foto-Treffer; schwach: Abholung möglich, Rechnung/Garantie im Text („mit Rechnung“, „Rechnung vorhanden“, „Garantie bis …“, „noch 18 Monate Garantie“; nicht verneint), Konto älter als 1 Jahr → Vertrauens-Score mindestens **41**, kein Extrem-Deckel; Info „Günstig, aber Käuferschutz bzw. Bewertungen vorhanden …“ nur, wenn es den Score ändert | Untergrenze |
@@ -749,7 +750,8 @@ Ablauf, wenn ich „Meldungen auswerten“ sage:
    Foto-, Text- und Satz-Treffer aus `snapshot.treffer` nach (Anzeigen-ID, Art, Foto-Abstand; ab Erweiterung 1.2.0)
    und nennt Treffer, die mit den aktuellen Regeln wegfallen, ausdrücklich („Foto-Treffer fällt weg (unter 30 €,
    Abstand 8)“). Ältere Meldungen ohne `snapshot.treffer`: „ohne Treffer nachgerechnet“. Treffer der Verkäuferliste
-   stehen nie in der Momentaufnahme („ohne …“); bei noch online stehenden Anzeigen die Anzeige live prüfen.
+   stehen nur als Anzeigen-ID ohne Abstand in der Momentaufnahme; ein „Original“-Treffer mit älterer Gegen-Anzeige stammt
+   von dort und wird nicht nachgebaut („ohne foto-original“); bei noch online stehenden Anzeigen die Anzeige live prüfen.
 3. **Gruppieren:** nach Urteil und Grund (die Übersicht zählt die Gründe je Urteil). Ein einzelner
    Ausreißer ist kein Anlass für eine Regeländerung; mehrere gleichartige Meldungen schon.
 4. **Ursache finden:** Welche Regel, welche Schwelle, welcher Text löst den Fehler aus? Mit den

@@ -70,6 +70,9 @@
       }
     }
   },
+  "schlechteBewertung": {
+    "message": "Der Anbieter hat schlechte Bewertungen („Na ja Zufriedenheit“)."
+  },
   "keineAbzeichen": {
     "message": "Der Anbieter hat keine Abzeichen und keine Bewertungen."
   },

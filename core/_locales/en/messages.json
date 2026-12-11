@@ -70,6 +70,9 @@
       }
     }
   },
+  "schlechteBewertung": {
+    "message": "The seller has poor ratings (“Na ja” satisfaction)."
+  },
   "keineAbzeichen": {
     "message": "The seller has no badges and no ratings."
   },

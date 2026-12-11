@@ -1,0 +1,83 @@
+{
+  "beschreibung": "Meldung #36: „zu streng“ (chrome 1.4.0), damals Score 45",
+  "hinweis": "erwartet = Ergebnis der Regeln beim Anlegen. Soll sich die Bewertung ändern, hier das gewünschte Ergebnis eintragen und die Regel anpassen, bis der Test grün ist.",
+  "quelle": {
+    "meldung": 36,
+    "urteil": "zu_streng",
+    "client": "chrome",
+    "version": "1.4.0"
+  },
+  "adId": "3585430623",
+  "zeitpunkt": "2026-12-09T22:43:15+00:00",
+  "snapshot": {
+    "anzeige": {
+      "titel": "Der Denver Clan",
+      "preisCent": 800,
+      "preisTyp": "festpreis",
+      "preisVorherCent": null,
+      "eingestellt": "2026-11-29",
+      "kategorie": [
+        "Kleinanzeigen Essen",
+        "Musik, Filme & Bücher",
+        "Film & DVD"
+      ],
+      "kategorieId": "79",
+      "beschreibung": "Kein versand",
+      "bilderAnzahl": 2,
+      "fotoHashes": [
+        "3f3f3f9d6707d59c",
+        "0f8fbfd7edf1e17d"
+      ],
+      "produktbild": null,
+      "abzeichen": [
+        "OK Zufriedenheit"
+      ],
+      "versandMoeglich": false,
+      "nurAbholung": true,
+      "sicherBezahlen": false
+    },
+    "konto": {
+      "aktivSeit": "2011-08-20",
+      "gewerblich": false,
+      "impressum": false,
+      "anzeigenOnline": 34,
+      "bewertungen": 0,
+      "allgemeinerName": false
+    },
+    "preis": {
+      "median": 3150,
+      "anzahl": 8,
+      "kategorie": "79",
+      "suchanfrage": "Denver Clan",
+      "vonAnderen": false,
+      "fotoMedian": null,
+      "fotoAnzahl": null
+    },
+    "treffer": null
+  },
+  "gemeldet": {
+    "score": 45,
+    "gruende": [
+      {
+        "id": "preis-auffaellig",
+        "punkte": 50
+      },
+      {
+        "id": "viele-anzeigen-privat",
+        "punkte": 5
+      },
+      {
+        "id": "preis-wiederverkaeufer",
+        "punkte": 0
+      }
+    ]
+  },
+  "nichtNachrechenbar": [],
+  "erwartet": {
+    "vertrauen": 95,
+    "ampel": "gruen",
+    "gruende": [
+      "viele-anzeigen-privat"
+    ]
+  }
+}

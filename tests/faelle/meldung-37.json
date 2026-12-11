@@ -1,0 +1,71 @@
+{
+  "beschreibung": "Meldung #37: „zu mild“ (android 1.5.0), damals Score 100",
+  "hinweis": "erwartet = Ergebnis der Regeln beim Anlegen. Soll sich die Bewertung ändern, hier das gewünschte Ergebnis eintragen und die Regel anpassen, bis der Test grün ist.",
+  "quelle": {
+    "meldung": 37,
+    "urteil": "zu_mild",
+    "client": "android",
+    "version": "1.5.0"
+  },
+  "adId": "3590661988",
+  "zeitpunkt": "2026-12-10T16:18:27+00:00",
+  "snapshot": {
+    "anzeige": {
+      "titel": "PlayStation 5",
+      "preisCent": 38000,
+      "preisTyp": "festpreis",
+      "preisVorherCent": null,
+      "eingestellt": "2026-12-05",
+      "kategorie": [
+        "Elektronik",
+        "Videospiele"
+      ],
+      "kategorieId": "227",
+      "beschreibung": "Meine PlayStation, fast wie neu das HDMI Kabel und das PlayStation Laufwerk Kabel wird dazugegeben. Es gibt auch noch ein paar Spiele dazu und ein Controller.\nKeine Garantie, keine Rücknahme. Privatverkauf!",
+      "bilderAnzahl": 4,
+      "fotoHashes": [
+        "fffffff7edefefee",
+        "ff8f3b3b6d6ffccf",
+        "3f3f7fbfbf91c79f",
+        "6f6fe7efefefc8c7"
+      ],
+      "produktbild": null,
+      "abzeichen": [
+        "NA JA Zufriedenheit"
+      ],
+      "versandMoeglich": true,
+      "nurAbholung": false,
+      "sicherBezahlen": null
+    },
+    "konto": {
+      "aktivSeit": "2026-05-11",
+      "gewerblich": false,
+      "impressum": null,
+      "anzeigenOnline": null,
+      "bewertungen": null,
+      "allgemeinerName": false
+    },
+    "preis": {
+      "median": 75900,
+      "anzahl": 1,
+      "kategorie": "227",
+      "suchanfrage": "PlayStation 5",
+      "vonAnderen": false,
+      "fotoMedian": null,
+      "fotoAnzahl": null
+    },
+    "treffer": null
+  },
+  "gemeldet": {
+    "score": 100,
+    "gruende": []
+  },
+  "nichtNachrechenbar": [],
+  "erwartet": {
+    "vertrauen": 90,
+    "ampel": "gruen",
+    "gruende": [
+      "schlechte-bewertung"
+    ]
+  }
+}

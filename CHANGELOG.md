@@ -12,6 +12,26 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   Startseite (DE/EN) zeigt jetzt auf https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/, der Hinweis
   „wird gerade geprüft“ ist entfernt.
 
+## Erweiterung 1.5.0, App 1.6.0 (Beta) – 12.12.2026
+
+- **Preisalarm erst ab 30 € unter dem Median** (`GRENZEN.preisMinAbstandCent`, auch Foto-Preisgruppe und „gehacktes
+  Konto“): Bei günstigen Artikeln findet die Suche oft Sammlungen oder Boxen (Meldung #36: eine DVD für 8 € gegen
+  Staffel-Boxen um 31,50 €, vorher −50). Test: `tests/node/regeln-1.5.cjs`, `tests/faelle/meldung-36.json`.
+- **„Na ja Zufriedenheit“** (schlechteste Bewertungsstufe) gibt jetzt −10 (`schlechte-bewertung`); vorher zählte das
+  Abzeichen sogar gegen „keine Abzeichen“ (Meldung #37). Test: `tests/faelle/meldung-37.json`.
+- `tools/nachrechnen.cjs`: Ein „Original“-Foto-Treffer mit älterer Gegen-Anzeige stammt aus der Verkäuferliste und wird
+  nicht mehr als eigenes Foto nachgebaut (Meldung #32 wurde sonst fälschlich zu +35 und rot).
+
+### Für Nutzer
+
+- Weniger Fehlalarme bei günstigen Artikeln: Ein paar Euro unter dem Marktpreis lösen keinen Preisalarm mehr aus.
+- Verkäufer mit „Na ja Zufriedenheit“ werden als Warnsignal gewertet.
+
+### For users
+
+- Fewer false alarms for cheap items: a few euros below the market price no longer trigger a price alert.
+- Sellers with “Na ja” satisfaction ratings now count as a warning sign.
+
 ## Backend 1.8.2 (Webseite) – 07.12.2026
 
 - **Hauptadresse ohne www:** Nach der Tester-Anmeldung leitet der Server auf `https://tagcheck.info/…` zurück.

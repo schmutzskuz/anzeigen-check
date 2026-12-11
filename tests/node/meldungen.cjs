@@ -85,6 +85,9 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   pruefe('Treffer: 5 €, Abstand 8 → fällt weg mit Begründung', [hat(billig, 'foto-fremder-verkaeufer'), billig.trefferWeg, billig.nichtNachrechenbar], [false, ['Foto-Treffer fällt weg (unter 30 €, Abstand 8)'], []]);
   pruefe('Treffer: 5 €, Abstand 6 → Foto zählt', hat(nachrechnen(basis(500, foto(6), fotoGrund)), 'foto-fremder-verkaeufer'), true);
   pruefe('Treffer: Original (Gegen-Anzeige neuer)', hat(nachrechnen(basis(8500, foto(3, 'foto-original', '3700000001'))), 'foto-original'), true);
+  // Original mit älterer Gegen-Anzeige stammt aus der Verkäuferliste: nicht als eigenes Foto (+35) nachbauen
+  const liste = nachrechnen(basis(8500, foto(null, 'foto-original', '3000000001'), [{ id: 'foto-original', punkte: 15 }]));
+  pruefe('Treffer: Original aus der Verkäuferliste wird nicht zu +35', [hat(liste, 'foto-fremder-verkaeufer'), liste.nichtNachrechenbar, liste.trefferWeg], [false, ['foto-original'], []]);
   pruefe('Treffer: Herstellerfoto (zwei Anzeigen)', hat(nachrechnen(basis(8500, { fotos: [{ adId: '3500000001', distanz: 2, art: 'herstellerfoto' }, { adId: '3500000002', distanz: 3, art: 'herstellerfoto' }], texte: [] })), 'herstellerfoto'), true);
   pruefe('Treffer: gleicher Text', hat(nachrechnen(basis(8500, { fotos: [], texte: [{ adId: '3500000003', art: 'text-fremder-verkaeufer' }] })), 'text-fremder-verkaeufer'), true);
   const satz = (punkte) => nachrechnen(basis(8500, { fotos: [], texte: [{ adId: '3500000004', art: 'textbaustein' }] }, [{ id: 'textbaustein', punkte }])).gruende.find((g) => g.id === 'textbaustein')?.punkte;
