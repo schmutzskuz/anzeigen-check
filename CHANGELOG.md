@@ -6,6 +6,41 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.9.3 (Webseite) – 12.12.2026
+
+- Startseite (DE/EN, Desktop und Handy, alle drei Stufen): Das gezeichnete Browser-Panel in der Bühne zeigt jetzt das
+  neue Panel der Erweiterung 1.5.1, verkleinert wie in `docs/design/panel-entwurf-*.dc.html` – farbiger Kopf mit
+  „TagCheck“, Urteil, Titel, Score „/100“ und Haken/X, darunter graue Fläche mit Gründe-Karte. Browserfenster und
+  Bühne sonst unverändert.
+- Geprüft: Keine weiteren Bilder der Webseite oder in `docs/` zeigen das alte Panel (`og.png` und die Promo-Grafik
+  zeigen nur das Logo, `app-*.webp` und `docs/playstore/` die unveränderte App).
+
+## Erweiterung 1.5.1 – 12.12.2026
+
+Nur die Erweiterung; die App bleibt unverändert (kein App-Release, App-Bilder vorher/nachher pixelgleich verglichen).
+
+- **Panel im Design der App** (Vorlage `docs/design/panel-entwurf-hell|dunkel|rot.dc.html`): farbiger Kopf in der
+  Stufenfarbe (rot `#b0564c`, gelb `#8c6418`, grün `#3b7a5a`, während der Prüfung `#1e2b3c`) mit „TagCheck“ und
+  Einklapp-Knopf, Urteil und Titel links, Score groß rechts („/100“), darunter „Stimmt die Einschätzung?“ mit zwei
+  weißen Knöpfen Haken/X (Inline-SVG mit aria-label; die Emojis 👍 👎 entfallen). Der Hinweis zum Mitsenden steht erst
+  im aufgeklappten Formular. Inhalt als Karten auf grauer Fläche: Gründe (Punkte links in Stufenfarbe), „Was jetzt?“,
+  Zeilen Preisvergleich / Weitere Anzeigen / Datenbank mit kurzem Ergebnis rechts („Ø 630 € · 19 Angebote“,
+  „nicht geprüft“, „keine Treffer“), weiter aufklappbar mit den bisherigen Inhalten. Dunkel: Kopf bleibt farbig,
+  Fläche `#17191c`, Karten `#24282d`. Kontraste ≥ 4,5:1 (weiß auf Kopf 4,9–14,3:1).
+- Stile der Erweiterung in eigener Datei `extension/src/panel.css` (nur `#ac-panel.ac-erw`); `core/panel.css` ohne die
+  alten Kopf- und Melde-Stile. Das Status-Icon im Panel-Kopf entfällt (Toolbar-Icon bleibt).
+- Toolbar-Popup: Kopf im selben Stil (Stufenfarbe, Urteil, Titel, Score).
+- Texte `kurzPreis*`/`kurzVerkaeufer*` ersetzt durch `zeilePreis` und `wert*` (DE/EN).
+- Store-Screenshots `docs/store/1-gruen.png`, `2-gelb.png`, `3-rot.png` neu.
+
+### Für Nutzer
+
+- Erweiterung: Das Ergebnis sieht jetzt aus wie in der App – mit farbigem Kopf und Haken/X zum Bewerten.
+
+### For users
+
+- Extension: The result now looks like in the app – with a coloured header and tick/cross to rate it.
+
 ## Backend 1.9.2 (Webseite) – 12.12.2026
 
 - Handy-Bühne der Startseite (< 820 px): Das kompakte Telefon hat jetzt die Proportionen des Desktop-Geräts (300 : 620)

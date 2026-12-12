@@ -1059,83 +1059,6 @@
   "abholVersandZeitdruck": {
     "message": "Dazu Zeitdruck („solange das Inserat aktiv ist“, „zeitnah“, „ohne Reservierung“)."
   },
-  "kurzPreisOk": {
-    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ vergleichbare Angebote",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisAndere": {
-    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ vergleichbare Angebote (von anderen Nutzern)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisFoto": {
-    "message": "Preisvergleich durchgeführt · Marktpreis Ø $P1$ · $P2$ Anzeigen mit gleichem Foto",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisZuWenige": {
-    "message": "Preisvergleich: nur $P1$ vergleichbare Angebote, zu wenige",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzPreisUnsicher": {
-    "message": "Preisvergleich: Vergleich unsicher – andere Produkte gefunden"
-  },
-  "kurzPreisLaeuft": {
-    "message": "Preisvergleich läuft …"
-  },
-  "kurzPreisOffen": {
-    "message": "Preisvergleich noch nicht durchgeführt"
-  },
-  "kurzPreisMeldung": {
-    "message": "Preisvergleich nicht möglich: $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzVerkaeuferGeprueft": {
-    "message": "$P1$ weitere Anzeigen des Verkäufers geprüft",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzVerkaeuferLaeuft": {
-    "message": "Weitere Anzeigen des Verkäufers werden geprüft …"
-  },
-  "kurzVerkaeuferOffen": {
-    "message": "$P1$ – nicht geprüft",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "marktVonAnderen": {
     "message": "Marktpreis von anderen Nutzern (vor etwa $P1$ Std. ermittelt) – ohne eigene Suche. Für die Vergleichsangebote und den Foto-Abgleich selbst suchen:",
     "placeholders": {
@@ -1151,15 +1074,6 @@
         "content": "$1"
       }
     }
-  },
-  "kurzPreisWartet": {
-    "message": "Preisvergleich startet gleich …"
-  },
-  "kurzVerkaeuferKeine": {
-    "message": "Keine weiteren Anzeigen des Verkäufers"
-  },
-  "kurzVerkaeuferEine": {
-    "message": "1 weitere Anzeige des Verkäufers geprüft"
   },
   "abschnittErweitert": {
     "message": "Erweitert"
@@ -1369,5 +1283,95 @@
   },
   "tippAllgemein": {
     "message": "Bezahle möglichst über „Sicher bezahlen“."
+  },
+  "zeilePreis": {
+    "message": "Preisvergleich"
+  },
+  "wertPreis": {
+    "message": "Ø $P1$ · $P2$ Angebote",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertPreisAndere": {
+    "message": "Ø $P1$ · $P2$ Angebote (andere Nutzer)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertPreisFoto": {
+    "message": "Ø $P1$ · $P2$ mit gleichem Foto",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertZuWenige": {
+    "message": "nur $P1$ Angebote",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertZuWenigeEins": {
+    "message": "nur 1 Angebot"
+  },
+  "wertUnsicher": {
+    "message": "unsicher"
+  },
+  "wertLaeuft": {
+    "message": "läuft …"
+  },
+  "wertWartet": {
+    "message": "startet gleich"
+  },
+  "wertOffen": {
+    "message": "noch nicht"
+  },
+  "wertFehler": {
+    "message": "nicht möglich"
+  },
+  "wertGeprueft": {
+    "message": "$P1$ geprüft",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertKeine": {
+    "message": "keine"
+  },
+  "wertNichtGeprueft": {
+    "message": "nicht geprüft"
+  },
+  "wertTreffer": {
+    "message": "$P1$ Treffer",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertKeineTreffer": {
+    "message": "keine Treffer"
+  },
+  "wertAus": {
+    "message": "aus"
   }
 }

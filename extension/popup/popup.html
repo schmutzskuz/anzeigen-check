@@ -6,23 +6,23 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <main>
-    <header class="marke">
+  <header class="kopf" id="kopf">
+    <div class="marke">
       <span class="name" data-i18n="appName">TagCheck</span>
       <span class="untertitel" data-i18n="appUntertitel"></span>
-    </header>
-
+    </div>
+    <div class="urteilzeile" id="urteilzeile" hidden>
+      <div class="links">
+        <span id="ampeltext"></span>
+        <span id="titel"></span>
+      </div>
+      <div class="rechts"><span id="zahl"></span><span class="von">/100</span></div>
+    </div>
+  </header>
+  <main>
     <p id="meldung" data-i18n="popupLaden"></p>
 
     <section id="ergebnis" hidden>
-      <div class="kopf">
-        <img id="statusbild" src="../icons/neutral-32.png" width="32" height="32" alt="">
-        <div class="wert">
-          <span class="zahlzeile"><span id="zahl"></span><span class="von">/100</span></span>
-          <span id="ampeltext"></span>
-        </div>
-      </div>
-      <p id="titel"></p>
       <h2 data-i18n="abschnittGruende"></h2>
       <ul id="gruende"></ul>
       <p class="hinweis" data-i18n="hinweisKeinBeweis"></p>

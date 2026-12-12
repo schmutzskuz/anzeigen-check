@@ -109,7 +109,8 @@ const server = require('http').createServer((q, a) => {
   await cdp('Page.enable', {}, tab);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1000, height: 760, deviceScaleFactor: 2, mobile: false }, tab);
   const oeffne = async (nr) => { await cdp('Page.navigate', { url: `https://www.kleinanzeigen.de/s-anzeige/test/${nr}-227-1916` }, tab); await warte(4500); };
-  const melden = () => werte(tab, "(() => { const a = document.querySelector('#ac-panel .ac-melden'); return a ? { text: a.textContent, knoepfe: [...a.querySelectorAll('button')].map((b) => b.textContent), formular: !!a.querySelector('textarea') } : null; })()");
+  // Rückmeldung: Zeile mit Haken/X im farbigen Kopf, Formular bzw. Dank als Karte im Inhalt
+  const melden = () => werte(tab, "(() => { const z = document.querySelector('#ac-panel .ac-melde-zeile'); const k = document.querySelector('#ac-panel .ac-melden'); if (!z && !k) return null; const teile = [z, k].filter(Boolean); return { text: teile.map((e) => e.textContent).join(''), knoepfe: teile.flatMap((e) => [...e.querySelectorAll('button')]).map((b) => b.getAttribute('aria-label') || b.textContent), formular: !!k?.querySelector('textarea'), imKopf: !!z?.closest('.ac-erw-kopf') }; })()");
   const klick = async (auswahl, ms = 700) => { await werte(tab, `document.querySelector('#ac-panel ${auswahl}').click()`); await warte(ms); };
   const offeneAbschnitte = () => werte(tab, "[...document.querySelectorAll('#ac-panel .ac-klapp')].map((d) => d.open).join()");
   const foto = async (name) => {
@@ -120,11 +121,11 @@ const server = require('http').createServer((q, a) => {
 
   await oeffne('3582865528');
   let m = await melden();
-  pruefe('Frage, zwei Knöpfe und Hinweis', m && m.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet' && m.text.startsWith('Stimmt die Einschätzung?') && m.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), m);
-  const lage = await werte(tab, "(() => { const p = (x) => document.querySelector('#ac-panel ' + x); const f = (x) => getComputedStyle(p(x)); const k = (x) => p(x).getBoundingClientRect(); return { reihe: [...p('.ac-inhalt').children].slice(0, 3).map((c) => c.classList[c.classList.length - 1]), passt: f('.ac-melde-passt').backgroundColor, falsch: f('.ac-melde-falsch').backgroundColor, knopf: parseFloat(f('.ac-melde-passt').fontSize), zahl: parseFloat(f('.ac-zahl').fontSize), eineReihe: k('.ac-melde-passt').top === k('.ac-melde-falsch').top, breit: p('.ac-inhalt').scrollWidth - p('.ac-inhalt').clientWidth }; })()");
-  pruefe('direkt unter dem Anzeigentitel, vor den Gründen', lage.reihe.join() === 'ac-titel,ac-melden,ac-gruende-abschnitt', lage.reihe);
-  pruefe('grün und rot hinterlegt, kleiner als der Score, in einer Reihe', lage.passt === 'rgb(229, 242, 233)' && lage.falsch === 'rgb(251, 233, 231)' && lage.knopf < lage.zahl && lage.eineReihe && lage.breit === 0, lage);
-  pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false', await offeneAbschnitte());
+  pruefe('Frage und zwei Knöpfe (Haken/X) im Kopf, Hinweis erst im Formular', m && m.knoepfe.join('|') === 'Passt|Falsch bewertet' && m.text === 'Stimmt die Einschätzung?' && m.imKopf, m);
+  const lage = await werte(tab, "(() => { const p = (x) => document.querySelector('#ac-panel ' + x); const f = (x) => getComputedStyle(p(x)); const k = (x) => p(x).getBoundingClientRect(); return { reihe: [...p('.ac-inhalt').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k !== 'ac-abschnitt' && k !== 'ac-karte')[0]), kopf: f('.ac-erw-kopf').backgroundColor, passt: f('.ac-melde-passt').backgroundColor, haken: f('.ac-melde-passt').color, kreuz: f('.ac-melde-falsch').color, groesse: [k('.ac-melde-passt').width, k('.ac-melde-passt').height], svg: !!p('.ac-melde-passt svg') && !!p('.ac-melde-falsch svg'), eineReihe: k('.ac-melde-passt').top === k('.ac-melde-falsch').top, breit: p('.ac-inhalt').scrollWidth - p('.ac-inhalt').clientWidth }; })()");
+  pruefe('Kopf in Stufenfarbe, Inhalt beginnt mit den Gründen', ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(lage.kopf) && lage.reihe[0] === 'ac-gruende-abschnitt', lage);
+  pruefe('weiße Knöpfe 34 × 34 mit Haken/X als SVG, in einer Reihe', lage.passt === 'rgb(255, 255, 255)' && lage.haken === 'rgb(47, 122, 82)' && lage.kreuz === 'rgb(165, 72, 63)' && lage.groesse.join() === '34,34' && lage.svg && lage.eineReihe && lage.breit === 0, lage);
+  pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false,false', await offeneAbschnitte());
   await foto('1-zeile');
 
   // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei den Gründen mit gleichem Foto bzw. Text
@@ -140,8 +141,8 @@ const server = require('http').createServer((q, a) => {
   await klick('.ac-suche summary', 300);
   await klick('.ac-melde-falsch');
   m = await melden();
-  pruefe('„Falsch bewertet“: Auswahl und Kommentar darunter', m.formular && /zu streng/.test(m.text) && m.knoepfe.join('|') === '👍 Passt|👎 Falsch bewertet|Senden|Abbrechen', m);
-  pruefe('Abschnitt bleibt beim Neuzeichnen offen', (await offeneAbschnitte()) === 'true,false', await offeneAbschnitte());
+  pruefe('„Falsch bewertet“: Auswahl, Kommentar und Hinweis zum Mitsenden', m.formular && /zu streng/.test(m.text) && m.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.') && m.knoepfe.join('|') === 'Passt|Falsch bewertet|Senden|Abbrechen', m);
+  pruefe('Abschnitt bleibt beim Neuzeichnen offen', (await offeneAbschnitte()) === 'true,false,false', await offeneAbschnitte());
   await klick('.ac-melden input[value=zu_mild]', 100);
   await werte(tab, "(() => { const k = document.querySelector('#ac-panel .ac-melde-text'); k.focus(); k.value = 'Preis wirkt zu niedrig.'; k.dispatchEvent(new Event('input')); })()");
   await foto('2-formular');
@@ -158,21 +159,21 @@ const server = require('http').createServer((q, a) => {
   await foto('3-danke');
 
   await oeffne('3582865529');
-  pruefe('andere Anzeige: Abschnitte zugeklappt, Zeile wieder da', (await offeneAbschnitte()) === 'false,false' && (await melden()).knoepfe.length === 2, [await offeneAbschnitte(), await melden()]);
+  pruefe('andere Anzeige: Abschnitte zugeklappt, Zeile wieder da', (await offeneAbschnitte()) === 'false,false,false' && (await melden()).knoepfe.length === 2, [await offeneAbschnitte(), await melden()]);
   await klick('.ac-melde-passt', 1500);
   pruefe('„Passt“: ein Klick sendet', meldungen.length === 2 && meldungen[1].verdict === 'passt' && (await melden()).text.startsWith('Danke für dein Feedback!'), meldungen[1]);
   await oeffne('3582865528');
-  pruefe('nach Neuladen: Dank gemerkt, zugeklappt', (await melden()).text.startsWith('Danke für dein Feedback!') && (await offeneAbschnitte()) === 'false,false', await melden());
+  pruefe('nach Neuladen: Dank gemerkt, zugeklappt', (await melden()).text.startsWith('Danke für dein Feedback!') && (await offeneAbschnitte()) === 'false,false,false', await melden());
 
   // ---------- Hinweis "Neu in Version X" nach einem Update ----------
   const version = await werte(swS, 'chrome.runtime.getManifest().version');
-  const neuZeile = () => werte(tab, "(() => { const a = document.querySelector('#ac-panel .ac-neu'); return a ? { text: a.textContent, offen: a.classList.contains('ac-neu-offen'), punkte: a.querySelectorAll('li').length, vorMelden: a.nextElementSibling?.classList.contains('ac-melden') } : null; })()");
+  const neuZeile = () => werte(tab, "(() => { const a = document.querySelector('#ac-panel .ac-neu'); return a ? { text: a.textContent, offen: a.classList.contains('ac-neu-offen'), punkte: a.querySelectorAll('li').length, vorGruenden: a.nextElementSibling?.classList.contains('ac-gruende-abschnitt') } : null; })()");
   const gespeichertNeu = () => werte(swS, "chrome.storage.local.get('neuHinweis').then((w) => w.neuHinweis ?? null)");
   pruefe('ohne Update kein Hinweis', (await neuZeile()) === null);
   await werte(swS, `chrome.storage.local.set({ neuHinweis: '${version}' })`);
   await oeffne('3582865532');
   let neu = await neuZeile();
-  pruefe('nach Update: dezente Zeile „Neu in Version X – ansehen“ unter dem Titel', neu && neu.text === `Neu in Version ${version} – ansehen×` && !neu.offen && neu.vorMelden, neu);
+  pruefe('nach Update: dezente Zeile „Neu in Version X – ansehen“ über den Gründen', neu && neu.text === `Neu in Version ${version} – ansehen×` && !neu.offen && neu.vorGruenden, neu);
   await foto('5-neu-hinweis');
   await klick('.ac-neu .ac-link');
   neu = await neuZeile();
@@ -194,14 +195,14 @@ const server = require('http').createServer((q, a) => {
   // ---------- Darstellung dunkel ----------
   await werte(swS, "chrome.storage.local.set({ darstellung: 'dunkel' })");
   await oeffne('3582865536');
-  const farben = () => werte(tab, "(() => { const p = document.getElementById('ac-panel'); const f = (x) => getComputedStyle(p.querySelector(x)); return { dunkel: p.classList.contains('ac-dunkel'), hinter: getComputedStyle(p).backgroundColor, text: getComputedStyle(p).color, ampel: f('.ac-urteil').color, passt: f('.ac-melde-passt').backgroundColor, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+  const farben = () => werte(tab, "(() => { const p = document.getElementById('ac-panel'); const f = (x) => getComputedStyle(p.querySelector(x)); return { dunkel: p.classList.contains('ac-dunkel'), hinter: getComputedStyle(p).backgroundColor, karte: f('.ac-karte').backgroundColor, text: f('.ac-grund').color, kopf: f('.ac-erw-kopf').backgroundColor, punkte: f('.ac-punkte').color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
   let fa = await farben();
-  pruefe('dunkel: Panel und Bildersuche dunkel, Text und Ampel hell', fa.dunkel && fa.leiste && fa.hinter === 'rgb(30, 33, 37)' && fa.text === 'rgb(230, 231, 233)' && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(fa.ampel) && fa.passt === 'rgb(28, 51, 38)', fa);
+  pruefe('dunkel: Panel und Bildersuche dunkel, Text und Ampel hell', fa.dunkel && fa.leiste && fa.hinter === 'rgb(23, 25, 28)' && fa.karte === 'rgb(36, 40, 45)' && fa.text === 'rgb(230, 231, 233)' && ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(fa.kopf) && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(fa.punkte), fa);
   await foto('7-dunkel');
   await werte(swS, "chrome.storage.local.set({ darstellung: 'hell' })");
   await warte(800);
   fa = await farben();
-  pruefe('Wechsel auf hell gilt sofort ohne Neuladen', !fa.dunkel && fa.hinter === 'rgb(255, 255, 255)' && fa.passt === 'rgb(229, 242, 233)', fa);
+  pruefe('Wechsel auf hell gilt sofort ohne Neuladen', !fa.dunkel && fa.hinter === 'rgb(244, 245, 246)' && fa.karte === 'rgb(255, 255, 255)', fa);
   await werte(swS, "chrome.storage.local.set({ darstellung: 'system' })");
   await warte(500);
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }, tab);
@@ -214,7 +215,7 @@ const server = require('http').createServer((q, a) => {
   await werte(swS, "chrome.storage.local.set({ sprache: 'en' })");
   await oeffne('3582865530');
   m = await melden();
-  pruefe('englisch', m.knoepfe.join('|') === '👍 Looks right|👎 Wrong assessment' && m.text.startsWith('Is this assessment right?'), m);
+  pruefe('englisch', m.knoepfe.join('|') === 'Looks right|Wrong assessment' && m.text === 'Is this assessment right?', m);
   await foto('4-englisch');
   await werte(swS, "chrome.storage.local.set({ backendUrl: '' })");
   await oeffne('3582865531');

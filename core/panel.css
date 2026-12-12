@@ -1,9 +1,7 @@
 /*
- * Panel und Bildersuche. Ruhig und aufgeräumt: Systemschrift, 13 px, viel Luft (16 px),
- * Abschnitte durch Abstand und kleine graue Überschriften statt Linien, weiche Schatten,
- * runde Ecken (Panel 12 px, Bedienelemente 8 px), eine Akzentfarbe. Ampelfarben nur für
- * das Urteil im Kopf und die Punkte-Zahlen. Keine Verläufe, Emojis oder bunten Kästen –
- * einzige Ausnahme: die beiden dezent getönten Rückmelde-Knöpfe unter dem Kopf.
+ * Grundstile für Panel und Bildersuche, gemeinsam für Erweiterung und App: Systemschrift, 13 px,
+ * Farbvariablen (hell und dunkel), Gründe, Zeilen, Formular. Den farbigen Kopf und die Karten bauen
+ * extension/src/panel.css (Erweiterung, #ac-panel.ac-erw) und app/www/app.css (App, #ac-panel.ac-app).
  * Alle Regeln sind auf die eigenen IDs begrenzt, damit die Seite unberührt bleibt.
  */
 
@@ -24,12 +22,6 @@
   --ac-knopf: #1e2b3c;
   --ac-knopf-hover: #2d3f56;
   --ac-knopf-text: #fff;
-  --ac-passt-hinter: #e5f2e9;
-  --ac-passt-rand: #c2dfcc;
-  --ac-passt-text: #1f6b40;
-  --ac-falsch-hinter: #fbe9e7;
-  --ac-falsch-rand: #f0cbc6;
-  --ac-falsch-text: #9f2f22;
 }
 
 /*
@@ -53,12 +45,6 @@
   --ac-knopf: #3d5878;
   --ac-knopf-hover: #4a6890;
   --ac-knopf-text: #fff;
-  --ac-passt-hinter: #1c3326;
-  --ac-passt-rand: #2f5a40;
-  --ac-passt-text: #8fdcb0;
-  --ac-falsch-hinter: #3a2220;
-  --ac-falsch-rand: #6b3631;
-  --ac-falsch-text: #ffaaa0;
   color-scheme: dark;
 }
 
@@ -121,13 +107,9 @@
   cursor: pointer;
 }
 #ac-panel .ac-kopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: -4px; border-radius: 12px; }
-#ac-panel .ac-status { flex: none; display: block; width: 32px; height: 32px; border-radius: 8px; }
-#ac-panel .ac-wert { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-#ac-panel .ac-zahlzeile { display: flex; align-items: baseline; gap: 2px; }
 #ac-panel .ac-zahl { font-size: 24px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 #ac-panel .ac-von { color: var(--ac-leise); font-size: 13px; font-variant-numeric: tabular-nums; }
 #ac-panel .ac-urteil { color: var(--ac-ampel); font-weight: 600; }
-#ac-panel .ac-pfeil { align-self: flex-start; color: var(--ac-grau); font-size: 11px; }
 
 /* Nur für Screenreader sichtbar */
 #ac-panel .ac-sr {
@@ -209,16 +191,12 @@
 #ac-panel .ac-merkmale { display: block; color: var(--ac-leise); font-size: 12px; }
 #ac-panel .ac-merkmale strong { color: var(--ac-text); font-weight: 600; }
 
-/* Weitere Anzeigen: einklappbar, Überschrift wie die anderen Abschnitte */
-/* Einklappbare Abschnitte: zugeklappt nur die Kurzzeile (grün = hat geklappt, grau = nicht möglich) */
+/* Einklappbare Zeilen (Preisvergleich, Weitere Anzeigen, Datenbank): zugeklappt nur Bezeichnung und Wert */
 #ac-panel .ac-klapp summary { display: flex; align-items: baseline; gap: 6px; list-style: none; cursor: pointer; }
 #ac-panel .ac-klapp summary::-webkit-details-marker { display: none; }
 #ac-panel .ac-klapp summary::after { content: "▾"; margin-left: auto; color: var(--ac-grau); font-size: 10px; }
 #ac-panel .ac-klapp[open] summary::after { content: "▴"; }
 #ac-panel .ac-klapp summary:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; border-radius: 4px; }
-#ac-panel .ac-kurz { font-size: 12px; }
-#ac-panel .ac-kurz-ok { color: var(--ac-gruen); }
-#ac-panel .ac-kurz-grau { color: var(--ac-leise); }
 #ac-panel .ac-klapp-inhalt { margin-top: 8px; }
 #ac-panel .ac-verkaeufer-inhalt p + p { margin-top: 4px; }
 #ac-panel .ac-listenfotos { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 4px; list-style: none; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -279,22 +257,6 @@
 #ac-panel .ac-melden { margin-top: 12px; }
 #ac-panel .ac-melde-frage { margin-bottom: 6px; font-weight: 600; }
 #ac-panel .ac-melde-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-#ac-panel .ac-melde-knopf {
-  padding: 6px 12px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  text-align: center;
-  cursor: pointer;
-}
-#ac-panel .ac-melde-passt { background: var(--ac-passt-hinter); border-color: var(--ac-passt-rand); color: var(--ac-passt-text); }
-#ac-panel .ac-melde-falsch { background: var(--ac-falsch-hinter); border-color: var(--ac-falsch-rand); color: var(--ac-falsch-text); }
-#ac-panel .ac-melde-passt:hover { border-color: var(--ac-passt-text); }
-#ac-panel .ac-melde-falsch:hover,
-#ac-panel .ac-melde-falsch[aria-expanded="true"] { border-color: var(--ac-falsch-text); }
-#ac-panel .ac-melde-knopf:focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 2px; }
-#ac-panel .ac-melde-knopf:disabled { opacity: 0.6; cursor: wait; }
 #ac-panel .ac-melde-hinweis { margin-top: 4px; color: var(--ac-leise); font-size: 11px; }
 #ac-panel .ac-melde-formular { margin-top: 10px; }
 #ac-panel .ac-melde-art { margin-bottom: 4px; font-size: 12px; }

@@ -12,6 +12,8 @@
     element('meldung').textContent = t(schluessel);
     element('meldung').hidden = false;
     element('ergebnis').hidden = true;
+    element('urteilzeile').hidden = true;
+    element('kopf').className = 'kopf';
   }
 
   function zeile(grund) {
@@ -28,12 +30,12 @@
   }
 
   function zeige({ titel, ergebnis }) {
+    // Kopf in der Stufenfarbe wie im Panel (ohne Ergebnis neutral)
     const status = STATUS[ergebnis.ampel] || 'neutral';
-    element('statusbild').src = `../icons/${status}-32.png`;
+    element('kopf').className = `kopf ${status}`;
     element('zahl').textContent = ergebnis.vertrauen;
     element('zahl').title = t('popupScoreTitel');
     element('ampeltext').textContent = ergebnis.ampelText;
-    element('ampeltext').className = status;
     element('titel').textContent = titel;
     element('titel').title = titel;
 
@@ -45,6 +47,7 @@
 
     element('meldung').hidden = true;
     element('ergebnis').hidden = false;
+    element('urteilzeile').hidden = false;
   }
 
   async function lade() {

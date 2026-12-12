@@ -1,0 +1,167 @@
+/*
+ * Panel der Erweiterung im Aufbau der App (Entwürfe docs/design/panel-entwurf-{hell,dunkel,rot}.dc.html):
+ * farbiger Kopf in der Stufenfarbe mit Urteil, Titel, Score und Rückmeldung (Haken/X), darunter eine graue
+ * Fläche mit weißen Karten. Grundstile und Farbvariablen kommen aus core/panel.css; diese Datei gilt nur für
+ * #ac-panel.ac-erw, das baut allein die Erweiterung (die App nutzt core/panel.css + app/www/app.css).
+ */
+
+#ac-panel.ac-erw {
+  --ac-erw-flaeche: #f4f5f6;
+  --ac-erw-karte: #fff;
+  --ac-erw-trenner: #eceef0;
+  --ac-erw-leise: #5a5f66;
+  /* Punkte-Zahlen: Abzüge in der Stufenfarbe, Entlastungen grün (≥ 4,5:1 auf Weiß) */
+  --ac-erw-plus: #2f7a52;
+  background: var(--ac-erw-flaeche);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+}
+#ac-panel.ac-erw.ac-rot { --ac-kopf-farbe: #b0564c; --ac-erw-stufe: #a5483f; }
+#ac-panel.ac-erw.ac-gelb { --ac-kopf-farbe: #8c6418; --ac-erw-stufe: #8c6418; }
+#ac-panel.ac-erw.ac-gruen { --ac-kopf-farbe: #3b7a5a; --ac-erw-stufe: #2f7a52; }
+#ac-panel.ac-erw.ac-unbekannt { --ac-kopf-farbe: #1e2b3c; --ac-erw-stufe: #5a5f66; }
+
+/* Dunkel: Kopf behält die Stufenfarbe, der Rest aus den Dunkel-Variablen (helle Ampelfarben) */
+#ac-panel.ac-erw.ac-dunkel {
+  --ac-erw-flaeche: #17191c;
+  --ac-erw-karte: #24282d;
+  --ac-erw-trenner: #33383e;
+  --ac-erw-leise: #a6adb6;
+  --ac-erw-plus: var(--ac-gruen);
+  --ac-erw-stufe: var(--ac-ampel);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+#ac-panel.ac-erw.ac-dunkel.ac-unbekannt { --ac-erw-stufe: var(--ac-leise); }
+
+/* ---------- Kopf ---------- */
+
+#ac-panel.ac-erw .ac-erw-kopf { flex: none; padding: 12px 14px; background: var(--ac-kopf-farbe); color: #fff; }
+#ac-panel.ac-erw .ac-marke { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 12px; }
+#ac-panel.ac-erw .ac-marke-name { font-weight: 700; }
+#ac-panel.ac-erw .ac-einklappen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-right: -4px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  cursor: pointer;
+}
+#ac-panel.ac-erw .ac-einklappen svg { width: 14px; height: 14px; }
+#ac-panel.ac-erw .ac-einklappen:hover { background: rgba(255, 255, 255, 0.16); }
+#ac-panel.ac-erw .ac-einklappen:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+#ac-panel.ac-erw .ac-kopf {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 0;
+  cursor: default;
+}
+#ac-panel.ac-erw .ac-kopf-links { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+#ac-panel.ac-erw .ac-urteil { color: #fff; font-size: 19px; font-weight: 700; line-height: 1.2; }
+#ac-panel.ac-erw .ac-titel {
+  overflow: hidden;
+  margin: 0;
+  color: #fff;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#ac-panel.ac-erw .ac-kopf-rechts { display: flex; flex: none; align-items: baseline; gap: 2px; }
+#ac-panel.ac-erw .ac-zahl { font-size: 40px; font-weight: 700; line-height: 0.9; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+#ac-panel.ac-erw .ac-von { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* Rückmeldung: "Stimmt die Einschätzung?" mit zwei weißen Symbol-Knöpfen */
+#ac-panel.ac-erw .ac-melde-zeile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+}
+#ac-panel.ac-erw .ac-melde-zeile .ac-melde-frage { flex: 1; min-width: 0; margin: 0; font-weight: 400; }
+#ac-panel.ac-erw .ac-melde-zeile .ac-melde-knoepfe { flex: none; flex-wrap: nowrap; gap: 8px; }
+#ac-panel.ac-erw .ac-symbol-knopf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  background: #fff;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+#ac-panel.ac-erw .ac-symbol-knopf svg { width: 16px; height: 16px; }
+#ac-panel.ac-erw .ac-symbol-knopf.ac-melde-passt { color: #2f7a52; }
+#ac-panel.ac-erw .ac-symbol-knopf.ac-melde-falsch { color: #a5483f; }
+#ac-panel.ac-erw .ac-symbol-knopf:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
+#ac-panel.ac-erw .ac-symbol-knopf[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
+#ac-panel.ac-erw .ac-symbol-knopf:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+#ac-panel.ac-erw .ac-symbol-knopf:disabled { opacity: 0.6; cursor: wait; }
+
+/* Eingeklappt: nur Marke, Urteil und Score */
+#ac-panel.ac-erw.ac-eingeklappt { width: 260px; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-melde-zeile,
+#ac-panel.ac-erw.ac-eingeklappt .ac-inhalt { display: none; }
+
+/* ---------- Graue Fläche mit Karten ---------- */
+
+#ac-panel.ac-erw .ac-inhalt { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+#ac-panel.ac-erw .ac-karte { padding: 2px 12px; background: var(--ac-erw-karte); border-radius: 10px; }
+#ac-panel.ac-erw .ac-abschnitt { margin-top: 0; }
+#ac-panel.ac-erw .ac-karte > .ac-leer { padding: 10px 0; }
+
+/* Gründe: Punkte links fett in der Stufenfarbe, Text rechts, dünne Trennlinien */
+#ac-panel.ac-erw .ac-gruende { gap: 0; }
+#ac-panel.ac-erw .ac-gruende li { gap: 10px; padding: 10px 0; border-top: 1px solid var(--ac-erw-trenner); }
+#ac-panel.ac-erw .ac-gruende li:first-child { border-top: 0; }
+#ac-panel.ac-erw .ac-grund { line-height: 1.4; }
+#ac-panel.ac-erw .ac-grund-links { margin-top: 3px; color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-punkte { order: -1; width: 32px; font-size: 13px; font-weight: 700; }
+#ac-panel.ac-erw .ac-risiko .ac-punkte { color: var(--ac-erw-stufe); }
+#ac-panel.ac-erw .ac-entlastung .ac-punkte { color: var(--ac-erw-plus); }
+#ac-panel.ac-erw .ac-info .ac-punkte { color: var(--ac-erw-leise); font-size: 11px; font-weight: 600; }
+#ac-panel.ac-erw .ac-fehlend { margin: 0; padding: 0 0 10px; color: var(--ac-erw-leise); }
+
+/* "Was jetzt?" */
+#ac-panel.ac-erw .ac-tipps-abschnitt { padding: 10px 12px; }
+#ac-panel.ac-erw .ac-tipps-abschnitt h3 { margin-bottom: 4px; color: var(--ac-erw-leise); letter-spacing: 0.05em; }
+#ac-panel.ac-erw .ac-tipps { gap: 0; padding-left: 16px; }
+#ac-panel.ac-erw .ac-tipps li { padding: 4px 0; line-height: 1.4; }
+#ac-panel.ac-erw .ac-tipps li::marker { color: var(--ac-erw-stufe); }
+
+/* Geprüft: zweispaltige Zeilen, aufklappbar */
+#ac-panel.ac-erw .ac-zeilen > .ac-abschnitt { border-top: 1px solid var(--ac-erw-trenner); }
+#ac-panel.ac-erw .ac-zeilen > .ac-abschnitt:first-child { border-top: 0; }
+#ac-panel.ac-erw .ac-zeilen summary { align-items: center; gap: 10px; padding: 9px 0; }
+#ac-panel.ac-erw .ac-zeile-name { flex: none; color: var(--ac-text); }
+#ac-panel.ac-erw .ac-zeile-wert { margin-left: auto; color: var(--ac-erw-leise); text-align: right; font-variant-numeric: tabular-nums; }
+#ac-panel.ac-erw .ac-zeilen summary::after { margin-left: 0; color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-zeilen .ac-klapp-inhalt { margin-top: 0; padding-bottom: 10px; }
+#ac-panel.ac-erw .ac-eckdaten,
+#ac-panel.ac-erw .ac-merkmale,
+#ac-panel.ac-erw .ac-abgleich p { color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-treffer img { background: var(--ac-erw-flaeche); }
+
+/* Rückmeldung im Inhalt: Formular, Fehler oder Dank als Karte */
+#ac-panel.ac-erw .ac-melden { margin-top: 0; padding: 10px 12px; }
+#ac-panel.ac-erw .ac-melde-formular { margin-top: 0; }
+#ac-panel.ac-erw .ac-melden .ac-meldung:first-child { margin-top: 0; }
+#ac-panel.ac-erw .ac-melde-label,
+#ac-panel.ac-erw .ac-melde-hinweis { color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-melde-text { background: var(--ac-erw-karte); }
+#ac-panel.ac-erw .ac-melde-formular .ac-melde-knoepfe { display: flex; gap: 12px; }
+
+/* "Neu in Version X" und Hinweis "kein Beweis" */
+#ac-panel.ac-erw .ac-neu { margin-top: 0; padding: 0 2px; color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-neu-offen { padding: 10px 12px; background: var(--ac-erw-karte); border-radius: 10px; }
+#ac-panel.ac-erw .ac-neu-weg { color: var(--ac-erw-leise); }
+#ac-panel.ac-erw .ac-hinweis { margin-top: 0; padding: 0 2px; color: var(--ac-erw-leise); font-size: 11px; }

@@ -44,6 +44,7 @@ anzeigen-check/
 │   │   ├── ausgabe.js           # Entwickler- oder Store-Fassung
 │   │   ├── einstellungen.js     # Einstellungen laden/speichern (chrome.storage)
 │   │   ├── content.js           # Content Script: Seite lesen, Panel einblenden, SPA-Navigation
+│   │   ├── panel.css            # Panel-Design der Erweiterung (#ac-panel.ac-erw), getrennt von der App
 │   │   └── background.js        # Service Worker: fetch/Storage für core/dienst.js, Status-Icon
 │   ├── core/, _locales/         # Kopien aus core/ (build.mjs, nicht im Git)
 │   ├── popup/                   # Kurzanzeige im Toolbar-Popup
@@ -81,6 +82,7 @@ anzeigen-check/
 │   └── chrome/                  # gesamt, xss, rueckmeldung, store, app
 └── docs/
     ├── design/webseite-entwurf.dc.html  # Design-Referenz der Startseite (nicht ausgeliefert)
+    ├── design/panel-entwurf-{hell,dunkel,rot}.dc.html  # Design-Referenz des Panels (nicht ausgeliefert)
     ├── INSTALL.md               # einsteigerfreundlich
     ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
     ├── anbieter.json            # Name, Anschrift, E-Mail – einzige Quelle für Impressum/Datenschutz
@@ -218,10 +220,9 @@ Umgesetzt so:
   Titelähnliche Anzeigen stehen mit Link unter „Ähnliche Anzeigen“. `baueMeldung` übernimmt dieselben IDs
   in `snapshot.treffer`.
 - Panel: „Ähnliche Anzeigen“ und „Weitere Anzeigen“ starten immer zugeklappt; auf/zu wird nicht
-  gespeichert und gilt nur, solange die Anzeige offen ist (`zustand.klapp`). Zugeklappt eine Zeile: „Preisvergleich durchgeführt · Marktpreis Ø X ·
-  N vergleichbare Angebote“ (grün = hat geklappt) bzw. grau „Preisvergleich: nur N vergleichbare
-  Angebote, zu wenige“, „Vergleich unsicher“, „noch nicht durchgeführt“; „N weitere Anzeigen des
-  Verkäufers geprüft“ (grau). Die Farbe bewertet nicht, das macht der Score.
+  gespeichert und gilt nur, solange die Anzeige offen ist (`zustand.klapp`). Zugeklappt eine zweispaltige Zeile mit kurzem
+  Ergebnis rechts (seit Erweiterung 1.5.1 wie in der App): „Ø X · N Angebote“, „nur N Angebote“, „unsicher“, „noch
+  nicht“; „N geprüft“, „nicht geprüft“; Datenbank „N Treffer“ / „keine Treffer“. Grau, bewertet nicht – das macht der Score.
 - Ergebnis 60 Tage lokal merken (`suche:<ID>`, mit Versionsstand – nach einem Update gilt es
   nicht mehr und die Suche ist von Hand wieder möglich); fehlgeschlagene Suchen zählen nicht.
 - In der Liste „ähnlicher Titel“ erscheinen keine Tausch-, Such-, Zubehör- oder Defekt-Anzeigen.
@@ -808,27 +809,35 @@ ads“. (Intern heißen Namensraum `AnzeigenCheck`, Repo und Ordner weiter `anze
 
 Ruhig und aufgeräumt, kein „KI-Look“, Panel, Popup und Einstellungen einheitlich:
 - Systemschrift, 13 px Grundschrift, Zahlen tabellarisch (`tabular-nums`), linksbündig.
-- Runde Ecken: Panel/Popup/Karten 12 px, Buttons und Eingabefelder 8 px.
-- Weicher Schatten (`0 4px 20px rgba(0,0,0,.08)`) statt harter Rahmen; 16 px Innenabstand.
-- Kopf: Status-Icon 32 px, daneben der Score groß (24 px, fett), darunter das Urteil in
-  Ampelfarbe, darunter der Anzeigentitel klein und grau.
-- Gründe ohne Trennlinien, 8 px Abstand, Punkte als kleine dezente Zahl rechts.
-- Abschnitte (Gründe, Ähnliche Anzeigen, Datenbank) durch Abstand und kleine graue
-  Überschriften trennen, nie durch Linien.
-- Eine Akzentfarbe `#1E2B3C` (Buttons, Links). Ampelfarben nur für Urteil und Punkte-Zahlen.
-- Rückmeldung direkt unter Score, Urteil und Titel: „Stimmt die Einschätzung?“ mit „👍 Passt“
-  (dezent grün) und „👎 Falsch bewertet“ (dezent rot), kleiner als der Score; darunter der Hinweis
-  zum Mitsenden, bei „Falsch bewertet“ klappt dort das Formular auf, nach dem Senden nur „Danke für
-  dein Feedback!“ mit „Ändern“.
-- Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis – Ausnahmen sind die beiden
-  Rückmelde-Knöpfe (👍 👎, getönt) und ☕ beim Link
+- Runde Ecken: Panel/Popup 12 px, Karten 10 px, Buttons und Eingabefelder 8 px.
+- Weicher Schatten (`0 4px 20px rgba(0,0,0,.08)`) statt harter Rahmen.
+- **Panel der Erweiterung = Design der App (seit Erweiterung 1.5.1).** Abgesegnete Entwürfe als Referenz (Vorlagen-Syntax,
+  nicht ausgeliefert): `docs/design/panel-entwurf-hell.dc.html`, `-dunkel.dc.html`, `-rot.dc.html`. Stile nur in
+  `extension/src/panel.css` (`#ac-panel.ac-erw`, vom Manifest nach `core/panel.css` geladen); die App hat ihre eigenen in
+  `app/www/app.css` (`#ac-panel.ac-app`) und darf sich durch Panel-Änderungen nie verändern (App-Bilder vorher/nachher
+  vergleichen). Breite 340 px, oben rechts wie bisher.
+  - **Kopf** in der Stufenfarbe (rot `#b0564c`, gelb `#8c6418`, grün `#3b7a5a`, neutral/prüft `#1e2b3c`), Schrift weiß:
+    Zeile „TagCheck“ klein mit Einklapp-Knopf rechts; Urteil (19 px, fett) mit Titel darunter (12 px, einzeilig mit
+    Auslassungspunkten), rechts Score 40 px fett mit „/100“; durch eine halbtransparente Linie getrennt „Stimmt die
+    Einschätzung?“ mit zwei weißen Knöpfen 34 × 34 (Radius 9) Haken `#2f7a52` = Passt, X `#a5483f` = Falsch bewertet
+    (Inline-SVG mit aria-label). X klappt das Formular als Karte auf (dort erst der Hinweis zum Mitsenden), danach nur
+    „Danke für dein Feedback!“ mit „Ändern“. Eingeklappt: nur Kopf ohne Rückmeldezeile, 260 px.
+  - **Inhalt** auf grauer Fläche `#f4f5f6` mit weißen Karten, 10 px Abstand: „Neu in Version X – ansehen“ (falls da),
+    Gründe (Punkte links fett in Stufenfarbe, Text rechts, Links zu Gegen-Anzeigen darunter, dünne Trennlinien),
+    „Was jetzt?“ (nur Gelb/Rot), Zeilen Preisvergleich / Weitere Anzeigen / Datenbank zweispaltig (Bezeichnung links,
+    kurzes Ergebnis grau rechts: „Ø 850 € · 8 Angebote“, „nicht geprüft“, „keine Treffer“; Texte `zeilePreis`, `wert*`),
+    aufklappbar mit den Details; zuletzt „Automatische Einschätzung – kein Beweis.“ klein grau.
+- Popup: Kopf im selben Stil (Stufenfarbe, Urteil, Titel, Score), darunter die Gründe wie bisher.
+- Eine Akzentfarbe `#1E2B3C` (Buttons, Links). Ampel-/Stufenfarben nur für Kopf, Urteil und Punkte-Zahlen.
+- Keine Verläufe, Pillen-Badges, bunten Kästen oder Emojis – Ausnahme ist ☕ beim Link
   „Projekt unterstützen“ (https://ko-fi.com/tagcheck), der nur in Einstellungen und Popup
   steht, nie im Panel auf der Anzeigenseite.
-Dunkles Schema (Einstellung „Darstellung“): Fläche `#1e2125`, Text `#e6e7e9`, Akzent für Links `#9fbadb`, Knöpfe
-`#3d5878`; Ampelfarben hell und kräftig (`#ff8473`, `#f2b63c`, `#5fcf8f`), Kontrast ≥ 4,5:1.
+Dunkles Schema (Einstellung „Darstellung“): Fläche `#1e2125` (Panel: `#17191c`, Karten `#24282d`), Text `#e6e7e9`, Akzent
+für Links `#9fbadb`, Knöpfe `#3d5878`; Ampelfarben hell und kräftig (`#ff8473`, `#f2b63c`, `#5fcf8f`), Kontrast ≥ 4,5:1.
+Der farbige Kopf bleibt im Dunkeln gleich.
 Icons in `extension/icons/`: `icon-*` (Erweiterung), Status-Icons `gruen-*`, `gelb-*`, `rot-*`,
-`neutral-*` (je 16/32/48/128 + SVG). Das Status-Icon steht im Panel-Kopf und – per
-`action.setIcon` je Tab – in der Werkzeugleiste; Standard und andere Seiten: neutral.
+`neutral-*` (je 16/32/48/128 + SVG). Das Status-Icon steht – per `action.setIcon` je Tab – in der Werkzeugleiste
+(nicht mehr im Panel); Standard und andere Seiten: neutral.
 
 ## Dokumentation
 

@@ -90,7 +90,6 @@
   /* ---------- Darstellung und Ablauf (gemeinsam mit der App) ---------- */
 
   const ansicht = AC.ansicht.erzeuge({
-    statusBild: (ampel, groesse) => mitApi(() => api.runtime.getURL(`icons/${STATUS[ampel] || 'neutral'}-${groesse}.png`), ''),
     eigeneBilder: () => mitApi(() => api.runtime.getURL('icons/'), null),
     aktionen: {
       suchen: () => ablauf.sucheAehnliche(zustand),

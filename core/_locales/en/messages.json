@@ -1059,83 +1059,6 @@
   "abholVersandZeitdruck": {
     "message": "Plus time pressure (“as long as the ad is active”, “promptly”, “no reservations”)."
   },
-  "kurzPreisOk": {
-    "message": "Price check done · market price Ø $P1$ · $P2$ comparable offers",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisAndere": {
-    "message": "Price check done · market price Ø $P1$ · $P2$ comparable offers (from other users)",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisFoto": {
-    "message": "Price check done · market price Ø $P1$ · $P2$ ads with the same photo",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      },
-      "p2": {
-        "content": "$2"
-      }
-    }
-  },
-  "kurzPreisZuWenige": {
-    "message": "Price check: only $P1$ comparable offers, too few",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzPreisUnsicher": {
-    "message": "Price check: comparison uncertain – other products found"
-  },
-  "kurzPreisLaeuft": {
-    "message": "Price check running …"
-  },
-  "kurzPreisOffen": {
-    "message": "Price check not done yet"
-  },
-  "kurzPreisMeldung": {
-    "message": "Price check not possible: $P1$",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzVerkaeuferGeprueft": {
-    "message": "$P1$ more ads by this seller checked",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
-  "kurzVerkaeuferLaeuft": {
-    "message": "Checking more ads by this seller …"
-  },
-  "kurzVerkaeuferOffen": {
-    "message": "$P1$ – not checked",
-    "placeholders": {
-      "p1": {
-        "content": "$1"
-      }
-    }
-  },
   "marktVonAnderen": {
     "message": "Market price from other users (determined about $P1$ h ago) – without own search. Search yourself for the comparison offers and the photo check:",
     "placeholders": {
@@ -1151,15 +1074,6 @@
         "content": "$1"
       }
     }
-  },
-  "kurzPreisWartet": {
-    "message": "Price check starting shortly …"
-  },
-  "kurzVerkaeuferKeine": {
-    "message": "No other ads by this seller"
-  },
-  "kurzVerkaeuferEine": {
-    "message": "1 more ad by this seller checked"
   },
   "abschnittErweitert": {
     "message": "Advanced"
@@ -1369,5 +1283,95 @@
   },
   "tippAllgemein": {
     "message": "Pay via “Sicher bezahlen” (secure payment) if you can."
+  },
+  "zeilePreis": {
+    "message": "Price comparison"
+  },
+  "wertPreis": {
+    "message": "Ø $P1$ · $P2$ offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertPreisAndere": {
+    "message": "Ø $P1$ · $P2$ offers (other users)",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertPreisFoto": {
+    "message": "Ø $P1$ · $P2$ with the same photo",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      },
+      "p2": {
+        "content": "$2"
+      }
+    }
+  },
+  "wertZuWenige": {
+    "message": "only $P1$ offers",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertZuWenigeEins": {
+    "message": "only 1 offer"
+  },
+  "wertUnsicher": {
+    "message": "uncertain"
+  },
+  "wertLaeuft": {
+    "message": "running …"
+  },
+  "wertWartet": {
+    "message": "starting soon"
+  },
+  "wertOffen": {
+    "message": "not yet"
+  },
+  "wertFehler": {
+    "message": "not possible"
+  },
+  "wertGeprueft": {
+    "message": "$P1$ checked",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertKeine": {
+    "message": "none"
+  },
+  "wertNichtGeprueft": {
+    "message": "not checked"
+  },
+  "wertTreffer": {
+    "message": "$P1$ matches",
+    "placeholders": {
+      "p1": {
+        "content": "$1"
+      }
+    }
+  },
+  "wertKeineTreffer": {
+    "message": "no matches"
+  },
+  "wertAus": {
+    "message": "off"
   }
 }
