@@ -292,7 +292,7 @@ Umgesetzt so:
   Design-Werkzeug mit Vorlagen-Syntax – nur Referenz, wird nicht ausgeliefert). Schrift Inter selbst gehostet
   (`website/assets/fonts/inter-latin-var.woff2`, variable Schrift, Latin, `OFL.txt` daneben). Bühne „So funktioniert’s“:
   Gerät klebt (`position: sticky`) und wechselt über benannte View-Timelines (`--stufe1..3`, `timeline-scope`) von Grün
-  zu Rot; auf dem Handy (< 820 px, seit 1.9.1) klebt ein kompaktes Gerät (per `zoom` verkleinert) samt Umschalter oben und
+  zu Rot; auf dem Handy (< 820 px, seit 1.9.1) klebt ein kompaktes Gerät (in Desktop-Größe gebaut und per `zoom` verkleinert, seit 1.9.2 mit gleichen Proportionen) samt Umschalter oben und
   blendet über dieselben Timelines über, ohne Unterstützung bzw. bei reduzierter Bewegung je Stufe ein festes Gerät (`.stufe-geraet`).
   Auf dem Handy nie Geräte per `transform` zur Seite schieben (ragte über den Rand), Wechsel nur über Deckkraft; Menü dort als
   `<details class="menue-klapp">` (zweite Kopie der Anker, Tester-Markierung doppelt); Umschalter App/Browser aus Radio-Knöpfen

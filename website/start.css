@@ -390,7 +390,10 @@ details[open]::details-content { height: auto; }
   .kopf .menue-liste a:hover { background: var(--flaeche); }
 
   /* Bühne, Grundfall (ohne Scroll-Animation oder bei weniger Bewegung): je Stufe ein festes, kompaktes Gerät */
-  .buehne { --zoom: 0.76; --handy-h: calc(500px * var(--zoom)); --browser-h: min(290px, 40svh); }
+  /* Beide Geräte in Desktop-Größe (Handy 300 × 620, Browser 440 × 360) gebaut und als Ganzes per zoom verkleinert:
+     gleiche Proportionen, Rahmen, Radien und Inhalt wie am Desktop. zoom verkleinert auch die belegte Fläche
+     (wie transform: scale() mit umgebender Box in skalierter Größe), es bleibt kein leerer Platz. */
+  .buehne { --zoom: 0.613; --bzoom: 1; --handy-h: calc(620px * var(--zoom)); --browser-h: calc(360px * var(--bzoom)); }
   .buehne-spalten { flex-direction: column; align-items: stretch; gap: 0; }
   .klebt { position: relative; top: 0; flex-basis: auto; width: 100%; gap: 14px; padding: 36px 0 0; }
   .klebt .geraete { display: none; }
@@ -399,14 +402,12 @@ details[open]::details-content { height: auto; }
   .buehne h3 { font-size: 30px; }
   .stufe > p:last-child { margin-top: 14px; font-size: 17px; }
   .stufe-geraet { position: relative; display: block; margin-bottom: 28px; }
-  /* Geräte: kein Verschieben per transform (das ragte über den Rand), Wechsel nur über Deckkraft; das Handy ist kürzer
-     (500 statt 620 px) und per zoom verkleinert, das Browserfenster nutzt die volle Breite */
+  /* Geräte: kein Verschieben per transform (das ragte über den Rand), Wechsel nur über Deckkraft */
   .geraete, .stufe-geraet { width: 100%; height: var(--handy-h); overflow: visible; transition: height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
   .buehne:has(#geraet-browser:checked) :is(.geraete, .stufe-geraet) { height: var(--browser-h); }
   .handy, .browser { top: 0; left: 0; right: 0; margin-inline: auto; transform: none; transition: opacity 0.45s, visibility 0.45s; }
-  .handy { width: 300px; height: 500px; zoom: var(--zoom); }
-  .handy-rahmen { height: 500px; }
-  .browser { width: 100%; height: var(--browser-h); opacity: 0; visibility: hidden; }
+  .handy { width: 300px; height: 620px; zoom: var(--zoom); }
+  .browser { width: 440px; height: 360px; zoom: var(--bzoom); opacity: 0; visibility: hidden; }
   .buehne:has(#geraet-browser:checked) .handy { transform: none; opacity: 0; visibility: hidden; }
   .buehne:has(#geraet-browser:checked) .browser { opacity: 1; visibility: visible; }
 
@@ -417,10 +418,15 @@ details[open]::details-content { height: auto; }
   .nach-oben { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
 /* Handy höchstens 46 % der Bildschirmhöhe: kleinere Stufen bei niedrigen Bildschirmen */
-@media (max-width: 820px) and (max-height: 830px) { .buehne { --zoom: 0.7; } }
-@media (max-width: 820px) and (max-height: 760px) { .buehne { --zoom: 0.62; } }
-@media (max-width: 820px) and (max-height: 675px) { .buehne { --zoom: 0.54; } }
-@media (max-width: 820px) and (max-height: 590px) { .buehne { --zoom: 0.46; } }
+@media (max-width: 820px) and (max-height: 830px) { .buehne { --zoom: 0.56; } }
+@media (max-width: 820px) and (max-height: 760px) { .buehne { --zoom: 0.5; } }
+@media (max-width: 820px) and (max-height: 675px) { .buehne { --zoom: 0.44; } }
+@media (max-width: 820px) and (max-height: 590px) { .buehne { --zoom: 0.38; } }
+/* Browserfenster so breit wie die Spalte (Bildschirm minus 2 × 20 px), höchstens 440 px */
+@media (max-width: 480px) { .buehne { --bzoom: 0.84; } }
+@media (max-width: 411px) { .buehne { --bzoom: 0.79; } }
+@media (max-width: 389px) { .buehne { --bzoom: 0.72; } }
+@media (max-width: 359px) { .buehne { --bzoom: 0.63; } }
 
 /* Bühne auf dem Handy mit Scroll-Animation: ein Gerät klebt oben (samt Umschalter), darunter laufen Grün, Gelb und Rot
    durch, das Gerät blendet über – wie am Desktop über die View-Timelines --stufe1..3. Eine Fläche mit weichem Verlauf
@@ -448,7 +454,6 @@ details[open]::details-content { height: auto; }
   .einstieg { padding: 40px 20px 72px; }
   .abschnitt { padding-inline: 20px; }
   .buehne-spalten { padding: 0 20px; }
-  .platzhalter-foto { width: 40%; }
   .karte, .karte.gross { padding: 22px; }
   .chat { padding: 20px; }
   .knoepfe .knopf { flex: 1 1 100%; }

@@ -6,6 +6,14 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.9.2 (Webseite) – 12.12.2026
+
+- Handy-Bühne der Startseite (< 820 px): Das kompakte Telefon hat jetzt die Proportionen des Desktop-Geräts (300 : 620)
+  statt fast quadratisch 228 × 380 px. Beide Geräte werden in Desktop-Größe gebaut und als Ganzes per `zoom` verkleinert
+  (Rahmen, Radien und Inhalt proportional, belegte Fläche = verkleinerte Größe): Telefon 184 × 380 px bei 844 px
+  Bildschirmhöhe (höchstens ca. 46 %), Browserfenster spaltenbreit (Stufen nach Bildschirmbreite) mit verkleinertem
+  Inhalt. Gilt auch für den Rückfall mit festem Gerät je Abschnitt. Desktop unverändert.
+
 ## Backend 1.9.1 (Webseite) – 12.12.2026
 
 Nur die Startseite auf dem Handy (< 820 px), DE und EN; am Desktop bleibt alles gleich (pixelgenau verglichen).
