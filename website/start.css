@@ -34,9 +34,11 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+/* overflow-x: clip (nicht hidden) als Sicherheitsnetz gegen waagerechtes Verschieben; position: sticky bleibt intakt */
+html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
+  margin: 0; overflow-x: clip;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   background: #fff;
   color: var(--text);
   font: 400 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -67,6 +69,8 @@ img, svg { display: block; }
 .kopf nav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; }
 .kopf nav a { text-decoration: none; font-weight: 500; }
 .kopf nav a:hover { text-decoration: underline; }
+/* Handy-Menü (nur < 820 px, siehe unten) */
+.menue-handy { display: none; }
 
 /* ---------- Knöpfe ---------- */
 
@@ -351,40 +355,109 @@ details[open]::details-content { height: auto; }
 
 /* ---------- Schmale Bildschirme ---------- */
 
+@keyframes auf-klein { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
 @media (max-width: 820px) {
   .zwei, .zwei.mittig, .tester-flaeche { flex-direction: column; align-items: stretch; }
-  .buehne-spalten { flex-direction: column; align-items: center; gap: 0; }
-  /* Handy: Das große Gerät entfällt, der Umschalter bleibt oben. Jede Stufe hat ihr eigenes festes Gerät
-     direkt über der Überschrift, ohne Überblendung. */
-  .klebt { position: relative; top: 0; flex-basis: auto; padding: 44px 0 0; }
-  .klebt .geraete { display: none; }
-  .stufe-geraet {
-    position: relative; display: block; width: 100%; max-width: 440px; height: 520px; margin: 0 auto 32px;
-    overflow: clip; overflow-clip-margin: 100px; transition: height 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Kopf: links Logo, rechts Sprache und „Menü“ (<details>); die Liste legt sich unter den Kopf */
+  .kopf { position: relative; flex-wrap: nowrap; }
+  .kopf .menue-zeile { display: none; }
+  .menue-handy { display: flex; align-items: center; gap: 4px; }
+  .menue-handy .sprache { display: flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: 15px; font-weight: 500; text-decoration: none; }
+  .menue-klapp summary {
+    gap: 10px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: #f0f1f3;
+    color: var(--text); font-size: 15px; font-weight: 600;
   }
-  .stufe-geraet .handy { left: 50%; height: 520px; margin-left: -150px; }
-  .stufe-geraet .handy-rahmen { height: 520px; }
-  .stufe-geraet .browser { top: 0; width: 100%; height: 300px; }
-  .buehne:has(#geraet-browser:checked) .stufe-geraet { height: 300px; }
+  .menue-klapp summary::after { display: none; }
+  .striche { position: relative; flex: none; width: 18px; height: 14px; }
+  .striche span { position: absolute; left: 0; width: 18px; height: 2px; border-radius: 1px; background: var(--text); transition: top 0.25s, transform 0.25s, opacity 0.2s; }
+  .striche span:nth-child(1) { top: 0; }
+  .striche span:nth-child(2) { top: 6px; }
+  .striche span:nth-child(3) { top: 12px; }
+  .menue-klapp[open] .striche span:nth-child(1) { top: 6px; transform: rotate(45deg); }
+  .menue-klapp[open] .striche span:nth-child(2) { opacity: 0; }
+  .menue-klapp[open] .striche span:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+  .menue-klapp::details-content { height: auto; overflow: visible; transition: content-visibility 0.3s allow-discrete; }
+  .kopf .menue-liste {
+    position: absolute; top: 100%; left: 12px; right: 12px; z-index: 25;
+    display: flex; flex-direction: column; padding: 8px; border-radius: 16px; background: #fff; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+    clip-path: inset(0 -50px 100% -50px); opacity: 0; transition: clip-path 0.35s ease, opacity 0.25s;
+  }
+  .kopf .menue-klapp[open] .menue-liste { clip-path: inset(0 -50px -60px -50px); opacity: 1; }
+  @starting-style { .kopf .menue-klapp[open] .menue-liste { clip-path: inset(0 -50px 100% -50px); opacity: 0; } }
+  .kopf .menue-liste a { display: flex; align-items: center; min-height: 48px; padding: 0 14px; border-radius: 10px; color: var(--text); font-size: 17px; font-weight: 500; text-decoration: none; }
+  .kopf .menue-liste a:hover { background: var(--flaeche); }
+
+  /* Bühne, Grundfall (ohne Scroll-Animation oder bei weniger Bewegung): je Stufe ein festes, kompaktes Gerät */
+  .buehne { --zoom: 0.76; --handy-h: calc(500px * var(--zoom)); --browser-h: min(290px, 40svh); }
+  .buehne-spalten { flex-direction: column; align-items: stretch; gap: 0; }
+  .klebt { position: relative; top: 0; flex-basis: auto; width: 100%; gap: 14px; padding: 36px 0 0; }
+  .klebt .geraete { display: none; }
   .stufen { width: 100%; }
-  .stufe { padding: 40px 0 28px; }
   .stufe { min-height: 0; padding: 28px 0; }
+  .buehne h3 { font-size: 30px; }
+  .stufe > p:last-child { margin-top: 14px; font-size: 17px; }
+  .stufe-geraet { position: relative; display: block; margin-bottom: 28px; }
+  /* Geräte: kein Verschieben per transform (das ragte über den Rand), Wechsel nur über Deckkraft; das Handy ist kürzer
+     (500 statt 620 px) und per zoom verkleinert, das Browserfenster nutzt die volle Breite */
+  .geraete, .stufe-geraet { width: 100%; height: var(--handy-h); overflow: visible; transition: height 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  .buehne:has(#geraet-browser:checked) :is(.geraete, .stufe-geraet) { height: var(--browser-h); }
+  .handy, .browser { top: 0; left: 0; right: 0; margin-inline: auto; transform: none; transition: opacity 0.45s, visibility 0.45s; }
+  .handy { width: 300px; height: 500px; zoom: var(--zoom); }
+  .handy-rahmen { height: 500px; }
+  .browser { width: 100%; height: var(--browser-h); opacity: 0; visibility: hidden; }
+  .buehne:has(#geraet-browser:checked) .handy { transform: none; opacity: 0; visibility: hidden; }
+  .buehne:has(#geraet-browser:checked) .browser { opacity: 1; visibility: visible; }
+
   .abschnitt { padding-top: 88px; }
   .tester-flaeche { gap: 32px; padding: 28px 20px; }
   .band-dunkel { margin-top: 88px; }
   .band-dunkel .abschnitt { padding-block: 72px; }
+  .nach-oben { right: calc(16px + env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+/* Handy höchstens 46 % der Bildschirmhöhe: kleinere Stufen bei niedrigen Bildschirmen */
+@media (max-width: 820px) and (max-height: 830px) { .buehne { --zoom: 0.7; } }
+@media (max-width: 820px) and (max-height: 760px) { .buehne { --zoom: 0.62; } }
+@media (max-width: 820px) and (max-height: 675px) { .buehne { --zoom: 0.54; } }
+@media (max-width: 820px) and (max-height: 590px) { .buehne { --zoom: 0.46; } }
+
+/* Bühne auf dem Handy mit Scroll-Animation: ein Gerät klebt oben (samt Umschalter), darunter laufen Grün, Gelb und Rot
+   durch, das Gerät blendet über – wie am Desktop über die View-Timelines --stufe1..3. Eine Fläche mit weichem Verlauf
+   hinter dem Gerät lässt den Text darunter verschwinden. */
+@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .buehne { padding-top: 24px; }
+    .klebt {
+      position: sticky; top: 0; z-index: 5; gap: 12px; padding: 12px 0 40px;
+      background: linear-gradient(to bottom, var(--flaeche) calc(100% - 40px), rgba(244, 245, 246, 0));
+    }
+    .klebt .geraete { display: block; }
+    .stufe-geraet { display: none; }
+    .stufe { justify-content: flex-start; padding: 4px 0 40px; }
+    .stufe1, .stufe2 { min-height: 70svh; }
+    .stufe3 { padding-bottom: 72px; }
+    .bild2, .bild3 { animation-range: entry 40px entry 240px; }
+  }
+  @supports (animation-timeline: scroll()) {
+    .einblenden { animation-name: auf-klein; animation-range: entry 0% entry 220px; }
+  }
 }
 @media (max-width: 480px) {
   .kopf { padding: 16px 20px; }
   .einstieg { padding: 40px 20px 72px; }
   .abschnitt { padding-inline: 20px; }
   .buehne-spalten { padding: 0 20px; }
-  .klebt { width: 100%; }
   .platzhalter-foto { width: 40%; }
   .karte, .karte.gross { padding: 22px; }
   .chat { padding: 20px; }
   .knoepfe .knopf { flex: 1 1 100%; }
-  .nach-oben { right: 16px; bottom: 16px; }
+}
+@media (max-width: 380px) {
+  .kopf { padding-inline: 14px; }
+  .marke { gap: 8px; font-size: 17px; }
+  .menue-handy .sprache { padding: 0 8px; }
+  .menue-klapp summary { padding: 0 14px; }
 }
 
 /* ---------- Weniger Bewegung ---------- */
@@ -393,5 +466,5 @@ details[open]::details-content { height: auto; }
   html { scroll-behavior: auto; }
   .live, .einblenden, .bild2, .bild3, .nach-oben { animation: none !important; }
   .einblenden, .bild2, .bild3, .nach-oben { opacity: 1; visibility: visible; transform: none; }
-  details::details-content, summary::after, .handy, .browser, .stufe-geraet, .umschalter label { transition: none !important; }
+  details::details-content, summary::after, .handy, .browser, .geraete, .stufe-geraet, .umschalter label, .menue-liste, .striche span { transition: none !important; }
 }

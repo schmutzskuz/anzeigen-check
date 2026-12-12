@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TagCheck – Scam alerts for classified ads</title>
   <meta name="description" content="Browser extension and Android app that check listings on kleinanzeigen.de for typical signs of fraud and show a traffic light with reasons. Free, no account, no tracking.">
   <link rel="canonical" href="https://tagcheck.info/en/">
@@ -27,7 +27,7 @@
   <meta property="og:locale:alternate" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../start.css?v=1.9.0">
+  <link rel="stylesheet" href="../start.css?v=1.9.1">
 </head>
 <!-- Same structure as the German home page (website/index.html); design reference: docs/design/webseite-entwurf.dc.html.
      The markers (version, android, tester, playtest, neu, beta) are filled by build.mjs. -->
@@ -35,7 +35,7 @@
   <a class="sprung" href="#inhalt">Skip to content</a>
   <header class="kopf">
     <a class="marke" href="./"><img src="../assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
-    <nav aria-label="Page sections">
+    <nav class="menue-zeile" aria-label="Page sections">
       <a href="#so-gehts">How it works</a>
       <a href="#installieren">Install</a>
       <a href="#pruefungen">What gets checked</a>
@@ -44,6 +44,21 @@
       <!-- tester:menue --><a href="#tester">Become a tester</a><!-- /tester:menue -->
       <a class="sprache" href="../" hreflang="de" lang="de">Deutsch</a>
     </nav>
+    <!-- Handy (< 820 px): Sprache und ein Menü zum Aufklappen, ohne JavaScript -->
+    <div class="menue-handy">
+      <a class="sprache" href="../" hreflang="de" lang="de">Deutsch</a>
+      <details class="menue-klapp">
+        <summary><span class="striche" aria-hidden="true"><span></span><span></span><span></span></span>Menu</summary>
+        <nav class="menue-liste" aria-label="Page sections">
+          <a href="#so-gehts">How it works</a>
+          <a href="#installieren">Install</a>
+          <a href="#pruefungen">What gets checked</a>
+          <a href="#datenschutz">Privacy</a>
+          <a href="#faq">FAQ</a>
+          <!-- tester:menue --><a href="#tester">Become a tester</a><!-- /tester:menue -->
+        </nav>
+      </details>
+    </div>
   </header>
 
   <main id="inhalt">

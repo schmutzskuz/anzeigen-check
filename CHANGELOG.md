@@ -6,6 +6,27 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.9.1 (Webseite) – 12.12.2026
+
+Nur die Startseite auf dem Handy (< 820 px), DE und EN; am Desktop bleibt alles gleich (pixelgenau verglichen).
+
+- **Kein waagerechtes Verschieben mehr:** Das ausgeblendete Gerät (Browserfenster bzw. Handy) war per `transform`
+  zur Seite geschoben und ragte mit `overflow-clip-margin` bis zu 80 px über den Rand (Seite 470 statt 390 px breit,
+  „Nach oben“ lag dadurch außerhalb). Auf dem Handy wechseln die Geräte jetzt nur über Deckkraft und `visibility`,
+  ohne feste Breiten über der Bildschirmbreite; dazu `overflow-x: clip` auf `html`/`body` als Sicherheitsnetz.
+  Gemessen auf 360/390/412 px: `scrollWidth` = Bildschirmbreite, auch mit Browser-Erweiterung und offenem Menü.
+- **Bühne auf dem Handy:** ein kompaktes Gerät (Handy ca. 230 px breit, höchstens 46 % der Bildschirmhöhe, per
+  `zoom` verkleinert; Browserfenster volle Breite, höchstens 40 %) klebt samt Umschalter oben, darunter laufen
+  Grün, Gelb und Rot durch (je ca. 70svh) und das Gerät blendet über – wie am Desktop über die View-Timelines.
+  Eine Fläche mit Verlauf lässt den Text unter dem Gerät verschwinden. Ohne Scroll-Animation oder bei reduzierter
+  Bewegung bleibt je Abschnitt ein festes Gerät, jetzt ebenfalls in der kleineren Größe.
+- Einblend-Animationen der Abschnitte laufen auch auf dem Handy (20 px statt 32 px Strecke).
+- **Menü auf dem Handy:** oben nur Logo, Sprache und „Menü“ (`<details>`, ohne JavaScript); die Liste der
+  Sprungmarken klappt weich unter dem Kopf auf (Tippflächen 48 px), drei Striche werden zum X. Am Desktop bleibt
+  die Menüzeile.
+- „Nach oben“ auf dem Handy mit Abstand zur Gestensteuerung (`env(safe-area-inset-bottom)`, `viewport-fit=cover`).
+- Geprüft: Server setzt keine Cookies (`/`, `/en/`, `/app.html`, Absenden des Tester-Formulars).
+
 ## Backend 1.9.0 (Webseite) – 12.12.2026
 
 - **Neue Startseite** (`website/index.html`, `website/en/index.html`) nach dem Entwurf

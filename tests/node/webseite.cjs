@@ -83,8 +83,13 @@ pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.te
 // Sprungziele: #faq auf Deutsch und Englisch, alter Anker #fragen bleibt
 pruefe('Anker #faq (DE/EN), #fragen weiter da', [inhalt['index.html'].includes('id="faq"'), inhalt['en/index.html'].includes('id="faq"'), inhalt['index.html'].includes('id="fragen"')], [true, true, true]);
 for (const seite of ['index.html', 'en/index.html']) {
-  const menue = [...(inhalt[seite].match(/<header[\s\S]*?<\/header>/)?.[0] ?? '').matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
-  pruefe(`${seite}: Menü-Anker vorhanden`, menue.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(menue.length === 6 ? [] : ["Anzahl"]), []);
+  // Zwei Menüs mit denselben Ankern: Zeile am Desktop, Aufklapper (<details>) auf dem Handy
+  const kopf = inhalt[seite].match(/<header[\s\S]*?<\/header>/)?.[0] ?? '';
+  const anker = (teil) => [...teil.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
+  const zeile = anker(kopf.match(/<nav class="menue-zeile"[\s\S]*?<\/nav>/)?.[0] ?? '');
+  const handy = anker(kopf.match(/<details class="menue-klapp">[\s\S]*?<\/details>/)?.[0] ?? '');
+  pruefe(`${seite}: Menü-Anker vorhanden`, zeile.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(zeile.length === 6 ? [] : ["Anzahl"]), []);
+  pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.join(), true, true]);
 }
 
 // Play-Protect-Warnung: Schritt in der Installationsanleitung und FAQ-Eintrag (mit Link zum Quellcode)

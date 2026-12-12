@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>TagCheck – Betrugswarnung für Kleinanzeigen</title>
   <meta name="description" content="Browser-Erweiterung und Android-App, die Anzeigen auf kleinanzeigen.de auf typische Betrugsmerkmale prüfen und eine Ampel mit Begründungen zeigen. Kostenlos, ohne Konto, ohne Tracking.">
   <link rel="canonical" href="https://tagcheck.info/">
@@ -27,7 +27,7 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="start.css?v=1.9.0">
+  <link rel="stylesheet" href="start.css?v=1.9.1">
 </head>
 <!-- Gestaltung nach docs/design/webseite-entwurf.dc.html. Kein JavaScript: Umschalter, Aufklapper und Bewegung nur mit HTML/CSS.
      Die Markierungen (version, android, tester, playtest, neu, beta) füllt build.mjs aus app/version.json,
@@ -36,7 +36,7 @@
   <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
   <header class="kopf">
     <a class="marke" href="./"><img src="assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
-    <nav aria-label="Seitenbereiche">
+    <nav class="menue-zeile" aria-label="Seitenbereiche">
       <a href="#so-gehts">So funktioniert’s</a>
       <a href="#installieren">Installieren</a>
       <a href="#pruefungen">Was geprüft wird</a>
@@ -45,6 +45,21 @@
       <!-- tester:menue --><a href="#tester">Tester werden</a><!-- /tester:menue -->
       <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
     </nav>
+    <!-- Handy (< 820 px): Sprache und ein Menü zum Aufklappen, ohne JavaScript -->
+    <div class="menue-handy">
+      <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
+      <details class="menue-klapp">
+        <summary><span class="striche" aria-hidden="true"><span></span><span></span><span></span></span>Menü</summary>
+        <nav class="menue-liste" aria-label="Seitenbereiche">
+          <a href="#so-gehts">So funktioniert’s</a>
+          <a href="#installieren">Installieren</a>
+          <a href="#pruefungen">Was geprüft wird</a>
+          <a href="#datenschutz">Datenschutz</a>
+          <a href="#faq">Fragen</a>
+          <!-- tester:menue --><a href="#tester">Tester werden</a><!-- /tester:menue -->
+        </nav>
+      </details>
+    </div>
   </header>
 
   <main id="inhalt">
