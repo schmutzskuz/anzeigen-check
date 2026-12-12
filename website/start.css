@@ -1,0 +1,397 @@
+/*
+ * Startseite tagcheck.info (DE und EN), Gestaltung nach docs/design/webseite-entwurf.dc.html.
+ * Kein JavaScript: Umschalter (Radio-Knöpfe + :has), Aufklapper (<details>) und Bewegung nur mit CSS.
+ * Scroll-gebundene Animationen sind Progressive Enhancement (@supports): Ohne sie ist alles sichtbar und das
+ * Gerät zeigt die rote Stufe. prefers-reduced-motion: reduce schaltet alle Bewegung ab.
+ * Kontraste (zu Weiß bzw. #f4f5f6): #1c1f23 16,5/15,1 · #4a4f57 8,2/7,6 · #5a5f66 6,4/5,9 · grün #3b7a5a 5,1/4,7 ·
+ * gelb #8c6418 5,3/4,9 · rot #b0564c 4,9 (auf Grau #ad534a 4,7) · #1e2b3c 13,1; dunkles Band: #c8d1dc 9,3 · #dfe5ec 11,3 · #9fbadb 7,2.
+ */
+
+/* Inter (SIL Open Font License, siehe assets/fonts/OFL.txt): variable Schrift, Latin-Untermenge, 400–800 */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("assets/fonts/inter-latin-var.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --text: #1c1f23;
+  --grau: #4a4f57;
+  --grau-hell: #5a5f66;
+  --flaeche: #f4f5f6;
+  --linie: #e6e8eb;
+  --akzent: #1e2b3c;
+  --rot: #b0564c;
+  --gelb: #8c6418;
+  --gruen: #3b7a5a;
+  --live: #2f9e62;
+  --breite: 1120px;
+  interpolate-size: allow-keywords;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--text);
+  font: 400 16px/1.5 "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+section, [id] { scroll-margin-top: 24px; }
+a { color: var(--akzent); text-underline-offset: 3px; }
+a:hover { color: #0d1620; }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 3px; border-radius: 6px; }
+h1, h2, h3 { margin: 0; }
+p { margin: 0; }
+img, svg { display: block; }
+
+.nur-vorlesen {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  margin: -1px; padding: 0; border: 0;
+}
+.sprung { position: absolute; left: 12px; top: -60px; z-index: 30; padding: 10px 16px; border-radius: 8px; background: var(--akzent); color: #fff; }
+.sprung:focus { top: 12px; }
+.anker { display: block; }
+
+/* ---------- Kopf ---------- */
+
+.kopf {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px;
+  max-width: var(--breite); margin: 0 auto; padding: 20px 24px;
+}
+.marke { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 18px; font-weight: 700; text-decoration: none; }
+.kopf nav { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; }
+.kopf nav a { text-decoration: none; font-weight: 500; }
+.kopf nav a:hover { text-decoration: underline; }
+
+/* ---------- Knöpfe ---------- */
+
+.knoepfe { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 0 24px; border: 0; border-radius: 26px;
+  font: inherit; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.knopf.dunkel { background: var(--text); color: #fff; }
+.knopf.dunkel:hover { background: #33383f; color: #fff; }
+.knopf.hell { background: #f0f1f3; color: var(--text); }
+.knopf.hell:hover { background: #e3e5e8; color: var(--text); }
+.knopf.play { width: 100%; min-height: 54px; background: var(--gruen); color: #fff; }
+.knopf.play:hover { background: #326a4e; color: #fff; }
+.knopf.play svg { width: 20px; height: 20px; fill: #fff; }
+
+/* ---------- Einstieg ---------- */
+
+.einstieg {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  max-width: var(--breite); margin: 0 auto; padding: 72px 24px 96px;
+}
+.test-kachel {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px;
+  margin-bottom: 28px; padding: 8px 8px 8px 14px; border-radius: 24px;
+  background: #e8f3ed; color: #1f5a3c; font-size: 15px; font-weight: 500; text-decoration: none;
+}
+.test-kachel:hover { color: #1f5a3c; background: #dcece3; }
+.test-status { display: flex; align-items: center; gap: 8px; color: #2c6b4a; font-weight: 700; }
+.test-knopf { padding: 6px 12px; border-radius: 16px; background: var(--gruen); color: #fff; font-size: 14px; font-weight: 600; }
+.live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--live); animation: puls 1.8s ease-out infinite; }
+@keyframes puls {
+  0% { box-shadow: 0 0 0 0 rgba(47, 158, 98, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(47, 158, 98, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(47, 158, 98, 0); }
+}
+.unterzeile { margin-bottom: 18px; color: var(--gruen); font-size: 15px; font-weight: 600; letter-spacing: 0.3px; }
+h1 { max-width: 880px; font-size: clamp(44px, 7vw, 88px); font-weight: 800; line-height: 1.02; letter-spacing: -0.03em; }
+.einleitung { max-width: 640px; margin-top: 26px; color: var(--grau); font-size: clamp(18px, 2vw, 22px); line-height: 1.5; }
+.einstieg .knoepfe { margin-top: 36px; }
+.fakten { margin-top: 18px; color: var(--grau-hell); font-size: 14px; }
+.versionen { margin-top: 8px; color: var(--grau-hell); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+/* ---------- Abschnitte ---------- */
+
+.abschnitt { max-width: var(--breite); margin: 0 auto; padding: 120px 24px 20px; }
+.abschnitt.schmal { max-width: 860px; }
+.abschnitt h2, .buehne h3 { font-size: clamp(32px, 4vw, 48px); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; }
+.einleitung-klein { max-width: 620px; margin-top: 16px; color: var(--grau); font-size: 18px; line-height: 1.55; }
+.zwei { display: flex; gap: 24px; margin-top: 40px; }
+.zwei > * { flex: 1; min-width: 0; }
+.zwei.mittig { align-items: center; gap: 56px; margin-top: 0; }
+.karte { padding: 26px; border-radius: 20px; background: var(--flaeche); }
+.karte.gross { padding: 28px; border-radius: 24px; }
+.karte h3 { font-size: 20px; font-weight: 700; }
+.karte p { margin-top: 10px; color: var(--grau); font-size: 15px; line-height: 1.55; }
+.mit-symbol { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.mit-symbol svg { width: 22px; height: 22px; fill: none; stroke: var(--akzent); stroke-width: 1.8; }
+.raster { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 40px; }
+.randnotiz { margin-top: 20px; color: var(--grau-hell); font-size: 14px; }
+.stufe-name { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 14px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+.stufe-name.gruen { color: var(--gruen); }
+.stufe-name.gelb { color: var(--gelb); }
+.stufe-name.rot { color: #ad534a; } /* #b0564c hätte auf #f4f5f6 nur 4,49:1 */
+.stufe-name.blau { color: var(--akzent); }
+.stufe-name.gruen-dunkel { color: #2c6b4a; }
+
+/* Nummerierte Schritte */
+.nummern { margin: 0; padding: 0; list-style: none; }
+.nummern li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--linie); }
+.nummern .nr {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--akzent); color: #fff; font-size: 14px; font-weight: 700;
+}
+.nummern li > div { display: flex; flex-direction: column; gap: 3px; }
+.nummern b { font-size: 16px; font-weight: 600; }
+.nummern li > div > span { color: var(--grau); font-size: 15px; line-height: 1.5; }
+.gross-nr li { padding: 0; border: 0; }
+.gross-nr li + li { margin-top: 22px; }
+.gross-nr .nr { width: 32px; height: 32px; font-size: 15px; }
+.gross-nr b { font-weight: 700; }
+
+/* ---------- Bühne „So funktioniert’s“ ---------- */
+
+.buehne { background: var(--flaeche); timeline-scope: --stufe1, --stufe2, --stufe3; }
+.buehne-spalten { display: flex; align-items: flex-start; gap: 64px; max-width: var(--breite); margin: 0 auto; padding: 0 24px; }
+.klebt { position: sticky; top: 40px; display: flex; flex: 0 0 440px; flex-direction: column; align-items: center; gap: 22px; padding: 50px 0; }
+.stufen { flex: 1; min-width: 0; }
+.stufe { display: flex; flex-direction: column; justify-content: center; min-height: 620px; padding: 60px 0; }
+.stufe > p:last-child { max-width: 480px; margin-top: 18px; color: var(--grau); font-size: 18px; line-height: 1.55; }
+.stufe1 { view-timeline-name: --stufe1; }
+.stufe2 { view-timeline-name: --stufe2; }
+.stufe3 { view-timeline-name: --stufe3; }
+
+/* Umschalter: zwei Radio-Knöpfe als Segment, per Tastatur (Pfeiltasten) bedienbar */
+.umschalter { position: relative; display: flex; margin: 0; padding: 4px; border: 0; border-radius: 22px; background: #e4e6e9; }
+.umschalter input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
+.umschalter label {
+  display: flex; align-items: center; height: 36px; padding: 0 20px; border-radius: 18px;
+  color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.3s, box-shadow 0.3s;
+}
+.umschalter input:checked + label { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+.umschalter input:focus-visible + label { outline: 3px solid var(--akzent); outline-offset: 2px; }
+
+.geraete { position: relative; width: 440px; height: 620px; overflow: hidden; overflow: clip; overflow-clip-margin: 100px; }
+.handy, .browser { position: absolute; transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.45s; }
+.handy { top: 0; left: 70px; width: 300px; height: 620px; }
+.browser { top: 130px; left: 0; width: 440px; height: 360px; transform: translateX(110%); opacity: 0; }
+.buehne:has(#geraet-browser:checked) .handy { transform: translateX(-120%); opacity: 0; }
+.buehne:has(#geraet-browser:checked) .browser { transform: none; opacity: 1; }
+/* Festes Gerät je Stufe: nur auf schmalen Bildschirmen (siehe unten) */
+.stufe-geraet { display: none; }
+
+/* Handy im neuen Ergebnis-Design der App */
+.handy-rahmen { position: relative; width: 300px; height: 620px; padding: 10px; border-radius: 44px; background: #111317; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.18); }
+.handy .bild { position: absolute; inset: 10px; display: flex; flex-direction: column; overflow: hidden; border-radius: 34px; background: var(--flaeche); }
+.app-kopf { padding: 30px 18px 14px; background: var(--stufe); color: #fff; }
+.app-zeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+.app-urteil { display: flex; flex-direction: column; gap: 3px; font-size: 19px; font-weight: 700; }
+.app-urteil small { font-size: 12px; font-weight: 400; opacity: 0.92; }
+.app-score { font-size: 44px; font-weight: 700; line-height: 0.9; letter-spacing: -1.5px; }
+.app-frage { display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.3); font-size: 12px; }
+.app-frage > span:first-child { margin-right: auto; }
+.app-knopf, .panel-knopf { display: flex; align-items: center; justify-content: center; background: #fff; }
+.app-knopf { width: 30px; height: 30px; border-radius: 8px; }
+.app-knopf svg, .panel-knopf svg { fill: none; stroke-width: 2.6; }
+.app-knopf svg { width: 15px; height: 15px; }
+.app-knopf.ja svg, .panel-knopf.ja svg { stroke: #2f7a52; }
+.app-knopf.nein svg, .panel-knopf.nein svg { stroke: #a5483f; }
+.app-gruende { margin: 12px; padding: 2px 12px; border-radius: 10px; background: #fff; }
+.app-gruende p, .panel p { display: flex; gap: 10px; line-height: 1.35; }
+.app-gruende p { padding: 10px 0; border-bottom: 1px solid #eceef0; font-size: 12px; }
+.app-gruende p:last-child { border-bottom: 0; }
+.app-gruende b, .panel p b { flex: none; width: 30px; color: var(--stufe); font-weight: 700; }
+.app-fuss { margin-top: auto; padding: 10px 12px 14px; background: #fff; }
+.app-fuss span { display: flex; align-items: center; justify-content: center; height: 40px; border-radius: 8px; background: var(--text); color: #fff; font-size: 13px; font-weight: 600; }
+
+/* Browserfenster mit Kleinanzeigen-Platzhalter und dem Panel oben rechts */
+.browser { display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.16); }
+.browser-leiste { display: flex; flex: none; align-items: center; gap: 6px; height: 34px; padding: 0 12px; background: #e9ebee; }
+.browser-leiste > span:not(.adresse) { width: 10px; height: 10px; border-radius: 50%; background: #c9ccd1; }
+.adresse { display: flex; flex: 1; align-items: center; height: 20px; margin-left: 10px; padding-left: 10px; border-radius: 10px; background: #fff; color: var(--grau-hell); font-size: 10px; }
+.browser-seite { position: relative; display: flex; flex: 1; gap: 14px; padding: 16px; }
+.platzhalter-foto { flex: none; width: 190px; height: 140px; border-radius: 8px; background: #dfe2e6; }
+.platzhalter-text { display: flex; flex: 1; flex-direction: column; gap: 8px; }
+.platzhalter-text span { height: 12px; border-radius: 4px; background: #dfe2e6; }
+.platzhalter-text span:nth-child(1) { width: 80%; }
+.platzhalter-text span:nth-child(2) { width: 40%; }
+.platzhalter-text span:nth-child(3) { width: 90%; height: 8px; margin-top: 10px; background: #eceef0; }
+.platzhalter-text span:nth-child(4) { width: 70%; height: 8px; background: #eceef0; }
+.panel { position: absolute; top: 12px; right: 12px; display: flex; flex-direction: column; gap: 8px; width: 196px; padding: 12px; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); }
+.panel-kopf { display: flex; align-items: center; gap: 10px; }
+.panel-score { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 8px; background: var(--stufe); color: #fff; font-size: 15px; font-weight: 700; }
+.panel-urteil { display: flex; flex-direction: column; color: var(--stufe); font-size: 13px; font-weight: 700; }
+.panel-urteil small { color: var(--grau-hell); font-size: 10px; font-weight: 400; }
+.panel-frage { display: flex; align-items: center; gap: 6px; color: var(--grau); font-size: 10px; }
+.panel-frage > span:first-child { margin-right: auto; }
+.panel-knopf { width: 22px; height: 22px; border: 1px solid #d6d9dd; border-radius: 6px; }
+.panel-knopf svg { width: 12px; height: 12px; stroke-width: 2.8; }
+.panel p { gap: 8px; font-size: 10px; }
+.panel p b { width: 22px; }
+
+/* Stufenwechsel beim Scrollen: Gelb und Rot blenden über Grün ein. Ohne Unterstützung bleiben beide sichtbar,
+   oben liegt dann Rot. */
+@keyframes zeigen { from { opacity: 0; } to { opacity: 1; } }
+@supports (animation-timeline: view()) {
+  .bild2 { animation: zeigen linear both; animation-timeline: --stufe2; animation-range: entry 60% cover 50%; }
+  .bild3 { animation: zeigen linear both; animation-timeline: --stufe3; animation-range: entry 60% cover 50%; }
+}
+
+/* ---------- Link-Prüfung ---------- */
+
+.chat { display: flex; flex-direction: column; gap: 14px; padding: 32px; border-radius: 28px; background: var(--flaeche); }
+.chat-nachricht { max-width: 330px; padding: 14px 16px; border-radius: 16px; background: #fff; color: var(--grau); font-size: 15px; overflow-wrap: anywhere; }
+.chat-warnung { display: flex; flex-direction: column; gap: 6px; align-self: flex-end; max-width: 360px; padding: 18px 20px; border-radius: 16px; background: var(--rot); color: #fff; }
+.chat-warnung b { font-size: 18px; }
+.chat-warnung span { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ---------- Datenschutz (dunkles Band) ---------- */
+
+.band-dunkel { margin-top: 120px; background: var(--akzent); color: #fff; }
+.band-dunkel .abschnitt { padding-block: 110px; }
+.band-dunkel .einleitung-klein { max-width: 640px; color: #c8d1dc; }
+.band-dunkel .zwei { gap: 48px; margin-top: 44px; }
+.band-dunkel h3 { margin-bottom: 8px; font-size: 20px; font-weight: 700; }
+.linien { margin: 0; padding: 0; list-style: none; color: #dfe5ec; font-size: 15px; line-height: 1.5; }
+.linien li { padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); }
+.nachsatz { max-width: 760px; margin-top: 32px; color: #c8d1dc; font-size: 15px; line-height: 1.55; }
+.band-dunkel a { color: #9fbadb; }
+.band-dunkel a:hover { color: #c4d5ea; }
+.band-dunkel :focus-visible { outline-color: #fff; }
+
+/* ---------- Tester ---------- */
+
+#tester { padding-top: 110px; }
+.tester-flaeche { display: flex; align-items: flex-start; gap: 48px; padding: 44px; border-radius: 28px; background: var(--flaeche); }
+.tester-links, .tester-rechts { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.tester-links { gap: 22px; }
+.tester-links h2 { font-size: clamp(28px, 3.2vw, 40px); line-height: 1.12; letter-spacing: -0.02em; }
+.tester-links .einleitung-klein { margin-top: 14px; font-size: 17px; }
+.tester-rechts { gap: 18px; }
+.tester-form, .freigeschaltet { display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 20px; background: #fff; }
+.tester-form > label:not(.haken) { font-size: 14px; font-weight: 600; }
+.tester-form input[type="email"] {
+  height: 50px; padding: 0 16px; border: 1px solid #8a9099; border-radius: 12px; background: #fff;
+  color: var(--text); font: inherit; font-size: 16px;
+}
+.tester-form input[type="email"]:focus-visible { border-color: var(--akzent); }
+.haken { display: flex; align-items: flex-start; gap: 10px; color: var(--grau); font-size: 14px; line-height: 1.45; }
+.haken input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--akzent); }
+.tester-form .knopf { min-height: 50px; border-radius: 25px; }
+.freigeschaltet b { font-size: 14px; font-weight: 600; }
+.freigeschaltet span { color: var(--grau); font-size: 14px; line-height: 1.5; }
+.freigeschaltet small { color: var(--grau-hell); font-size: 13px; line-height: 1.45; }
+/* Meldung nach dem Absenden: Der Server leitet mit #tester-danke usw. zurück. Ohne CSS bleiben alle durch hidden
+   verborgen, mit CSS zeigt :target genau eine an; nach „Danke“ verschwindet das Formular. */
+.tester-meldung { display: none; padding: 12px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; scroll-margin-top: 120px; }
+.tester-meldung:target { display: block; }
+.tester-meldung.ok { background: #e5f2e9; color: #1f6b40; }
+.tester-meldung.fehler { background: #fbe9e7; color: #9f2f22; }
+.tester-meldung a { color: inherit; }
+#tester-danke:target ~ .tester-form { display: none; }
+.tester-falle { display: none !important; }
+
+/* ---------- Häufige Fragen und „Was ist neu?“ (aufklappbar, animiert) ---------- */
+
+#faq h2 { margin-bottom: 20px; }
+#faq details { padding: 20px 0; border-bottom: 1px solid var(--linie); }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: ""; flex: none; width: 10px; height: 10px; margin-top: -4px;
+  border-right: 2px solid var(--grau-hell); border-bottom: 2px solid var(--grau-hell);
+  transform: rotate(45deg); transition: transform 0.3s, margin 0.3s;
+}
+details[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+#faq summary { font-size: 18px; font-weight: 600; }
+#faq details p { max-width: 760px; margin-top: 12px; color: var(--grau); font-size: 16px; line-height: 1.6; }
+details::details-content { height: 0; overflow: clip; transition: height 0.35s ease, content-visibility 0.35s allow-discrete; }
+details[open]::details-content { height: auto; }
+
+#neu { padding-top: 40px; }
+.neu-kasten { padding: 22px 26px; border-radius: 20px; background: var(--flaeche); }
+.neu-titel { display: flex; flex-direction: column; gap: 4px; font-size: 18px; font-weight: 700; }
+.neu-titel small { color: var(--grau-hell); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.neu-kasten ul { margin: 16px 0 0; padding-left: 20px; color: #3a3f46; font-size: 16px; line-height: 1.55; }
+.neu-kasten li { padding: 6px 0; }
+.neu-kasten p { margin-top: 14px; font-size: 14px; }
+
+/* ---------- Abschluss, Fußzeile, Nach oben ---------- */
+
+.schluss { padding-block: 110px; text-align: center; }
+.schluss h2 { font-size: clamp(32px, 4vw, 52px); }
+.schluss .knoepfe { margin-top: 30px; }
+.schluss .fakten { margin-top: 22px; }
+
+.fuss {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  max-width: var(--breite); margin: 0 auto; padding: 28px 24px; border-top: 1px solid var(--linie);
+  color: var(--grau-hell); font-size: 14px;
+}
+.fuss > span { margin-right: auto; }
+.fuss nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+
+.nach-oben {
+  position: fixed; right: 24px; bottom: 24px; z-index: 20;
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 50%; background: var(--text); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+.nach-oben:hover { background: #33383f; }
+.nach-oben svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.nach-oben:focus-visible { outline-offset: 4px; border-radius: 50%; }
+
+/* Erst nach etwas Scrollen sichtbar (ohne Unterstützung immer sichtbar). visibility hält ihn bis dahin aus der Tab-Reihenfolge. */
+@keyframes auftauchen { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+@keyframes auf { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
+@supports (animation-timeline: scroll()) {
+  .nach-oben { animation: auftauchen linear both; animation-timeline: scroll(root); animation-range: 400px 700px; }
+  .einblenden { animation: auf linear both; animation-timeline: view(); animation-range: entry 0% cover 28%; }
+}
+
+/* ---------- Schmale Bildschirme ---------- */
+
+@media (max-width: 820px) {
+  .zwei, .zwei.mittig, .tester-flaeche { flex-direction: column; align-items: stretch; }
+  .buehne-spalten { flex-direction: column; align-items: center; gap: 0; }
+  /* Handy: Das große Gerät entfällt, der Umschalter bleibt oben. Jede Stufe hat ihr eigenes festes Gerät
+     direkt über der Überschrift, ohne Überblendung. */
+  .klebt { position: relative; top: 0; flex-basis: auto; padding: 44px 0 0; }
+  .klebt .geraete { display: none; }
+  .stufe-geraet {
+    position: relative; display: block; width: 100%; max-width: 440px; height: 520px; margin: 0 auto 32px;
+    overflow: clip; overflow-clip-margin: 100px; transition: height 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .stufe-geraet .handy { left: 50%; height: 520px; margin-left: -150px; }
+  .stufe-geraet .handy-rahmen { height: 520px; }
+  .stufe-geraet .browser { top: 0; width: 100%; height: 300px; }
+  .buehne:has(#geraet-browser:checked) .stufe-geraet { height: 300px; }
+  .stufen { width: 100%; }
+  .stufe { padding: 40px 0 28px; }
+  .stufe { min-height: 0; padding: 28px 0; }
+  .abschnitt { padding-top: 88px; }
+  .tester-flaeche { gap: 32px; padding: 28px 20px; }
+  .band-dunkel { margin-top: 88px; }
+  .band-dunkel .abschnitt { padding-block: 72px; }
+}
+@media (max-width: 480px) {
+  .kopf { padding: 16px 20px; }
+  .einstieg { padding: 40px 20px 72px; }
+  .abschnitt { padding-inline: 20px; }
+  .buehne-spalten { padding: 0 20px; }
+  .klebt { width: 100%; }
+  .platzhalter-foto { width: 40%; }
+  .karte, .karte.gross { padding: 22px; }
+  .chat { padding: 20px; }
+  .knoepfe .knopf { flex: 1 1 100%; }
+  .nach-oben { right: 16px; bottom: 16px; }
+}
+
+/* ---------- Weniger Bewegung ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .live, .einblenden, .bild2, .bild3, .nach-oben { animation: none !important; }
+  .einblenden, .bild2, .bild3, .nach-oben { opacity: 1; visibility: visible; transform: none; }
+  details::details-content, summary::after, .handy, .browser, .stufe-geraet, .umschalter label { transition: none !important; }
+}

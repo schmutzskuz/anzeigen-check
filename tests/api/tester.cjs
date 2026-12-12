@@ -71,6 +71,18 @@ UMGEBUNG.starte().then(async (pfade) => {
   r = await anmelden(gut('kaputt'), { origin: WWW });
   ok('englische Fehlermeldung bleibt auf der englischen Seite', ziel(await anmelden(gut('kaputt', { sprache: 'en' }))) === `303 ${ZIEL}/en/app.html#tester-fehler`);
 
+  // ---------- Rücksprungziel (Feld "ziel"): Startseite oder Hilfeseite, nur aus fester Liste ----------
+  ok('ziel=start: Fehler zurück auf die deutsche Startseite', ziel(await anmelden(gut('kaputt', { ziel: 'start' }))) === `303 ${ZIEL}/#tester-fehler`);
+  ok('ziel=start, englisch: zurück auf /en/', ziel(await anmelden(gut('kaputt', { ziel: 'start', sprache: 'en' }))) === `303 ${ZIEL}/en/#tester-fehler`);
+  ok('ziel=app: Hilfeseite', ziel(await anmelden(gut('kaputt', { ziel: 'app' }))) === `303 ${ZIEL}/app.html#tester-fehler`);
+  for (const fremd of ['https://evil.example', '../x', 'start ', 'neu.html', '']) {
+    ok(`ziel=${JSON.stringify(fremd)}: wie app (nie aus der Anfrage übernommen)`, ziel(await anmelden(gut('kaputt', { ziel: fremd }))) === `303 ${ZIEL}/app.html#tester-fehler`);
+  }
+  r = await anmelden({ email: 'start@einwilligung.de', sprache: 'en', homepage: '', ziel: 'start' });
+  ok('ziel=start ohne Einwilligung: englische Startseite', ziel(r) === `303 ${ZIEL}/en/#tester-einwilligung`, ziel(r));
+  r = await anmelden(gut('startseite@beispiel.de', { ziel: 'start' }));
+  ok('ziel=start: Danke auf der Startseite, gespeichert', ziel(r) === `303 ${ZIEL}/#tester-danke` && sql("SELECT COUNT(*) FROM testers WHERE email = 'startseite@beispiel.de'") === '1', ziel(r));
+
   // ---------- Einwilligung ----------
   r = await anmelden({ email: 'ohne@einwilligung.de', sprache: 'de', homepage: '' });
   ok('ohne Einwilligung: zurück, nicht gespeichert', ziel(r) === `303 ${ZIEL}/app.html#tester-einwilligung` && sql("SELECT COUNT(*) FROM testers WHERE email = 'ohne@einwilligung.de'") === '0', ziel(r));

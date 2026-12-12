@@ -51,10 +51,15 @@ export function leseVersion(datei = join(APP, 'version.json')) {
   if (typeof test !== 'string' || (test !== '' && !/^https:\/\/play\.google\.com\/[\w\-./?=&%]+$/.test(test))) {
     abbrechen('app/version.json: playTestUrl muss leer sein oder eine https://play.google.com/…-Adresse.');
   }
-  // Hinweisbalken über der Webseite (Tester gesucht); aus = kein Balken
+  // Play-Store-Test auf der Webseite (Hinweis-Kachel, Abschnitt #tester, Menüpunkt); aus = alles weg
   const balken = v.testerBanner ?? false;
   if (typeof balken !== 'boolean') abbrechen('app/version.json: testerBanner muss true oder false sein.');
-  return { ...v, playTestUrl: test, testerBanner: balken };
+  // Öffentlicher Play-Store-Eintrag: Ziel des Android-Knopfs, wenn kein Test läuft (leer = app.html)
+  const store = v.playStoreUrl ?? '';
+  if (typeof store !== 'string' || (store !== '' && !/^https:\/\/play\.google\.com\/[\w\-./?=&%]+$/.test(store))) {
+    abbrechen('app/version.json: playStoreUrl muss leer sein oder eine https://play.google.com/…-Adresse.');
+  }
+  return { ...v, playTestUrl: test, testerBanner: balken, playStoreUrl: store };
 }
 
 /** Liest eine Java-.properties-Datei (Schlüssel=Wert, Kommentare, Backslash-Escapes). */

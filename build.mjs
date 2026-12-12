@@ -644,7 +644,14 @@ function schreibeBeta(datei, sprache) {
 function schreibePlayTest(datei, sprache) {
   const url = APP_VERSION.playTestUrl;
   const de = sprache === 'de';
-  const block = url
+  // Startseite: großer grüner Knopf in der Karte „Schon freigeschaltet?“
+  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>';
+  const start = datei.endsWith('index.html');
+  const block = start
+    ? (url
+      ? `<a class="knopf play" href="${html(url)}" rel="noopener">${play}${de ? 'Testversion im Play Store laden' : 'Get the test version on Google Play'}</a>`
+      : `<span>${de ? 'Der Link folgt in Kürze.' : 'The link is coming soon.'}</span>`)
+    : url
     ? `<a class="knopf zweit" href="${html(url)}" rel="noopener">${de ? 'Am Test teilnehmen' : 'Join the test'}</a>`
       + `<p class="hinweis">${de
         ? 'Nach dem Eintragen kann es bis zu einem Tag dauern, bis der Link für dich funktioniert.'
@@ -748,44 +755,56 @@ function schreibeCacheParameter(datei) {
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
-/* ---------- Hinweisbalken "Tester gesucht" über allen Webseiten ---------- */
+/* ---------- Früherer Hinweisbalken "Tester gesucht" (entfallen mit Webseite 1.9.0) ---------- */
+
+/** Entfernt den alten Balken zwischen <!-- tester-balken --> und <!-- /tester-balken -->, falls noch vorhanden. */
+function entferneTesterBalken(datei) {
+  const pfad = join(WURZEL, 'website', datei);
+  const text = readFileSync(pfad, 'utf8');
+  const neu = text.replace(/<!-- tester-balken -->[\s\S]*?<!-- \/tester-balken -->/g, '');
+  if (neu !== text) writeFileSync(pfad, neu);
+}
+
+/* ---------- Startseite (DE/EN): Android-Knopf, Play-Store-Test, „Was ist neu?“ ---------- */
 
 /**
- * Setzt direkt hinter <body> einen schmalen Balken (zwischen <!-- tester-balken --> und
- * <!-- /tester-balken -->), wenn "testerBanner" in app/version.json an ist, sonst entfernt es ihn.
- * Mit "playTestUrl" wechselt der Text auf "Play-Store-Test läuft". Stil inline, damit auch
- * die Rechtsseiten ohne style.css ihn zeigen. Link: app.html#tester (Stammordner und en/ je gleich).
+ * Füllt die Markierungen der Startseite aus app/version.json und CHANGELOG.md:
+ * - <!-- android --> … : Knopf „Android-App“ – während des Tests (testerBanner) auf #tester, sonst auf playStoreUrl
+ *   (leer = app.html)
+ * - <!-- android:schritt --> … : erster Schritt der App-Installation passend dazu
+ * - <!-- tester:ART --> … (hinweis, menue, abschnitt): bei testerBanner sichtbar, sonst in <template> verpackt.
+ *   <template> wird nie angezeigt, der Inhalt bleibt aber in der Datei und kommt beim Einschalten zurück.
+ * - <!-- neu:punkte --> … : die „Für Nutzer“- bzw. „For users“-Punkte der neuesten Erweiterungs- und App-Version
  */
-function schreibeTesterBalken(datei, sprache) {
+function schreibeStartseite(datei, sprache) {
+  const de = sprache === 'de';
   const pfad = join(WURZEL, 'website', datei);
-  let text = readFileSync(pfad, 'utf8');
-  const laeuft = Boolean(APP_VERSION.playTestUrl);
-  // Je Sprache ein langer Text (Desktop) und ein kurzer (unter 600 px); der Pfeil hängt per geschütztem
-  // Leerzeichen am letzten Wort und steht nie allein in einer Zeile.
-  const NB = ' ';
-  const TEXTE = {
-    de: laeuft
-      ? ['Play-Store-Test läuft – jetzt teilnehmen', 'Play-Store-Test läuft – teilnehmen']
-      : ['Android-Tester für den Play Store gesucht – jetzt eintragen', 'Android-Tester gesucht – jetzt eintragen'],
-    en: laeuft
-      ? ['Play Store test is running – join now', 'Play Store test is running – join']
-      : ['Android testers wanted for the Play Store – sign up', 'Android testers wanted – sign up'],
-    // Rechtsseiten sind zweisprachig: gemeinsame Zeilen
-    beide: laeuft
-      ? ['Play-Store-Test läuft / test is running – teilnehmen / join', 'Test läuft / test running – join']
-      : ['Android-Tester gesucht / testers wanted – eintragen / sign up', 'Tester gesucht / testers wanted'],
-  };
-  const [lang, kurz] = TEXTE[sprache].map((x) => `${x}${NB}→`);
-  // Die kleine Media-Query steht im Balken selbst, damit Seiten ohne style.css sie auch haben.
-  const css = '<style>.tb-k{display:none}@media(max-width:599px){.tb-l{display:none}.tb-k{display:inline}.tester-balken{font-size:13px!important;padding:10px 12px!important}}</style>';
-  const inhalt = `<span class="tb-l">${lang}</span><span class="tb-k">${kurz}</span>`;
-  const stil = 'display:block;background:#1e2b3c;color:#fff;text-align:center;text-decoration:none;font:600 14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;padding:10px 16px';
-  const block = APP_VERSION.testerBanner
-    ? `<!-- tester-balken -->${css}<a class="tester-balken" href="app.html#tester" style="${stil}">${inhalt}</a><!-- /tester-balken -->`
-    : '';
-  const marke = /<!-- tester-balken -->[\s\S]*?<!-- \/tester-balken -->/;
-  text = marke.test(text) ? text.replace(marke, () => block) : text.replace(/<body>/, () => `<body>${block}`);
-  writeFileSync(pfad, text);
+  const text = readFileSync(pfad, 'utf8');
+  const fehlt = ['android', 'android:schritt', 'tester:abschnitt', 'tester:hinweis', 'tester:menue', 'neu:punkte'].filter((m) => !text.includes(`<!-- ${m} -->`));
+  if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
+  const ziel = APP_VERSION.testerBanner ? '#tester' : (APP_VERSION.playStoreUrl || 'app.html');
+  const knopf = `<a class="knopf hell" href="${html(ziel)}">${de ? 'Android-App' : 'Android app'}</a>`;
+  // Neueste Erweiterung und neueste App (oft derselbe Abschnitt), Punkte ohne Doppelte
+  const eintraege = neuigkeiten(sprache);
+  const erweiterung = eintraege.find((e) => /\b(Erweiterung|Extension)\b/.test(e.titel));
+  const app = eintraege.find((e) => /\bApp\b/.test(e.titel));
+  const punkte = [...new Set([...(app?.punkte ?? []), ...(erweiterung?.punkte ?? [])])];
+  if (!punkte.length) abbrechen('CHANGELOG.md: keine "Für Nutzer"-Punkte für die Startseite.');
+  const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt)}</li>`).join('\n')}\n        </ul>`;
+  const schritt = APP_VERSION.testerBanner
+    ? (de ? 'Während des Tests über den Play-Store-Test weiter unten, danach direkt im Play Store.' : 'During the test via the Play Store test below, afterwards straight from Google Play.')
+    : APP_VERSION.playStoreUrl
+      ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
+      : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
+  const neu = text
+    .replace(/<!-- android:schritt -->[\s\S]*?<!-- \/android:schritt -->/, () => `<!-- android:schritt -->${schritt}<!-- /android:schritt -->`)
+    .replace(/<!-- android -->[\s\S]*?<!-- \/android -->/g, () => `<!-- android -->${knopf}<!-- /android -->`)
+    .replace(/<!-- tester:(\w+) -->([\s\S]*?)<!-- \/tester:\1 -->/g, (_, art, inhalt) => {
+      const roh = inhalt.replace(/^<template data-tester>/, '').replace(/<\/template>$/, '');
+      return `<!-- tester:${art} -->${APP_VERSION.testerBanner ? roh : `<template data-tester>${roh}</template>`}<!-- /tester:${art} -->`;
+    })
+    .replace(/<!-- neu:punkte -->[\s\S]*?<!-- \/neu:punkte -->/, () => `<!-- neu:punkte -->${liste}<!-- /neu:punkte -->`);
+  if (neu !== text) writeFileSync(pfad, neu);
 }
 
 const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['en/index.html', 'en'], ['en/app.html', 'en'], ['en/neu.html', 'en']];
@@ -793,8 +812,12 @@ for (const [datei] of SEITEN) schreibeCacheParameter(datei);
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
 for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);
-for (const [datei, sprache] of [['index.html', 'de'], ['en/index.html', 'en'], ['app.html', 'de'], ['en/app.html', 'en']]) schreibeTestzeile(datei, sprache);
-for (const [datei, sprache] of [...SEITEN, ['datenschutz.html', 'beide'], ['impressum.html', 'beide']]) schreibeTesterBalken(datei, sprache);
+for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibeTestzeile(datei, sprache);
+for (const [datei, sprache] of [['index.html', 'de'], ['en/index.html', 'en']]) {
+  schreibePlayTest(datei, sprache);
+  schreibeStartseite(datei, sprache);
+}
+for (const datei of [...SEITEN.map(([d]) => d), 'datenschutz.html', 'impressum.html']) entferneTesterBalken(datei);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

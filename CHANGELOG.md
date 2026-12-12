@@ -6,6 +6,34 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.9.0 (Webseite) – 12.12.2026
+
+- **Neue Startseite** (`website/index.html`, `website/en/index.html`) nach dem Entwurf
+  `docs/design/webseite-entwurf.dc.html`: großer Einstieg „Erst prüfen. Dann kaufen.“, Bühne „So funktioniert’s“
+  mit klebendem Gerät, das beim Scrollen von Grün über Gelb zu Rot wechselt (benannte View-Timelines; auf dem Handy statt dessen in jedem Abschnitt ein festes Gerät in dessen
+  Stufe, ohne Überblendung), Umschalter
+  Android-App / Browser-Erweiterung aus zwei Radio-Knöpfen (`:has(:checked)`), Installation in drei Schritten,
+  fünf Prüfbereiche, Link-Prüfung, Datenschutz im dunklen Band, Tester-Abschnitt, Fragen und „Was ist neu?“ als
+  animierte `<details>`, Knopf „Nach oben“ (`animation-timeline: scroll(root)`). Weiterhin kein JavaScript,
+  keine Cookies, keine fremden Ressourcen. Eigene Stildatei `website/start.css`; die übrigen Seiten bleiben bei
+  `style.css`. Der Abschnitt „Drei Beispiele“ mit den Panel-Bildern entfällt; die nicht mehr
+  verlinkten Bilder `assets/panel-*.png` und `assets/beispiel-*.webp` sind gelöscht.
+- Schrift **Inter** selbst gehostet (`website/assets/fonts/inter-latin-var.woff2`, variable Schrift 400–800,
+  Latin-Untermenge, `font-display: swap`, Lizenz `OFL.txt`).
+- Scroll-Animationen nur hinter `@supports`: ohne Unterstützung ist alles sichtbar und das Gerät zeigt Rot.
+  `prefers-reduced-motion: reduce` schaltet Pulsieren, Scroll-Animationen, weiches Scrollen und Aufklappen ab.
+- **build.mjs:** Versionen nicht mehr in den Download-Knöpfen, sondern in der Zeile „Erweiterung X · App Y · Was
+  ist neu?“ und im Kasten „Was ist neu?“ (Punkte der neuesten Version aus CHANGELOG.md, Markierung
+  `<!-- neu:punkte -->`). `testerBanner` in `app/version.json` steuert Hinweis-Kachel, Tester-Abschnitt und
+  Menüpunkt (`<!-- tester:… -->`; aus = in `<template>`, nie angezeigt) und das Ziel des Android-Knopfs
+  (`<!-- android -->`: `#tester`, sonst das neue Feld `playStoreUrl`, leer = `app.html`). Der grüne
+  Tester-Balken über allen Seiten entfällt.
+- **Backend:** `testerAnmeldung` kennt das optionale Feld `ziel` („start“ → Startseite `/` bzw. `/en/`, alles
+  andere → `app.html`); die Sprungmarken `#tester-danke` usw. bleiben. Test in `tests/api/tester.cjs`.
+- Texte ohne Ich-Form auf Start- und Hilfeseiten (Meldung „Einwilligung“ auf `app.html` umformuliert); FAQ zu
+  Play Protect an die Play-Store-Lage angepasst. Test `tests/node/webseite.cjs` prüft Aufbau, Schalter,
+  Ich-Form, Schrift, reduzierte Bewegung.
+
 ## Backend 1.8.4 (Webseite) – 12.12.2026
 
 - Hilfeseite der App (`app.html`, DE/EN): neuer Abschnitt „Link aus dem Chat prüfen“, Hinweis auf „Was jetzt?“,

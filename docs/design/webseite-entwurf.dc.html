@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>tagcheck.info Startseite</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+html{scroll-behavior:smooth}section{scroll-margin-top:24px}
+body{margin:0}
+a{color:#1e2b3c}a:hover{color:#0d1620}
+@keyframes auf{from{opacity:0;transform:translateY(32px)}to{opacity:1;transform:none}}
+@keyframes zeigen{from{opacity:0}to{opacity:1}}
+.einblenden{animation:auf linear both;animation-timeline:view();animation-range:entry 0% cover 28%}
+.buehne{timeline-scope:--s1,--s2,--s3}
+.schritt1{view-timeline-name:--s1}.schritt2{view-timeline-name:--s2}.schritt3{view-timeline-name:--s3}
+.bild2{animation:zeigen linear both;animation-timeline:--s2;animation-range:entry 60% cover 50%}
+.bild3{animation:zeigen linear both;animation-timeline:--s3;animation-range:entry 60% cover 50%}
+@keyframes puls{0%{box-shadow:0 0 0 0 rgba(47,158,98,.55)}70%{box-shadow:0 0 0 9px rgba(47,158,98,0)}100%{box-shadow:0 0 0 0 rgba(47,158,98,0)}}
+:root{interpolate-size:allow-keywords}
+details::details-content{height:0;overflow:clip;transition:height .35s ease,content-visibility .35s allow-discrete}
+details[open]::details-content{height:auto}
+summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:10px;height:10px;border-right:2px solid #5a5f66;border-bottom:2px solid #5a5f66;transform:rotate(45deg);transition:transform .3s;flex-shrink:0;margin-top:-4px}
+details[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+.live{animation:puls 1.8s ease-out infinite}
+.nachoben{animation:zeigen linear both;animation-timeline:scroll(root);animation-range:400px 700px}
+@media (max-width:820px){.spalten{flex-direction:column!important}.klebt{position:relative!important;top:0!important}.schritt{min-height:0!important;padding:28px 0!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}details::details-content,summary::after{transition:none!important}.live{animation:none!important}.einblenden,.bild2,.bild3{animation:none!important;opacity:1}}
+</style>
+</helmet>
+<div id="oben" style="font-family: 'Inter', system-ui, sans-serif; color: #1c1f23; background: #ffffff">
+
+  <header style="max-width: 1120px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 10px"><svg width="30" height="30" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#1E2B3C"/><path d="M18 64 L42 37 Q44.5 34 48.5 34 H100 Q108 34 108 42 V86 Q108 94 100 94 H48.5 Q44.5 94 42 91 Z" fill="#F5F2EA"/><circle cx="36" cy="64" r="5.5" fill="#1E2B3C"/><polyline points="56,65 70,79 95,50" fill="none" stroke="#2E9E5B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span style="font-weight: 700; font-size: 18px">TagCheck</span></div>
+    <nav style="display: flex; gap: 22px; font-size: 15px; flex-wrap: wrap"><a href="#so" style="text-decoration: none">So funktioniert’s</a><a href="#installieren" style="text-decoration: none">Installieren</a><a href="#pruefungen" style="text-decoration: none">Was geprüft wird</a><a href="#datenschutz" style="text-decoration: none">Datenschutz</a><a href="#faq" style="text-decoration: none">Fragen</a><a href="#" style="text-decoration: none">English</a></nav>
+  </header>
+
+  <section style="max-width: 1120px; margin: 0 auto; padding: 72px 24px 96px; text-align: center; display: flex; flex-direction: column; align-items: center">
+    <sc-if value="{{testerAktiv}}" hint-placeholder-val="{{ true }}">
+      <a href="#tester" style="display: flex; align-items: center; gap: 12px; margin-bottom: 28px; padding: 8px 8px 8px 14px; border-radius: 24px; background: #e8f3ed; color: #1f5a3c; text-decoration: none; font-size: 15px; font-weight: 500; flex-wrap: wrap; justify-content: center"><span style="display: flex; align-items: center; gap: 8px; font-weight: 700; color: #2c6b4a"><span class="live" style="width: 9px; height: 9px; border-radius: 50%; background: #2f9e62"></span>Test läuft</span><span>Die Android-App kommt in den Play Store</span><span style="background: #3b7a5a; color: #ffffff; border-radius: 16px; padding: 6px 12px; font-weight: 600; font-size: 14px">Tester werden →</span></a>
+    </sc-if>
+    <p style="margin: 0 0 18px; font-size: 15px; font-weight: 600; color: #3b7a5a; letter-spacing: 0.3px">Betrugswarnung für Kleinanzeigen</p>
+    <h1 style="margin: 0; font-size: clamp(44px, 7vw, 88px); line-height: 1.02; font-weight: 800; letter-spacing: -2.5px; max-width: 880px">Erst prüfen.<br>Dann kaufen.</h1>
+    <p style="margin: 26px 0 0; font-size: clamp(18px, 2vw, 22px); line-height: 1.5; color: #4a4f57; max-width: 640px">TagCheck schaut sich jede Anzeige an, die du öffnest, und zeigt dir in Sekunden, ob etwas faul ist – mit Ampel, Score und den Gründen dafür.</p>
+    <div style="display: flex; gap: 12px; margin-top: 36px; flex-wrap: wrap; justify-content: center">
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #1c1f23; color: #ffffff; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Für Chrome &amp; Edge</a>
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #f0f1f3; color: #1c1f23; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Für Firefox</a>
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #f0f1f3; color: #1c1f23; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Android-App</a>
+    </div>
+    <p style="margin: 18px 0 0; font-size: 14px; color: #5a5f66">Kostenlos · Ohne Konto · Kein Tracking</p>
+    <p style="margin: 8px 0 0; font-size: 13px; color: #5a5f66; font-variant-numeric: tabular-nums">Erweiterung 1.5.0 · App 1.6.0 · <a href="#neu">Was ist neu?</a></p>
+  </section>
+
+  <section id="so" class="buehne" style="background: #f4f5f6">
+    <div class="spalten" style="max-width: 1120px; margin: 0 auto; padding: 0 24px; display: flex; gap: 64px; align-items: flex-start">
+      <div class="klebt" style="position: sticky; top: 40px; flex: 0 0 440px; padding: 50px 0; display: flex; flex-direction: column; align-items: center; gap: 22px">
+        <div role="group" aria-label="Ansicht wählen" style="display: flex; background: #e4e6e9; border-radius: 22px; padding: 4px">
+          <button onClick="{{zeigeApp}}" aria-pressed="{{appGewaehlt}}" style="height: 36px; padding: 0 20px; border: 0; border-radius: 18px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: {{appHg}}; color: #1c1f23; box-shadow: {{appSchatten}}; transition: background .3s">Android-App</button>
+          <button onClick="{{zeigeBrowser}}" aria-pressed="{{browserGewaehlt}}" style="height: 36px; padding: 0 20px; border: 0; border-radius: 18px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: {{browserHg}}; color: #1c1f23; box-shadow: {{browserSchatten}}; transition: background .3s">Browser-Erweiterung</button>
+        </div>
+        <div style="position: relative; width: 440px; height: 620px; overflow: hidden">
+          <div style="position: absolute; top: 0; left: 70px; width: 300px; height: 620px; transform: {{appVersatz}}; opacity: {{appSicht}}; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s">
+            <div style="position: relative; width: 300px; height: 620px; border-radius: 44px; background: #111317; padding: 10px; box-sizing: border-box; box-shadow: 0 30px 60px rgba(0,0,0,.18)">
+              <sc-for list="{{screens}}" as="s" hint-placeholder-count="3">
+                <div class="{{s.klasse}}" style="position: absolute; inset: 10px; border-radius: 34px; overflow: hidden; background: #f4f5f6; display: flex; flex-direction: column">
+                  <div style="background: {{s.farbe}}; color: #ffffff; padding: 30px 18px 14px">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 8px">
+                      <div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 19px; font-weight: 700">{{s.urteil}}</span><span style="font-size: 12px; opacity: 0.9">{{s.titel}}</span></div>
+                      <span style="font-size: 44px; font-weight: 700; line-height: 0.9; letter-spacing: -1.5px">{{s.score}}</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.3); font-size: 12px"><span style="margin-right: auto">Stimmt die Einschätzung?</span><span style="width: 30px; height: 30px; border-radius: 8px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2f7a52" stroke-width="2.6" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span style="width: 30px; height: 30px; border-radius: 8px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a5483f" stroke-width="2.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+                  </div>
+                  <div style="margin: 12px; background: #ffffff; border-radius: 10px; padding: 2px 12px">
+                    <sc-for list="{{s.gruende}}" as="g" hint-placeholder-count="2">
+                      <div style="display: flex; gap: 10px; padding: 10px 0; font-size: 12px; line-height: 1.35; border-bottom: 1px solid #eceef0"><span style="width: 30px; flex-shrink: 0; font-weight: 700; color: {{s.farbe}}">{{g.p}}</span><span>{{g.t}}</span></div>
+                    </sc-for>
+                  </div>
+                  <div style="margin-top: auto; padding: 10px 12px 14px; background: #ffffff"><div style="height: 40px; border-radius: 8px; background: #1c1f23; color: #ffffff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">Zur Anzeige</div></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="position: absolute; top: 130px; left: 0; width: 440px; height: 360px; transform: {{browserVersatz}}; opacity: {{browserSicht}}; transition: transform .6s cubic-bezier(.2,.8,.2,1), opacity .45s">
+            <div style="width: 440px; height: 360px; border-radius: 12px; background: #ffffff; box-shadow: 0 30px 60px rgba(0,0,0,.16); overflow: hidden; display: flex; flex-direction: column">
+              <div style="height: 34px; background: #e9ebee; display: flex; align-items: center; gap: 6px; padding: 0 12px; flex-shrink: 0"><span style="width: 10px; height: 10px; border-radius: 50%; background: #c9ccd1"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #c9ccd1"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #c9ccd1"></span><span style="margin-left: 10px; flex: 1; height: 20px; border-radius: 10px; background: #ffffff; font-size: 10px; color: #5a5f66; display: flex; align-items: center; padding-left: 10px">kleinanzeigen.de/s-anzeige/…</span></div>
+              <div style="position: relative; flex: 1; padding: 16px; display: flex; gap: 14px">
+                <div style="width: 190px; height: 140px; border-radius: 8px; background: #dfe2e6; flex-shrink: 0"></div>
+                <div style="display: flex; flex-direction: column; gap: 8px; flex: 1"><span style="height: 12px; width: 80%; border-radius: 4px; background: #dfe2e6"></span><span style="height: 12px; width: 40%; border-radius: 4px; background: #dfe2e6"></span><span style="height: 8px; width: 90%; border-radius: 4px; background: #eceef0; margin-top: 10px"></span><span style="height: 8px; width: 70%; border-radius: 4px; background: #eceef0"></span></div>
+                <sc-for list="{{screens}}" as="s" hint-placeholder-count="3">
+                  <div class="{{s.klasse}}" style="position: absolute; top: 12px; right: 12px; width: 196px; background: #ffffff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.14); padding: 12px; display: flex; flex-direction: column; gap: 8px">
+                    <div style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; border-radius: 8px; background: {{s.farbe}}; color: #ffffff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center">{{s.score}}</span><div style="display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700; color: {{s.farbe}}">{{s.urteil}}</span><span style="font-size: 10px; color: #5a5f66">{{s.titel}}</span></div></div>
+                    <div style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: #4a4f57"><span style="margin-right: auto">Stimmt das?</span><span style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid #d6d9dd; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#2f7a52" stroke-width="2.8" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span><span style="width: 22px; height: 22px; border-radius: 6px; border: 1px solid #d6d9dd; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#a5483f" stroke-width="2.8" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
+                    <sc-for list="{{s.gruende}}" as="g" hint-placeholder-count="2">
+                      <div style="display: flex; gap: 8px; font-size: 10px; line-height: 1.35"><span style="width: 22px; flex-shrink: 0; font-weight: 700; color: {{s.farbe}}">{{g.p}}</span><span>{{g.t}}</span></div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="flex: 1; min-width: 0">
+        <div class="schritt schritt1" style="min-height: 620px; display: flex; flex-direction: column; justify-content: center; padding: 60px 0">
+          <p style="margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #3b7a5a; letter-spacing: 0.5px">GRÜN</p>
+          <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Unauffällig.<br>Keine Warnsignale gefunden.</h2>
+          <p style="margin: 18px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 480px">Altes Konto, gute Bewertungen, normaler Preis: TagCheck zeigt dir auch, was für eine Anzeige spricht. Eine Garantie ist Grün trotzdem nicht.</p>
+        </div>
+        <div class="schritt schritt2" style="min-height: 620px; display: flex; flex-direction: column; justify-content: center; padding: 60px 0">
+          <p style="margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #8c6418; letter-spacing: 0.5px">GELB</p>
+          <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Einzelne Warnsignale.<br>Schau genauer hin.</h2>
+          <p style="margin: 18px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 480px">Neues Konto, nur ein Foto, „Freunde und Familie“ im Text. Dazu bekommst du konkrete Tipps, worauf du jetzt achten solltest.</p>
+        </div>
+        <div class="schritt schritt3" style="min-height: 620px; display: flex; flex-direction: column; justify-content: center; padding: 60px 0">
+          <p style="margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #b0564c; letter-spacing: 0.5px">ROT</p>
+          <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Mehrere Warnsignale.<br>Lieber vorsichtig sein.</h2>
+          <p style="margin: 18px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 480px">Dasselbe Foto bei einem anderen Verkäufer, der Preis weit unter Marktwert: Solche Muster kommen bei Betrug häufig vor. Nichts vorab überweisen, lieber abholen oder „Sicher bezahlen“ nutzen.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="installieren" class="einblenden" style="max-width: 1120px; margin: 0 auto; padding: 120px 24px 20px">
+    <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">In einer Minute startklar</h2>
+    <p style="margin: 16px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 620px">Am Computer als Browser-Erweiterung, unterwegs als Android-App.</p>
+    <div class="spalten" style="display: flex; gap: 24px; margin-top: 40px">
+      <div style="flex: 1; min-width: 0; background: #f4f5f6; border-radius: 24px; padding: 28px">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1e2b3c" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><h3 style="margin: 0; font-size: 20px; font-weight: 700">Browser-Erweiterung</h3></div>
+        <ol style="margin: 0; padding: 0; list-style: none"><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">1</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Store öffnen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">2</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Hinzufügen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">3</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Anzeige öffnen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li></ol>
+      </div>
+      <div style="flex: 1; min-width: 0; background: #f4f5f6; border-radius: 24px; padding: 28px">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1e2b3c" stroke-width="1.8" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><h3 style="margin: 0; font-size: 20px; font-weight: 700">Android-App</h3></div>
+        <ol style="margin: 0; padding: 0; list-style: none"><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">1</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">App installieren</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Während des Tests über den Play-Store-Test weiter unten, danach direkt im Play Store.</span></div></li><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">2</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">Anzeige teilen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li><li style="display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid #e6e8eb"><span style="width: 28px; height: 28px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0">3</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 600">TagCheck wählen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li></ol>
+      </div>
+    </div>
+    <p style="margin: 20px 0 0; font-size: 14px; color: #5a5f66">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#faq">häufigen Fragen</a>.</p>
+  </section>
+
+  <section id="pruefungen" class="einblenden" style="max-width: 1120px; margin: 0 auto; padding: 120px 24px 40px">
+    <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Was TagCheck prüft</h2>
+    <p style="margin: 16px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 620px">Die Regeln stammen aus echten Betrugsfällen und decken fünf Bereiche ab.</p>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 40px">
+      <div style="background: #f4f5f6; border-radius: 20px; padding: 26px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">Preis</h3><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4f57">Vergleicht mit ähnlichen Angeboten und warnt, wenn der Preis deutlich unter dem Marktpreis liegt. Bei Neuware strenger, bei Defektem gar nicht.</p></div>
+      <div style="background: #f4f5f6; border-radius: 20px; padding: 26px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">Fotos</h3><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4f57">Findet dasselbe Foto bei anderen Verkäufern und erkennt reine Herstellerbilder. Rückwärts-Bildersuche mit einem Klick.</p></div>
+      <div style="background: #f4f5f6; border-radius: 20px; padding: 26px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">Text</h3><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4f57">Vorkasse, „Freunde und Familie“, Kontaktdaten, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen und kopierte Textbausteine.</p></div>
+      <div style="background: #f4f5f6; border-radius: 20px; padding: 26px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">Verkäufer</h3><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4f57">Sehr junge Konten ohne Bewertungen, allgemeine Namen wie „Privat“ und Anzeichen für gehackte Konten.</p></div>
+      <div style="background: #f4f5f6; border-radius: 20px; padding: 26px"><h3 style="margin: 0; font-size: 20px; font-weight: 700">Entlastendes</h3><p style="margin: 10px 0 0; font-size: 15px; line-height: 1.55; color: #4a4f57">Lange online, Preis gesenkt, viele eigene Fotos, etablierte Verkäufer und Abholung mit „Sicher bezahlen“ sprechen für die Anzeige.</p></div>
+    </div>
+  </section>
+
+  <section id="link" class="einblenden" style="max-width: 1120px; margin: 0 auto; padding: 120px 24px">
+    <div class="spalten" style="display: flex; gap: 56px; align-items: center">
+      <div style="flex: 1; min-width: 0">
+        <p style="margin: 0 0 12px; font-size: 14px; font-weight: 700; color: #1e2b3c; letter-spacing: 0.5px">NEU IN DER APP</p>
+        <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">„Zahlung erhalten – hier bestätigen“?</h2>
+        <p style="margin: 18px 0 0; font-size: 18px; line-height: 1.55; color: #4a4f57; max-width: 480px">Teile den Link aus dem Chat mit TagCheck. Die App erkennt nachgemachte Kleinanzeigen-Seiten sofort – ohne den Link zu öffnen.</p>
+      </div>
+      <div style="flex: 1; min-width: 0; background: #f4f5f6; border-radius: 28px; padding: 32px; display: flex; flex-direction: column; gap: 14px">
+        <div style="background: #ffffff; border-radius: 16px; padding: 14px 16px; font-size: 15px; color: #4a4f57; max-width: 330px">Habe bezahlt! Bestätige hier den Empfang: kleinanzeigen-zahlung-de.com/empfang</div>
+        <div style="background: #b0564c; color: #ffffff; border-radius: 16px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; align-self: flex-end; max-width: 360px">
+          <span style="font-size: 18px; font-weight: 700">Nachgemachte Adresse</span>
+          <span style="font-size: 14px; line-height: 1.45">kleinanzeigen-zahlung-de.com gibt sich als Kleinanzeigen aus, ist es aber nicht. Nichts eingeben, nicht bezahlen.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="datenschutz" class="einblenden" style="background: #1e2b3c; color: #ffffff">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 110px 24px">
+      <h2 style="margin: 0; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Datenschutz in einfachen Worten</h2>
+      <p style="margin: 16px 0 0; font-size: 18px; line-height: 1.55; color: #c8d1dc; max-width: 640px">TagCheck arbeitet fast komplett auf deinem Gerät. Für den Abgleich mit anderen Anzeigen braucht es nur Prüfsummen.</p>
+      <div class="spalten" style="display: flex; gap: 48px; margin-top: 44px">
+        <div style="flex: 1; min-width: 0"><h3 style="margin: 0 0 8px; font-size: 20px; font-weight: 700">Bleibt bei dir</h3><ul style="margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; color: #dfe5ec"><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Fotos der Anzeige</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Titel und Beschreibung – außer du gibst eine Rückmeldung</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Name des Verkäufers</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Deine Anmeldung bei Kleinanzeigen</li></ul></div>
+        <div style="flex: 1; min-width: 0"><h3 style="margin: 0 0 8px; font-size: 20px; font-weight: 700">Geht an den Server</h3><ul style="margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; color: #dfe5ec"><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Prüfsummen von Fotos, Titelwörtern und Sätzen – nicht die Fotos oder Texte selbst</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Anzeigennummer, Preis, Kategorie, die ersten zwei Ziffern der PLZ</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Der Verkäufer nur als Prüfsumme, nie mit Namen</li><li style="padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.14)">Nur bei „Passt“ oder „Falsch bewertet“: die Anzeigedaten zur Prüfung</li></ul></div>
+      </div>
+      <p style="margin: 32px 0 0; font-size: 15px; line-height: 1.55; color: #c8d1dc; max-width: 760px">Kein Konto, keine Werbung, keine Cookies. Prüfsummen werden nach 365 Tagen gelöscht, und mit „Anonyme Hashes teilen“ schaltest du das Speichern ganz ab. Alle Einzelheiten stehen in der <a href="#" style="color: #9fbadb">Datenschutzerklärung</a>.</p>
+    </div>
+  </section>
+
+  <sc-if value="{{testerAktiv}}" hint-placeholder-val="{{ true }}">
+  <section id="tester" class="einblenden" style="max-width: 1120px; margin: 0 auto; padding: 110px 24px 40px">
+    <div class="spalten" style="display: flex; gap: 48px; align-items: flex-start; background: #f4f5f6; border-radius: 28px; padding: 44px">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+        <div>
+          <p style="margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: #2c6b4a; letter-spacing: 0.5px"><span class="live" style="width: 9px; height: 9px; border-radius: 50%; background: #2f9e62"></span>PLAY-STORE-TEST LÄUFT</p>
+          <h2 style="margin: 0; font-size: clamp(28px, 3.2vw, 40px); line-height: 1.12; font-weight: 800; letter-spacing: -1px">Android-Tester gesucht</h2>
+          <p style="margin: 14px 0 0; font-size: 17px; line-height: 1.55; color: #4a4f57">Bevor TagCheck öffentlich in den Play Store darf, läuft die App 14 Tage im geschlossenen Test. So bist du dabei:</p>
+        </div>
+        <div style="display: flex; gap: 14px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">1</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Adresse eintragen</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Die E-Mail-Adresse deines Google-Kontos, mit dem du den Play Store nutzt.</span></div></div>
+        <div style="display: flex; gap: 14px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">2</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Freischaltung abwarten</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Du wirst in die Testliste eingetragen, meist innerhalb eines Tages. Sobald du freigeschaltet bist, bekommst du eine E-Mail mit allen Schritten.</span></div></div>
+        <div style="display: flex; gap: 14px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #1e2b3c; color: #ffffff; font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">3</span><div style="display: flex; flex-direction: column; gap: 3px"><span style="font-size: 16px; font-weight: 700">Im Play Store laden</span><span style="font-size: 15px; line-height: 1.5; color: #4a4f57">Über den Knopf rechts die Testversion installieren. Updates kommen dann ganz normal über den Play Store.</span></div></div>
+      </div>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+        <form style="display: flex; flex-direction: column; gap: 14px; background: #ffffff; border-radius: 20px; padding: 24px">
+          <label for="tester-mail" style="font-size: 14px; font-weight: 600">1 · E-Mail-Adresse deines Google-Kontos</label>
+          <input id="tester-mail" type="email" placeholder="name@gmail.com" style="height: 50px; border: 1px solid #c9cfd6; border-radius: 12px; padding: 0 16px; font-family: inherit; font-size: 16px; background: #ffffff">
+          <label style="display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: #4a4f57"><input type="checkbox" style="width: 20px; height: 20px; margin: 1px 0 0; flex-shrink: 0">Ich bin einverstanden, dass meine Adresse für den Test an Google (Play Console) weitergegeben und nach dem Test gelöscht wird.</label>
+          <button type="button" style="height: 50px; border: 0; border-radius: 25px; background: #1c1f23; color: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600">Als Tester eintragen</button>
+        </form>
+        <div style="background: #ffffff; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font-size: 14px; font-weight: 600">3 · Schon freigeschaltet?</span><span style="font-size: 14px; line-height: 1.5; color: #4a4f57">Dann hast du eine E-Mail mit der Anleitung bekommen. Schau zur Not auch im Spam-Ordner nach.</span>
+          <a href="https://play.google.com/apps/testing/info.tagcheck.app" style="height: 54px; border-radius: 27px; background: #3b7a5a; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px"><svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>Testversion im Play Store laden</a>
+          <span style="font-size: 13px; line-height: 1.45; color: #5a5f66">Klappt erst nach der Freischaltung. Vorher zeigt Google „Seite nicht gefunden“ – dann einfach auf die E-Mail warten.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+  </sc-if>
+
+  <section id="faq" class="einblenden" style="max-width: 860px; margin: 0 auto; padding: 100px 24px 20px">
+    <h2 style="margin: 0 0 20px; font-size: clamp(32px, 4vw, 48px); line-height: 1.1; font-weight: 800; letter-spacing: -1.2px">Häufige Fragen</h2>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Kostet das was?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Nein. TagCheck ist kostenlos, ohne Werbung und ohne Abo. Wer mag, kann das Projekt mit einem Kaffee unterstützen.</p></details>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Ist eine rote Ampel ein Beweis für Betrug?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Nein. TagCheck schätzt automatisch ein, wie viele typische Betrugsmerkmale eine Anzeige hat. Rot heißt: genau hinschauen, nichts vorab überweisen, lieber abholen oder „Sicher bezahlen“ nutzen. Auch Grün ist keine Garantie.</p></details>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Welche Browser werden unterstützt?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Chrome und Edge (beide über den Chrome Web Store) sowie Firefox, jeweils am Computer. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p></details>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Funktioniert TagCheck auf dem Handy?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Auf Android ja: Mit der TagCheck-App schickst du eine Anzeige aus der Kleinanzeigen-App über „Teilen → TagCheck“ zur Prüfung. Für das iPhone gibt es TagCheck noch nicht.</p></details>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Ist TagCheck von Kleinanzeigen?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Nein. TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p></details>
+    <details style="border-bottom: 1px solid #e6e8eb; padding: 20px 0"><summary style="font-size: 18px; font-weight: 600; cursor: pointer">Wie melde ich einen Fehlalarm?</summary><p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #4a4f57; max-width: 760px">Direkt im Ergebnis über „Falsch bewertet“. Jede Meldung wird angesehen, und viele haben schon zu besseren Regeln geführt.</p></details>
+  </section>
+
+  <section id="neu" class="einblenden" style="max-width: 860px; margin: 0 auto; padding: 40px 24px 20px">
+    <details style="background: #f4f5f6; border-radius: 20px; padding: 22px 26px">
+      <summary style="cursor: pointer"><span style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 18px; font-weight: 700">Was ist neu?</span><span style="font-size: 14px; color: #5a5f66; font-variant-numeric: tabular-nums">Erweiterung 1.5.0 · App 1.6.0</span></span></summary>
+      <ul style="margin: 16px 0 0; padding-left: 20px; font-size: 16px; line-height: 1.55; color: #3a3f46">
+        <li style="padding: 6px 0">Neues, übersichtlicheres Design in der App – die Bewertung ist immer sichtbar.</li>
+        <li style="padding: 6px 0">„Was jetzt?“: Bei Gelb und Rot gibt es konkrete Tipps, worauf du achten solltest.</li>
+        <li style="padding: 6px 0">Neu in der App: Links aus dem Chat prüfen und gefälschte Kleinanzeigen-Seiten erkennen.</li>
+        <li style="padding: 6px 0">Weniger Fehlalarme bei günstigen Artikeln.</li>
+        <li style="padding: 6px 0">Schlechte Bewertungen des Verkäufers fließen jetzt in die Einschätzung ein.</li>
+      </ul>
+      <p style="margin: 14px 0 0; font-size: 14px"><a href="#">Alle Änderungen ansehen</a></p>
+    </details>
+  </section>
+
+  <section class="einblenden" style="max-width: 1120px; margin: 0 auto; padding: 110px 24px; text-align: center">
+    <h2 style="margin: 0; font-size: clamp(32px, 4vw, 52px); font-weight: 800; letter-spacing: -1.4px">Bei der nächsten Anzeige dabei.</h2>
+    <div style="display: flex; gap: 12px; margin-top: 30px; flex-wrap: wrap; justify-content: center">
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #1c1f23; color: #ffffff; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Für Chrome &amp; Edge</a>
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #f0f1f3; color: #1c1f23; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Für Firefox</a>
+      <a href="#" style="height: 52px; padding: 0 24px; border-radius: 26px; background: #f0f1f3; color: #1c1f23; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Android-App</a>
+    </div>
+    <p style="margin: 22px 0 0; font-size: 14px; color: #5a5f66">Automatische Einschätzung – kein Beweis.</p>
+  </section>
+
+  <a href="#oben" class="nachoben" aria-label="Nach oben" style="position: fixed; right: 24px; bottom: 24px; z-index: 20; width: 52px; height: 52px; border-radius: 50%; background: #1c1f23; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0,0,0,.2)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
+  <footer style="border-top: 1px solid #e6e8eb">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 28px 24px; display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: #5a5f66"><span style="margin-right: auto">TagCheck · privates Projekt, keine Verbindung zu Kleinanzeigen</span><a href="#">Was ist neu?</a><a href="#">Datenschutz</a><a href="#">Impressum</a></div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"testerAktiv":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":7300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { geraet: 'app' }; }
+  renderVals() {
+    const app = this.state.geraet === 'app';
+    const testerAktiv = this.props.testerAktiv ?? true;
+    const an = '#ffffff', aus = 'transparent', schatten = '0 1px 4px rgba(0,0,0,.12)';
+    return {
+      testerAktiv,
+      zeigeApp: () => this.setState({ geraet: 'app' }),
+      zeigeBrowser: () => this.setState({ geraet: 'browser' }),
+      appGewaehlt: app ? 'true' : 'false', browserGewaehlt: app ? 'false' : 'true',
+      appHg: app ? an : aus, browserHg: app ? aus : an,
+      appSchatten: app ? schatten : 'none', browserSchatten: app ? 'none' : schatten,
+      appVersatz: app ? 'translateX(0)' : 'translateX(-120%)', appSicht: app ? 1 : 0,
+      browserVersatz: app ? 'translateX(110%)' : 'translateX(0)', browserSicht: app ? 0 : 1,
+      screens: [
+      { klasse: 'bild1', farbe: '#3b7a5a', urteil: 'Unauffällig', score: '92', titel: 'Fahrrad, 28 Zoll', gruende: [ { p: '+10', t: 'Etablierter Verkäufer mit guten Bewertungen' }, { p: '+5', t: 'Mindestens 5 eigene Fotos' } ] },
+      { klasse: 'bild2', farbe: '#8c6418', urteil: 'Etwas auffällig', score: '58', titel: 'Kaffeevollautomat', gruende: [ { p: '−20', t: '„Freunde und Familie“ im Text' }, { p: '−10', t: 'Keine Bewertungen' }, { p: '−5', t: 'Nur ein Foto' } ] },
+      { klasse: 'bild3', farbe: '#b0564c', urteil: 'Hohes Risiko', score: '40', titel: 'Spielkonsole mit Zubehör', gruende: [ { p: '−35', t: 'Preis deutlich unter vergleichbaren Angeboten' }, { p: '−25', t: 'Fast gleicher Text bei einem anderen Verkäufer' } ] }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

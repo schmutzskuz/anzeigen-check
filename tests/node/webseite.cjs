@@ -48,7 +48,7 @@ for (const seite of SEITEN) {
   const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
   const satz = deutsch ? 'Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.'
     : 'The Android app is in testing – please report bugs to info@tagcheck.info.';
-  pruefe(`${seite}: Beta-Satz`, text.includes(satz), version.beta);
+  if (!seite.endsWith('index.html')) pruefe(`${seite}: Beta-Satz`, text.includes(satz), version.beta);
   pruefe(`${seite}: außerhalb der Markierungen kein Beta`, /\bBeta\b/.test(html.replace(/<!-- beta:(\w+) -->[\s\S]*?<!-- \/beta:\1 -->/g, '').replace(/<!--[\s\S]*?-->/g, '')), false);
 }
 
@@ -56,7 +56,11 @@ for (const [seite, hilfe] of [['index.html', 'app.html'], ['en/index.html', 'app
   const html = inhalt[seite];
   pruefe(`${seite}: Link zur Hilfeseite`, html.includes(`href="${hilfe}"`), true);
   pruefe(`${seite}: Hinweis unbekannte Quellen`, /unbekannten Quellen erlauben|allow installation from unknown sources/.test(html), true);
-  pruefe(`${seite}: Android-Knopf bei Chrome und Firefox`, /<div class="knoepfe">[\s\S]*?Firefox[\s\S]*?(Android-App \(APK\)|Android app \(APK\))[\s\S]*?<\/div>/.test(html), true);
+  const androidZiel = version.testerBanner ? '#tester' : (version.playStoreUrl || 'app.html');
+  const knoepfe = [...html.matchAll(/<div class="knoepfe">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
+  pruefe(`${seite}: zweimal Chrome, Firefox und Android-App (${androidZiel}), ohne Versionsnummer`,
+    knoepfe.map((k) => [/Chrome &amp; Edge/.test(k), /Firefox/.test(k), k.includes(`<!-- android --><a class="knopf hell" href="${androidZiel}">`), /version|\d+\.\d+\.\d+/i.test(k.replace(/<!--[\s\S]*?-->/g, ''))]),
+    [[true, true, true, false], [true, true, true, false]]);
 }
 pruefe('FAQ deutsch angepasst', [/Auf Android ja/.test(inhalt['index.html']), /iPhone gibt es TagCheck noch nicht/.test(inhalt['index.html']), /Browser auf dem Handy werden bisher nicht/.test(inhalt['index.html'])], [true, true, false]);
 pruefe('FAQ englisch angepasst', [/On Android, yes/.test(inhalt['en/index.html']), /no TagCheck for the iPhone yet/.test(inhalt['en/index.html'])], [true, true]);
@@ -80,13 +84,13 @@ pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.te
 pruefe('Anker #faq (DE/EN), #fragen weiter da', [inhalt['index.html'].includes('id="faq"'), inhalt['en/index.html'].includes('id="faq"'), inhalt['index.html'].includes('id="fragen"')], [true, true, true]);
 for (const seite of ['index.html', 'en/index.html']) {
   const menue = [...(inhalt[seite].match(/<header[\s\S]*?<\/header>/)?.[0] ?? '').matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
-  pruefe(`${seite}: Menü-Anker vorhanden`, menue.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(menue.length === 4 ? [] : ["Anzahl"]), []);
+  pruefe(`${seite}: Menü-Anker vorhanden`, menue.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(menue.length === 6 ? [] : ["Anzahl"]), []);
 }
 
 // Play-Protect-Warnung: Schritt in der Installationsanleitung und FAQ-Eintrag (mit Link zum Quellcode)
 const GITHUB = 'https://github.com/schmutzskuz/anzeigen-check';
 for (const [seite, schritt, knopf, faq] of [['app.html', 'Play Protect kennt von diesem Entwickler noch keine anderen Apps', 'Trotzdem installieren', null], ['en/app.html', 'doesn’t know any other apps from this developer yet', 'Install anyway', null],
-  ['index.html', null, 'Trotzdem installieren', 'Play Store erscheinen'], ['en/index.html', null, 'Install anyway', 'Play Store later']]) {
+  ['index.html', null, 'Trotzdem installieren', 'Aus dem Play Store installiert gibt es diese Warnung nicht'], ['en/index.html', null, 'Install anyway', 'Installed from Google Play there is no such warning']]) {
   const html = inhalt[seite];
   const stelle = schritt ?? faq;
   const block = html.slice(Math.max(0, html.indexOf(stelle) - 700), html.indexOf(stelle) + 900);
@@ -121,13 +125,6 @@ for (const [seite, sprache, einwilligung, knopf, oben, bald, mitLink] of [
   const url = version.playTestUrl ?? '';
   pruefe(`${seite}: Platz für den Teilnahme-Link passt zu playTestUrl`, url ? [platz.includes(`href="${url}"`), platz.includes(mitLink), platz.includes(bald), platz.includes(sprache === 'de' ? 'bis zu einem Tag dauern' : 'up to a day'), platz.includes(sprache === 'de' ? 'vorher deinstallieren' : 'uninstall it first')] : [platz.includes('href='), platz.includes(bald), platz.includes('class="hinweis"')], url ? [true, true, false, true, true] : [false, true, true]);
 }
-for (const [seite, zeileAus, zeileAn, ziel] of [['index.html', 'Android-Tester für den Play Store gesucht', 'Play-Store-Test läuft – als Tester mitmachen', 'app.html#tester'], ['en/index.html', 'Android testers wanted for the Play Store', 'Play Store test running – join as a tester', 'app.html#tester']]) {
-  const html = inhalt[seite];
-  const zeile = version.playTestUrl ? zeileAn : zeileAus;
-  const hinweis = html.slice(html.indexOf('<p class="tester-hinweis">'), html.indexOf('</p>', html.indexOf('<p class="tester-hinweis">')));
-  const knoepfe = html.indexOf('<div class="knoepfe">');
-  pruefe(`${seite}: auffällige Zeile unter den Download-Knöpfen, vor den grauen Hinweisen`, [hinweis.includes(zeile), hinweis.includes(`href="${ziel}"`), html.indexOf('<p class="tester-hinweis">') > html.indexOf('</div>', knoepfe), html.indexOf('<p class="tester-hinweis">') < html.indexOf('class="hinweis"')], [true, true, true, true]);
-}
 const css = fs.readFileSync(path.join(WEB, 'style.css'), 'utf8');
 pruefe('Stil: Meldungen nur über :target, Formular verschwindet nach „Danke“, Honeypot nie sichtbar', [css.includes('.tester-meldung:target { display: block; }'), css.includes('#tester-danke:target ~ .tester-schritt1 { display: none; }'), css.includes('.tester-falle { display: none; }')], [true, true, true]);
 // Schlichte Zeile auf der Startseite: kein Kasten, kein Strich, keine Hintergrundfarbe
@@ -138,7 +135,8 @@ pruefe('Stil: Karte wie das Panel (12 px, Schatten)', [/[.]tester-karte [{][^}]*
 const webVersion = fs.readFileSync(path.join(HILFE.WURZEL, 'backend/public/api.php'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 for (const seite of [...SEITEN, ...NEU]) {
   const links = [...inhalt[seite].matchAll(/<link\b[^>]*?href="([^"]+[.]css[^"]*)"/g)].map((m) => m[1]);
-  pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.length > 0 && links.every((l) => l.endsWith(`style.css?v=${webVersion}`)), true);
+  const stil = seite.endsWith('index.html') ? 'start.css' : 'style.css';
+  pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.length > 0 && links.every((l) => l.endsWith(`${stil}?v=${webVersion}`)), true);
 }
 const htaccess = fs.readFileSync(path.join(WEB, '.htaccess'), 'utf8');
 pruefe('.htaccess: no-cache für css, js und html sowie die Versionsdatei', [/<FilesMatch "\\.\(css\|js\|html\)\$">[\s\S]*Cache-Control "no-cache"/.test(htaccess), htaccess.includes('<Files "app-version.json">')], [true, true]);
@@ -158,7 +156,16 @@ const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
 pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
 
 // Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
-for (const [seite, link, knoepfe] of [['index.html', 'Was ist neu?', 3], ['en/index.html', 'What’s new?', 3], ['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
+for (const [seite, wort] of [['index.html', 'Erweiterung'], ['en/index.html', 'Extension']]) {
+  const html = inhalt[seite];
+  const zeile = html.match(/<p class="versionen">([\s\S]*?)<\/p>/)?.[1] ?? '';
+  const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
+  const soll = [['erweiterung', manifest.version], ['app', version.versionName]];
+  pruefe(`${seite}: Versionszeile „${wort} X · App Y · …“ mit Link auf #neu`, [nummern(zeile), zeile.startsWith(`${wort} `), zeile.includes('href="#neu"')], [soll, true, true]);
+  const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
+  pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, soll, true]);
+}
+for (const [seite, link, knoepfe] of [['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];
   const versionen = [...html.matchAll(/<span class="knopf-version">Version <!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nummer]) => [art, nummer]);
   pruefe(`${seite}: Version in jedem Download-Knopf`, versionen.length, knoepfe);
@@ -180,17 +187,9 @@ for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], [
 
 const de = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/de.json'), 'utf8'))).sort();
 const en = Object.keys(JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/texte/en.json'), 'utf8'))).sort();
-// Hinweisbalken "Tester gesucht": folgt dem Schalter testerBanner und playTestUrl in app/version.json
-for (const s of ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html', 'datenschutz.html', 'impressum.html']) {
-  const text = fs.readFileSync(path.join(WEB, s), 'utf8');
-  const balken = text.match(/<body><!-- tester-balken -->(.*?)<!-- \/tester-balken -->/)?.[1] ?? '';
-  pruefe(`${s}: Tester-Balken ${version.testerBanner ? 'vorhanden, direkt hinter <body>, Link auf app.html#tester' : 'fehlt (Schalter aus)'}`,
-    version.testerBanner ? /href="app\.html#tester"/.test(balken) && !/<script|onclick/.test(balken) : text.includes('tester-balken'), version.testerBanner ? true : false);
-  if (version.testerBanner && !s.includes('datenschutz') && !s.includes('impressum')) {
-    const en = s.startsWith('en/');
-    const erwartet = version.playTestUrl ? (en ? 'Play Store test is running' : 'Play-Store-Test läuft') : (en ? 'Android testers wanted for the Play Store' : 'Android-Tester für den Play Store gesucht');
-    pruefe(`${s}: Balkentext`, balken.includes(erwartet), true);
-  }
+// Der frühere Hinweisbalken "Tester gesucht" ist auf allen Seiten entfallen (Webseite 1.9.0)
+for (const f of ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html', 'datenschutz.html', 'impressum.html']) {
+  pruefe(`${f}: kein Tester-Balken`, fs.readFileSync(path.join(WEB, f), 'utf8').includes('tester-balken'), false);
 }
 pruefe('App-Texte: gleiche Schlüssel in beiden Sprachen', de, en);
 
@@ -202,6 +201,54 @@ pruefe('Sitemap: jede Seite mit der Adresse ohne www',
   html.map((f) => 'https://tagcheck.info/' + f.replace('index.html', '')).sort());
 pruefe('Webseite: kein Verweis auf www.tagcheck.info', [...html, 'sitemap.xml', 'robots.txt'].filter((f) => fs.readFileSync(path.join(WEB, f), 'utf8').includes('www.tagcheck.info')), []);
 pruefe('robots.txt nennt die Sitemap', fs.readFileSync(path.join(WEB, 'robots.txt'), 'utf8').includes('Sitemap: https://tagcheck.info/sitemap.xml'), true);
+
+// ---------- Startseite (Webseite 1.9.0) ----------
+const startCss = fs.readFileSync(path.join(WEB, 'start.css'), 'utf8');
+for (const [seite, sprache] of [['index.html', 'de'], ['en/index.html', 'en']]) {
+  const html = inhalt[seite];
+  const sichtbar = html.replace(/<template data-tester>[\s\S]*?<\/template>/g, '');
+  // Play-Store-Test: Kachel, Abschnitt und Menüpunkt folgen testerBanner (aus = in <template>, nie angezeigt)
+  pruefe(`${seite}: Test-Kachel, Abschnitt #tester und Menüpunkt ${version.testerBanner ? 'sichtbar' : 'ausgeblendet'}`,
+    [sichtbar.includes('class="test-kachel"'), sichtbar.includes('<section id="tester"'), /<nav[\s\S]*?href="#tester"[\s\S]*?<\/nav>/.test(sichtbar.match(/<header[\s\S]*?<\/header>/)[0])],
+    [version.testerBanner, version.testerBanner, version.testerBanner]);
+  // Formular der Startseite: gleicher Endpunkt, Rücksprung auf die Startseite
+  const formular = html.slice(html.indexOf('<form class="tester-form"'), html.indexOf('</form>'));
+  pruefe(`${seite}: Formular an testerAnmeldung mit ziel=start, Sprache, Honeypot, Einwilligung`,
+    [formular.includes(`action="${TESTER_API}"`), formular.includes('method="post"'), formular.includes('name="ziel" value="start"'), formular.includes(`name="sprache" value="${sprache}"`), formular.includes('class="tester-falle" hidden aria-hidden="true" style="display:none"'), formular.includes('name="einwilligung" value="1" required'), formular.includes('name="email" type="email" required maxlength="254"')],
+    [true, true, true, true, true, true, true]);
+  const meldungen = [...html.matchAll(/<p class="tester-meldung [^"]*" id="(tester-[a-z]+)"[^>]*>/g)];
+  pruefe(`${seite}: fünf Meldungen mit hidden vor dem Formular`, [meldungen.map((m) => m[1]), meldungen.every((m) => m[0].endsWith(' hidden>')), meldungen.every((m) => m.index < html.indexOf('<form class="tester-form"'))], [MELDUNGEN, true, true]);
+  const play = html.match(/<!-- playtest -->([\s\S]*?)<!-- \/playtest -->/)?.[1] ?? '';
+  pruefe(`${seite}: Knopf „Testversion im Play Store laden“ aus playTestUrl`, version.playTestUrl ? play.includes(`href="${version.playTestUrl}"`) : !play.includes('href='), true);
+  // „Was ist neu?“: Punkte der neuesten Version aus CHANGELOG.md
+  const kopf = sprache === 'de' ? 'Für Nutzer' : 'For users';
+  const abschnitt = changelog.split(/^## /m).slice(1).find((t) => t.includes(`\n### ${kopf}\n`) && /^(Erweiterung|App) /.test(t));
+  const erster = abschnitt.split(`### ${kopf}\n`)[1].split('\n').find((z) => z.startsWith('- ')).slice(2).replace(/`/g, '');
+  pruefe(`${seite}: „Was ist neu?“ zeigt die Punkte der neuesten Version`, (html.match(/<!-- neu:punkte -->([\s\S]*?)<!-- \/neu:punkte -->/)?.[1] ?? '').includes(erster.slice(0, 40)), true);
+  // Bühne ohne JavaScript: Radio-Knöpfe mit Beschriftung, drei Stufen je Gerät
+  pruefe(`${seite}: Umschalter aus zwei Radio-Knöpfen mit Label, je Gerät drei Stufen`,
+    [/<input type="radio" name="geraet" id="geraet-app" value="app" checked>\s*<label for="geraet-app">/.test(html), /<input type="radio" name="geraet" id="geraet-browser"[^>]*>\s*<label for="geraet-browser">/.test(html), (html.match(/class="bild bild[123]"/g) ?? []).length, (html.match(/class="bild bild[123] panel"/g) ?? []).length],
+    [true, true, 3, 3]);
+  pruefe(`${seite}: Schrift selbst gehostet (preload, gleiche Herkunft)`, html.includes('assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin'), true);
+  pruefe(`${seite}: Knopf „Nach oben“ mit aria-label`, /<a class="nach-oben" href="#oben" aria-label="[^"]+">/.test(html) && html.includes('<body id="oben">'), true);
+  pruefe(`${seite}: Fußzeile mit Was ist neu, Ko-fi, Datenschutz, Impressum`, ['neu.html', 'https://ko-fi.com/tagcheck', 'datenschutz.html#', 'impressum.html#'].map((z) => (html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '').includes(z)), [true, true, true, true]);
+}
+// Keine Ich-Form auf Startseiten und Hilfeseiten; ausgenommen sind Sätze, in denen der Besucher spricht
+// (Einwilligung, Fragen wie „Wie melde ich …“, „Ich habe einen Fehler gefunden“)
+const BESUCHER = [/Ich bin einverstanden, dass meine Adresse/g, /I agree that my address/g, /Meine Adresse wird nur für den Test genutzt/g, /My address is only used for the test/g,
+  /Wie melde ich/g, /How do I/g, /Ich habe einen Fehler gefunden/g, /I found a bug/g, /work on my phone/g];
+for (const seite of SEITEN) {
+  let text = inhalt[seite].replace(/<head>[\s\S]*?<\/head>/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
+  for (const re of BESUCHER) text = text.replace(re, '');
+  pruefe(`${seite}: keine Ich-Form`, text.match(seite.startsWith('en/') ? /\b(I|me|my|mine|I'd|I'm)\b/g : /\b(ich|mir|mich|mein\w*)\b/gi) ?? [], []);
+}
+pruefe('start.css: Schrift Inter mit font-display: swap, Lizenz daneben', [/@font-face \{[^}]*font-family: "Inter";[^}]*font-display: swap;[^}]*url\("assets\/fonts\/inter-latin-var\.woff2"\)/.test(startCss), fs.existsSync(path.join(WEB, 'assets/fonts/OFL.txt'))], [true, true]);
+pruefe('start.css: Scroll-Animationen nur hinter @supports, Gerät ohne Unterstützung rot (bild3 oben)', [/@supports \(animation-timeline: view\(\)\) \{[\s\S]*?\.bild2 \{ animation/.test(startCss), !/^\.bild[23] \{ (opacity|animation)/m.test(startCss), /@supports \(animation-timeline: scroll\(\)\)/.test(startCss)], [true, true, true]);
+const ruhig = startCss.slice(startCss.indexOf('@media (prefers-reduced-motion: reduce)'));
+pruefe('start.css: reduzierte Bewegung schaltet Pulsieren, Scroll-Animationen, weiches Scrollen und Aufklappen ab',
+  ['scroll-behavior: auto', '.live', '.einblenden', '.bild2', '.nach-oben', 'details::details-content'].map((t) => ruhig.includes(t)), [true, true, true, true, true, true]);
+pruefe('start.css: Umschalter per :checked/:has, mit Fokus-Rahmen', [startCss.includes('.buehne:has(#geraet-browser:checked) .browser'), startCss.includes('.umschalter input:focus-visible + label')], [true, true]);
+pruefe('start.css: Meldungen nur über :target, Formular verschwindet nach „Danke“', [startCss.includes('.tester-meldung:target { display: block; }'), startCss.includes('#tester-danke:target ~ .tester-form { display: none; }')], [true, true]);
 
 console.log(`${n - bad} / ${n} bestanden`);
 process.exitCode = bad ? 1 : 0;

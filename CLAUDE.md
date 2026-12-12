@@ -64,7 +64,7 @@ anzeigen-check/
 │   ├── config.example.php
 │   ├── schema.sql
 │   └── cron/cleanup.php         # löscht Einträge älter als 365 Tage
-├── website/                     # tagcheck.info: Landingpage DE/EN, Impressum, Datenschutz, neu.html
+├── website/                     # tagcheck.info: Startseite DE/EN (start.css, Schrift Inter), app.html, neu.html, Impressum, Datenschutz
 ├── release-app.mjs              # signierte Release-APK dist/tagcheck-<Version>.apk, GitHub-Release
 ├── tools/
 │   ├── meldungen.mjs            # Rückmeldungen abrufen, Übersicht, Status setzen, Testfall erzeugen
@@ -80,6 +80,7 @@ anzeigen-check/
 │   ├── faelle/                  # Testfälle aus Rückmeldungen (meldung-<nr>.json)
 │   └── chrome/                  # gesamt, xss, rueckmeldung, store, app
 └── docs/
+    ├── design/webseite-entwurf.dc.html  # Design-Referenz der Startseite (nicht ausgeliefert)
     ├── INSTALL.md               # einsteigerfreundlich
     ├── APP.md                   # App bauen, aufs Handy bringen, APK für Freunde
     ├── anbieter.json            # Name, Anschrift, E-Mail – einzige Quelle für Impressum/Datenschutz
@@ -270,23 +271,33 @@ Umgesetzt so:
     `docs/anbieter.json`; das Skript schreibt sie auch zwischen die Markierungen
     `<!-- anbieter -->` in `docs/DATENSCHUTZ.md` und `docs/PRIVACY.md`.
   Das Skript löscht nichts außer den beiden ZIPs, die es neu schreibt.
-- **Versionen und „Was ist neu?“ (Backend 1.4.0, Knöpfe seit 1.4.1):** `build.mjs` setzt die Version
-  als kleine zweite Zeile in die Download-Knöpfe (`<!-- version:erweiterung|app -->`, Erweiterung aus dem
-  Manifest, App aus `app/version.json`; alle Knöpfe gleich hoch), „Was ist neu?“ steht als Link in den
-  Hinweisen darunter, und es erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
+- **Versionen und „Was ist neu?“ (Backend 1.4.0, Startseite seit 1.9.0):** `build.mjs` füllt
+  `<!-- version:erweiterung|app -->` (Erweiterung aus dem Manifest, App aus `app/version.json`) – auf der Startseite
+  in der Zeile „Erweiterung X · App Y · Was ist neu?“ unter den Knöpfen und im Kasten `#neu`, auf app.html weiter im
+  Download-Knopf –, schreibt die „Für Nutzer“-Punkte der neuesten Version in `<!-- neu:punkte -->` und erzeugt `website/neu.html` / `website/en/neu.html` aus den Abschnitten `### Für Nutzer` /
   `### For users` in `CHANGELOG.md` (nur Erweiterung/App-Versionen in der Überschrift). Jede
   nutzerrelevante Änderung bekommt dort einen kurzen Punkt in einfacher Sprache (DE und EN).
 - **Zwischenspeicher der Webseite (Backend 1.6.1):** `build.mjs` hängt an jede eigene Stil-/Skript-Adresse
   `?v=<Webseiten-Version>` (= Version in `backend/public/api.php`); `website/.htaccess` setzt
   `Cache-Control: no-cache` für css, js, html und `app-version.json`. Die Webseiten-Version deshalb bei jedem
   Push erhöhen, sonst bleibt der Browser bei der alten Stil-Datei (neue Seite ungestylt bis Strg+F5).
-- **Hinweisbalken „Tester gesucht“ (Backend 1.6.2):** `build.mjs` setzt ihn hinter `<body>` aller Webseiten (auch Datenschutz/Impressum,
-  dort zweisprachig kurz), Stil inline, nur wenn `testerBanner` in `app/version.json` `true` ist (`false` = Balken wird beim
-  nächsten Build entfernt); mit `playTestUrl` lautet der Text „Play-Store-Test läuft – jetzt teilnehmen →“.
-- **Webseite tagcheck.info** (Backend 1.1.0): statisches HTML ohne JavaScript, Cookies und externe
-  Ressourcen; `website/index.html` (DE), `website/en/index.html`, `website/style.css`,
-  `website/assets/` (Panel-Ausschnitte und WebP-Screenshots aus `docs/store/`, Icons, `og.png` =
-  eigenes Vorschaubild 1200 × 630). Store-Links sind Platzhalter `#bald`/`#soon`, markiert mit `STORE-LINK` und
+- **Tester-Schalter (seit Backend 1.9.0):** `testerBanner` in `app/version.json` steuert auf der Startseite (DE/EN)
+  Hinweis-Kachel, Abschnitt `#tester` und Menüpunkt (`<!-- tester:hinweis|abschnitt|menue -->`; `false` = Inhalt in
+  `<template data-tester>`, nie angezeigt, kommt beim Einschalten zurück) sowie den Android-Knopf (`<!-- android -->`: im Test
+  `#tester`, sonst `playStoreUrl` aus `app/version.json` (nur `https://play.google.com/…`), leer = `app.html`) und den
+  ersten Installationsschritt (`<!-- android:schritt -->`). Der frühere grüne Balken über allen Seiten ist entfallen.
+- **Webseite tagcheck.info** (Backend 1.1.0, neue Startseite 1.9.0): statisches HTML ohne JavaScript, Cookies und externe
+  Ressourcen. **Startseite** `website/index.html` / `website/en/index.html` mit eigener Stildatei `website/start.css`,
+  gestaltet nach dem abgesegneten Entwurf **`docs/design/webseite-entwurf.dc.html`** (Design-Referenz aus einem
+  Design-Werkzeug mit Vorlagen-Syntax – nur Referenz, wird nicht ausgeliefert). Schrift Inter selbst gehostet
+  (`website/assets/fonts/inter-latin-var.woff2`, variable Schrift, Latin, `OFL.txt` daneben). Bühne „So funktioniert’s“:
+  Gerät klebt (`position: sticky`) und wechselt über benannte View-Timelines (`--stufe1..3`, `timeline-scope`) von Grün
+  zu Rot, auf dem Handy (< 820 px) über die eigene View-Timeline des Geräts; Umschalter App/Browser aus Radio-Knöpfen
+  mit `:has(:checked)`. Alle Scroll-Animationen hinter `@supports` (ohne: alles sichtbar, Gerät rot);
+  `prefers-reduced-motion` schaltet jede Bewegung ab. Tester-Formular der Startseite schickt `ziel=start` (Server leitet
+  auf `/` bzw. `/en/` zurück). Texte ohne Ich-Form (außer Sätzen des Besuchers), Aussagen nie absolut. Die übrigen Seiten
+  nutzen `website/style.css`, `website/assets/` (WebP-Screenshots der App, Icons, `og.png` = eigenes Vorschaubild 1200 × 630).
+  Store-Links sind Platzhalter `#bald`/`#soon`, markiert mit `STORE-LINK` und
   `STORE-HINWEIS` (siehe `docs/VEROEFFENTLICHEN.md`).
 - Firefox-Manifest: `gecko.id` `tagcheck@schmutzskuz`, `strict_min_version` 140.0,
   `gecko_android.strict_min_version` 142.0 (Android kennt die Datenangaben erst ab 142),
@@ -358,9 +369,8 @@ Umgesetzt so:
   JavaScript, das an `api.tagcheck.info/api.php?action=testerAnmeldung` schickt; der Server leitet mit
   303 zurück auf `app.html#tester-danke` bzw. `#tester-fehler`, `-einwilligung`, `-zuviele`, `-technisch`,
   die Meldungen zeigt nur CSS per `:target`; ohne CSS bleiben sie durch `hidden` verborgen, ebenso der
-  Honeypot durch `hidden` + `display:none`) und einen Hinweis ganz oben; die Startseiten (DE/EN) haben
-  unter den Download-Knöpfen eine schlichte Zeile „Android-Tester für den Play Store gesucht“ (Android-Symbol,
-  kein Kasten). Schutz: Honeypot
+  Honeypot durch `hidden` + `display:none`) und einen Hinweis ganz oben; die Startseiten (DE/EN) haben seit 1.9.0 eine eigene
+  Hinweis-Kachel oben und einen eigenen Abschnitt #tester mit demselben Formular (Tester-Schalter siehe oben). Schutz: Honeypot
   `homepage`, nur Herkunft `https://www.tagcheck.info`/`https://tagcheck.info`, IP-Hash-Rate-Limit, höchstens
   30 neue Adressen je Stunde und 1000 insgesamt, doppelte Adressen still ignoriert; es wird keine IP
   gespeichert. Tabelle `testers` (E-Mail klein geschrieben, Zeitpunkt, Sprache); `cron/cleanup.php` löscht
@@ -668,7 +678,7 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
 - `POST api.php?action=testerAnmeldung` (Backend 1.6.0) – das Formular auf der Webseite (kein JSON,
   `application/x-www-form-urlencoded`: `email`, `einwilligung`, `sprache` de|en, Honeypot `homepage`). Nur mit
   Origin `https://www.tagcheck.info` oder `https://tagcheck.info` (sonst 403, auch die Erweiterungen
-  nicht). Antwort immer `303` zurück auf die Seite (Ziel fest eingebaut) mit Sprungmarke; unerwartete
+  nicht). Antwort immer `303` zurück auf die Seite (Ziel fest eingebaut; optionales Feld `ziel`: `start` → `/` bzw. `/en/`, alles andere → `app.html`, seit Backend 1.9.0) mit Sprungmarke; unerwartete
   Fehler (z. B. Tabelle fehlt) `#tester-technisch`.
 - `GET api.php?action=testerListe` und `POST api.php?action=testerLoeschen` `{ alle: true }` oder `{ ids: [1–100 ganze Zahlen ab 1] }` (nie beides; Antwort `{ geloescht }`, unbekannte
   Nummern zählen nicht) – nur mit

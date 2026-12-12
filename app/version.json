@@ -3,5 +3,6 @@
   "versionCode": 11,
   "beta": true,
   "playTestUrl": "https://play.google.com/apps/testing/info.tagcheck.app",
-  "testerBanner": true
+  "testerBanner": true,
+  "playStoreUrl": ""
 }

@@ -28,7 +28,7 @@
  */
 declare(strict_types=1);
 
-const VERSION = '1.8.4';
+const VERSION = '1.9.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
@@ -65,11 +65,15 @@ function fehler(int $status, string $meldung): never
 
 /**
  * Zurück auf die Seite mit dem Anmeldeformular; die Meldung steht dort hinter der Sprungmarke
- * (nur CSS, kein JavaScript). Das Ziel ist fest eingebaut, nie aus der Anfrage übernommen.
+ * (nur CSS, kein JavaScript). Die Seite kommt aus einer festen Liste: das Feld "ziel" wählt nur
+ * zwischen Startseite ("start") und Hilfeseite ("app", Standard für alles andere), "sprache" zwischen
+ * Deutsch und Englisch. Nichts aus der Anfrage landet in der Adresse.
  */
 function testerWeiter(string $anker): never
 {
-    $seite = Tester::sprache($_POST['sprache'] ?? null) === 'en' ? 'en/app.html' : 'app.html';
+    $englisch = Tester::sprache($_POST['sprache'] ?? null) === 'en';
+    $start = ($_POST['ziel'] ?? null) === 'start';
+    $seite = $start ? ($englisch ? 'en/' : '') : ($englisch ? 'en/app.html' : 'app.html');
     header('Location: https://tagcheck.info/' . $seite . '#' . $anker, true, 303);
     exit;
 }
