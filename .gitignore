@@ -22,3 +22,6 @@ tools/meldungen.local.json
 .claude/
 tools/meldungen-ansicht.html
 tools/tester-ansicht.html
+
+# Presse-Unterlagen (lokal, nicht im Repo)
+presse/
