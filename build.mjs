@@ -416,6 +416,20 @@ function schreibeAnbieter(datei, mailWort) {
 
 /* ---------- Rechtsseiten (Datenschutz, Impressum) ---------- */
 
+/** Quellcode des Projekts (Fußzeilen aller Seiten). */
+const QUELLCODE_URL = 'https://github.com/schmutzskuz/anzeigen-check';
+
+/** Fußzeile der Rechtsseiten; absolute Adressen, weil die Datenschutz-Seite auch auf api.tagcheck.info liegt. */
+function rechtsFuss(sprache) {
+  const de = sprache === 'de';
+  return `<footer class="fuss">
+<a href="https://tagcheck.info/${de ? '' : 'en/'}">${de ? 'Startseite' : 'Home'}</a>
+<a href="https://tagcheck.info/impressum.html#${sprache}">${de ? 'Impressum' : 'Legal notice'}</a>
+<a href="https://tagcheck.info/datenschutz.html#${sprache}">${de ? 'Datenschutz' : 'Privacy'}</a>
+<a href="${QUELLCODE_URL}" rel="noopener">${de ? 'Quellcode auf GitHub' : 'Source code on GitHub'}</a>
+</footer>`;
+}
+
 /** Gemeinsame Hülle: Deutsch und Englisch in einer Datei, umgeschaltet über #de / #en. */
 function rechtsSeite({ titel, quelle, de, en }) {
   return `<!DOCTYPE html>
@@ -447,6 +461,8 @@ function rechtsSeite({ titel, quelle, de, en }) {
     article { display: none; }
     article:target, article:has(:target), body:not(:has(:target)) #de { display: block; }
     h2:target { background: #fff6d6; border-radius: 6px; padding: 4px 8px; margin-left: -8px; }
+    .fuss { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 32px; padding-top: 14px;
+      border-top: 1px solid var(--rand); font-size: 13px; }
     @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
   </style>
 </head>
@@ -455,9 +471,11 @@ function rechtsSeite({ titel, quelle, de, en }) {
     <nav><a class="start" href="https://tagcheck.info/">TagCheck</a><a href="#de">Deutsch</a><a href="#en">English</a></nav>
     <article id="de" lang="de">
 ${de}
+${rechtsFuss('de')}
     </article>
     <article id="en" lang="en">
 ${en}
+${rechtsFuss('en')}
     </article>
   </main>
   <script>
@@ -596,6 +614,7 @@ ${eintraege}
       <a href="${pfad}impressum.html#${t.anker}">${t.impressum}</a>
       <a href="${pfad}datenschutz.html#${t.anker}">${t.datenschutz}</a>
       <a href="mailto:info@tagcheck.info">${t.kontakt}: info@tagcheck.info</a>
+      <a href="${QUELLCODE_URL}" rel="noopener">${de ? 'Quellcode auf GitHub' : 'Source code on GitHub'}</a>
       <a href="${anderer}" hreflang="${de ? 'en' : 'de'}" lang="${de ? 'en' : 'de'}">${t.andere}</a>
     </nav>
     <p>${t.fuss}</p>

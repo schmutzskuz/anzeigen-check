@@ -6,6 +6,17 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.9.4 (Webseite) – 15.12.2026
+
+- Link zum Quellcode (https://github.com/schmutzskuz/anzeigen-check, `rel="noopener"`) in der Fußzeile aller Seiten
+  (DE/EN): Startseite, app.html und neu.html neben Impressum/Datenschutz; Impressum und Datenschutzerklärung bekommen
+  dafür eine schlichte Fußzeile je Sprache (Startseite, Impressum, Datenschutz, Quellcode; absolute Adressen, weil die
+  Datenschutz-Seite auch auf api.tagcheck.info liegt). Erzeugte Seiten über `build.mjs` (`QUELLCODE_URL`, `rechtsFuss`).
+- Startseite, Abschnitt „Datenschutz in einfachen Worten“ / „Privacy in plain words“: Satz „Der Quellcode ist
+  öffentlich – wer mag, kann nachsehen, was TagCheck tut.“ mit demselben Link.
+- Vorher geprüft: keine privaten Dateien (config.php, keystore.properties, *.jks, meldungen.local.json,
+  *-ansicht.html, .env) im Repo oder in der Git-Historie.
+
 ## Backend 1.9.3 (Webseite) – 12.12.2026
 
 - Startseite (DE/EN, Desktop und Handy, alle drei Stufen): Das gezeichnete Browser-Panel in der Bühne zeigt jetzt das

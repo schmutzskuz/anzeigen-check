@@ -27,6 +27,8 @@
     article { display: none; }
     article:target, article:has(:target), body:not(:has(:target)) #de { display: block; }
     h2:target { background: #fff6d6; border-radius: 6px; padding: 4px 8px; margin-left: -8px; }
+    .fuss { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 32px; padding-top: 14px;
+      border-top: 1px solid var(--rand); font-size: 13px; }
     @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
   </style>
 </head>
@@ -44,6 +46,12 @@
 <h2>Hinweis</h2>
 <p>TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.</p>
 <p><a href="datenschutz.html#de">Datenschutzerklärung</a></p>
+<footer class="fuss">
+<a href="https://tagcheck.info/">Startseite</a>
+<a href="https://tagcheck.info/impressum.html#de">Impressum</a>
+<a href="https://tagcheck.info/datenschutz.html#de">Datenschutz</a>
+<a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Quellcode auf GitHub</a>
+</footer>
     </article>
     <article id="en" lang="en">
 <h1>Legal notice</h1>
@@ -56,6 +64,12 @@
 <h2>Note</h2>
 <p>TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group.</p>
 <p><a href="datenschutz.html#en">Privacy policy</a></p>
+<footer class="fuss">
+<a href="https://tagcheck.info/en/">Home</a>
+<a href="https://tagcheck.info/impressum.html#en">Legal notice</a>
+<a href="https://tagcheck.info/datenschutz.html#en">Privacy</a>
+<a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Source code on GitHub</a>
+</footer>
     </article>
   </main>
   <script>

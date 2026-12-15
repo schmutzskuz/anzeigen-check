@@ -27,6 +27,8 @@
     article { display: none; }
     article:target, article:has(:target), body:not(:has(:target)) #de { display: block; }
     h2:target { background: #fff6d6; border-radius: 6px; padding: 4px 8px; margin-left: -8px; }
+    .fuss { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 32px; padding-top: 14px;
+      border-top: 1px solid var(--rand); font-size: 13px; }
     @media (max-width: 560px) { main { padding: 18px; } table { display: block; overflow-x: auto; font-size: 13px; } }
   </style>
 </head>
@@ -109,6 +111,12 @@
 <table><thead><tr><th>Berechtigung</th><th>Zweck</th></tr></thead><tbody><tr><td>Zugriff auf <code>www.kleinanzeigen.de</code></td><td>geöffnete Anzeige lesen, Prüfergebnis einblenden, für den Preisvergleich nach ähnlichen Anzeigen suchen, bei einem Warnsignal die weiteren Anzeigen des Verkäufers lesen</td></tr><tr><td>Zugriff auf <code>img.kleinanzeigen.de</code></td><td>Fotos laden, um ihre Prüfsummen zu berechnen</td></tr><tr><td>Speicher (<code>storage</code>)</td><td>Einstellungen, Zwischenspeicher und Suchergebnisse</td></tr></tbody></table>
 <h2>Deine Rechte</h2>
 <p>Nach der Datenschutz-Grundverordnung hast du das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren. Der Server kennt keine Nutzer; gespeicherte Einträge lassen sich nur über die Anzeigen-ID zuordnen. Du kannst das Speichern jederzeit beenden, indem du „Anonyme Hashes teilen“ ausschaltest. Deine Einwilligung zur Tester-Anmeldung kannst du jederzeit per E-Mail an info@tagcheck.info widerrufen.</p>
+<footer class="fuss">
+<a href="https://tagcheck.info/">Startseite</a>
+<a href="https://tagcheck.info/impressum.html#de">Impressum</a>
+<a href="https://tagcheck.info/datenschutz.html#de">Datenschutz</a>
+<a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Quellcode auf GitHub</a>
+</footer>
     </article>
     <article id="en" lang="en">
 <h1>Privacy policy – TagCheck</h1>
@@ -186,6 +194,12 @@
 <table><thead><tr><th>Permission</th><th>Purpose</th></tr></thead><tbody><tr><td>Access to <code>www.kleinanzeigen.de</code></td><td>read the open ad, show the check result, search for similar ads for the price check, read the seller's other ads on a warning sign</td></tr><tr><td>Access to <code>img.kleinanzeigen.de</code></td><td>load photos to calculate their checksums</td></tr><tr><td>Storage (<code>storage</code>)</td><td>settings, cache and search results</td></tr></tbody></table>
 <h2>Your rights</h2>
 <p>Under the General Data Protection Regulation you have the right of access, rectification, erasure, restriction of processing and objection, as well as the right to lodge a complaint with a data protection supervisory authority. The server does not know any users; stored entries can only be associated via the ad ID. You can stop the storage at any time by switching off &quot;share anonymous hashes&quot;. You can withdraw your consent to the tester sign-up at any time by email to info@tagcheck.info.</p>
+<footer class="fuss">
+<a href="https://tagcheck.info/en/">Home</a>
+<a href="https://tagcheck.info/impressum.html#en">Legal notice</a>
+<a href="https://tagcheck.info/datenschutz.html#en">Privacy</a>
+<a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Source code on GitHub</a>
+</footer>
     </article>
   </main>
   <script>
