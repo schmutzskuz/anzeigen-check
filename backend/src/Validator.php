@@ -280,7 +280,7 @@ final class Validator
         $m = self::nurFelder(self::objekt($wert), ['anzeige', 'konto', 'preis', 'treffer'], 'snapshot.');
         $a = self::nurFelder(self::objekt($m['anzeige'] ?? null), ['titel', 'preisCent', 'preisTyp', 'preisVorherCent', 'eingestellt',
             'kategorie', 'kategorieId', 'beschreibung', 'bilderAnzahl', 'fotoHashes', 'produktbild', 'abzeichen',
-            'versandMoeglich', 'nurAbholung', 'sicherBezahlen'], 'snapshot.anzeige.');
+            'versandMoeglich', 'nurAbholung', 'sicherBezahlen', 'zustand'], 'snapshot.anzeige.');
         $k = self::nurFelder(self::objekt($m['konto'] ?? null), ['aktivSeit', 'gewerblich', 'impressum', 'anzeigenOnline',
             'bewertungen', 'allgemeinerName'], 'snapshot.konto.');
         $kategorie = $a['kategorie'] ?? null;
@@ -315,6 +315,8 @@ final class Validator
                 'versandMoeglich' => self::wahrOderNull($a['versandMoeglich'] ?? null, 'snapshot.anzeige.versandMoeglich'),
                 'nurAbholung' => self::wahrOderNull($a['nurAbholung'] ?? null, 'snapshot.anzeige.nurAbholung'),
                 'sicherBezahlen' => self::wahrOderNull($a['sicherBezahlen'] ?? null, 'snapshot.anzeige.sicherBezahlen'),
+                // Zustand aus den Merkmalen der Anzeige (ab Backend 1.10.0, optional)
+                'zustand' => self::optional($a['zustand'] ?? null, '/\A(?:neu|sehr_gut|gut|in_ordnung|defekt)\z/', 'snapshot.anzeige.zustand'),
             ],
             'konto' => [
                 'aktivSeit' => self::optional($k['aktivSeit'] ?? null, $datum, 'snapshot.konto.aktivSeit'),
@@ -362,10 +364,14 @@ final class Validator
                 throw new ValidierungsFehler("snapshot.treffer.$feld muss eine Liste mit höchstens " . self::MAX_TREFFER . ' Einträgen sein');
             }
             return array_map(static function (mixed $eintrag) use ($feld, $arten, $mitDistanz): array {
-                $e = self::nurFelder(self::objekt($eintrag), $mitDistanz ? ['adId', 'distanz', 'art'] : ['adId', 'art'], "snapshot.treffer.$feld.");
+                $e = self::nurFelder(self::objekt($eintrag), $mitDistanz ? ['adId', 'distanz', 'wechsel', 'art'] : ['adId', 'art'], "snapshot.treffer.$feld.");
                 $ergebnis = ['adId' => self::muster($e['adId'] ?? null, self::ANZEIGEN_ID, "snapshot.treffer.$feld.adId")];
                 if ($mitDistanz) {
                     $ergebnis['distanz'] = self::ganzzahlOderNull($e['distanz'] ?? null, 0, 64, "snapshot.treffer.$feld.distanz");
+                    // Bit-Wechsel des eigenen Fotos (ab Backend 1.10.0, optional; 8 Zeilen × 7 Paare = höchstens 56)
+                    if (array_key_exists('wechsel', $e)) {
+                        $ergebnis['wechsel'] = self::ganzzahlOderNull($e['wechsel'], 0, 56, "snapshot.treffer.$feld.wechsel");
+                    }
                 }
                 $ergebnis['art'] = self::auswahl($e['art'] ?? null, $arten, "snapshot.treffer.$feld.art");
                 return $ergebnis;

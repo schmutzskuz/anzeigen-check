@@ -468,6 +468,22 @@ UMGEBUNG.starte().then(async (pfade) => {
   r = await req('action=checkImages', { method: 'POST', body: JSON.stringify({ platform: 'kleinanzeigen', adId: '800099', sellerHash: S1, imageHashes: ['35e9e8f0f1f0f070'], excludeAdIds: [] }) });
   t = r.j.data.imageMatches.find((x) => x.adId === '800001');
   ok('simple: auch bei checkImages', t && t.simple === true, t);
+  // Backend 1.10.0: sehr einfache Fotos (≤ 12 Wechsel) nur bis 4, normale nur bis 8
+  const SEHR = '7f2f7f3f3f3f7f7e'; // 11 Wechsel
+  await check({ adId: '800004', sellerHash: V('7'), imageHashes: [SEHR] });
+  r = await check({ adId: '800099', sellerHash: S1, imageHashes: ['7f2f7f3f3f3f7f61'], share: false }); // Abstand 5
+  t = r.j.data.imageMatches.find((x) => x.adId === '800004');
+  ok('sehr einfach: Abstand 5 → markiert', t && t.simple === true && t.distance === 5, t);
+  r = await check({ adId: '800099', sellerHash: S1, imageHashes: ['7f2f7f3f3f3f7f71'], share: false }); // Abstand 4
+  t = r.j.data.imageMatches.find((x) => x.adId === '800004');
+  ok('sehr einfach: Abstand 4 → zählt', t && t.simple === false && t.distance === 4, t);
+  await check({ adId: '800005', sellerHash: V('8'), imageHashes: [NORMAL] });
+  r = await check({ adId: '800099', sellerHash: S1, imageHashes: ['9d979ff1d9595979'], share: false }); // Abstand 8
+  t = r.j.data.imageMatches.find((x) => x.adId === '800005');
+  ok('normal: Abstand 8 → zählt', t && t.simple === false && t.distance === 8, t);
+  r = await check({ adId: '800099', sellerHash: S1, imageHashes: ['9d979ff1d9595b79'], share: false }); // Abstand 9
+  t = r.j.data.imageMatches.find((x) => x.adId === '800005');
+  ok('normal: Abstand 9 → markiert', t && t.simple === true && t.distance === 9, t);
   sql('DELETE FROM ads; DELETE FROM rate_limit');
   const st = [];
   for (let i = 0; i < 62; i++) { r = await req('action=health'); st.push(r.s); }

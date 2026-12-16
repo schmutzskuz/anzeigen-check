@@ -29,6 +29,7 @@ const liste = [
   join(TESTS, 'api', 'feedback.cjs'),
   join(TESTS, 'api', 'tester.cjs'),
   join(TESTS, 'chrome', 'xss.cjs'),
+  join(TESTS, 'chrome', 'zustand.cjs'),
   join(TESTS, 'chrome', 'rueckmeldung.cjs'),
   join(TESTS, 'chrome', 'store.cjs'),
   join(TESTS, 'chrome', 'app.cjs'),

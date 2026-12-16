@@ -6,6 +6,49 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 1.6.0, App 1.7.0 (Beta), Backend 1.10.0 – 16.12.2026
+
+Aus der Auswertung der Rückmeldungen (#40, #44, #45, #54, #56).
+
+- **Foto-Grenze nach Bildstruktur** (`core/hash-image.js`, `backend/src/Matcher.php`): Gleiches Foto bis Abstand **8**
+  (vorher 10), bei einfacher Bildstruktur (≤ 16 Bit-Wechsel) bis 6, bei sehr einfacher (≤ 12) bis **4**; das einfachere
+  der beiden Fotos entscheidet (`grenzeFuer`, `grenzeFuerWechsel`). Bestätigte echte Treffer lagen bei 0–1, verschiedene
+  Fotos (RAM ↔ Radiowecker bei 10, Laptop bzw. Mini-PC ↔ fremde Anzeige bei 5 und 6) gaben bis zu −35. Das Backend sucht
+  weiter bis 10 und markiert Paare über der neuen Grenze mit `simple`; Erweiterung/App ab 1.4.0/1.5.0 werten sie nicht.
+- Rückmeldung: `snapshot.treffer.fotos[]` hat das optionale Feld `wechsel` (Bit-Wechsel des eigenen Fotos, 0–56),
+  damit `tools/nachrechnen.cjs` die Grenze nachbauen kann („Foto-Treffer fällt weg (Abstand 10, Grenze 8, 19 Bit-Wechsel)“).
+  Das Content Script lädt dafür `core/hash-image.js`.
+- **Defekt-Erkennung:** Das Merkmal „Zustand: Defekt“ zählt wie „defekt“ im Text (kein Preisalarm).
+  „defekt“/„kaputt“ mit „sein/ihr (eigenes)“ davor beschreibt eine andere Sache („als ein Käufer
+  sein eigenes defektes Teil zurückgeschickt hat“) und schaltet den Preisalarm nicht mehr ab (#40).
+- **Zustand der Anzeige:** Der Parser liest das Merkmal „Zustand“ (`zustand`: neu, sehr_gut, gut, in_ordnung, defekt
+  oder null) aus den Astro-Daten bzw. der Merkmal-Liste `#viewad-details` (beide Layouts, `selectors.zustand`).
+  Es geht als `snapshot.anzeige.zustand` mit der Rückmeldung mit (Backend prüft die Werte). Test `tests/chrome/zustand.cjs`.
+- **Gebraucht gegen Neuware:** Drei Fälle (`zustandsArt`): neu (Zustand „Neu“ oder Neuware im Text, strengere Stufen),
+  gebraucht (Zustand „Sehr Gut“/„Gut“/„In Ordnung“ oder „gebraucht“, „benutzt“, „Gebrauchsspuren“ im Text, nicht
+  verneint), unbekannt (alles wie zuvor). Nur bei gebraucht zählen Vergleichsangebote mit
+  Neuware im Titel (NEU, OVP, versiegelt …) im Preisvergleich der Suche nicht. Bleiben weniger als 5 Preise, kein
+  Preisalarm aus der Suche; wären nur Neuware-Angebote vergleichbar, Info-Zeile „Vergleich nur mit Neuware möglich –
+  nicht gewertet“ (`preisNurNeuware`, DE/EN). Marktpreise anderer Nutzer gebrauchter Anzeigen laufen unter eigenem
+  Schlüssel. Neuware vergleicht wie bisher, Datenbank-Preise und Foto-Preisgruppe bleiben unverändert. Live
+  (16.12.2026, „Sony PlayStation 5 Slim Digital“ in Konsolen): 16 vergleichbare Angebote, davon 12 Neuware.
+- `release-app.mjs`: GitHub-Beschreibung beginnt mit einem Hinweis auf Google Play (DE/EN, `googlePlayAbsatz`): im
+  Play-Store-Test Link auf `tagcheck.info/#tester` bzw. `/en/#tester`, danach auf `playStoreUrl`, sonst keiner.
+- Testfälle `tests/faelle/meldung-40|44|54|56.json`, Tests `tests/node/fotos-defekt-1.6.cjs`,
+  `tests/node/gebraucht-neuware-1.6.cjs`.
+
+### Für Nutzer
+
+- Gleiche Fotos werden strenger erkannt: Ähnlich aussehende, aber verschiedene Fotos gelten nicht mehr als Kopie.
+- Gebrauchte Ware (laut Zustand oder Beschreibung) wird beim Preisvergleich nicht mehr mit neuer, originalverpackter Ware verglichen.
+- Eine Geschichte über einen defekten Artikel eines Käufers schaltet die Preisprüfung nicht mehr ab.
+
+### For users
+
+- Identical photos are detected more strictly: photos that only look similar no longer count as a copy.
+- Used items (by condition or description) are no longer compared with new, boxed items when checking the price.
+- A story about a buyer's broken item no longer switches off the price check.
+
 ## Backend 1.9.4 (Webseite) – 15.12.2026
 
 - Link zum Quellcode (https://github.com/schmutzskuz/anzeigen-check, `rel="noopener"`) in der Fußzeile aller Seiten

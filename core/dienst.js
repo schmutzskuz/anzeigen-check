@@ -501,7 +501,7 @@
         const hash = fremde.jeHash[i];
         const abstaende = hash
           ? [...new Set(eigene.hashes)].map((h) => ({ foto: h, distanz: AC.bildHash.distanz(h, hash) }))
-            // bis Abstand 10, bei einfacher Bildstruktur eines der beiden Fotos nur bis 6
+            // bis Abstand 8, bei einfacher Bildstruktur eines der beiden Fotos nur bis 6, bei sehr einfacher bis 4
             .filter((a) => a.distanz <= AC.bildHash.maxAbstand(a.foto, hash))
           : [];
         const gleichesFoto = abstaende.length > 0;
@@ -611,6 +611,10 @@
         geraeteKategorie: ziel.geaendert ? ziel.geraet : null,
       };
       const anfrage = anfrageSchluessel(woerter, kategorie);
+      // Marktpreis anderer Nutzer: Ausdrücklich gebrauchte Anzeigen vergleichen ohne Neuware, daher eigener
+      // Schlüssel (sonst mischten sich Mediane mit und ohne Neuware); neu und unbekannt nutzen den der Anfrage
+      const markt = AC.suche.vergleichOhneNeuware(anzeige)
+        ? AC.textHash.fnv1a64(`g:${anfrage}`).toString(16).padStart(16, '0') : anfrage;
       const merkeVersuch = () => (automatisch ? speicher.set({ [merker]: { zeit: Date.now() } }) : null);
 
       // 1. Dieselbe Anfrage wurde in den letzten 24 h schon gestellt: kein neuer Abruf
@@ -620,14 +624,14 @@
 
       // 2. Automatisch: Marktpreis, den andere Nutzer in den letzten 24 h ermittelt haben
       if (!ergebnisse && automatisch) {
-        const markt = await marktVomServer(anfrage);
-        if (markt) {
+        const vonAnderen = await marktVomServer(markt);
+        if (vonAnderen) {
           await merkeVersuch();
           const daten = {
-            ...basis, marktVonAnderen: true, marktAlterSekunden: markt.ageSeconds,
+            ...basis, marktVonAnderen: true, marktAlterSekunden: vonAnderen.ageSeconds,
             geprueft: 0, treffer: [], satzQuellen: [], verkaeuferBekannt: Boolean(anzeige.verkaeufer?.id),
             fotosVerglichen: false, fehlendeFotos: 0,
-            preisvergleich: { median: markt.median, anzahl: markt.count, preise: [], variante: null, kategorie, vonAnderen: true },
+            preisvergleich: { median: vonAnderen.median, anzahl: vonAnderen.count, preise: [], variante: null, kategorie, vonAnderen: true },
           };
           await speicher.set({ [schluessel]: daten });
           return { ok: true, daten };
@@ -657,7 +661,7 @@
       await speicher.set({ [schluessel]: daten });
       await raeumeCacheAuf();
       // Eigene Suche: Marktpreis für andere Nutzer mit derselben Anfrage
-      if (!ausAnfrageCache) teileMarktpreis(anfrage, daten.preisvergleich);
+      if (!ausAnfrageCache) teileMarktpreis(markt, daten.preisvergleich);
       return { ok: true, daten };
     }
 

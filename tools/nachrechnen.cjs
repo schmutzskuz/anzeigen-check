@@ -3,7 +3,8 @@
  * Genutzt von tools/meldungen.mjs und tests/node/meldungsfaelle.cjs.
  *
  * Seit Erweiterung 1.2.0 stehen die Gegen-Anzeigen der Foto-, Text- und Satz-Gründe in der
- * Momentaufnahme (snapshot.treffer: Anzeigen-ID, Art, bei Fotos der Abstand). Daraus werden die
+ * Momentaufnahme (snapshot.treffer: Anzeigen-ID, Art, bei Fotos der Abstand und seit Erweiterung 1.6.0 /
+ * App 1.7.0 die Bit-Wechsel des eigenen Fotos). Daraus werden die
  * Treffer für die Regeln nachgebaut, so greifen auch neue Grenzen (z. B. Foto-Abstand unter 30 €);
  * fällt ein Treffer dadurch weg, steht das in trefferWeg. Ältere Meldungen ohne snapshot.treffer
  * werden ohne Treffer nachgerechnet (ohneTreffer). Treffer der Verkäuferliste stehen nie in der
@@ -15,7 +16,7 @@ const path = require('path');
 const vm = require('vm');
 
 const WURZEL = path.resolve(__dirname, '..');
-const KERN = ['selectors.js', 'parser.js', 'verkaeufer.js', 'hash-text.js', 'suche.js', 'rules.js'];
+const KERN = ['selectors.js', 'parser.js', 'verkaeufer.js', 'hash-text.js', 'hash-image.js', 'suche.js', 'rules.js'];
 
 /** Gründe aus Datenbank-, Foto-, Satz- und Verkäuferlisten-Treffern */
 const NICHT_NACHRECHENBAR = new Set([
@@ -67,6 +68,7 @@ function anzeigeAus(adId, snapshot) {
     versandMoeglich: a.versandMoeglich ?? null,
     nurAbholung: a.nurAbholung ?? null,
     sicherBezahlen: a.sicherBezahlen ?? null,
+    zustand: a.zustand ?? null,
   };
 }
 
@@ -87,7 +89,15 @@ const istId = (x) => /^\d{6,20}$/.test(String(x ?? ''));
 /** "Original"-Treffer, dessen Gegen-Anzeige älter ist: stammt aus der Verkäuferliste */
 const ausVerkaeuferliste = (x, eigeneId) => x.art === 'foto-original' && istId(eigeneId) && BigInt(x.adId) < BigInt(eigeneId);
 
-function trefferAus(snapshotTreffer, gemeldet, PUNKTE, eigeneId = null) {
+/**
+ * Foto-Grenze für einen Treffer aus der Momentaufnahme: mit "wechsel" (ab Erweiterung 1.6.0 / App 1.7.0)
+ * nach der Bildstruktur des eigenen Fotos, sonst die allgemeine Grenze. Die Struktur des fremden Fotos
+ * ist unbekannt; das prüft im Betrieb das Backend.
+ */
+const fotoGrenze = (x, bildHash) => (Number.isInteger(x?.wechsel) ? bildHash.grenzeFuerWechsel(x.wechsel) : bildHash.MAX_ABSTAND);
+const ueberGrenze = (x, bildHash) => Boolean(bildHash) && Number.isInteger(x?.distanz) && x.distanz > fotoGrenze(x, bildHash);
+
+function trefferAus(snapshotTreffer, gemeldet, PUNKTE, eigeneId = null, bildHash = null) {
   if (!snapshotTreffer || typeof snapshotTreffer !== 'object') return null;
   const fotos = (Array.isArray(snapshotTreffer.fotos) ? snapshotTreffer.fotos : [])
     .filter((x) => istId(x?.adId) && FOTO_ARTEN.includes(x.art) && !ausVerkaeuferliste(x, eigeneId));
@@ -96,6 +106,8 @@ function trefferAus(snapshotTreffer, gemeldet, PUNKTE, eigeneId = null) {
     adId: String(x.adId), sameSeller: x.art === 'foto-gleicher-verkaeufer',
     ...(Number.isInteger(x.distanz) ? { distance: x.distanz } : {}),
     quelle: 'db', sellerRef: x.art === 'herstellerfoto' ? i + 1 : 1, photos: ['foto-1'],
+    // Über der Foto-Grenze: wie das Backend als "simple" markieren, zählt dann nicht
+    ...(ueberGrenze(x, bildHash) ? { simple: true } : {}),
   }));
   const textMatches = texte.filter((x) => x.art !== 'textbaustein')
     .map((x) => ({ adId: String(x.adId), sameSeller: x.art === 'text-gleicher-verkaeufer', distance: 0 }));
@@ -120,6 +132,10 @@ function trefferWegfall(snapshotTreffer, ad, gruendeJetzt, AC) {
     if (!istId(x?.adId) || !FOTO_ARTEN.includes(x.art) || ausVerkaeuferliste(x, ad.anzeigenId)) continue;
     const abstand = Number.isInteger(x.distanz) ? x.distanz : null;
     if (billig && abstand !== null && abstand > G.billigFotoMaxDistanz) weg.push(`Foto-Treffer fällt weg (${grenze}, Abstand ${abstand})`);
+    else if (ueberGrenze(x, AC.bildHash)) {
+      const struktur = Number.isInteger(x.wechsel) ? `, ${x.wechsel} Bit-Wechsel` : '';
+      weg.push(`Foto-Treffer fällt weg (Abstand ${abstand}, Grenze ${fotoGrenze(x, AC.bildHash)}${struktur})`);
+    }
     else if (!ids.has(x.art) && x.art !== 'foto-gleicher-verkaeufer') weg.push(`Foto-Treffer fällt weg (Abstand ${abstand ?? '?'})`);
   }
   for (const x of Array.isArray(snapshotTreffer?.texte) ? snapshotTreffer.texte : []) {
@@ -140,7 +156,7 @@ function nachrechnen(meldung) {
   const snapshot = meldung.snapshot ?? {};
   const preis = snapshot.preis;
   const gemeldet = Array.isArray(meldung.reasons) ? meldung.reasons : [];
-  const ausSnapshot = trefferAus(snapshot.treffer, gemeldet, AC.rules.PUNKTE, meldung.adId);
+  const ausSnapshot = trefferAus(snapshot.treffer, gemeldet, AC.rules.PUNKTE, meldung.adId, AC.bildHash);
   const suchPreis = preis && Number.isInteger(preis.median) && preis.anzahl > 0
     ? { median: preis.median, anzahl: preis.anzahl, kategorie: preis.kategorie ?? null, vonAnderen: preis.vonAnderen === true }
     : null;

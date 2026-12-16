@@ -77,6 +77,22 @@
       moeglich: /versand/i,
     },
 
+    // Zustand aus den Merkmalen der Anzeige ("Neu", "Sehr Gut", "Gut", "In Ordnung", "Defekt").
+    // Astro-Daten: localizedAttributes; DOM: Liste in #viewad-details – neues Layout <li><span>Zustand</span>
+    // <span>Sehr Gut</span></li>, älteres <li class="addetailslist--detail">Zustand<span class="…--value">Sehr Gut</span></li>
+    zustand: {
+      attributName: /^zustand$/i,
+      zeilen: '#viewad-details li',
+      wert: '.addetailslist--detail--value, span:last-child',
+      werte: [
+        ['neu', /^neu\b/i],
+        ['sehr_gut', /^sehr\s+gut\b/i],
+        ['gut', /^gut\b/i],
+        ['in_ordnung', /^in\s+ordnung\b/i],
+        ['defekt', /^defekt/i],
+      ],
+    },
+
     // Suche nach ähnlichen Anzeigen (abgeleitet aus einer gespeicherten Ergebnisseite)
     suche: {
       // Adresse des Suchformulars; Kleinanzeigen leitet auf die Ergebnisseite weiter

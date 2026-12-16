@@ -10,15 +10,24 @@ declare(strict_types=1);
  */
 final class Matcher
 {
+    /**
+     * Suchradius der Foto-Abfrage. Paare darüber hinaus bis hierher kommen als "simple" zurück
+     * (zählen bei Erweiterung ab 1.4.0 / App ab 1.5.0 nicht), damit ältere Clients unverändert bleiben.
+     */
     public const MAX_DISTANZ_BILD = 10;
+    /** Gleiches Foto bis zu diesem Abstand (seit Backend 1.10.0; wie MAX_ABSTAND in core/hash-image.js). */
+    public const MAX_ABSTAND_BILD = 8;
     /**
      * Fotos mit einfacher Bildstruktur (höchstens EINFACH_MAX_WECHSEL Bit-Wechsel innerhalb der
      * 8 Hash-Zeilen, z. B. heller Gegenstand mittig vor gleichmäßigem Hintergrund) ähneln sich,
      * egal was abgebildet ist. Ist eines der beiden Fotos so einfach, gelten sie nur bis
-     * EINFACH_MAX_ABSTAND als gleich. Gleiche Regel in core/hash-image.js (paarZaehlt).
+     * EINFACH_MAX_ABSTAND als gleich, bei sehr einfacher Struktur (SEHR_EINFACH_MAX_WECHSEL) nur
+     * bis SEHR_EINFACH_MAX_ABSTAND. Gleiche Regel in core/hash-image.js (paarZaehlt).
      */
     public const EINFACH_MAX_WECHSEL = 16;
     public const EINFACH_MAX_ABSTAND = 6;
+    public const SEHR_EINFACH_MAX_WECHSEL = 12;
+    public const SEHR_EINFACH_MAX_ABSTAND = 4;
     public const MAX_DISTANZ_TEXT = 8;
     /**
      * Titel-Abstand, bis zu dem eine Anzeige als Preisvergleich zählt (gleiche Kategorie).
@@ -108,8 +117,9 @@ final class Matcher
      * photos nennt die angefragten Hashes, zu denen die Anzeige passt.
      * selfFirst ist true, wenn die angefragte Anzeige schon länger bekannt ist als die
      * gefundene (first_seen = erste Prüfung mit Teilen, nicht das Einstelldatum).
-     * simple (ab 1.8.0) ist true, wenn die Anzeige nur über Fotopaare mit einfacher Bildstruktur
-     * und Abstand über EINFACH_MAX_ABSTAND passt; neuere Erweiterungen werten sie dann nicht.
+     * simple (ab 1.8.0) ist true, wenn die Anzeige nur über Fotopaare passt, deren Abstand über der
+     * Grenze aus maxAbstand liegt (einfache Bildstruktur oder seit 1.10.0 Abstand 9–10); neuere
+     * Erweiterungen werten sie dann nicht.
      * Ältere kennen das Feld nicht und zählen sie wie bisher. Gibt es gültige Paare, nennen
      * distance und photos nur diese.
      *
@@ -248,11 +258,20 @@ final class Matcher
         return $wechsel;
     }
 
-    /** Höchster Abstand, bis zu dem zwei Fotos als gleich gelten. */
+    /** Höchster Abstand für ein einzelnes Foto nach seiner Bildstruktur. */
+    public static function grenzeFuer(string $hex): int
+    {
+        $wechsel = self::bitWechsel($hex);
+        if ($wechsel <= self::SEHR_EINFACH_MAX_WECHSEL) {
+            return self::SEHR_EINFACH_MAX_ABSTAND;
+        }
+        return $wechsel <= self::EINFACH_MAX_WECHSEL ? self::EINFACH_MAX_ABSTAND : self::MAX_ABSTAND_BILD;
+    }
+
+    /** Höchster Abstand, bis zu dem zwei Fotos als gleich gelten (das einfachere der beiden entscheidet). */
     public static function maxAbstand(string $a, string $b): int
     {
-        return self::bitWechsel($a) <= self::EINFACH_MAX_WECHSEL || self::bitWechsel($b) <= self::EINFACH_MAX_WECHSEL
-            ? self::EINFACH_MAX_ABSTAND : self::MAX_DISTANZ_BILD;
+        return min(self::grenzeFuer($a), self::grenzeFuer($b));
     }
 
     /** Andere Anzeigen mit fast gleichem Beschreibungstext. */

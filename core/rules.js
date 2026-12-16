@@ -334,13 +334,21 @@
   // Defekt, Bastler, für Teile, Ersatzteilspender – nicht bei "nicht defekt", "kein Defekt"
   const DEFEKT = /(?<!\p{L})(?:defekt\p{L}*|kaputt\p{L}*|bastler\p{L}*|f(?:ü|ue)r\s+(?:die\s+)?(?:teile|ersatzteile)|als\s+ersatzteil\p{L}*|ersatzteilspender|teilespender|ohne\s+funktion|nicht\s+funktionsf(?:ä|ae)hig|funktioniert\s+nicht)(?!\p{L})/giu;
   const NICHT_DEFEKT_DAVOR = /(?:nicht|kein\p{L}*|ohne)\s*$/iu;
+  // Gehört der Defekt zu einer anderen Sache ("sein eigenes defektes Teil", "ihr kaputtes Handy")?
+  // Dann beschreibt er nicht die angebotene Ware (Meldung #40: Geschichte über einen früheren Käufer).
+  const FREMDER_DEFEKT_DAVOR = /(?<!\p{L})(?:sein|seine|seinen|seinem|seiner|seines|ihr|ihre|ihren|ihrem|ihrer|ihres)\s+(?:eigen\p{L}*\s+)?$/iu;
 
-  /** Wird die Ware als defekt, für Bastler oder als Ersatzteil angeboten? */
+  /** Wird die Ware als defekt, für Bastler oder als Ersatzteil angeboten (Merkmal "Zustand: Defekt" oder Text)? */
   function istDefekt(ad) {
+    if (ad.zustand === 'defekt') return true;
     const text = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
     for (const treffer of text.matchAll(DEFEKT)) {
       const davor = text.slice(Math.max(0, treffer.index - 15), treffer.index);
-      if (!/^(?:defekt|kaputt)/i.test(treffer[0]) || !NICHT_DEFEKT_DAVOR.test(davor)) return true;
+      if (!/^(?:defekt|kaputt)/i.test(treffer[0])) return true;
+      if (NICHT_DEFEKT_DAVOR.test(davor)) continue;
+      // Für den Besitzer-Bezug etwas weiter zurückschauen ("sein eigenes defektes")
+      if (FREMDER_DEFEKT_DAVOR.test(text.slice(Math.max(0, treffer.index - 30), treffer.index))) continue;
+      return true;
     }
     return false;
   }
@@ -890,12 +898,11 @@
   }
 
   /**
-   * Preisstufen: strenger bei Neuware (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel
-   * oder Beschreibung; nicht bei "wie neu", "gebraucht" … – Erkennung aus verkaeufer.js).
+   * Preisstufen: strenger bei Neuware (Zustand "Neu" oder neu, versiegelt, OVP, originalverpackt, ungeöffnet in
+   * Titel oder Beschreibung; nicht bei "wie neu", "gebraucht" … – Erkennung aus verkaeufer.js).
    */
   function preisStufenFuer(ad) {
-    const text = [ad.titel, ad.beschreibung].filter(Boolean).join('\n');
-    return AC.verkaeuferListe?.istNeuware?.(text) ? PUNKTE.preisStufenNeuware : PUNKTE.preisStufen;
+    return AC.verkaeuferListe?.zustandsArt?.(ad) === 'neu' ? PUNKTE.preisStufenNeuware : PUNKTE.preisStufen;
   }
 
   /**
@@ -959,7 +966,14 @@
     const andereAnzeigen = (liste) => (liste || []).filter((t) => String(t.adId) !== String(ad.anzeigenId));
     const ids = (liste) => [...new Set(liste.map((t) => t.adId))].slice(0, 3).join(', ');
     // Gegen-Anzeigen für Links im Panel und die Rückmeldung (nur Anzeigen-IDs): höchstens 3, bei
-    // mehreren Treffern derselben Anzeige zählt der kleinste Foto-Abstand ("distanz", sonst null)
+    // mehreren Treffern derselben Anzeige zählt der kleinste Foto-Abstand ("distanz", sonst null).
+    // "wechsel": Bit-Wechsel des eigenen getroffenen Fotos (bei mehreren das am wenigsten einfache),
+    // damit sich die Foto-Grenze beim Nachrechnen einer Rückmeldung anwenden lässt
+    const wechselVon = (fotos) => {
+      const werte = (Array.isArray(fotos) ? fotos : []).filter((h) => /^[0-9a-f]{16}$/.test(h))
+        .map((h) => AC.bildHash?.bitWechsel(h)).filter(Number.isInteger);
+      return werte.length ? Math.max(...werte) : null;
+    };
     const gegen = (liste) => {
       const je = new Map();
       for (const x of liste) {
@@ -967,7 +981,10 @@
         if (!/^\d{6,20}$/.test(adId) || adId === String(ad.anzeigenId)) continue;
         const distanz = Number.isInteger(x.distance) ? x.distance : null;
         const vorher = je.get(adId);
-        if (!vorher || (distanz !== null && (vorher.distanz === null || distanz < vorher.distanz))) je.set(adId, { adId, distanz });
+        if (!vorher || (distanz !== null && (vorher.distanz === null || distanz < vorher.distanz))) {
+          const wechsel = wechselVon(x.photos);
+          je.set(adId, wechsel === null ? { adId, distanz } : { adId, distanz, wechsel });
+        }
       }
       return [...je.values()].slice(0, 3);
     };
@@ -1002,6 +1019,8 @@
       const quellen = [unsicher ? null : s, { median: treffer.priceMedian, anzahl: treffer.priceCount }].filter(genug);
       const vergleich = quellen.sort((a, b) => b.median - a.median)[0];
       if (vergleich) preisBasis = { art: vergleich === s ? 'suche' : 'datenbank', median: vergleich.median, anzahl: vergleich.anzahl };
+      // Gebrauchte Ware: Die Suche fand nur Neuware, die zählt nicht – sagen, warum kein Vergleich
+      else if (s?.nurNeuware) regel('preis-nur-neuware', 0, t('preisNurNeuware'));
       const stufen = preisStufenFuer(ad);
       const stufe = vergleich && vergleich.median - ad.preisCent >= GRENZEN.preisMinAbstandCent
         ? stufen.findIndex((s) => ad.preisCent < vergleich.median * s.anteil) : -1;
@@ -1064,5 +1083,5 @@
     return preisBasis;
   }
 
-  AC.rules = { bewerte, listenFotos, istAllgemeinerName, hatZusatzZubehoer, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, PUNKTE, GRENZEN };
+  AC.rules = { bewerte, listenFotos, istAllgemeinerName, hatZusatzZubehoer, textSignale, findeKontakte, findeFormulierungen, verlangtFreundeFamilie, istDefekt, PUNKTE, GRENZEN };
 })();

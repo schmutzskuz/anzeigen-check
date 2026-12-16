@@ -71,13 +71,16 @@ UMGEBUNG.starte().then(async (pfade) => {
   ok('ältere Erweiterung ohne Treffer: gespeichert als null', s5.treffer === null);
 
   // ---------- Treffer-Details (ab Backend 1.5.0) ----------
-  const treffer = { fotos: [{ adId: '3500000001', distanz: 5, art: 'foto-fremder-verkaeufer' }, { adId: '3500000002', distanz: null, art: 'herstellerfoto' }],
+  // wechsel (Bit-Wechsel des eigenen Fotos) ab Backend 1.10.0, optional
+  const treffer = { fotos: [{ adId: '3500000001', distanz: 5, wechsel: 11, art: 'foto-fremder-verkaeufer' }, { adId: '3500000002', distanz: null, art: 'herstellerfoto' }],
     texte: [{ adId: '3500000003', art: 'text-fremder-verkaeufer' }, { adId: '3500000004', art: 'textbaustein' }] };
-  r = await sende(meldung({ adId: '3600000006', snapshot: { ...snapshot(), treffer } }));
+  // zustand (ab Backend 1.10.0, optional)
+  r = await sende(meldung({ adId: '3600000006', snapshot: { ...snapshot({ anzeige: { zustand: 'sehr_gut' } }), treffer } }));
   ok('Treffer-Details angenommen', r.s === 200, r.t);
   const hexTreffer = sql("SELECT HEX(snapshot) FROM feedback WHERE ad_id = '3600000006'");
   const s6 = JSON.parse(Buffer.from(hexTreffer, 'hex').toString('utf8'));
   ok('Treffer-Details gespeichert (ID, Abstand, Art)', JSON.stringify(s6.treffer) === JSON.stringify(treffer), s6.treffer);
+  ok('Zustand gespeichert', s6.anzeige.zustand === 'sehr_gut', s6.anzeige.zustand);
   r = await sende(meldung({ adId: '3600000007', snapshot: { ...snapshot(), treffer: { fotos: [], texte: [] } } }));
   ok('leere Treffer-Listen: null', r.s === 200 && JSON.parse(Buffer.from(sql("SELECT HEX(snapshot) FROM feedback WHERE ad_id = '3600000007'"), 'hex').toString('utf8')).treffer === null);
   sql("DELETE FROM feedback WHERE ad_id IN ('3600000006', '3600000007')");
@@ -100,6 +103,11 @@ UMGEBUNG.starte().then(async (pfade) => {
     ['Treffer: Foto-Art bei Texten', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: '3500000001', art: 'herstellerfoto' }] } } }],
     ['Treffer: Abstand über 64', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 65, art: 'herstellerfoto' }], texte: [] } } }],
     ['Treffer: Abstand kein int', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: '3', art: 'herstellerfoto' }], texte: [] } } }],
+    ['Treffer: Bit-Wechsel über 56', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 1, wechsel: 57, art: 'herstellerfoto' }], texte: [] } } }],
+    ['Treffer: Bit-Wechsel kein int', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 1, wechsel: '11', art: 'herstellerfoto' }], texte: [] } } }],
+    ['Zustand unbekannt', { snapshot: snapshot({ anzeige: { zustand: 'wie_neu' } }) }],
+    ['Zustand kein Text', { snapshot: snapshot({ anzeige: { zustand: 1 } }) }],
+    ['Treffer: Bit-Wechsel bei Texten', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: '3500000001', wechsel: 11, art: 'textbaustein' }] } } }],
     ['Treffer: Abstand bei Texten', { snapshot: { ...snapshot(), treffer: { fotos: [], texte: [{ adId: '3500000001', distanz: 3, art: 'textbaustein' }] } } }],
     ['Treffer: Name als Feld', { snapshot: { ...snapshot(), treffer: { fotos: [{ adId: '3500000001', distanz: 1, art: 'herstellerfoto', verkaeufer: 'Max' }], texte: [] } } }],
     ['Treffer: zu viele', { snapshot: { ...snapshot(), treffer: { fotos: Array.from({ length: 11 }, () => ({ adId: '3500000001', distanz: 1, art: 'herstellerfoto' })), texte: [] } } }],

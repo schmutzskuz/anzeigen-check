@@ -282,6 +282,9 @@
   "preisUnsicher": {
     "message": "Comparison uncertain – other products found"
   },
+  "preisNurNeuware": {
+    "message": "Only new items to compare with – not counted"
+  },
   "nurHerstellerfoto": {
     "message": "Only a manufacturer/product photo for an item over $P1$",
     "placeholders": {

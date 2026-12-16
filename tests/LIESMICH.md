@@ -11,8 +11,8 @@ Die schnellen Tests, zusammen rund eine Minute:
 
 - `node/`: Regeln, Suche, Preisvergleich, Verkäuferliste, Sätze, Einstellungen.
 - `api/`: das Backend, mit eigener MySQL-Instanz und PHP-Server im Temp-Ordner.
-- `chrome/xss.cjs`, `chrome/rueckmeldung.cjs`, `chrome/store.cjs`, `chrome/app.cjs`: XSS,
-  Rückmeldung und Klappzustand der Erweiterung, Store-Fassung, App-Oberfläche. Mit
+- `chrome/xss.cjs`, `chrome/zustand.cjs`, `chrome/rueckmeldung.cjs`, `chrome/store.cjs`, `chrome/app.cjs`: XSS,
+  Zustand-Merkmal im Parser, Rückmeldung und Klappzustand der Erweiterung, Store-Fassung, App-Oberfläche. Mit
   `TAGCHECK_SCHOTS=<ordner>` legen `rueckmeldung` und `app` ihre Bildschirmfotos dort ab.
 
 ```powershell

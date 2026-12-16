@@ -43,12 +43,14 @@
       if (id === String(anzeigenId) || angebote.has(id) || !(p.priceCents > 0)) continue;
       angebote.set(id, { adId: id, cent: p.priceCents, ausDatenbank: true });
     }
-    if (!angebote.size) return null;
+    // Gebrauchte Anzeige, vergleichbar wären nur Neuware-Angebote: für die Info-Zeile merken
+    const nurNeuware = pv?.nurNeuware === true;
+    if (!angebote.size) return nurNeuware ? { median: null, anzahl: 0, angebote: [], kategorie: pv.kategorie, ausDatenbank: 0, nurNeuware } : null;
     const { median, anzahl, eintraege } = AC.suche.bereinigeAngebote([...angebote.values()]);
     // kategorie: Die Datenbank vergleicht nur innerhalb derselben Kategorie
     return {
       median, anzahl, angebote: eintraege, kategorie: pv ? pv.kategorie : 'datenbank',
-      ausDatenbank: eintraege.filter((e) => e.ausDatenbank).length,
+      ausDatenbank: eintraege.filter((e) => e.ausDatenbank).length, nurNeuware,
     };
   }
 
@@ -95,7 +97,7 @@
 
   /**
    * Gegen-Anzeigen der Foto-, Text- und Satz-Gründe für die Rückmeldung: bei Fotos Anzeigen-ID,
-   * Hamming-Distanz (oder null) und Art, bei Texten und Sätzen Anzeigen-ID und Art (= Grund-ID,
+   * Hamming-Distanz (oder null), Bit-Wechsel des eigenen Fotos (falls bekannt) und Art, bei Texten und Sätzen Anzeigen-ID und Art (= Grund-ID,
    * z. B. "textbaustein" für einen Satz). Keine Personendaten, nur Nummern.
    * @returns {{fotos: object[], texte: object[]}|null}
    */
@@ -105,6 +107,8 @@
       .map((a) => ({
         adId: String(a.adId),
         ...(mitDistanz ? { distanz: Number.isInteger(a.distanz) ? a.distanz : null } : {}),
+        // Bit-Wechsel des eigenen Fotos (0–56), nur bei Fotos und wenn bekannt
+        ...(mitDistanz && Number.isInteger(a.wechsel) ? { wechsel: a.wechsel } : {}),
         art: g.id,
       }))).slice(0, MAX_TREFFER);
     const fotos = sammle(FOTO_GRUENDE, true);
@@ -148,6 +152,7 @@
           versandMoeglich: janein(daten.versandMoeglich),
           nurAbholung: janein(daten.nurAbholung),
           sicherBezahlen: janein(daten.sicherBezahlen),
+          zustand: typeof daten.zustand === 'string' ? daten.zustand : null,
         },
         konto: {
           aktivSeit: v.aktivSeit ?? null,

@@ -154,7 +154,7 @@ const server = require('http').createServer((q, a) => {
   await klick('.ac-melden .ac-suchen', 1500);
   m = await melden();
   pruefe('nach dem Senden nur Dank und „Ändern“', m.text === 'Danke für dein Feedback!Ändern' && !m.formular, m);
-  pruefe('Rückmeldung enthält die Treffer-Details', JSON.stringify(meldungen[0]?.snapshot?.treffer) === JSON.stringify({ fotos: [{ adId: '3500000001', distanz: 4, art: 'foto-fremder-verkaeufer' }], texte: [{ adId: '3500000002', art: 'text-fremder-verkaeufer' }] }), meldungen[0]?.snapshot?.treffer);
+  pruefe('Rückmeldung enthält die Treffer-Details', JSON.stringify(meldungen[0]?.snapshot?.treffer) === JSON.stringify({ fotos: [{ adId: '3500000001', distanz: 4, wechsel: 20, art: 'foto-fremder-verkaeufer' }], texte: [{ adId: '3500000002', art: 'text-fremder-verkaeufer' }] }), meldungen[0]?.snapshot?.treffer);
   pruefe('gesendet mit Auswahl und Kommentar', meldungen.length === 1 && meldungen[0].verdict === 'zu_mild' && meldungen[0].comment === 'Preis wirkt zu niedrig.' && meldungen[0].client === 'chrome', meldungen[0]);
   await foto('3-danke');
 

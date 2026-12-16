@@ -37,6 +37,34 @@
     return false;
   }
 
+  // Ausdrücklich gebraucht im Text: "gebraucht", "benutzt", "Gebrauchsspuren" – nicht "unbenutzt",
+  // "nie benutzt", "keine Gebrauchsspuren", "ohne Gebrauchsspuren"
+  const GEBRAUCHT_WORT = /(?<!\p{L})(?:gebraucht\p{L}*|benutzt\p{L}*|gebrauchsspur\p{L}*)(?!\p{L})/giu;
+  const NICHT_GEBRAUCHT_DAVOR = /(?:nicht|nie|niemals|kein\p{L}*|ohne)\s+(?:\p{L}+\s+)?$/iu;
+  const ZUSTAND_GEBRAUCHT = new Set(['sehr_gut', 'gut', 'in_ordnung']);
+
+  /** Steht im Text ausdrücklich, dass die Ware gebraucht ist (nicht verneint)? */
+  function istAusdruecklichGebraucht(text) {
+    text = String(text ?? '');
+    for (const treffer of text.matchAll(GEBRAUCHT_WORT)) {
+      if (!NICHT_GEBRAUCHT_DAVOR.test(text.slice(Math.max(0, treffer.index - 25), treffer.index))) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Zustand der eigenen Anzeige für den Preisvergleich:
+   * 'neu' (Zustand "Neu" oder Neuware im Text), 'gebraucht' (Zustand "Sehr Gut"/"Gut"/"In Ordnung" oder
+   * ausdrücklich gebraucht im Text), sonst 'unbekannt'.
+   * @param {{titel?:string, beschreibung?:string, zustand?:string|null}} ad
+   */
+  function zustandsArt(ad) {
+    const text = [ad?.titel, ad?.beschreibung].filter(Boolean).join('\n');
+    if (ad?.zustand === 'neu' || istNeuware(text)) return 'neu';
+    if (ZUSTAND_GEBRAUCHT.has(ad?.zustand) || istAusdruecklichGebraucht(text)) return 'gebraucht';
+    return 'unbekannt';
+  }
+
   /**
    * "Heute, 15:54" / "Gestern, 12:00" / "26.11.2026" → Zeitpunkt (ms), sonst null.
    * Datumsangaben ohne Uhrzeit gelten als Mittag.
@@ -122,5 +150,5 @@
     };
   }
 
-  AC.verkaeuferListe = { lese, auswerten, istNeuware, datumAus };
+  AC.verkaeuferListe = { lese, auswerten, istNeuware, istAusdruecklichGebraucht, zustandsArt, datumAus };
 })();

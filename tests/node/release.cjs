@@ -81,6 +81,20 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   const notiz = R.releaseNotizen({ versionName: '2.0.0', beta: false }, clog);
   pruefe('Notizen: Änderungen vor den Installationshinweisen', notiz.indexOf('Erster Punkt') < notiz.indexOf('app.html') && notiz.indexOf('First point') > notiz.indexOf('Erster Punkt'), true);
   pruefe('Notizen ohne Nutzer-Abschnitt: nur Installation', /Neu in dieser Version|What’s new/.test(R.releaseNotizen({ versionName: '2.0.10', beta: false }, clog)), false);
+  // Google Play ganz oben (seit App 1.7.0): Play-Store-Test, Store-Eintrag oder nichts
+  const STORE = 'https://play.google.com/store/apps/details?id=info.tagcheck.app';
+  const test = R.releaseNotizen({ versionName: '2.0.0', beta: false, testerBanner: true, playStoreUrl: STORE }, clog);
+  pruefe('Google Play im Test: Hinweis auf #tester ganz oben (DE, EN)', [test.startsWith('**Google Play:**'),
+    test.includes('https://tagcheck.info/#tester'), test.includes('https://tagcheck.info/en/#tester'), test.includes(STORE)], [true, true, true, false]);
+  pruefe('Google Play im Test: APK-Satz DE und EN', [test.includes('Die APK unten ist für alle ohne Google Play.'),
+    test.includes('The APK below is for anyone without Google Play.')], [true, true]);
+  pruefe('Google Play vor den Änderungen', test.indexOf('#tester') < test.indexOf('Android-App TagCheck') && test.indexOf('Android-App TagCheck') < test.indexOf('Erster Punkt'), true);
+  const store = R.releaseNotizen({ versionName: '2.0.0', beta: false, testerBanner: false, playStoreUrl: STORE }, clog);
+  pruefe('Google Play veröffentlicht: Link auf den Store', [store.startsWith('**Google Play:**'), store.split(STORE).length - 1, store.includes('#tester'),
+    store.includes('Die APK unten ist für alle ohne Google Play.'), store.includes('The APK below is for anyone without Google Play.')], [true, 2, false, true, true]);
+  const ohne = R.releaseNotizen({ versionName: '2.0.0', beta: false, testerBanner: false, playStoreUrl: '' }, clog);
+  pruefe('ohne Test und Store: kein Google-Play-Absatz', [ohne.includes('Google Play'), ohne.startsWith('Android-App TagCheck')], [false, true]);
+  pruefe('Absatz als Funktion', [R.googlePlayAbsatz({}).length, R.googlePlayAbsatz({ testerBanner: true }).length > 0], [0, true]);
   const skript = lies('release-app.mjs');
   pruefe('Release ist kein Pre-release (sonst geht der latest-Link nicht)', [skript.includes("'--prerelease'"), skript.includes("'--latest'")], [false, true]);
   pruefe('Release: erst nur den Tag schieben, nie main', [skript.includes("'push', 'origin', `HEAD:refs/tags/${tag}`"), /'push', 'origin', '(main|HEAD)'/.test(skript), skript.includes("'--verify-tag'")], [true, false, true]);

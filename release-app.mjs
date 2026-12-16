@@ -158,11 +158,39 @@ export function changelogFuerVersion(versionName, text) {
   return ergebnis;
 }
 
-/** Text der GitHub-Release-Beschreibung: Änderungen der Version (DE, dann EN), darunter die Installationshinweise. */
-export function releaseNotizen({ versionName, beta }, changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')) {
+/**
+ * Hinweis auf Google Play ganz oben in der Release-Beschreibung (DE, dann EN):
+ * im Play-Store-Test (testerBanner) der Abschnitt #tester der Startseite, danach der Store-Eintrag
+ * (playStoreUrl), sonst nichts. Jeweils mit dem Satz, dass die APK für alle ohne Google Play ist.
+ * @returns {string[]} Zeilen (leer = kein Absatz)
+ */
+export function googlePlayAbsatz({ testerBanner = false, playStoreUrl = '' } = {}) {
+  let de;
+  let en;
+  if (testerBanner) {
+    de = 'TagCheck kommt zu Google Play. Den Play-Store-Test kannst du schon jetzt mitmachen: https://tagcheck.info/#tester';
+    en = 'TagCheck is coming to Google Play. You can already join the Play Store test: https://tagcheck.info/en/#tester';
+  } else if (playStoreUrl) {
+    de = `TagCheck gibt es bei Google Play: ${playStoreUrl}`;
+    en = `TagCheck is available on Google Play: ${playStoreUrl}`;
+  } else {
+    return [];
+  }
+  return [
+    `**Google Play:** ${de}. Die APK unten ist für alle ohne Google Play.`, '',
+    `**Google Play:** ${en}. The APK below is for anyone without Google Play.`, '',
+  ];
+}
+
+/**
+ * Text der GitHub-Release-Beschreibung: Hinweis auf Google Play, Änderungen der Version (DE, dann EN),
+ * darunter die Installationshinweise.
+ */
+export function releaseNotizen({ versionName, beta, testerBanner, playStoreUrl }, changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')) {
   const { de, en } = changelogFuerVersion(versionName, changelog);
   const liste = (titel, punkte) => (punkte.length ? [`**${titel}**`, '', ...punkte.map((p) => `- ${p}`), ''] : []);
   return [
+    ...googlePlayAbsatz({ testerBanner, playStoreUrl }),
     `Android-App TagCheck ${versionName}${beta ? ' (Beta)' : ''}.`,
     '',
     ...liste('Neu in dieser Version', de),
@@ -175,14 +203,15 @@ export function releaseNotizen({ versionName, beta }, changelog = readFileSync(j
 }
 
 /** Anleitung, wenn "gh" fehlt. */
-function anleitungBrowser({ versionName, beta }, apk) {
+function anleitungBrowser(version, apk) {
+  const { versionName, beta } = version;
   return `
 GitHub-Release im Browser anlegen:
   1. https://github.com/${REPO}/releases/new öffnen (angemeldet).
   2. "Choose a tag": app-v${versionName} eintippen, "Create new tag … on publish". Target: main.
   3. Titel: TagCheck Android ${versionName}${beta ? ' (Beta)' : ''}
   4. Beschreibung einfügen:
-${releaseNotizen({ versionName, beta }).split('\n').map((z) => `       ${z}`).join('\n')}
+${releaseNotizen(version).split('\n').map((z) => `       ${z}`).join('\n')}
   5. Datei in den Anhang-Bereich ziehen: ${apk}
      (der Name muss genau ${apkName(versionName)} sein) und warten, bis der Upload fertig ist.
   6. "Set as a pre-release" NICHT ankreuzen, "Set as the latest release" angekreuzt lassen.

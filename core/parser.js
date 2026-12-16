@@ -298,6 +298,28 @@
     return { versandMoeglich: null, nurAbholung: null };
   }
 
+  /**
+   * Zustand aus den Merkmalen: 'neu' | 'sehr_gut' | 'gut' | 'in_ordnung' | 'defekt' | null (fehlt oder unbekannt).
+   */
+  function leseZustand(doc, json) {
+    const s = AC.selectors.zustand;
+    const einordnen = (wert) => {
+      const sauber = String(wert ?? '').replace(/\s+/g, ' ').trim();
+      return sauber ? (s.werte.find(([, muster]) => muster.test(sauber))?.[0] ?? null) : null;
+    };
+    const ausJson = sicher(() => [...(json.localizedAttributes || []), ...(json.localizedAttributesForLeftColumn || [])]
+      .find((a) => s.attributName.test(String(a.localizedName).trim())).localizedValue);
+    if (ausJson) return einordnen(ausJson);
+    for (const zeile of doc.querySelectorAll(s.zeilen)) {
+      const wertEl = zeile.querySelector(s.wert);
+      if (!wertEl) continue;
+      // Name = Zeile ohne den Wert (steht im älteren Layout als Text davor, im neuen in einem eigenen span)
+      const name = text(zeile).slice(0, Math.max(0, text(zeile).length - text(wertEl).length)).trim();
+      if (name && s.attributName.test(name)) return einordnen(text(wertEl));
+    }
+    return null;
+  }
+
   function leseSicherBezahlen(doc, json) {
     return ersterWert(
       () => (typeof json.securePayment === 'boolean' ? json.securePayment : null),
@@ -348,6 +370,7 @@
       abzeichen: sicher(() => leseAbzeichen(doc, json)),
       ...(sicher(() => leseVersand(doc, json)) || { versandMoeglich: null, nurAbholung: null }),
       sicherBezahlen: leseSicherBezahlen(doc, json),
+      zustand: sicher(() => leseZustand(doc, json)),
     };
   }
 

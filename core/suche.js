@@ -514,13 +514,19 @@
    * Median der Preise vergleichbarer Ergebnisse anderer Verkäufer (alle Kernwörter oder
    * sehr ähnlicher Titel, kein Zubehör, keine Gesuche, ohne Ausreißer nach unten).
    * Nennt die Beschreibung eine Variante, zählen nur Ergebnisse mit dieser Variante.
-   * @returns {{median:number|null, anzahl:number, preise:{adId:string, cent:number}[], variante:string|null}}
-   *   Preise in Cent (preise vor dem Ausreißer-Filter, zum Zusammenführen mit der Datenbank)
+   * Ist die eigene Anzeige ausdrücklich gebraucht, zählen Ergebnisse mit Neuware im Titel ("NEU", "OVP",
+   * "versiegelt" …) nicht: gebraucht gegen neu ergäbe einen falschen Preisalarm.
+   * @returns {{median:number|null, anzahl:number, preise:{adId:string, cent:number}[], variante:string|null,
+   *   ohneNeuware:number, nurNeuware:boolean}}
+   *   Preise in Cent (preise vor dem Ausreißer-Filter, zum Zusammenführen mit der Datenbank);
+   *   ohneNeuware: so viele Neuware-Angebote fielen weg; nurNeuware: vergleichbar wären nur Neuware-Angebote
    */
   function preisVergleich(anzeige, ergebnisse) {
     const eigeneId = anzeige.verkaeufer?.id;
     const variante = varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
-    const auswahl = (optionen) => ergebnisse
+    const gebraucht = vergleichOhneNeuware(anzeige);
+    // Vergleichbare Angebote; die Neuware-Angebote einer gebrauchten Anzeige getrennt gezählt
+    const vergleichbar = (optionen) => ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
         && (variante ? gleichesProdukt(anzeige.titel, e.titel, variante, optionen)
           : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel, null, optionen))
@@ -530,18 +536,36 @@
         adId, titel, preis, ort, link, vorschauUrl, cent: preis ? AC.parser.euroTextZuCent(preis) : null,
       }))
       .filter((p) => p.cent > 0);
+    const auswahl = (optionen) => {
+      const alle = vergleichbar(optionen);
+      const preise = gebraucht ? alle.filter((p) => !AC.verkaeuferListe.istNeuware(p.titel)) : alle;
+      return { preise, ohneNeuware: alle.length - preise.length };
+    };
     // Die Speichergröße filtert nur, wenn danach noch genug Preise übrig bleiben
-    let preise = auswahl({});
+    let { preise, ohneNeuware } = auswahl({});
+    let neuwareHoechstens = ohneNeuware;
     let speicherIgnoriert = false;
     if (preise.length < MIN_VERGLEICHSPREISE) {
       const ohneSpeicher = auswahl({ speicherEgal: true });
-      if (ohneSpeicher.length > preise.length) {
-        preise = ohneSpeicher;
+      neuwareHoechstens = Math.max(neuwareHoechstens, ohneSpeicher.ohneNeuware);
+      if (ohneSpeicher.preise.length > preise.length) {
+        ({ preise, ohneNeuware } = ohneSpeicher);
         speicherIgnoriert = true;
       }
     }
-    return { ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null, speicherIgnoriert };
+    // Ohne den Neuware-Filter wäre ein Vergleich möglich gewesen, mit ihm bleibt nichts übrig
+    const nurNeuware = gebraucht && !preise.length && neuwareHoechstens >= MIN_VERGLEICHSPREISE;
+    return {
+      ...medianOhneAusreisser(preise.map((p) => p.cent)), preise, variante: variante?.text || null, speicherIgnoriert,
+      ohneNeuware, nurNeuware,
+    };
   }
+
+  /**
+   * Ausdrücklich gebrauchte Anzeige (Zustand "Sehr Gut"/"Gut"/"In Ordnung" oder "gebraucht" im Text):
+   * Neuware-Angebote zählen im Preisvergleich nicht. Bei unbekanntem Zustand bleibt alles wie zuvor.
+   */
+  const vergleichOhneNeuware = (anzeige) => AC.verkaeuferListe?.zustandsArt?.(anzeige) === 'gebraucht';
 
   /**
    * Vergleichsangebote ohne Ausreißer nach unten, sortiert nach Nähe zum Median.
@@ -634,6 +658,7 @@
   }
 
   AC.suche = {
+    vergleichOhneNeuware,
     suchwoerter, titelAehnlich, gleichesProdukt, leseErgebnisse, preisVergleich, istUnvergleichbar, istFuerPlattform,
     istBundle, geraeteTyp, zielKategorie, varianteAusBeschreibung, ausschlussWoerter, medianOhneAusreisser, bereinigeAngebote, kernwoerter,
   };

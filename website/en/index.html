@@ -27,7 +27,7 @@
   <meta property="og:locale:alternate" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../start.css?v=1.9.4">
+  <link rel="stylesheet" href="../start.css?v=1.10.0">
 </head>
 <!-- Same structure as the German home page (website/index.html); design reference: docs/design/webseite-entwurf.dc.html.
      The markers (version, android, tester, playtest, neu, beta) are filled by build.mjs. -->
@@ -75,7 +75,7 @@
         <!-- android --><a class="knopf hell" href="#tester">Android app</a><!-- /android -->
       </div>
       <p class="fakten">Free · No account · No tracking</p>
-      <p class="versionen">Extension <!-- version:erweiterung -->1.5.1<!-- /version:erweiterung --> · App <!-- version:app -->1.6.0<!-- /version:app --> · <a href="#neu">What’s new?</a></p>
+      <p class="versionen">Extension <!-- version:erweiterung -->1.6.0<!-- /version:erweiterung --> · App <!-- version:app -->1.7.0<!-- /version:app --> · <a href="#neu">What’s new?</a></p>
     </section>
 
     <section id="so-gehts" class="buehne" aria-labelledby="so-titel">
@@ -309,7 +309,7 @@
       </details>
       <details>
         <summary>Google Play Protect blocks the Android app. Is that dangerous?</summary>
-        <p>No. Installed from Google Play there is no such warning – not as a tester either. Only if you install the file (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.6.0/tagcheck-1.6.0.apk">APK</a>) yourself do you need to allow installation from unknown sources, and Play Protect may show “App blocked to protect your device – Play Protect doesn’t know any other apps from this developer yet”. This appears for all apps from new developers that don’t come from the Play Store and does not mean that anything harmful was found: TagCheck only needs the “Internet” permission, and the source code is <a href="https://github.com/schmutzskuz/anzeigen-check">public on GitHub</a>. Tap “More details” and then “Install anyway” (<a href="app.html">guide</a>).</p>
+        <p>No. Installed from Google Play there is no such warning – not as a tester either. Only if you install the file (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.0/tagcheck-1.7.0.apk">APK</a>) yourself do you need to allow installation from unknown sources, and Play Protect may show “App blocked to protect your device – Play Protect doesn’t know any other apps from this developer yet”. This appears for all apps from new developers that don’t come from the Play Store and does not mean that anything harmful was found: TagCheck only needs the “Internet” permission, and the source code is <a href="https://github.com/schmutzskuz/anzeigen-check">public on GitHub</a>. Tap “More details” and then “Install anyway” (<a href="app.html">guide</a>).</p>
       </details>
       <details>
         <summary>Is TagCheck made by Kleinanzeigen?</summary>
@@ -323,14 +323,11 @@
 
     <section id="neu" class="abschnitt schmal einblenden">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">What’s new?<small>Extension <!-- version:erweiterung -->1.5.1<!-- /version:erweiterung --> · App <!-- version:app -->1.6.0<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">What’s new?<small>Extension <!-- version:erweiterung -->1.6.0<!-- /version:erweiterung --> · App <!-- version:app -->1.7.0<!-- /version:app --></small></span></summary>
         <!-- neu:punkte --><ul>
-          <li>App: new, clearer result – the colour at the top shows the assessment at a glance, and the rating buttons are always visible.</li>
-          <li>App: new link check – if someone sends you a “Payment received – confirm here” link in the chat, TagCheck shows whether the site is real.</li>
-          <li>New “What now?”: for yellow and red, concrete tips on how to protect yourself appear below the reasons.</li>
-          <li>Poor seller ratings now count towards the assessment.</li>
-          <li>Fewer false alarms for cheap items: a few euros below the market price no longer trigger a price alert.</li>
-          <li>Extension: The result now looks like in the app – with a coloured header and tick/cross to rate it.</li>
+          <li>Identical photos are detected more strictly: photos that only look similar no longer count as a copy.</li>
+          <li>Used items (by condition or description) are no longer compared with new, boxed items when checking the price.</li>
+          <li>A story about a buyer's broken item no longer switches off the price check.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html">See all changes</a></p>
       </details>

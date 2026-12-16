@@ -1,0 +1,114 @@
+{
+  "beschreibung": "Meldung #44: „sonstiges“ (firefox 1.5.1), damals Score 50",
+  "hinweis": "erwartet = Ergebnis der Regeln beim Anlegen. Soll sich die Bewertung ändern, hier das gewünschte Ergebnis eintragen und die Regel anpassen, bis der Test grün ist. wechsel (Bit-Wechsel des eigenen Fotos) nachgetragen: Die Meldung stammt von vor 1.5.2; das getroffene eigene Foto wurde einzeln über checkImages bestimmt.",
+  "quelle": {
+    "meldung": 44,
+    "urteil": "sonstiges",
+    "client": "firefox",
+    "version": "1.5.1"
+  },
+  "adId": "3591136904",
+  "zeitpunkt": "2026-12-13T10:13:58+00:00",
+  "snapshot": {
+    "anzeige": {
+      "titel": "Crucial DDR4 RAM 16GB (2x8GB) 2666Mhz - CT8G4DFRA266",
+      "preisCent": 4900,
+      "preisTyp": "festpreis",
+      "preisVorherCent": null,
+      "eingestellt": "2026-12-05",
+      "kategorie": [
+        "Kleinanzeigen Berlin",
+        "Elektronik",
+        "PC-Zubehör & Software"
+      ],
+      "kategorieId": "225",
+      "beschreibung": "Ich biete hier zwei RAM-Module des Herstellers Crucial zum Verkauf an, welche aus einem gebrauchten PC-System stammten.\n\n- Marke: Crucial by Micron\n- Kapazität: 2x 8GB\n- Typ: DDR4 UDIMM\n- Geschwindigkeit: 2666MHz - PC4-21300U\n- Latenz: CL19\n- Spannung: 1.2V\n- Modellnummer: CT8G4DFRA266.C4FE\n\nDie Module befinden sich in einem guten, gebrauchten Zustand und sind vor dem Ausbau noch einem Speicher-Test unterzogen worden.\n\n--------------------------------------------------------------------------------\n*Versand möglich (Hermes 5,19€ od. DHL 6,19€)\n*nur innerhalb Deutschland Festland\n*Bezahlung nur mittels Paypal Freunde, Direkt-Kaufen-Funktion od. Bar bei Abholung\n*gebrauchter Zustand\n*kein Notverkauf\n*Raucher- und tierfreier Haushalt\n\nDa es sich um einen rein privaten Verkauf handelt, gebe ich keine Gewährleistung/Garantie, außerdem ist die Rücknahme ausgeschlossen. Ich schließe auch jegliche Sachmängelhaftung\naus.\n\nDie Haftung auf Schadenersatz wegen Verletzungen von Gesundheit, Körper oder Leben und grob fahrlässiger und/oder vorsätzlicher Verletzungen meiner Pflichten als Verkäufer bleibt uneingeschränkt.\n\nAlle aufgeführten Firmen-, Markennamen und Warenzeichen sind Eigentum der jeweiligen Hersteller und dienen hier lediglich der Beschreibung, Orientierung sowie der eindeutigen Identifikation.",
+      "bilderAnzahl": 3,
+      "fotoHashes": [
+        "bef2f2f0fce3c2e0",
+        "f2d25e807c030742",
+        "0f27075d470b0e0f"
+      ],
+      "produktbild": null,
+      "abzeichen": [
+        "TOP Zufriedenheit",
+        "Besonders zuverlässig"
+      ],
+      "versandMoeglich": true,
+      "nurAbholung": false,
+      "sicherBezahlen": null
+    },
+    "konto": {
+      "aktivSeit": "2010-04-26",
+      "gewerblich": false,
+      "impressum": null,
+      "anzeigenOnline": 6,
+      "bewertungen": null,
+      "allgemeinerName": false
+    },
+    "preis": {
+      "median": 7500,
+      "anzahl": 2,
+      "kategorie": "225",
+      "suchanfrage": "Crucial DDR4 RAM 16GB 2x8GB 2666Mhz",
+      "vonAnderen": false,
+      "fotoMedian": null,
+      "fotoAnzahl": null
+    },
+    "treffer": {
+      "fotos": [
+        {
+          "adId": "3594548057",
+          "distanz": 10,
+          "art": "foto-original",
+          "wechsel": 19
+        }
+      ],
+      "texte": [
+        {
+          "adId": "3591414146",
+          "art": "textbaustein"
+        },
+        {
+          "adId": "3591240141",
+          "art": "text-gleicher-verkaeufer"
+        },
+        {
+          "adId": "3590538775",
+          "art": "text-gleicher-verkaeufer"
+        }
+      ]
+    }
+  },
+  "gemeldet": {
+    "score": 50,
+    "gruende": [
+      {
+        "id": "freunde-familie",
+        "punkte": 20
+      },
+      {
+        "id": "foto-original",
+        "punkte": 15
+      },
+      {
+        "id": "textbaustein",
+        "punkte": 15
+      },
+      {
+        "id": "text-gleicher-verkaeufer",
+        "punkte": 0
+      }
+    ]
+  },
+  "nichtNachrechenbar": [],
+  "erwartet": {
+    "vertrauen": 65,
+    "ampel": "gelb",
+    "gruende": [
+      "freunde-familie",
+      "text-gleicher-verkaeufer",
+      "textbaustein"
+    ]
+  }
+}

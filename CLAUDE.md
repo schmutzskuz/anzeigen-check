@@ -108,6 +108,9 @@ anzeigen-check/
    - Versand möglich / nur Abholung, „Sicher bezahlen“ angeboten ja/nein
    - Einstelldatum (`formattedCreationDate` bzw. `#viewad-extra-info`), früherer Preis bei
      Preissenkung (`startingPrice` bzw. `.boxedarticle--old-price`)
+   - Zustand (seit 1.6.0) aus den Merkmalen: `localizedAttributes` der Astro-Daten, sonst die Liste
+     `#viewad-details li` (neues und älteres Layout, `selectors.zustand`) → `neu` | `sehr_gut` | `gut` |
+     `in_ordnung` | `defekt` | null (fehlt in manchen Kategorien, z. B. „Weitere Elektronik“)
 3. `rules.js` berechnet den Score (siehe Regeln unten).
 4. Panel oben rechts auf der Anzeigenseite: Ampel, Score, Liste der Gründe, einklappbar.
 5. Unter jedem Anzeigenfoto Buttons zur Rückwärts-Bildersuche (öffnen neuen Tab):
@@ -120,7 +123,7 @@ anzeigen-check/
 ### Phase 2 – Hashes + Backend
 1. **Bild-Hash (dHash):** Im Service Worker Bild per `fetch` laden → `createImageBitmap` →
    `OffscreenCanvas` 9×8 Graustufen → 64-Bit-Hash als 16-stelliger Hex-String.
-   Gleiches Bild = Hamming-Distanz ≤ 10.
+   Gleiches Bild = Hamming-Distanz ≤ 8 (seit 1.6.0; einfache Bildstruktur ≤ 6, sehr einfache ≤ 4, siehe Regeltabelle).
 2. **Text-Hash (SimHash):** Text normalisieren (Kleinbuchstaben, Umlaute → ae/oe/ue/ss,
    Satzzeichen raus, Mehrfach-Leerzeichen zusammenfassen), Wort-3-Gramme, 64-Bit-SimHash
    mit FNV-1a-64 als Basis-Hash (BigInt). Separat für Titel und Beschreibung.
@@ -315,7 +318,7 @@ Umgesetzt so:
 - Noch offen: Edge Add-ons, automatische Updates für die selbst verteilte Firefox-Fassung
   (`update_url`).
 
-### Android-App (seit 0.1.0, aktuell 1.6.0 Beta, 12.12.2026)
+### Android-App (seit 0.1.0, aktuell 1.7.0 Beta, 16.12.2026)
 - Ordner `app/`, Capacitor 8, Android zuerst, App-ID `info.tagcheck.app`, Name TagCheck, Icons aus
   `extension/icons/icon.svg`. Anleitung (Android Studio, USB, APK): `docs/APP.md`.
 - Ein Code-Stand: Parser, Regeln, Hashes, Suche/Preisvergleich, Server-Client (`dienst.js`), Ablauf
@@ -349,7 +352,9 @@ Umgesetzt so:
   `app-version.json` verlinken die Datei der Version direkt
   (`…/releases/download/app-v<Version>/tagcheck-<Version>.apk`, gesetzt von `build.mjs`).
   **Reihenfolge:** committen, **nicht** pushen, `node release-app.mjs --github` (schiebt nur den Tag,
-  legt das Release an; die Beschreibung enthält die „Für Nutzer“-Punkte DE/EN der Version aus CHANGELOG.md), **dann** `git push` – sonst zeigt die Webseite kurz ins Leere. `gh` nutzt
+  legt das Release an; die Beschreibung beginnt mit einem Hinweis auf Google Play – im Test `https://tagcheck.info/#tester`
+  bzw. `/en/#tester`, sonst `playStoreUrl`, ohne beides keiner (`googlePlayAbsatz`) – und enthält die „Für Nutzer“-Punkte DE/EN
+  der Version aus CHANGELOG.md), **dann** `git push` – sonst zeigt die Webseite kurz ins Leere. `gh` nutzt
   `--verify-tag`; Anleitung für den Browser in `docs/APP.md`. Plesk stellt beim Push von main selbst
   bereit (beobachtet am 29.11.2026).
 - **Version:** nur `app/version.json` (`versionCode` bei jedem Release + 1). **Beta:** `beta` dort;
@@ -466,7 +471,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Nur ein Herstellerfoto bei teurem Artikel: genau ein Foto, Preis über 300 €, Foto ist ein Produktbild (Rand je Seite 5 % fast überall gleichfarbig, `istProduktbild` in `hash-image.js`; geprüft im Hintergrund nur in diesem Fall) | +10 |
 | Preisvergleich unsicher: Anzeige teurer als das 3-Fache des Such-Medians oder – nur bei Suche ohne Kategorie – billiger als ein Drittel: Info „Vergleich unsicher – andere Produkte gefunden“, der Such-Median wird nicht gewertet (Datenbank-Median schon) | 0 |
 | **Vorrang: Preisvergleich über gleiches Foto.** Anzeigen anderer Verkäufer mit gleichem Foto-Hash (Datenbank, die dafür `priceCents` liefert, und Suchergebnisse) bilden eine eigene Gruppe; ab 3 Preisen gilt deren Median statt des Titelvergleichs, Text „Preis deutlich unter Anzeigen mit gleichem Foto (Median X aus N Anzeigen)“, im Panel „Median X aus N Anzeigen mit gleichem Foto“. Stufen und Zubehör wie unten | wie unten |
-| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. **Erst ab 30 € unter dem Median** (seit 1.5.0, `preisMinAbstandCent`; eine DVD für 8 € fand Staffel-Boxen um 31,50 €), gilt auch für die Foto-Preisgruppe und „gehacktes Konto“. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“). Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
+| Preis unter dem Median vergleichbarer Angebote aus Suche oder Backend (je ≥ 5 Werte, zählt einmal, niedrigere Quote): „Preis deutlich unter vergleichbaren Angeboten (Median X €)“, gestaffelt: **< 70 % +10, < 60 % +20, < 45 % +35, < 30 % +50**; bei **Neuware** (Zustand „Neu“ oder neu, versiegelt, OVP, originalverpackt, ungeöffnet in Titel oder Text; nicht „wie neu“/„gebraucht“, Erkennung `zustandsArt`/`istNeuware`) strenger: **< 85 % +10, < 75 % +20, < 60 % +35, < 45 % +50**. **Erst ab 30 € unter dem Median** (seit 1.5.0, `preisMinAbstandCent`; eine DVD für 8 € fand Staffel-Boxen um 31,50 €), gilt auch für die Foto-Preisgruppe und „gehacktes Konto“. Ab +20 starkes Signal, ab +50 Deckel 35 auch allein („Preis extrem weit unter Marktwert“). **Kein Preisalarm** bei Zustand „Defekt“ (Merkmal, seit 1.6.0) oder Defekt, Bastler, „für Teile“, Ersatzteilspender, „funktioniert nicht“ (nicht bei „nicht defekt“/„kein Defekt“, seit 1.6.0 auch nicht bei „sein/ihr (eigenes) defektes …“ – das beschreibt eine andere Sache, Meldung #40). **Gebraucht gegen Neuware (seit 1.6.0):** Drei Fälle (`zustandsArt` in `verkaeufer.js`): **neu** (Zustand „Neu“ oder Neuware im Text) → strengere Stufen wie oben; **gebraucht** (Zustand „Sehr Gut“/„Gut“/„In Ordnung“ oder ausdrücklich „gebraucht“, „benutzt“, „Gebrauchsspuren“ im Text, nicht verneint wie „nie benutzt“/„keine Gebrauchsspuren“) → Suchergebnisse mit Neuware im Titel (Erkennung `istNeuware`) zählen nicht; bleiben weniger als 5 Preise, kein Preisalarm aus der Suche (Panel „nur N Angebote“); wären nur Neuware-Angebote vergleichbar (≥ 5), Info „Vergleich nur mit Neuware möglich – nicht gewertet“ (0 Punkte, `preis-nur-neuware`). Marktpreise anderer Nutzer für gebrauchte Anzeigen unter eigenem Schlüssel (FNV-1a-64 von „g:“ + Anfrage-Schlüssel); **unbekannt** (kein Zustand, kein Wort; auch Zustand „Defekt“) → kein Filter, alle Preise und der normale Marktpreis-Schlüssel. Neuware vergleicht wie bisher; Datenbank-Preise und Foto-Preisgruppe ohne diesen Filter. Zusätzliches Zubehör (Bundle im Titel oder im Text: Pro Controller, zweiter Controller/Joy-Con, Tasche, Hülle, Case, Spiel(e), Amiibo, Ladestation, Headset, Schutzfolie …, nicht verneint; ein einzelner Controller zählt nicht) → eine Stufe härter, Text „… – trotz zusätzlichem Zubehör“ | +10 … +50 |
 | Mögliches gehacktes Konto: Konto älter als 2 Jahre, höchstens 2 Anzeigen online und Preisalarm ab der +20-Stufe **nach den normalen Stufen** (die Neuware-Strenge zählt hierfür nicht, seit 1.3.0) – **oder** (Verkäuferliste) alle aktiven Anzeigen (2 bis 5, mindestens eine ab 100 €) aus den letzten 3 Tagen **und** zusätzlich Preisalarm ab −20 (normale Stufen) oder „Freunde und Familie“ (sonst keine Zeile); zählt einmal, nicht zusätzlich zu „Plötzlich viele neue Anzeigen“ | +20 |
 | **Neuware bei altem Konto** (1.3.0): Konto älter als 2 Jahre, höchstens 2 Anzeigen online, Preisalarm bei Neuware **ab der −20-Stufe** (unter 75 % des Medians; seit 1.3.1, die −10-Stufe reicht nicht) und **kein** „Sicher bezahlen“/„Direkt kaufen“ → Vertrauens-Score höchstens **69** (Muster gehackter Konten, auch mit Bewertungen), Info „Altes Konto mit wenigen Anzeigen und günstiger Neuware …“ | Deckel |
 | **Wiederverkäufer-Schutz** (1.3.0, „Mydealzer“): Preisalarm ist das einzige Warnsignal (daneben nur keine Abzeichen, ein Foto, viele Anzeigen, allgemeiner Name; nicht bei F&F) und mindestens 2 positive Merkmale, davon mindestens 1 starkes – stark: „Sicher bezahlen“, Bewertungen/gute Abzeichen, mindestens 5 eigene Fotos ohne Foto-Treffer; schwach: Abholung möglich, Rechnung/Garantie im Text („mit Rechnung“, „Rechnung vorhanden“, „Garantie bis …“, „noch 18 Monate Garantie“; nicht verneint), Konto älter als 1 Jahr → Vertrauens-Score mindestens **41**, kein Extrem-Deckel; Info „Günstig, aber Käuferschutz bzw. Bewertungen vorhanden …“ nur, wenn es den Score ändert | Untergrenze |
@@ -475,7 +480,7 @@ Punkte als Konstanten oben in `rules.js`, damit ich sie leicht anpassen kann.
 | Weitere Anzeigen: Konto älter als 1 Jahr, mindestens 3 neue Anzeigen **ab 100 €** in den letzten 3 Tagen (heute + 2 Tage davor) und davor höchstens 1 weitere (aus Liste bzw. „X Anzeigen online“): „Plötzlich viele neue Anzeigen – mögliches gehacktes Konto“; streicht den Etabliert-Bonus | +15 |
 | Weitere Anzeigen: Privatnutzer mit mindestens 3 Neuwaren (neu/OVP/versiegelt, nicht „wie neu“/„gebraucht“) über 300 € | +10 |
 | Weitere Anzeigen: „Neues Konto mit mehreren teuren Geräten“ – Konto jünger als 90 Tage, mindestens 2 Anzeigen über 150 €, deren Titel ein Gerät nennt (die geöffnete zählt mit); **starkes Signal** für den Kombi-Deckel | +15 |
-| **Gleiches Foto bei genau einem anderen Verkäufer** (bei Artikeln unter 30 € nur bis Abstand 6 statt 10, seit 1.3.0: verschiedene Fotos desselben Buchs lagen bei 8–10; **seit 1.4.0 auch bei einfacher Bildstruktur**: hat einer der beiden Hashes höchstens 16 Bit-Wechsel (`bitWechsel`/`istEinfach` in `hash-image.js`; Median echter Fotos ≈ 21), nur bis Abstand 6 – das Backend markiert solche Treffer mit `simple`; gilt für alle Foto-Regeln, die Foto-Preisgruppe und die Suchtreffer) | **+35** |
+| **Gleiches Foto bei genau einem anderen Verkäufer** – **Foto-Grenze nach Bildstruktur (seit 1.6.0):** bis Abstand **8** (vorher 10; bestätigte echte Treffer lagen bei 0–1, verschiedene Fotos ab 5); hat einer der beiden Hashes höchstens 16 Bit-Wechsel (einfache Struktur, seit 1.4.0; `bitWechsel`/`istEinfach` in `hash-image.js`; Median echter Fotos ≈ 21) bis 6, höchstens 12 Bit-Wechsel (sehr einfach, z. B. Produktfoto auf weißer Fläche) bis **4**; das einfachere Foto entscheidet (`grenzeFuer`/`maxAbstand`). Bei Artikeln unter 30 € höchstens 6 (seit 1.3.0: verschiedene Fotos desselben Buchs lagen bei 8–10). Das Backend sucht bis 10 und markiert Paare über der Grenze mit `simple`; gilt für alle Foto-Regeln, die Foto-Preisgruppe und die Suchtreffer. Die Rückmeldung nennt je Foto-Treffer `wechsel` (Bit-Wechsel des eigenen Fotos) für die Nachberechnung | **+35** |
 | Wie oben, aber diese Anzeige ist älter (niedrigere Anzeigen-ID): „Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original“ (statt +35) | +15 |
 | Dasselbe Foto bei 2 oder mehr anderen Verkäufern: „Herstellerfoto, wird von mehreren Anbietern genutzt“ | +5 |
 | **Fast gleicher Beschreibungstext bei anderem Verkäufer** | **+25** |
@@ -520,7 +525,7 @@ Zelda-Edition mit dem Produktfoto kostet 599–650 € → mit der Foto-Gruppe (
 3582861149 gelb:** Ihr Foto ist eine verkleinerte, verzerrte und neu komprimierte Kopie des
 Nintendo-Bilds auf weißer Fläche (dHash-Abstand 30 zu den drei Datenbank-Anzeigen mit dem
 Original; auch mit Zuschnitt des Rands oder pHash noch 14–19, verschiedene echte Fotos liegen ab 22).
-Die Foto-Gruppe greift nur bei wirklich gleichen Fotos (Abstand ≤ 10).
+Die Foto-Gruppe greift nur bei wirklich gleichen Fotos (Abstand ≤ 10, seit 1.6.0 ≤ 8).
 
 **Fälle A–C (28.11.2026, live geprüft):** A „Nintendo Switch 2 Zelda 40th Anniversary Edition“ 300 € in
 „Weitere Elektronik“, Name „ich“, Konto 2012 → vorher 100, jetzt Suche in „Konsolen“ (Median 620 €)
@@ -602,12 +607,14 @@ IDs vergleichen lassen.
   Marktpreis sieht für beide gleich aus. Bis 25 % unter Median kann es grün bleiben; von 25 bis 40 % unter
   Median entscheidet „Sicher bezahlen“ zwischen grün und höchstens gelb (69); darüber bleibt es ein
   gehacktes Konto (rot).
-- **Foto-Grenze allgemein (Idee, nicht umgesetzt):** Eine allgemeine Grenze 8 statt 10 würde weitere Zufallstreffer
-  bei 9–10 vermeiden, aber auch leicht nachbearbeitete echte Kopien verlieren. Bewusst nicht umgesetzt (1.4.0); erst
-  mit mehr Meldungen neu bewerten.
-- **Sehr einfache Hashes auch bei Abstand ≤ 6:** Hashes mit nur 8–12 Bit-Wechseln (z. B. Produktfoto auf weißer
-  Fläche) treffen fremde Fotos manchmal schon bei Abstand 6 (Zelda-A-Prüfung am 06.12.2026: Jacke und Gaming-PC bei
-  6). Eine weitere Stufe (≤ 12 Wechsel → höchstens Abstand 3–4) wäre möglich, ist aber nicht umgesetzt.
+- **Foto-Grenze 8 statt 10 (seit 1.6.0):** Leicht nachbearbeitete echte Kopien (Abstand 9–10) werden nicht mehr
+  erkannt. Umgesetzt nach Meldungen mit verschiedenen Fotos bei 5, 6 und 10 (#44, #54, #56); echte Treffer lagen
+  bisher bei 0–1.
+- **Sehr einfache Hashes (≤ 12 Bit-Wechsel) nur bis Abstand 4 (seit 1.6.0):** Eine echte Kopie eines Produktfotos auf
+  weißer Fläche mit etwas anderer Kompression kann bei 5–6 liegen und fällt dann weg. Zufallstreffer bei 6 (Jacke,
+  Gaming-PC, Laptop) wogen schwerer.
+- **Momentaufnahmen vor 1.6.0** haben kein `wechsel`; die Nachberechnung nimmt dann die allgemeine Grenze 8 (Testfälle
+  #54, #56: Wert einzeln per `checkImages` bestimmt und eingetragen).
 - **Foto-Grenze bei günstigen Artikeln:** Unter 30 € zählt ein Foto nur bis Abstand 6. Eine stark
   nachbearbeitete Kopie eines billigen Artikels wird dort seltener erkannt.
 - **Betrügerringe mit mehreren Konten:** Nutzen sie dasselbe geklaute Foto mit zwei oder mehr
@@ -629,6 +636,15 @@ IDs vergleichen lassen.
   dann).
 - **Wenige vergleichbare Titel:** Titel mit unter 2 Kernwörtern oder stark abweichender
   Schreibweise erreichen die 5 Vergleichspreise oft nicht.
+- **Gebraucht gegen Neuware (seit 1.6.0):** Der Filter greift nur bei ausdrücklich gebrauchter Ware (Zustand-Merkmal
+  oder Wort im Text). Bei begehrten Geräten (PS5 Slim Digital, live 16.12.2026: 12 von 16 Angeboten Neuware) bleiben
+  dann oft weniger als 5 Preise und der Preisalarm entfällt – auch bei einem Betrüger, der „Sehr Gut“ angibt. Ohne
+  Zustandsangabe (z. B. Kategorie „Weitere Elektronik“ ohne Merkmal) vergleicht eine gebrauchte Anzeige weiter mit
+  Neuware und kann einen falschen Preisalarm bekommen. Die Vergleichsangebote selbst gelten nur über den Titel als
+  Neuware (das Zustand-Merkmal steht nicht in den Suchergebnissen). Momentaufnahmen vor 1.6.0 haben kein `zustand`;
+  die Nachberechnung behandelt sie als unbekannt (#45 live: „Sehr Gut“). Datenbank-Preise
+  (`variantPrices`, `priceMedian`) kennen kein Neuware-Merkmal und werden nicht gefiltert; Marktpreise anderer Nutzer
+  von Clients vor 1.6.0 enthalten Neuware (sie laufen unter dem Schlüssel für Neuware).
 - **Kernwörter-Vergleich:** Spiele und Zubehör erkennt der Preisvergleich nur, wenn die
   Plattform hinter „für“/„for“/„zu“/„passend“ steht („Zelda für Switch 2“; gilt in beide
   Richtungen). „Zelda 40th Anniversary Switch 2 Spiel“ zählt weiter als Konsole.
@@ -659,10 +675,10 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   sonstiges), score, reasons[] (≤ 40: { id, punkte }), comment (≤ 300 oder null), snapshot }` →
   `{ gespeichert: true }`. `snapshot` = `{ anzeige: { titel, preisCent, preisTyp, preisVorherCent,
   eingestellt, kategorie[], kategorieId, beschreibung (≤ 6000), bilderAnzahl, fotoHashes[], produktbild,
-  abzeichen[], versandMoeglich, nurAbholung, sicherBezahlen }, konto: { aktivSeit, gewerblich,
+  abzeichen[], versandMoeglich, nurAbholung, sicherBezahlen, zustand? (neu|sehr_gut|gut|in_ordnung|defekt, ab Backend 1.10.0) }, konto: { aktivSeit, gewerblich,
   impressum, anzeigenOnline, bewertungen, allgemeinerName }, preis: { median, anzahl, kategorie,
   suchanfrage, vonAnderen, fotoMedian, fotoAnzahl } | null, treffer (ab Backend 1.5.0, optional):
-  { fotos[] (≤ 10: { adId, distanz (Hamming 0–64 oder null), art }), texte[] (≤ 10: { adId, art }) } | null }`. Unbekannte Felder → 400 (kein
+  { fotos[] (≤ 10: { adId, distanz (Hamming 0–64 oder null), wechsel? (Bit-Wechsel des eigenen Fotos 0–56, ab Backend 1.10.0), art }), texte[] (≤ 10: { adId, art }) } | null }`. Unbekannte Felder → 400 (kein
   Verkäufername, keine Nutzernummer, keine Fotos/Bildadressen). `treffer` nennt nur Anzeigen-IDs der
   Gegen-Anzeigen; `art` ist die Kennung des Grundes (Foto: `foto-fremder-verkaeufer`, `foto-original`,
   `herstellerfoto`, `foto-gleicher-verkaeufer`; Text und Sätze: `text-fremder-verkaeufer`, `textbaustein`,
@@ -692,8 +708,8 @@ Im Panel immer den Hinweis: „Automatische Einschätzung – kein Beweis.“
   → speichert (wenn `share`) und liefert:
   `{ imageMatches: [{ adId, sameSeller, distance, sellerRef, photos[], priceCents, selfFirst }], textMatches: [{ adId, sameSeller, distance }], priceMedian, priceCount }`
   (`priceCents` = gespeicherter Preis des Treffers, für den Preisvergleich über gleiche Fotos; nicht bei `checkImages`;
-  `simple` (Backend 1.8.0, auch bei `checkImages`) = true, wenn die Anzeige nur über Paare mit einfacher Struktur
-  (≤ 16 Bit-Wechsel) und Abstand über 6 passt – Erweiterung/App ab 1.4.0/1.5.0 werten sie nicht; gibt es gültige
+  `simple` (Backend 1.8.0, auch bei `checkImages`) = true, wenn die Anzeige nur über Paare über der Foto-Grenze
+  passt (seit Backend 1.10.0: über 8, bei ≤ 16 Bit-Wechseln über 6, bei ≤ 12 über 4; vorher nur ≤ 16 Wechsel über 6) – Erweiterung/App ab 1.4.0/1.5.0 werten sie nicht; gibt es gültige
   Paare, enthalten `distance` und `photos` nur diese; ältere Clients ignorieren das Feld)
   Optional im Body: `titleWords[]` (≤ 20, FNV-1a-64 je normalisiertem Titelwort mit Vorsilbe „w:“,
   gespeichert in `ad_words`), `variantWords[]` (≤ 8) und `excludeWords[]` (≤ 80) → Antwort
