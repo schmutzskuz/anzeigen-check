@@ -79,7 +79,7 @@ const psSeite = '<ul id="srchrslt-adtable"></ul><x props="' + JSON.stringify({ r
 const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
 (async () => {
-  const { id } = await cdp('Extensions.loadUnpacked', { path: 'F:\\Claude\\anzeigen-check\\extension' });
+  const { id } = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.WURZEL, 'extension') });
   let sw;
   for (let i = 0; i < 40 && !sw; i++) {
     await warte(250);

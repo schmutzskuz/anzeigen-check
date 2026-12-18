@@ -101,7 +101,7 @@ const server = require('http').createServer((q, a) => {
 (async () => {
   await new Promise((f) => server.on('listening', f));
   const port = server.address().port;
-  const { id } = await cdp('Extensions.loadUnpacked', { path: 'F:\\Claude\\anzeigen-check\\extension' });
+  const { id } = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.WURZEL, 'extension') });
   let sw;
   for (let i = 0; i < 40 && !sw; i++) {
     await warte(250);
