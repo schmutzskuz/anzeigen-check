@@ -629,7 +629,8 @@
       const ausAnfrageCache = Boolean(ergebnisse);
 
       // 2. Automatisch: Marktpreis, den andere Nutzer in den letzten 24 h ermittelt haben
-      if (!ergebnisse && automatisch) {
+      // Bei mehrdeutiger Ausstattung passt auch kein gespeicherter Variantenpreis.
+      if (!ergebnisse && automatisch && !ally?.unklar) {
         const vonAnderen = await marktVomServer(markt);
         if (vonAnderen) {
           await merkeVersuch();

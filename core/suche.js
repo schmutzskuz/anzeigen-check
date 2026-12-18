@@ -181,7 +181,7 @@
   function allyModell(titel) {
     if (!/ally/i.test(titel)) return null;
     const haupt = normal(String(titel).split(DAZU)[0]);
-    const modell = haupt.match(/\brog (xbox )?ally( x)?\b/);
+    const modell = haupt.match(/\brog (xbox )?ally( ?x)?\b/);
     if (!modell || geraeteTyp(titel) !== 'konsolen') return null;
     return ['ROG', ...(modell[1] ? ['Xbox'] : []), 'Ally', ...(modell[2] ? ['X'] : [])];
   }
@@ -189,20 +189,37 @@
   function allyVariante(titel, variante = null) {
     const modell = allyModell(titel);
     if (!modell) return null;
-    const text = normal(String(titel).split(/[+&]|\b(?:inkl|incl|inklusive)\b/i)[0]);
-    const cpu = text.match(/\bz\s?([12])\s?(extreme|a|e)?\b/);
-    // Kleine GB-Angaben (Arbeitsspeicher) dürfen abweichende SSDs nicht verdecken.
-    const ssd = allySpeicher(text);
+    // „inkl.“ kann die Ausstattung oder eine Beigabe einleiten. Größen direkt
+    // an Karten und externen Laufwerken gehören nicht zur internen SSD.
+    const text = normal(String(titel).split(/[+&]/)[0]);
+    const cpus = new Set([...text.matchAll(/\bz\s?([12])\s?(extreme|a|e)?\b/g)]
+      .map((m) => m[1] + (m[2] === 'e' ? 'extreme' : m[2] ?? '')));
+    const ssds = new Set();
+    let unklar = cpus.size > 1;
+    for (const [i, teil] of text.split(/\b(?:inkl|incl|inklusive)\b/).entries()) {
+      for (const treffer of teil.matchAll(/\b(\d{1,4}) ?(gb|tb)\b/g)) {
+        const groesse = allySpeicher(treffer[0]);
+        if (!groesse) continue;
+        const davor = teil.slice(0, treffer.index).trim();
+        const danach = teil.slice(treffer.index + treffer[0].length).trim();
+        if (/\b(?:(?:micro ?)?sd(?: ?karte)?|speicherkarte|extern(?:e|er|es)?(?: ssd)?|usb stick)$/.test(davor)
+          || /^(?:(?:micro ?)?sd(?: ?karte)?|speicherkarte|(?:ssd )?extern(?:e|er|es)?|usb stick|ram)\b/.test(danach)) continue;
+        if (i && !/\bssd$/.test(davor) && !/^ssd\b/.test(danach)) unklar = true;
+        ssds.add(groesse);
+      }
+    }
     return {
       modell: modell.join(' '),
-      cpu: cpu ? cpu[1] + (cpu[2] === 'e' ? 'extreme' : cpu[2] ?? '') : null,
-      ssd: ssd ?? variante?.speicher ?? null,
+      cpu: [...cpus][0] ?? null,
+      ssd: [...ssds][0] ?? variante?.speicher ?? null,
+      unklar: unklar || ssds.size > 1,
     };
   }
 
-  function allySpeicher(text) {
-    const ohneKarten = text.replace(/\b(?:micro ?sd|sd)(?: karte)? \d{1,4} ?[gt]b\b|\b\d{1,4} ?[gt]b (?:micro ?sd|sd)\b/g, '');
-    return speicherVon(ohneKarten).find((s) => s.endsWith('tb') || parseInt(s, 10) >= 128);
+  // Kleine GB-Angaben (Arbeitsspeicher) dürfen abweichende SSDs nicht verdecken.
+  function allySpeicher(angabe) {
+    const wert = angabe.replace(' ', '');
+    return wert.endsWith('tb') || parseInt(wert, 10) >= 128 ? wert : null;
   }
 
   /** Die bis zu 6 markantesten Wörter in der Reihenfolge des Titels (bei Bundles des Hauptartikels). */
@@ -420,7 +437,7 @@
   // Gerätetyp aus dem Titel (normalisiert). Reihenfolge zählt: Tablet vor Handy ("Galaxy Tab"),
   // Notebook und PC vor Grafikkarte ("Laptop mit RTX 4060" zählt als Notebook)
   const GERAETE = [
-    { typ: 'konsolen', muster: /\b(?:playstation [2-5]|ps[2-5]|xbox|nintendo switch|switch (?:2|oled|lite)|steam ?deck|rog ally|legion go|spielkonsole|konsole)\b/ },
+    { typ: 'konsolen', muster: /\b(?:playstation [2-5]|ps[2-5]|xbox|nintendo switch|switch (?:2|oled|lite)|steam ?deck|rog allyx?|legion go|spielkonsole|konsole)\b/ },
     { typ: 'tablets', muster: /\b(?:ipad|tablet|galaxy tab)\b/ },
     { typ: 'notebooks', muster: /\b(?:macbook|laptop|notebook|thinkpad|chromebook)\b/ },
     // "PC" allein ist oft Zubehör oder Möbel ("PC Tisch"): nur mit Hinweis auf die Hardware
@@ -525,12 +542,13 @@
     const andere = allyVariante(titel);
     if (ally || andere) {
       if (ally?.modell !== andere?.modell) return false;
+      if (ally.unklar || andere.unklar) return false;
       if (ally.cpu && andere.cpu && ally.cpu !== andere.cpu) return false;
       if (ally.ssd && andere.ssd && ally.ssd !== andere.ssd) return false;
     }
     const kern = pflichtwoerter(eigenerTitel, variante);
     if (kern.length < MIN_KERNWOERTER) return false;
-    const teile = teileVon(titel);
+    const teile = teileVon(ally ? titel.replace(/\ballyx\b/gi, 'Ally X') : titel);
     // Speicher: nennt die Vergleichsanzeige eine Größe, muss es die eigene sein
     const eigenerSpeicher = speicherVon(eigenerTitel);
     const andererSpeicher = speicherVon(titel);
