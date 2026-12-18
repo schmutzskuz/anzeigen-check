@@ -1,0 +1,236 @@
+/* Clean & Premium – eigene Vorschau auf Basis der bestehenden Schrift, Navigation und Inhaltsstile. */
+:root {
+  --papier: #faf9f6;
+  --text: #19293a;
+  --grau: #4a5661;
+  --grau-hell: #56616b;
+  --linie: #dbdeda;
+  --flaeche: #f0f1ed;
+  --breite: 1192px;
+  --rand: clamp(20px, 5vw, 64px);
+  --abstand: clamp(68px, 8vw, 108px);
+}
+body { background: var(--papier); line-height: 1.6; }
+.kopf, .einfuehrung, .abschnitt, .fuss {
+  width: min(var(--breite), 100% - 2 * var(--rand));
+  padding-inline: 0;
+  margin-inline: auto;
+}
+.kopf { padding-block: 24px; position: relative; z-index: 3; }
+.marke { font-size: 21px; letter-spacing: -.045em; }
+.marke img { width: 36px; height: 36px; }
+.kopf .menue-zeile { align-items: center; gap: clamp(18px, 2.45vw, 36px); font-size: 14px; }
+.sprache { color: var(--grau); }
+.kopf .laden { border: 1px solid #aeb5b6; border-radius: 7px; padding: 9px 16px; }
+.kopf .laden:hover { background: white; text-decoration: none; }
+.abschnitt, #tester, .band-dunkel .abschnitt { padding-block: var(--abstand); }
+.abschnitt h2, .tester-links h2 {
+  font-size: clamp(29px, 3.1vw, 40px);
+  font-weight: 640;
+  line-height: 1.16;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.einleitung-klein, .tester-links .einleitung-klein { font-size: 17px; line-height: 1.6; }
+.knopf, .tester-form .knopf {
+  font-weight: 580;
+  border-radius: 7px;
+  min-height: 48px;
+  padding: 12px 21px;
+  font-size: 15px;
+}
+.knopf.hell { border: 1px solid #bbc1c0; background: transparent; }
+.knopf.dunkel:hover { background: #30455d; }
+.einfuehrung {
+  display: grid;
+  grid-template-columns: 39% 54%;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: clamp(58px, 6vw, 94px) var(--abstand);
+}
+h1 { font-size: clamp(44px, 4.65vw, 62px); line-height: 1.07; letter-spacing: -.055em; font-weight: 655; }
+.angebot p { margin: 24px 0 32px; color: var(--grau); max-width: 39ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; text-wrap: pretty; }
+.start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; font-size: 15px; font-weight: 550; }
+.start a { display: inline-flex; align-items: center; min-height: 48px; }
+.angebot small { display: block; margin-top: 15px; color: var(--grau-hell); }
+
+/* Lokales Anzeigenbeispiel. Der sichtbare Panelbereich im Store-Screenshot beginnt bei (909,16). */
+.ablauf { margin: 0; min-width: 0; position: relative; }
+.fenster { background: #fff; box-shadow: 0 15px 44px #23312d10, 0 2px 6px #23312d09; border: 1px solid #dfe1dd; border-radius: 13px; overflow: hidden; }
+.leiste { background: #f2f3f1; display: flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px; position: relative; border-bottom: 1px solid #e8e8e5; }
+.leiste i { width: 9px; height: 9px; background: #cbceca; border-radius: 50%; }
+.leiste span { position: absolute; inset-inline: 24%; text-align: center; font-size: 12px; color: var(--grau); }
+.anzeige { display: grid; grid-template-columns: 45% 51%; align-items: center; justify-content: space-between; padding: 4%; }
+.artikel { color: #242927; }
+.artikel img { width: 100%; aspect-ratio: 1; border-radius: 5px; margin-bottom: 18px; }
+.artikel b, .artikel strong { display: block; font-size: clamp(15px,1.35vw,18px); font-weight: 620; letter-spacing: -.025em; }
+.artikel strong { font-size: 21px; margin-block: 2px; }
+.artikel span { font-size: 13px; color: var(--grau-hell); }
+.pruefung { min-width: 0; position: relative; }
+.ausschnitt { position: relative; aspect-ratio: 340/503; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
+.ausschnitt img { width: 376.4706%; position: absolute; left: -267.35294%; top: -3.181%; }
+.fortschritt { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 15px; color: var(--grau); visibility: hidden; }
+figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--grau-hell); margin-top: 10px; }
+figcaption label::before { content: ""; display: inline-block; margin-right: 7px; border: 5px solid transparent; border-right: 0; border-left: 8px solid currentColor; }
+figcaption label { cursor: pointer; color: var(--text); padding-block: 11px; text-decoration: underline; text-underline-offset: 3px; }
+figcaption input:focus-visible + label { outline: 2px solid; }
+.fortschritt > * { grid-area: 1/1; }
+.treffer { max-width: 20ch; }
+.treffer img { width: 52%; margin: 0 auto 15px; border-radius: 5px; }
+.testlink { margin-block: 18px 8px; font-size: 15px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ablauf:has(input:checked) .fortschritt { visibility: visible; }
+  figcaption:not(:has(#abspielen:checked)) :is(#wiederholen, [for="wiederholen"]),
+  #abspielen:checked, #abspielen:checked + label { display: none; }
+  .ablauf:has(input:checked) .fortschritt > p { animation: vergleich 4.8s both; }
+  .ablauf:has(input:checked) .treffer { animation: foto 4.8s both; }
+  .ablauf:has(input:checked) .ausschnitt { animation: ergebnis 4.8s both; }
+  /* Wechsel der Animationsnamen startet die Sequenz erneut, auch ohne Skript. */
+  .ablauf:has(#wiederholen:checked) .fortschritt > p { animation-name: vergleich-neu; }
+  .ablauf:has(#wiederholen:checked) .treffer { animation-name: foto-neu; }
+  .ablauf:has(#wiederholen:checked) .ausschnitt { animation-name: ergebnis-neu; }
+  .bilder a { animation: zeigen .25s ease-out; }
+}
+@keyframes vergleich { 0%, 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
+@keyframes foto { 0%, 25%, 66%, 100% { opacity: 0; } 33%, 58% { opacity: 1; } }
+@keyframes ergebnis { 0%, 64% { opacity: 0; } 76%, 100% { opacity: 1; } }
+@keyframes vergleich-neu { 0%, 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
+@keyframes foto-neu { 0%, 25%, 66%, 100% { opacity: 0; } 33%, 58% { opacity: 1; } }
+@keyframes ergebnis-neu { 0%, 64% { opacity: 0; } 76%, 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  #abspielen, #wiederholen, figcaption label { display: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Produktansichten und Ampel */
+.muster { background: #eef1ed; width: 100%; max-width: none; }
+.beispiele { width: min(var(--breite), 100% - 2 * var(--rand)); margin: auto; display: grid; align-items: center; grid-template-columns: 48% 45%; justify-content: space-between; }
+.erklaerung { grid-column: 2; }
+.grenze { font-size: 14px; color: var(--grau); margin-top: 12px; }
+.wahlhilfe { margin: 38px 0 12px; font-size: 15px; font-weight: 600; }
+.auswahl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; border: 0; min-width: 0; position: relative; }
+.auswahl input { opacity: 0; position: absolute; width: 1px; height: 1px; }
+.fall { display: contents; }
+.fall label {
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 55px;
+  border-bottom: 2px solid #cdd1cb;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 15px;
+}
+.fall label::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ton); }
+.fall label span { font-variant-numeric: tabular-nums; font-size: 13px; color: var(--grau); font-weight: 450; }
+#fall1 + div { --ton: var(--gruen); }
+#fall2 + div { --ton: var(--gelb); }
+#fall3 + div { --ton: var(--rot); }
+.auswahl input:checked + div label { border-color: var(--ton); background: #ffffffa6; }
+.auswahl input:focus-visible + div label { outline: 2px solid; }
+.fall h3, .fall p { display: none; grid-column: 1/-1; }
+.fall h3 { margin: 20px 0 7px; font-size: 17px; line-height: 1.4; letter-spacing: -.02em; }
+.fall p { font-size: 15px; color: var(--grau); }
+.auswahl input:checked + div :is(h3,p) { display: block; }
+.produkt { grid-column: 1; grid-row: 1; text-align: center; min-width: 0; }
+.umschalter { margin: auto; width: fit-content; min-width: 0; border-radius: 7px; background: #dfe4df; }
+.umschalter label { border-radius: 5px; padding: 0 14px; height: 40px; }
+.bilder { display: grid; place-items: center; margin: 26px auto 16px; min-height: 440px; }
+.bilder a { display: none; min-width: 0; cursor: zoom-in; }
+.bilder img { width: 100%; border-radius: 8px; box-shadow: 0 10px 24px #172a351a; }
+.app img { width: 250px; max-width: 100%; border: 6px solid #1e2429; border-radius: 24px; }
+.beispiele:has(#fall1:checked) .produkt:has(#geraet-app:checked) .app.beispiel1,
+.beispiele:has(#fall1:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel1,
+.beispiele:has(#fall2:checked) .produkt:has(#geraet-app:checked) .app.beispiel2,
+.beispiele:has(#fall2:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel2,
+.beispiele:has(#fall3:checked) .produkt:has(#geraet-app:checked) .app.beispiel3,
+.beispiele:has(#fall3:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel3 { display: block; }
+.produkt small { color: var(--grau); font-size: 13px; }
+
+/* Installation und Lesebereiche */
+#installieren .knoepfe { justify-content: flex-start; margin: 28px 0 15px; }
+.zwei, .tester-flaeche { gap: clamp(32px, 6vw, 90px); }
+.karte.gross, .tester-flaeche { background: transparent; padding: 0; }
+.mit-symbol { margin-bottom: 20px; letter-spacing: -.025em; }
+.nummern .nr { color: var(--grau); background: transparent; width: auto; height: auto; align-items: flex-start; font-weight: 500; font-size: 16px; }
+#pruefungen { border-block: 1px solid var(--linie); display: grid; grid-template-columns: 39% 53%; justify-content: space-between; }
+.raster { display: block; margin: 0; }
+.raster details { border-bottom: 1px solid var(--linie); padding: 18px 0; }
+.raster details:first-child { padding-top: 0; }
+.raster summary, #faq summary { font-size: 17px; font-weight: 580; }
+.raster p { margin-top: 12px; color: var(--grau); }
+.stufe-name { font: 600 15px/1.5 Inter, system-ui, sans-serif; text-transform: none; letter-spacing: normal; color: var(--gruen); }
+.chat { border-radius: 8px; }
+.chat-nachricht, .chat-warnung { border-radius: 8px; }
+.band-dunkel { margin-top: 0; }
+.band-dunkel .nachsatz { max-width: 86ch; }
+.tester-form, .freigeschaltet { padding: 24px; border-radius: 8px; }
+.tester-form { background: var(--flaeche); font-size: 15px; }
+.tester-rechts { width: 100%; }
+#faq { padding-top: 0; padding-bottom: 0; }
+#neu { padding-top: 32px; }
+.neu-kasten { border-radius: 8px; }
+.fuss { padding-block: 36px; }
+.fuss nav a { padding-block: 8px; }
+@media (max-width: 1050px) {
+  .einfuehrung { grid-template-columns: 41% 55%; }
+  .start { gap: 4px 16px; font-size: 14px; }
+  .start .knopf { padding-inline: 14px; font-size: 14px; }
+  .artikel span { font-size: 12px; }
+  .fall label { flex-direction: column; padding: 10px 0; gap: 2px; }
+  .fall label::before { margin-bottom: 3px; }
+}
+@media (max-width: 900px) {
+  .einfuehrung { display: block; max-width: 620px; padding-block: 42px 58px; }
+  .angebot { max-width: 480px; }
+  .ablauf { margin-top: 40px; }
+  .beispiele, #pruefungen { grid-template-columns: 1fr; gap: 36px; max-width: 620px; }
+  .erklaerung, .produkt { grid-column: auto; grid-row: auto; }
+  .bilder { min-height: 0; }
+  .fall label { flex-direction: row; gap: 6px; }
+  .kopf .menue-zeile { gap: 14px; font-size: 13px; }
+  .kopf { padding-block: 16px; }
+  .kopf .menue-klapp:not([open]) .menue-liste { display: none; }
+  .menue-klapp summary { border-radius: 7px; background: var(--flaeche); }
+  .zwei, .zwei.mittig, .tester-flaeche { flex-direction: column; align-items: stretch; }
+  .abschnitt:not(.muster) { max-width: 620px; }
+}
+@media (max-width: 560px) {
+  h1 { font-size: clamp(36px,10.5vw,46px); }
+  .marke { font-size: 19px; gap: 7px; }
+  .marke img { width: 32px; height: 32px; }
+  .kopf { gap: 4px; }
+  .menue-handy .sprache, .menue-klapp summary { font-size: 14px; padding-inline: 8px; }
+  .angebot p { margin: 18px 0 22px; font-size: 16px; }
+  .angebot small { margin-top: 10px; }
+  .ablauf { margin-top: 24px; display: flex; flex-direction: column-reverse; }
+  figcaption { margin: 0 0 6px; min-height: 38px; }
+  .fortschritt { align-items: start; padding-top: 34px; }
+  .fortschritt > p { margin-top: 60px; }
+  .leiste { height: 32px; padding-inline: 12px; gap: 4px; }
+  .leiste i { width: 7px; height: 7px; }
+  .anzeige { display: block; padding: 18px; }
+  .artikel { display: grid; grid-template-columns: 26% 1fr; column-gap: 14px; align-items: center; margin-bottom: 18px; }
+  .artikel img { margin: 0; grid-row: 1/4; }
+  .artikel b { font-size: 15px; }
+  .artikel strong { font-size: 17px; margin: 0; }
+  .pruefung { max-width: 310px; margin: auto; }
+  .fall label { flex-direction: column; gap: 2px; }
+  .umschalter label { font-size: 13px; padding-inline: 9px; }
+  .tester-form, .freigeschaltet { padding: 18px; }
+  .knopf.play { font-size: 14px; padding-inline: 10px; }
+  .chat { padding: 14px; }
+  .chat-warnung { max-width: 93%; }
+  .fuss nav { gap: 0 18px; }
+}
+@media (max-width: 370px) {
+  .kopf { width: calc(100% - 24px); }
+  .menue-handy .sprache, .menue-klapp summary { font-size: 13px; padding-inline: 5px; }
+  .start { gap: 4px 10px; font-size: 13px; }
+  .start .knopf { padding-inline: 10px; font-size: 13px; }
+  .artikel b { font-size: 14px; }
+  figcaption { font-size: 12px; gap: 6px; }
+  .umschalter label { font-size: 12px; padding-inline: 7px; }
+}
