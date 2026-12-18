@@ -586,18 +586,27 @@
     async function sucheAehnliche(anzeige, { nurGespeichert, automatisch }) {
       const schluessel = SUCHE_PRAEFIX + anzeige.anzeigenId;
       const eintrag = await lies(schluessel);
+      const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
+      const woerter = AC.suche.suchwoerter(anzeige.titel, variante);
+      const kategorie = kategorieVon(anzeige);
+      const anfrage = anfrageSchluessel(woerter, kategorie);
+      // Gleiche Suchseite, getrennte Marktpreise. Alte Ally-Mediane konnten
+      // Angebote ohne SSD-Nachweis enthalten und dürfen nicht wiederverwendet werden.
+      const ally = AC.suche.allyVariante(anzeige.titel, variante);
+      const prefix = AC.suche.vergleichOhneNeuware(anzeige) ? 'g:' : '';
+      const filter = ally ? JSON.stringify(['ally-ssd', ally.modell, ally.cpu, ally.ssd, variante?.pflicht ?? []]) : '';
+      const markt = prefix || filter
+        ? AC.textHash.fnv1a64(prefix + filter + anfrage).toString(16).padStart(16, '0') : anfrage;
       // Preisvergleich und Treffer werden beim Suchen berechnet. Ergebnisse einer älteren
       // Version gelten deshalb nicht mehr; eine Suche von Hand ist dann wieder möglich.
       // Nur ein Marktpreis anderer Nutzer: Auf Klick wird trotzdem selbst gesucht (Liste, Fotos).
       if (eintrag && Date.now() - eintrag.zeit < SUCHE_MERKEN_MS && eintrag.stand === STAND
+        && eintrag.allyMarkt === (ally ? markt : undefined)
         && !(eintrag.marktVonAnderen && !nurGespeichert && !automatisch)) {
         return { ok: true, daten: eintrag };
       }
       if (nurGespeichert) return { ok: false, keine: true };
 
-      // Eine Variante aus der Beschreibung ("Zelda Edition") wird Teil der Suchanfrage
-      const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
-      const woerter = AC.suche.suchwoerter(anzeige.titel, variante);
       if (!woerter.length) return { ok: false, fehler: { schluessel: 'fehlerKeineSuchwoerter', werte: [] } };
       const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
       if (automatisch) {
@@ -605,22 +614,13 @@
         const frueher = await lies(merker);
         if (frueher && Date.now() - frueher.zeit < SUCHE_MERKEN_MS) return { ok: false, schonVersucht: true };
       }
-      const kategorie = kategorieVon(anzeige);
       const ziel = AC.suche.zielKategorie(anzeige);
       const basis = {
         zeit: Date.now(), stand: STAND, woerter, automatisch,
+        ...(ally && { allyMarkt: markt }),
         // Gerät in untypischer Kategorie: Im Panel steht, in welcher Kategorie gesucht wurde
         geraeteKategorie: ziel.geaendert ? ziel.geraet : null,
       };
-      const anfrage = anfrageSchluessel(woerter, kategorie);
-      // Marktpreis anderer Nutzer: Ausdrücklich gebrauchte Anzeigen vergleichen ohne Neuware, daher eigener
-      // Schlüssel (sonst mischten sich Mediane mit und ohne Neuware); neu und unbekannt nutzen den der Anfrage
-      // Gleiche Suchseite, aber getrennte Mediane für die lokal gefilterten Ally-Varianten.
-      const ally = AC.suche.allyVariante(anzeige.titel, variante);
-      const prefix = AC.suche.vergleichOhneNeuware(anzeige) ? 'g:' : '';
-      const filter = ally ? JSON.stringify([ally.cpu, ally.ssd, variante?.pflicht ?? []]) : '';
-      const markt = prefix || filter
-        ? AC.textHash.fnv1a64(prefix + filter + anfrage).toString(16).padStart(16, '0') : anfrage;
       const merkeVersuch = () => (automatisch ? speicher.set({ [merker]: { zeit: Date.now() } }) : null);
 
       // 1. Dieselbe Anfrage wurde in den letzten 24 h schon gestellt: kein neuer Abruf
@@ -668,7 +668,7 @@
       await speicher.set({ [schluessel]: daten });
       await raeumeCacheAuf();
       // Eigene Suche: Marktpreis für andere Nutzer mit derselben Anfrage
-      if (!ausAnfrageCache) teileMarktpreis(markt, daten.preisvergleich);
+      if (!ausAnfrageCache && !ally?.unklar) teileMarktpreis(markt, daten.preisvergleich);
       return { ok: true, daten };
     }
 
@@ -863,15 +863,24 @@
 
       const schluessel = CACHE_PRAEFIX + anzeige.anzeigenId;
       const eintrag = await lies(schluessel);
+      // Der Titelhash belegt keine konkrete Ally-Ausstattung (z. B. SSD nur
+      // in der Beschreibung). Foto- und Texttreffer bleiben unverändert.
+      const passendePreise = (daten) => {
+        if (!AC.suche.allyVariante(anzeige.titel)) return daten;
+        const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
+        const ally = AC.suche.allyVariante(anzeige.titel, variante);
+        return ally.unklar || ally.ssd || ally.cpu
+          ? { ...daten, priceMedian: null, priceCount: 0, variantPrices: [] } : daten;
+      };
       // Neu anfragen, wenn das Teilen inzwischen eingeschaltet wurde, der Server ein anderer ist
       // oder die Erweiterung eine andere Version hat (neue Felder in Anfrage und Antwort)
       if (eintrag && Date.now() - eintrag.zeit < CACHE_DAUER_MS
         && eintrag.backendUrl === backendUrl && (eintrag.teilen || !teilen) && eintrag.stand === STAND) {
-        return { ok: true, daten: eintrag.daten, fehlendeFotos: 0 };
+        return { ok: true, daten: passendePreise(eintrag.daten), fehlendeFotos: 0 };
       }
 
       const { inhalt, fehlgeschlagen, gesperrtBis } = await baueAnfrage(anzeige, teilen);
-      const daten = await frageBackend(backendUrl, 'check', inhalt);
+      const daten = passendePreise(await frageBackend(backendUrl, 'check', inhalt));
       // Kleinanzeigen schränkt Abrufe ein: mit den vorhandenen Fotos geprüft, Hinweis im Panel
       if (gesperrtBis) return { ok: true, daten, fehlendeFotos: fehlgeschlagen, gesperrt: uhrzeit(gesperrtBis) };
       // Unvollständige Prüfungen nicht merken, damit beim nächsten Aufruf neu versucht wird

@@ -177,42 +177,76 @@
   }
 
   // Bei der Ally-Reihe gehören sowohl "Xbox" als auch das einzelne "X" zum Modell.
+  function allyNamen(text) {
+    const muster = /\b(?:(?:xbox rog|rog xbox|rog|xbox) ally(?: ?x)?|ally ?x)\b/g;
+    return new Set((normal(text).match(muster) || []).map((name) =>
+      'ROG ' + (name.includes('xbox') ? 'Xbox ' : '') + (name.endsWith('x') ? 'Ally X' : 'Ally')));
+  }
+
   // Nur das Gerät suchen, damit auch kurze Titel ohne CPU, SSD oder "Handheld" auftauchen.
   function allyModell(titel) {
     if (!/ally/i.test(titel)) return null;
     const haupt = normal(String(titel).split(DAZU)[0]);
-    const modell = haupt.match(/\brog (xbox )?ally( ?x)?\b/);
-    if (!modell || geraeteTyp(titel) !== 'konsolen') return null;
-    return ['ROG', ...(modell[1] ? ['Xbox'] : []), 'Ally', ...(modell[2] ? ['X'] : [])];
+    if (!/(?:\b(?:rog|xbox) allyx?\b|^(?:asus )?ally ?x\b)/.test(haupt) || geraeteTyp(titel) !== 'konsolen') return null;
+    // Auch nach einem Trenner kann ein zweites, widersprüchliches Modell stehen.
+    const modelle = allyNamen(titel);
+    const [modell] = modelle;
+    const unklar = modelle.size !== 1 || (!modell.includes('Xbox') && /\bxbox\b/.test(haupt));
+    return { name: modell, unklar };
   }
 
-  function allyVariante(titel, variante = null) {
-    const modell = allyModell(titel);
-    if (!modell) return null;
-    // „inkl.“ kann die Ausstattung oder eine Beigabe einleiten. Größen direkt
-    // an Karten und externen Laufwerken gehören nicht zur internen SSD.
-    const text = normal(String(titel).split(/[+&]/)[0]);
-    const cpus = new Set([...text.matchAll(/\bz\s?([12])\s?(extreme|a|e)?\b/g)]
-      .map((m) => m[1] + (m[2] === 'e' ? 'extreme' : m[2] ?? '')));
+  // Im Haupttitel ist „Ally X 2 TB“ üblich. Bei Beigaben und im Fließtext
+  // braucht die Kapazität einen ausdrücklichen Bezug zur internen SSD.
+  function allyTechnik(text, beschreibung = false) {
+    const cpus = new Set();
     const ssds = new Set();
-    let unklar = cpus.size > 1;
-    for (const [i, teil] of text.split(/\b(?:inkl|incl|inklusive)\b/).entries()) {
+    let unklar = false;
+    // „SSD mit 2 TB“ und „Speicherkarte mit 1 TB“ als Einheit lesen.
+    const angaben = String(text ?? '').replace(/\b(?:micro\s*sd|sd)(?:xc|hc)?(?:[ -]?karte)?\b/gi, 'Speicherkarte')
+      .replace(/\b(ssds?|nvme|speicherkarte|ram)\s+mit\s+(?=\d)/gi, '$1 ');
+    for (const [i, roh] of angaben.split(DAZU).entries()) {
+      const teil = normal(roh);
+      for (const m of teil.matchAll(/\bz\s?([12])\s?(extreme|a|e)?\b/g)) {
+        cpus.add(m[1] + (m[2] === 'e' ? 'extreme' : m[2] ?? ''));
+      }
       for (const treffer of teil.matchAll(/\b(\d{1,4}) ?(gb|tb)\b/g)) {
         const groesse = allySpeicher(treffer[0]);
         if (!groesse) continue;
         const davor = teil.slice(0, treffer.index).trim();
         const danach = teil.slice(treffer.index + treffer[0].length).trim();
-        if (/\b(?:(?:micro ?)?sd(?: ?karte)?|speicherkarte|extern(?:e|er|es)?(?: ssd)?|usb stick)$/.test(davor)
-          || /^(?:(?:micro ?)?sd(?: ?karte)?|speicherkarte|(?:ssd )?extern(?:e|er|es)?|usb stick|ram)\b/.test(danach)) continue;
-        if (i && !/\bssd$/.test(davor) && !/^ssd\b/.test(danach)) unklar = true;
+        if (/\b(?:kein[emnsr]?|nicht|ohne|statt|fuer|bis zu|maximal|optional)(?: \w+){0,2}$/.test(davor)) continue;
+        if (/\b(?:speicherkarte|extern\w*(?: ssd| nvme| festplatte)?|usb(?: stick| ssd)?|hdd)$/.test(davor)
+          || /^(?:speicherkarte|(?:ssd |nvme )?(?:extern\w*|usb|gehaeuse)|hdd|ram|arbeitsspeicher)\b/.test(danach)
+          || (/\b(?:ram|arbeitsspeicher)$/.test(davor) && !/\d ?gb (?:ram|arbeitsspeicher)$/.test(davor))) continue;
+        const intern = /\b(?:ssd|nvme|intern(?:e[mnrs]?)?)(?: speicher)?$/.test(davor)
+          || /^(?:ssd|nvme|intern(?:e[mnrs]?)?)\b/.test(danach);
+        if (!intern && (i || beschreibung)) {
+          if (!beschreibung || /^(?:oder|bzw)\b/.test(danach) || /\b(?:oder|bzw)$/.test(davor)) unklar = true;
+          continue;
+        }
         ssds.add(groesse);
       }
     }
+    const namen = beschreibung && /\b(?:rog|xbox)\b/i.test(text) ? allyNamen(text) : new Set();
+    return { modell: [...namen][0], cpu: [...cpus][0], ssd: [...ssds][0],
+      unklar: unklar || namen.size > 1 || cpus.size > 1 || ssds.size > 1 };
+  }
+
+  function allyVariante(titel, variante = null) {
+    const modell = allyModell(titel);
+    if (!modell) return null;
+    const haupt = allyTechnik(titel);
+    const zusatz = variante?.ally;
+    const ssd = zusatz?.ssd ?? variante?.speicher;
+    const unklar = modell.unklar || haupt.unklar || zusatz?.unklar
+      || (zusatz?.modell && modell.name !== zusatz.modell)
+      || (haupt.cpu && zusatz?.cpu && haupt.cpu !== zusatz.cpu)
+      || (haupt.ssd && ssd && haupt.ssd !== ssd);
     return {
-      modell: modell.join(' '),
-      cpu: [...cpus][0] ?? null,
-      ssd: [...ssds][0] ?? variante?.speicher ?? null,
-      unklar: unklar || ssds.size > 1,
+      modell: unklar ? null : modell.name,
+      cpu: unklar ? null : haupt.cpu ?? zusatz?.cpu ?? null,
+      ssd: unklar ? null : haupt.ssd ?? ssd ?? null,
+      unklar: Boolean(unklar),
     };
   }
 
@@ -243,7 +277,7 @@
    */
   function suchwoerter(titel, variante = null) {
     const ally = allyModell(titel);
-    if (ally) return ally;
+    if (ally && !ally.unklar) return ally.name.split(' ');
     const basis = titelSuchwoerter(titel);
     if (!variante?.woerter?.length) return basis;
     const form = (wort) => normal(wort);
@@ -292,16 +326,13 @@
     const kern = new Set(kernwoerter(titel));
     const woerter = beschreibungsWoerter(beschreibung);
     let gefunden = null;
+    const technik = ally && allyTechnik(beschreibung, true);
     let speicher = null;
+    if (technik?.ssd && !ally.ssd) speicher = allyVariante(titel, { ally: technik }).ssd;
     const titelSpeicher = ally ? Boolean(ally.ssd) : speicherVon(titel).length > 0;
 
     for (let i = 0; i < woerter.length; i++) {
       const { form } = woerter[i];
-      if (ally && !titelSpeicher && !speicher && /^\d{1,4}(?:gb|tb)?$/.test(form) && !aufgehoben(woerter, i)) {
-        const umfeld = woerter.slice(Math.max(0, i - 2), i + 4).map((w) => w.form).join(' ');
-        const groesse = form + (/^\d+$/.test(form) ? woerter[i + 1]?.form : '');
-        if (/^\d{1,4}(gb|tb)$/.test(groesse) && !/\b(?:micro ?sd|sd)(?:karte)?\b/.test(umfeld)) speicher = allySpeicher(groesse);
-      }
       // Edition mit bis zu zwei beschreibenden Wörtern davor
       if (!gefunden && (form === 'edition' || form === 'sonderedition')) {
         let start = i;
@@ -344,11 +375,12 @@
         }
       }
     }
-    if (!gefunden && !speicher) return null;
+    if (!gefunden && !speicher && !technik?.modell && !technik?.cpu && !technik?.ssd && !technik?.unklar) return null;
     const ergebnis = gefunden || { anzeige: [], woerter: [], pflicht: [], edition: false };
     const speicherText = speicher ? speicher.replace(/(\d+)(gb|tb)/, (_, z, e) => `${z} ${e.toUpperCase()}`) : null;
     return {
       ...ergebnis,
+      ...(technik && { ally: technik }),
       speicher,
       text: [ergebnis.anzeige.join(' '), speicherText].filter(Boolean).join(', '),
     };
@@ -437,7 +469,7 @@
   // Gerätetyp aus dem Titel (normalisiert). Reihenfolge zählt: Tablet vor Handy ("Galaxy Tab"),
   // Notebook und PC vor Grafikkarte ("Laptop mit RTX 4060" zählt als Notebook)
   const GERAETE = [
-    { typ: 'konsolen', muster: /\b(?:playstation [2-5]|ps[2-5]|xbox|nintendo switch|switch (?:2|oled|lite)|steam ?deck|rog allyx?|legion go|spielkonsole|konsole)\b/ },
+    { typ: 'konsolen', muster: /^(?:asus )?ally ?x\b|\b(?:playstation [2-5]|ps[2-5]|xbox|nintendo switch|switch (?:2|oled|lite)|steam ?deck|rog allyx?|legion go|spielkonsole|konsole)\b/ },
     { typ: 'tablets', muster: /\b(?:ipad|tablet|galaxy tab)\b/ },
     { typ: 'notebooks', muster: /\b(?:macbook|laptop|notebook|thinkpad|chromebook)\b/ },
     // "PC" allein ist oft Zubehör oder Möbel ("PC Tisch"): nur mit Hinweis auf die Hardware
@@ -537,23 +569,24 @@
    * Eine Variante aus der Beschreibung zählt wie ein Teil des eigenen Titels und muss in
    * der Vergleichsanzeige stehen; eine andere Speichergröße passt nicht.
    */
-  function gleichesProdukt(eigenerTitel, titel, variante = null, { speicherEgal = false } = {}) {
+  function gleichesProdukt(eigenerTitel, titel, variante = null, { speicherEgal = false, beschreibung } = {}) {
     const ally = allyVariante(eigenerTitel, variante);
-    const andere = allyVariante(titel);
+    const andere = allyVariante(titel, ally && beschreibung ? { ally: allyTechnik(beschreibung, true) } : null);
     if (ally || andere) {
       if (ally?.modell !== andere?.modell) return false;
       if (ally.unklar || andere.unklar) return false;
       if (ally.cpu && andere.cpu && ally.cpu !== andere.cpu) return false;
-      if (ally.ssd && andere.ssd && ally.ssd !== andere.ssd) return false;
+      if (ally.ssd && ally.ssd !== andere.ssd) return false;
     }
     const kern = pflichtwoerter(eigenerTitel, variante);
     if (kern.length < MIN_KERNWOERTER) return false;
     const teile = teileVon(ally ? titel.replace(/\ballyx\b/gi, 'Ally X') : titel);
-    // Speicher: nennt die Vergleichsanzeige eine Größe, muss es die eigene sein
+    // Die Ally-Prüfung oben verlangt bei bekannter SSD auch einen Nachweis im Angebot.
+    // Für andere Geräte bleibt eine fehlende Größenangabe zulässig.
     const eigenerSpeicher = speicherVon(eigenerTitel);
     const andererSpeicher = speicherVon(titel);
     if (!ally && !speicherEgal && eigenerSpeicher.length && andererSpeicher.length && !andererSpeicher.some((s) => eigenerSpeicher.includes(s))) return false;
-    if (!kern.every((teil) => teile.has(teil))) return false;
+    if (!ally && !kern.every((teil) => teile.has(teil))) return false;
     if (variante?.pflicht?.some((teil) => !teile.has(teil))) return false;
     if (!ally && variante?.speicher && !speicherEgal) {
       const andere = speicherVon(titel);
@@ -592,7 +625,7 @@
     // Vergleichbare Angebote; die Neuware-Angebote einer gebrauchten Anzeige getrennt gezählt
     const vergleichbar = (optionen) => ergebnisse
       .filter((e) => e.adId !== String(anzeige.anzeigenId) && !(eigeneId && e.verkaeuferId === eigeneId)
-        && (variante || ally ? gleichesProdukt(anzeige.titel, e.titel, variante, optionen)
+        && (variante || ally ? gleichesProdukt(anzeige.titel, e.titel, variante, { ...optionen, beschreibung: e.beschreibung })
           : titelAehnlich(anzeige.titel, e.titel) || gleichesProdukt(anzeige.titel, e.titel, null, optionen))
         && !istUnvergleichbar(e.titel, anzeige.titel) && !istFuerPlattform(e.titel, anzeige.titel))
       // Für die Liste der Vergleichsangebote im Panel (bleibt im Browser)
@@ -605,11 +638,11 @@
       const preise = gebraucht ? alle.filter((p) => !AC.verkaeuferListe.istNeuware(p.titel)) : alle;
       return { preise, ohneNeuware: alle.length - preise.length };
     };
-    // Die Speichergröße filtert nur, wenn danach noch genug Preise übrig bleiben
+    // Außerhalb der Ally-Reihe darf die Suche bei zu wenigen Preisen den Speicher weglassen.
     let { preise, ohneNeuware } = auswahl({});
     let neuwareHoechstens = ohneNeuware;
     let speicherIgnoriert = false;
-    if (preise.length < MIN_VERGLEICHSPREISE) {
+    if (!ally && preise.length < MIN_VERGLEICHSPREISE) {
       const ohneSpeicher = auswahl({ speicherEgal: true });
       neuwareHoechstens = Math.max(neuwareHoechstens, ohneSpeicher.ohneNeuware);
       if (ohneSpeicher.preise.length > preise.length) {
