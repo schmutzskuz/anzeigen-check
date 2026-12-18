@@ -1,7 +1,7 @@
 {
-  "versionName": "1.7.0",
-  "versionCode": 12,
+  "versionName": "1.7.1",
+  "versionCode": 13,
   "beta": true,
-  "download": "https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.0/tagcheck-1.7.0.apk",
+  "download": "https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk",
   "hilfe": "https://tagcheck.info/app.html"
 }

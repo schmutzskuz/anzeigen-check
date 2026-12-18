@@ -27,7 +27,7 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="start.css?v=1.10.0">
+  <link rel="stylesheet" href="start.css?v=1.10.1">
 </head>
 <!-- Gestaltung nach docs/design/webseite-entwurf.dc.html. Kein JavaScript: Umschalter, Aufklapper und Bewegung nur mit HTML/CSS.
      Die Markierungen (version, android, tester, playtest, neu, beta) füllt build.mjs aus app/version.json,
@@ -76,7 +76,7 @@
         <!-- android --><a class="knopf hell" href="#tester">Android-App</a><!-- /android -->
       </div>
       <p class="fakten">Kostenlos · Ohne Konto · Kein Tracking</p>
-      <p class="versionen">Erweiterung <!-- version:erweiterung -->1.6.0<!-- /version:erweiterung --> · App <!-- version:app -->1.7.0<!-- /version:app --> · <a href="#neu">Was ist neu?</a></p>
+      <p class="versionen">Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --> · <a href="#neu">Was ist neu?</a></p>
     </section>
 
     <!-- Bühne: links das Gerät (klebt beim Scrollen), rechts Grün, Gelb, Rot. Das Gerät wechselt die Stufe über
@@ -312,7 +312,7 @@
       </details>
       <details>
         <summary>Google Play Protect blockiert die Android-App. Ist das gefährlich?</summary>
-        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.0/tagcheck-1.7.0.apk">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html">Anleitung</a>).</p>
+        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html">Anleitung</a>).</p>
       </details>
       <details>
         <summary>Ist TagCheck von Kleinanzeigen?</summary>
@@ -326,11 +326,13 @@
 
     <section id="neu" class="abschnitt schmal einblenden">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">Was ist neu?<small>Erweiterung <!-- version:erweiterung -->1.6.0<!-- /version:erweiterung --> · App <!-- version:app -->1.7.0<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">Was ist neu?<small>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --></small></span></summary>
         <!-- neu:punkte --><ul>
-          <li>Gleiche Fotos werden strenger erkannt: Ähnlich aussehende, aber verschiedene Fotos gelten nicht mehr als Kopie.</li>
-          <li>Gebrauchte Ware (laut Zustand oder Beschreibung) wird beim Preisvergleich nicht mehr mit neuer, originalverpackter Ware verglichen.</li>
-          <li>Eine Geschichte über einen defekten Artikel eines Käufers schaltet die Preisprüfung nicht mehr ab.</li>
+          <li>Die Suche unterscheidet die Modelle ROG Ally, Ally X, Xbox Ally und Xbox Ally X auch bei unterschiedlichen Schreibweisen besser.</li>
+          <li>Bei diesen Modellen berücksichtigt der Preisvergleich Prozessor und Zubehör genauer. Ist die Größe der internen SSD bekannt, zählen nur Angebote mit derselben bestätigten Größe. Speicherkarten zählen dabei nicht mit.</li>
+          <li>TagCheck spricht jetzt von ähnlichen Fotos. Eine Ähnlichkeit allein belegt keine Kopie.</li>
+          <li>Du siehst jetzt genauer, ob passende Angebote fehlen oder der Preisvergleich gerade nicht verfügbar ist.</li>
+          <li>Für die Entwicklung von TagCheck sind wir von Claude Code auf OpenAI Codex umgestiegen.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html">Alle Änderungen ansehen</a></p>
       </details>

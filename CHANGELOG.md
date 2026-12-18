@@ -6,6 +6,34 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 1.6.1, App 1.7.1 (Beta), Backend 1.10.1 – 18.12.2026
+
+- Preisvergleich der ROG-Ally-Familie (#62) in `core/suche.js` und `core/dienst.js` korrigiert.
+  Modell, Prozessor und interne SSD werden anhand des Titels und vorhandener Beschreibungsauszüge
+  abgeglichen. Bei bekannter SSD zählen für den Variantenvergleich nur Preise mit bestätigter gleicher
+  Kapazität. Die Mindestzahl bleibt bei fünf. Getrennte Marktpreisschlüssel schließen alte, ungeprüfte
+  Mediane aus. Regressionstests in `tests/node/ally.cjs`.
+- Hinweise zu Fotoähnlichkeiten und zum Stand des Preisvergleichs in App und Erweiterung präzisiert.
+  Fotoerkennung, Risikopunkte und Ampelgrenzen bleiben unverändert.
+- Entwicklung von Claude Code auf OpenAI Codex umgestellt und Testpfade portabel gemacht.
+  Backend-Version für die Aktualisierung des Webseiten-Caches erhöht.
+
+### Für Nutzer
+
+- Die Suche unterscheidet die Modelle ROG Ally, Ally X, Xbox Ally und Xbox Ally X auch bei unterschiedlichen Schreibweisen besser.
+- Bei diesen Modellen berücksichtigt der Preisvergleich Prozessor und Zubehör genauer. Ist die Größe der internen SSD bekannt, zählen nur Angebote mit derselben bestätigten Größe. Speicherkarten zählen dabei nicht mit.
+- TagCheck spricht jetzt von ähnlichen Fotos. Eine Ähnlichkeit allein belegt keine Kopie.
+- Du siehst jetzt genauer, ob passende Angebote fehlen oder der Preisvergleich gerade nicht verfügbar ist.
+- Für die Entwicklung von TagCheck sind wir von Claude Code auf OpenAI Codex umgestiegen.
+
+### For users
+
+- Search now distinguishes the ROG Ally, Ally X, Xbox Ally and Xbox Ally X more reliably, even when sellers spell the names differently.
+- For these models, price comparisons take better account of the processor and accessories. When the internal SSD capacity is known, only listings with the same confirmed capacity count. Memory cards are excluded.
+- TagCheck now describes photos as similar. Similarity alone does not prove that a photo was copied.
+- You can now see whether there are too few matching listings or the price comparison is temporarily unavailable.
+- We switched from Claude Code to OpenAI Codex to develop TagCheck.
+
 ## Erweiterung 1.6.0, App 1.7.0 (Beta), Backend 1.10.0 – 16.12.2026
 
 Aus der Auswertung der Rückmeldungen (#40, #44, #45, #54, #56).
