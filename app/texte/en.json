@@ -60,7 +60,7 @@
     "message": "The reasons are listed below. A red light is a warning sign, not proof."
   },
   "introBildGrund1": {
-    "message": "Same photo used by another seller"
+    "message": "Similar photo from another seller"
   },
   "introBildGrund2": {
     "message": "Price far below comparable offers"
@@ -157,7 +157,7 @@
     }
   },
   "appWertPreisFoto": {
-    "message": "Ø $P1$ · $P2$ with the same photo",
+    "message": "Ø $P1$ · $P2$ with a similar photo",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -185,7 +185,7 @@
     "message": "starting soon"
   },
   "appWertOffen": {
-    "message": "not yet"
+    "message": "not checked yet"
   },
   "appWertFehler": {
     "message": "not possible"

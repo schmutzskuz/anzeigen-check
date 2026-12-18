@@ -1,4 +1,4 @@
-// 0.19.0: Tausch/Gesuch raus, Preisvergleich über gleiches Foto, Kombi junges Konto + Herstellerfoto + Preis.
+// 0.19.0: Tausch/Gesuch raus, Preisvergleich über ähnliches Foto, Kombi junges Konto + Herstellerfoto + Preis.
 const HILFE = require('../hilfe.cjs');
 const fs = require('fs');
 const vm = require('vm');
@@ -59,7 +59,7 @@ pruefe('normale Switch 2 für 450 €: grün, kein Preisalarm', [rNormal.ampel, 
 // Selbst wenn die Zelda-Edition mit anderem Foto in der Datenbank steht: keine Foto-Gruppe
 pruefe('Zelda-Edition mit anderem Foto zählt nicht', R.bewerte(normalAd, { jetzt, treffer: { imageMatches: [], textMatches: [], priceMedian: 62500, priceCount: 3 } }).preisBasis, null);
 
-/* ---------- 12. Preisvergleich über gleiches Foto ---------- */
+/* ---------- 12. Preisvergleich über ähnliches Foto ---------- */
 const H = 'abcdef0123456789';
 const fotoDb = (id, ref, cent) => ({ adId: String(id), sameSeller: false, distance: 1, sellerRef: ref, photos: [H], quelle: 'db', priceCents: cent });
 const fotoSuche = (id, ref, preis, titel = 'Switch 2 Zelda Edition') => ({ adId: String(id), sameSeller: false, distance: 0, sellerRef: ref, photos: [H], quelle: 'suche', titel, preisCent: ctx.AnzeigenCheck.parser.euroTextZuCent(preis) });
@@ -76,11 +76,11 @@ const basisTreffer = (bilder) => ({ imageMatches: bilder, textMatches: [], price
 const bisher = d(basisTreffer([]));
 console.log('Testfall 4 bisher (Titel 490 €)    :', zeige(bisher));
 const D = d(basisTreffer(gleicheFotos));
-console.log('Testfall 4 mit gleichem Foto       :', zeige(D));
+console.log('Testfall 4 mit ähnlichem Foto       :', zeige(D));
 pruefe('Testfall 4: rot', [D.vertrauen <= 35, D.ampel], [true, 'rot']);
-pruefe('Basis: gleiches Foto', D.preisBasis, { art: 'foto', median: 62250, anzahl: 4 });
+pruefe('Basis: ähnliches Foto', D.preisBasis, { art: 'foto', median: 62250, anzahl: 4 });
 const preisText = [...D.gruende].find((g) => g.id === 'preis-auffaellig').text.replace(/\u00a0/g, ' ');
-pruefe('Text nennt die Basis', preisText, 'Preis deutlich unter Anzeigen mit gleichem Foto (Median 622,50 € aus 4 Anzeigen)');
+pruefe('Text nennt die Basis', preisText, 'Preis deutlich unter Anzeigen mit ähnlichem Foto (Median 622,50 € aus 4 Anzeigen)');
 pruefe('2 Foto-Preise reichen nicht: Titel-Median', d(basisTreffer(gleicheFotos.slice(0, 2))).preisBasis.art, 'suche');
 pruefe('Foto-Gruppe ohne Preise: Titel-Median', d(basisTreffer(gleicheFotos.map((x) => ({ ...x, priceCents: null, preisCent: null })))).preisBasis.art, 'suche');
 pruefe('Foto-Gruppe: eigener Verkäufer zählt nicht', d(basisTreffer([...gleicheFotos.slice(0, 2), { ...fotoDb(45, 3, 60000), sameSeller: true }])).preisBasis.art, 'suche');
@@ -102,11 +102,11 @@ pruefe('Testfall 4 ohne Foto-Gruppe: gelb', zwei.ampel, 'gelb');
 
 /* ---------- Fehlalarm: ehrlicher Verkäufer mit Produktfoto und normalem Preis ---------- */
 const ehrlich = d(basisTreffer(gleicheFotos), {}, { preisCent: 59000 });
-console.log('gleiches Foto, normaler Preis      :', zeige(ehrlich));
+console.log('ähnliches Foto, normaler Preis      :', zeige(ehrlich));
 pruefe('junges Konto, Produktfoto, normaler Preis: kein Preisalarm, nicht rot', [ids(ehrlich).includes('preis-auffaellig'), ehrlich.ampel !== 'rot'], [false, true]);
 
 vm.runInContext(`AnzeigenCheck.i18n.setze('en', ${fs.readFileSync(`${EXT}_locales/en/messages.json`, 'utf8')});`, ctx);
 pruefe('englisch', [...d(basisTreffer(gleicheFotos)).gruende].find((g) => g.id === 'preis-auffaellig').text.replace(/\u00a0/g, ' '),
-  'Price well below listings with the same photo (median €622.50 from 4 listings)');
+  'Price well below listings with a similar photo (median €622.50 from 4 listings)');
 console.log(n - bad, '/', n, 'bestanden');
 process.exitCode = bad ? 1 : 0;

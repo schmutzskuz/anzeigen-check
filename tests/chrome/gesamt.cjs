@@ -150,6 +150,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await werte(swS, '__p.antwort = 500');
   await klick(2000);
   pruefe('abgelehnt (500)', (await suchbereich()).includes('abgelehnt (HTTP 500)'), await suchbereich());
+  pruefe('Fehlgeschlagener Preisvergleich ist als nicht verfügbar markiert', await werte(tab, "document.querySelector('#ac-panel .ac-suche summary .ac-zeile-wert').textContent") === 'nicht verfügbar');
   pruefe('Fehlschlag wird nicht gemerkt', (await werte(swS, "chrome.storage.local.get('suche:3582865528').then((a) => Object.keys(a).length)")) === 0);
   await warte(10500);
   // Sperrseite (429): Hinweis, 30 Minuten Pause, danach kein Abruf mehr
@@ -180,7 +181,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const selber = t.find((x) => x.adId === SELBER);
   pruefe('selber Verkäufer markiert, am Ende', selber?.gleicherVerkaeufer && selber.gleichesFoto && t.at(-1) === t.at(-1) && t.indexOf(selber) === t.length - 1, t.map((x) => x.adId));
   pruefe('keine falschen Foto-Treffer', t.filter((x) => x.gleichesFoto).length === 2, t.filter((x) => x.gleichesFoto));
-  pruefe('Score mit +35 und Hinweis', ergebnis.includes('gleiches Foto') && (await panel()).includes('−35') && (await panel()).includes('desselben Verkäufers'));
+  pruefe('Score mit +35 und Hinweis', ergebnis.includes('ähnliches Foto') && (await panel()).includes('−35') && (await panel()).includes('desselben Verkäufers'));
   pruefe('Vertrauens-Score', /Vertrauens-Score: 65 von 100/.test(await panel()) && !(await panel()).includes('Risiko') && (await werte(tab, "document.querySelector('#ac-panel .ac-zahl').textContent")) === '65' && (await werte(tab, "document.querySelector('#ac-panel').className")).includes('ac-gelb'), await panel());
   pruefe('Links und Bilder sicher', await werte(tab, "[...document.querySelectorAll('.ac-treffer a')].every((a) => a.href.startsWith('https://www.kleinanzeigen.de/s-anzeige/') && a.target === '_blank') && document.querySelectorAll('.ac-treffer img').length > 0"));
   const bild = await cdp('Page.captureScreenshot', {}, tab);
@@ -242,7 +243,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await oeffne('3582865540');
   await klick(6000);
   const her = await panel();
-  pruefe('Herstellerfoto', her.includes('Herstellerfoto, wird von mehreren Anbietern genutzt') && her.includes('−5') && !her.includes('−35') && her.includes('Vertrauens-Score: 100 von 100'), her);
+  pruefe('Herstellerfoto', her.includes('Ähnliche Fotos bei mehreren Anbietern – evtl. Herstellerfoto') && her.includes('−5') && !her.includes('−35') && her.includes('Vertrauens-Score: 100 von 100'), her);
   console.log(her.split('Ähnliche Anzeigen')[0]);
   const popup = await cdp('Target.createTarget', { url: `chrome-extension://${id}/popup/popup.html` });
   await warte(800);
@@ -262,7 +263,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await oeffne('3582865550');
   await warte(2000);
   const o = await panel();
-  pruefe('Original-Hinweis', o.includes('Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original') && o.includes('−15') && !o.includes('−35') && o.includes('Etablierter Verkäufer') && o.includes('Vertrauens-Score: 100 von 100'), o);
+  pruefe('Original-Hinweis', o.includes('Ähnliches Foto in einem neueren Angebot – evtl. ist diese Anzeige das Original') && o.includes('−15') && !o.includes('−35') && o.includes('Etablierter Verkäufer') && o.includes('Vertrauens-Score: 100 von 100'), o);
   server2.close();
 
   // Testfall des Nutzers mit der echten Erweiterung
@@ -391,7 +392,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await werte(pop2S, `(() => { const $ = (x) => document.getElementById(x); $('meldung').hidden = true; $('ergebnis').hidden = false;
     $('kopf').className = 'kopf rot'; $('urteilzeile').hidden = false; $('ampeltext').textContent = 'Hohes Risiko'; $('zahl').textContent = '40';
     $('titel').textContent = 'Sony PlayStation 5 Digital Edition 825GB';
-    $('gruende').innerHTML = '<li class=risiko><span>Zahlung per „Freunde und Familie“ im Text.</span><span class=punkte>−20</span></li><li class=info><span>Hinweis auf gleiches Foto beim selben Verkäufer.</span><span class=punkte>Info</span></li><li class=entlastung><span>Etablierter Verkäufer.</span><span class=punkte>+10</span></li>'; })()`);
+    $('gruende').innerHTML = '<li class=risiko><span>Zahlung per „Freunde und Familie“ im Text.</span><span class=punkte>−20</span></li><li class=info><span>Hinweis auf ähnliches Foto beim selben Verkäufer.</span><span class=punkte>Info</span></li><li class=entlastung><span>Etablierter Verkäufer.</span><span class=punkte>+10</span></li>'; })()`);
   await schnappschuss(pop2S, 'popup.png', 320, 340);
   await cdp('Page.bringToFront', {}, tab);
   await oeffne('3582865528');
@@ -581,16 +582,16 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('Cache: Abgleich gemerkt', gespeichert1?.abgleich?.verglichen === 11 && gespeichert1.abgleich.backendUrl === adresse && !('fotoAbgleich' in gespeichert1), gespeichert1?.abgleich);
   const t1 = await text();
   console.log('--- Weitere Anzeigen mit Treffern ---\n' + t1);
-  pruefe('Panel: Treffer bei fremden Verkäufern', t1.includes('Mit der Datenbank verglichene Vorschaubilder: 11.') && t1.includes('gleiches Foto bei einem anderen Verkäufer (Anzeige 3500000001)') && t1.includes('Herstellerfoto bei mehreren Anbietern (Anzeige 3500000002, 3500000003)') && !t1.includes('3500000004'), t1);
+  pruefe('Panel: Treffer bei fremden Verkäufern', t1.includes('Mit der Datenbank verglichene Vorschaubilder: 11.') && t1.includes('ähnliches Foto bei einem anderen Verkäufer (Anzeige 3500000001)') && t1.includes('ähnliche Fotos bei mehreren Anbietern (Anzeige 3500000002, 3500000003)') && !t1.includes('3500000004'), t1);
   const g1 = await gruende();
   console.log('--- Gründe ---\n' + g1);
-  pruefe('einmal −35, kein zusätzlicher Foto-Abzug', (g1.match(/−35/g) || []).length === 1 && g1.includes('dieses Verkäufers nutzt auch ein anderer Verkäufer') && !g1.includes('Herstellerfoto') && !g1.includes('Etablierter Verkäufer'), g1);
+  pruefe('einmal −35, kein zusätzlicher Foto-Abzug', (g1.match(/−35/g) || []).length === 1 && g1.includes('ähnelt dem eines anderen Verkäufers') && !g1.includes('Herstellerfoto') && !g1.includes('Etablierter Verkäufer'), g1);
   pruefe('Score gesunken', Number(await zahl()) < ohneListe, [ohneListe, await zahl()]);
   { await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').scrollIntoView()"); await warte(300); const b = await cdp('Page.captureScreenshot', {}, tab); fs.writeFileSync(path.join(S, 'listenfotos.png'), Buffer.from(b.data, 'base64')); }
 
   await oeffne('3582865528');
   await warte(2500);
-  pruefe('Neuladen: aus dem Cache, nichts erneut', (await vk()) === vorVk + 1 && sammel().length === 1 && (await text()).includes('gleiches Foto bei einem anderen Verkäufer'), [await vk() - vorVk, sammel().length]);
+  pruefe('Neuladen: aus dem Cache, nichts erneut', (await vk()) === vorVk + 1 && sammel().length === 1 && (await text()).includes('ähnliches Foto bei einem anderen Verkäufer'), [await vk() - vorVk, sammel().length]);
 
   // Herstellerfoto: −5
   attrappe.art = 'hersteller';
@@ -601,7 +602,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await vkKnopf();
   await warte(6000);
   const g2 = await gruende();
-  pruefe('Herstellerfoto aus der Liste: −5', g2.includes('Herstellerfoto, wird von mehreren Anbietern genutzt') && g2.includes('−5') && !g2.includes('−35') && g2.includes('Etablierter Verkäufer'), g2);
+  pruefe('Herstellerfoto aus der Liste: −5', g2.includes('Ähnliche Fotos bei mehreren Anbietern – evtl. Herstellerfoto') && g2.includes('−5') && !g2.includes('−35') && g2.includes('Etablierter Verkäufer'), g2);
 
   // Alter Server ohne checkImages: Meldung, Liste bleibt, späterer Versuch ohne neuen Abruf
   attrappe.art = 'keine';

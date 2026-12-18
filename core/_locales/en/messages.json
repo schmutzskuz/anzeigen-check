@@ -247,7 +247,7 @@
     }
   },
   "preisAuffaelligFoto": {
-    "message": "Price well below listings with the same photo (median $P1$ from $P2$ listings)",
+    "message": "Price well below listings with a similar photo (median $P1$ from $P2$ listings)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -258,7 +258,7 @@
     }
   },
   "preisAuffaelligFotoBundle": {
-    "message": "Price well below listings with the same photo (median $P1$ from $P2$ listings) – despite additional accessories",
+    "message": "Price well below listings with a similar photo (median $P1$ from $P2$ listings) – despite additional accessories",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -269,7 +269,7 @@
     }
   },
   "preisMedianFoto": {
-    "message": "Median $P1$ from $P2$ listings with the same photo (takes precedence over the title comparison).",
+    "message": "Median $P1$ from $P2$ listings with a similar photo (takes precedence over the title comparison).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -286,7 +286,7 @@
     "message": "Only new items to compare with – not counted"
   },
   "nurHerstellerfoto": {
-    "message": "Only a manufacturer/product photo for an item over $P1$",
+    "message": "Only one photo, possibly a stock photo, for an item over $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -319,7 +319,7 @@
     }
   },
   "fotoFremd": {
-    "message": "Same photo in a listing by another seller (ID $P1$).",
+    "message": "Similar photo in a listing by another seller (ID $P1$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -327,10 +327,10 @@
     }
   },
   "fotoOriginal": {
-    "message": "Photo appears in a newer listing – this listing may be the original"
+    "message": "Similar photo in a newer listing – this listing may be the original"
   },
   "herstellerfoto": {
-    "message": "Manufacturer photo, used by several sellers"
+    "message": "Similar photos from several sellers – possibly a stock photo"
   },
   "textFremd": {
     "message": "Almost identical description in a listing by another seller (ID $P1$).",
@@ -341,7 +341,7 @@
     }
   },
   "fotoGleicherVerkaeufer": {
-    "message": "Note: same photo in another listing by the same seller (ID $P1$).",
+    "message": "Note: similar photo in another listing by the same seller (ID $P1$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -415,13 +415,13 @@
     }
   },
   "abgleichKeine": {
-    "message": "no listing with the same photo or text known"
+    "message": "no listing with a similar photo or text known"
   },
   "abgleichEine": {
-    "message": "1 listing with the same photo or text"
+    "message": "1 listing with a similar photo or text"
   },
   "abgleichMehrere": {
-    "message": "$P1$ listings with the same photo or text",
+    "message": "$P1$ listings with a similar photo or text",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -477,7 +477,7 @@
     }
   },
   "sucheKeineTreffer": {
-    "message": "No listing with the same photo or a very similar title found."
+    "message": "No listing with a similar photo or a very similar title found."
   },
   "fotosNichtVerglichen": {
     "message": "Photos could not be compared."
@@ -489,7 +489,7 @@
     "message": "Similar titles are normal for common items. A matching photo is more meaningful."
   },
   "merkmalFoto": {
-    "message": "same photo"
+    "message": "similar photo"
   },
   "merkmalTitel": {
     "message": "similar title"
@@ -657,7 +657,7 @@
     "message": "The seller page could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the seller page there yourself once."
   },
   "listenFotoFremd": {
-    "message": "Photo from the seller’s listing $P1$ is also used by another seller (listing $P2$)",
+    "message": "Photo from the seller’s listing $P1$ resembles a photo from another seller (listing $P2$)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -668,7 +668,7 @@
     }
   },
   "listenFotoOriginal": {
-    "message": "Photo from the seller’s listing $P1$ appears in a newer offer (listing $P2$) – this seller may have had it first",
+    "message": "Photo from the seller’s listing $P1$ resembles a photo in a newer offer (listing $P2$) – this seller may have had it first",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -679,7 +679,7 @@
     }
   },
   "listenFotoHersteller": {
-    "message": "Photo from the seller’s listing $P1$: manufacturer photo used by several sellers (e.g. listing $P2$)",
+    "message": "Photo from the seller’s listing $P1$: similar photos from several sellers, possibly a stock photo (e.g. listing $P2$)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -690,7 +690,7 @@
     }
   },
   "listenZeileFremd": {
-    "message": "Listing $P1$: same photo at another seller (listing $P2$).",
+    "message": "Listing $P1$: similar photo at another seller (listing $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -701,7 +701,7 @@
     }
   },
   "listenZeileOriginal": {
-    "message": "Listing $P1$: same photo in a newer offer (listing $P2$).",
+    "message": "Listing $P1$: similar photo in a newer offer (listing $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -712,7 +712,7 @@
     }
   },
   "listenZeileHersteller": {
-    "message": "Listing $P1$: manufacturer photo at several sellers (listing $P2$).",
+    "message": "Listing $P1$: similar photos from several sellers (listing $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1030,7 +1030,7 @@
     }
   },
   "vieleEigeneFotos": {
-    "message": "$P1$ own photos.",
+    "message": "$P1$ photos in the listing.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1313,7 +1313,7 @@
     }
   },
   "wertPreisFoto": {
-    "message": "Ø $P1$ · $P2$ with the same photo",
+    "message": "Ø $P1$ · $P2$ with a similar photo",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1343,8 +1343,17 @@
   "wertWartet": {
     "message": "starting soon"
   },
+  "preisPause": {
+    "message": "please wait"
+  },
+  "preisNichtVerfuegbar": {
+    "message": "unavailable"
+  },
+  "preisKeineAngebote": {
+    "message": "no comparable prices"
+  },
   "wertOffen": {
-    "message": "not yet"
+    "message": "not checked yet"
   },
   "wertFehler": {
     "message": "not possible"

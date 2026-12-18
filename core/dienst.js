@@ -362,7 +362,8 @@
       // Variante aus der Beschreibung: Der Server liefert Preise von Anzeigen, deren Titel
       // alle Wörter der Variante enthält ("switch 2 zelda edition"), ohne Tausch, Zubehör …
       const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
-      const mitVariante = variante?.woerter.length > 0;
+      // Der Wortabgleich kann das einzelne X und abweichende CPUs nicht ausschließen.
+      const mitVariante = variante?.woerter.length > 0 && !AC.suche.allyVariante(anzeige.titel);
       const wortListe = (woerter) => [...new Set(woerter.map(AC.textHash.wortHash))];
       return {
         fehlgeschlagen,
@@ -595,7 +596,8 @@
       if (nurGespeichert) return { ok: false, keine: true };
 
       // Eine Variante aus der Beschreibung ("Zelda Edition") wird Teil der Suchanfrage
-      const woerter = AC.suche.suchwoerter(anzeige.titel, AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung));
+      const variante = AC.suche.varianteAusBeschreibung(anzeige.titel, anzeige.beschreibung);
+      const woerter = AC.suche.suchwoerter(anzeige.titel, variante);
       if (!woerter.length) return { ok: false, fehler: { schluessel: 'fehlerKeineSuchwoerter', werte: [] } };
       const merker = AUTO_PRAEFIX + anzeige.anzeigenId;
       if (automatisch) {
@@ -613,8 +615,12 @@
       const anfrage = anfrageSchluessel(woerter, kategorie);
       // Marktpreis anderer Nutzer: Ausdrücklich gebrauchte Anzeigen vergleichen ohne Neuware, daher eigener
       // Schlüssel (sonst mischten sich Mediane mit und ohne Neuware); neu und unbekannt nutzen den der Anfrage
-      const markt = AC.suche.vergleichOhneNeuware(anzeige)
-        ? AC.textHash.fnv1a64(`g:${anfrage}`).toString(16).padStart(16, '0') : anfrage;
+      // Gleiche Suchseite, aber getrennte Mediane für die lokal gefilterten Ally-Varianten.
+      const ally = AC.suche.allyVariante(anzeige.titel, variante);
+      const prefix = AC.suche.vergleichOhneNeuware(anzeige) ? 'g:' : '';
+      const filter = ally ? JSON.stringify([ally.cpu, ally.ssd, variante?.pflicht ?? []]) : '';
+      const markt = prefix || filter
+        ? AC.textHash.fnv1a64(prefix + filter + anfrage).toString(16).padStart(16, '0') : anfrage;
       const merkeVersuch = () => (automatisch ? speicher.set({ [merker]: { zeit: Date.now() } }) : null);
 
       // 1. Dieselbe Anfrage wurde in den letzten 24 h schon gestellt: kein neuer Abruf

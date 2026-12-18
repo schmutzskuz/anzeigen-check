@@ -84,7 +84,7 @@ pruefe('Wohnzimmer mit Boden und Wand', BH.istProduktbildPixel(raum, 400, 300), 
 pruefe('Produktbild bei 2 Fotos: keine Regel', ids(c({ bilder: ['a', 'b'] }, {}, { produktbild: true })).includes('nur-herstellerfoto'), false);
 pruefe('Produktbild unter 300 €: keine Regel', ids(c({ preisCent: 29000 }, {}, { produktbild: true })).includes('nur-herstellerfoto'), false);
 pruefe('kein Produktbild: keine Regel', ids(c({}, {}, { produktbild: false })).includes('nur-herstellerfoto'), false);
-pruefe('Text', [...c({}, {}, { produktbild: true }).gruende].find((g) => g.id === 'nur-herstellerfoto').text.replace(/\u00a0/g, ' '), 'Nur ein Herstellerfoto bei einem Artikel über 300 €');
+pruefe('Text', [...c({}, {}, { produktbild: true }).gruende].find((g) => g.id === 'nur-herstellerfoto').text.replace(/\u00a0/g, ' '), 'Nur ein mögliches Herstellerfoto bei einem Artikel über 300 €');
 
 const haendler = R.bewerte({ ...fallC, titel: 'Nintendo Switch 2 Konsole', abzeichen: ['TOP Zufriedenheit', 'Freundlich'], sicherBezahlen: true, preisCent: 46000,
   verkaeufer: { id: '5', name: 'Konsolenshop Müller', aktivSeit: '2019-05-01', gewerblich: true, impressum: true, anzeigenOnline: 40, bewertungen: 200 } }, { jetzt, produktbild: true, treffer: preis(47000) });

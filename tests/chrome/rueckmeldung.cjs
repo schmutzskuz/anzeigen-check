@@ -71,7 +71,7 @@ const server = require('http').createServer((q, a) => {
       meldungen.push(JSON.parse(b));
       return a.end(JSON.stringify({ ok: true, data: { gespeichert: true } }));
     }
-    // check: gleiches Foto bei einem fremden Verkäufer (Abstand 4) und fast gleicher Text bei einem anderen
+    // check: ähnliches Foto bei einem fremden Verkäufer (Abstand 4) und fast gleicher Text bei einem anderen
     const hashes = aktion === 'check' ? JSON.parse(b).imageHashes ?? [] : [];
     const treffer = { imageMatches: hashes.length ? [{ adId: '3500000001', sameSeller: false, distance: 4, sellerRef: 1, photos: [hashes[0]] }] : [],
       textMatches: [{ adId: '3500000002', sameSeller: false, distance: 3 }] };
@@ -128,16 +128,17 @@ const server = require('http').createServer((q, a) => {
   pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false,false', await offeneAbschnitte());
   await foto('1-zeile');
 
-  // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei den Gründen mit gleichem Foto bzw. Text
+  // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei den Gründen mit ähnlichem Foto bzw. Text
   const links = await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => li.querySelector('.ac-grund-link')).map((li) => ({ grund: li.querySelector('.ac-grund').firstChild.textContent, text: li.querySelector('.ac-grund-link').textContent, href: li.querySelector('.ac-grund-link').getAttribute('href'), ziel: li.querySelector('.ac-grund-link').target, rel: li.querySelector('.ac-grund-link').rel }))");
-  const foto1 = links.find((l) => /Gleiches Foto/.test(l.grund));
-  pruefe('Gleiches Foto: Link zur Gegen-Anzeige', foto1 && foto1.text === 'andere Anzeige ansehen' && foto1.href === 'https://www.kleinanzeigen.de/s-anzeige/3500000001' && foto1.ziel === '_blank' && foto1.rel === 'noopener noreferrer', foto1);
+  const foto1 = links.find((l) => /Ähnliches Foto/.test(l.grund));
+  pruefe('Ähnliches Foto: Link zur Gegen-Anzeige', foto1 && foto1.text === 'andere Anzeige ansehen' && foto1.href === 'https://www.kleinanzeigen.de/s-anzeige/3500000001' && foto1.ziel === '_blank' && foto1.rel === 'noopener noreferrer', foto1);
   const text1 = links.find((l) => /Beschreibungstext/.test(l.grund));
   pruefe('Gleicher Text: Link zur Gegen-Anzeige', text1?.href === 'https://www.kleinanzeigen.de/s-anzeige/3500000002', text1);
-  pruefe('Gründe ohne Treffer haben keinen Link', await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => !/Gleiches Foto|Beschreibungstext/.test(li.querySelector('.ac-grund').textContent)).every((li) => !li.querySelector('.ac-grund-link'))"));
+  pruefe('Gründe ohne Treffer haben keinen Link', await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => !/Ähnliches Foto|Beschreibungstext/.test(li.querySelector('.ac-grund').textContent)).every((li) => !li.querySelector('.ac-grund-link'))"));
   pruefe('Links nur auf kleinanzeigen.de', await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-grund-link')].length === 2 && [...document.querySelectorAll('#ac-panel .ac-grund-link')].every((a) => a.href.startsWith('https://www.kleinanzeigen.de/s-anzeige/'))"));
   await foto('0-gruende-mit-links');
 
+  pruefe('Ohne Suche noch kein Preisvergleich', await werte(tab, "document.querySelector('#ac-panel .ac-suche summary .ac-zeile-wert').textContent") === 'noch nicht geprüft');
   await klick('.ac-suche summary', 300);
   await klick('.ac-melde-falsch');
   m = await melden();

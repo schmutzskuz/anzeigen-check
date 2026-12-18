@@ -60,7 +60,7 @@
     "message": "Darunter stehen die Gründe. Eine rote Ampel ist ein Warnzeichen, kein Beweis."
   },
   "introBildGrund1": {
-    "message": "Gleiches Foto bei anderem Verkäufer"
+    "message": "Ähnliches Foto bei anderem Verkäufer"
   },
   "introBildGrund2": {
     "message": "Preis weit unter Vergleichsangeboten"
@@ -157,7 +157,7 @@
     }
   },
   "appWertPreisFoto": {
-    "message": "Ø $P1$ · $P2$ mit gleichem Foto",
+    "message": "Ø $P1$ · $P2$ mit ähnlichem Foto",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -185,7 +185,7 @@
     "message": "startet gleich"
   },
   "appWertOffen": {
-    "message": "noch nicht"
+    "message": "noch nicht geprüft"
   },
   "appWertFehler": {
     "message": "nicht möglich"

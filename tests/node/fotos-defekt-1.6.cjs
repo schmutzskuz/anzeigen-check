@@ -43,6 +43,11 @@ for (const [name, hash, gilt, gilt_nicht] of [['sehr einfach', SEHR, 4, 5], ['ei
 }
 pruefe('normale Fotos bei Abstand 10 (RAM ↔ Radiowecker) zählen nicht mehr', B.paarZaehlt(NORMAL, kippe(NORMAL, 10)), false);
 pruefe('identisches sehr einfaches Foto zählt', B.paarZaehlt(SEHR, SEHR), true);
+// Synthetische Kontrollpaare zu #61 und #66, keine Rekonstruktion der fehlenden Bilder.
+const vierzehn = '1818181818181800';
+pruefe('Kopie mit normaler Struktur zählt', B.paarZaehlt(NORMAL, NORMAL), true);
+pruefe('14 Wechsel, Abstand 4 bleibt ein Hinweis', [B.bitWechsel(vierzehn), B.paarZaehlt(vierzehn, kippe(vierzehn, 4))], [14, true]);
+pruefe('14 Wechsel, Abstand 7 zählt nicht', B.paarZaehlt(vierzehn, kippe(vierzehn, 7)), false);
 
 /* ---------- wechsel in den Gegen-Anzeigen ---------- */
 const jetzt = new Date(2026, 11, 16, 12, 0);

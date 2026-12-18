@@ -103,12 +103,12 @@ const eins = mitAbgleich([alte], [t('3500000001', 1, [H[0]])]);
 pruefe('Liste: ein fremder Verkäufer −35', foto(bewerte(eins)), 'foto-fremder-verkaeufer:35');
 pruefe('Liste: Eintrag fürs Panel', R.listenFotos({ anzeigenId: eigeneId }, eins), [{ adId: '3584000010', preisCent: 5000, art: 'fremd', andere: ['3500000001'] }]);
 const grund = [...bewerte(eins).gruende].find((g) => g.id === 'foto-fremder-verkaeufer');
-pruefe('Liste: Text nennt beide Anzeigen', grund.text, 'Foto aus Anzeige 3584000010 dieses Verkäufers nutzt auch ein anderer Verkäufer (Anzeige 3500000001)');
+pruefe('Liste: Text nennt beide Anzeigen', grund.text, 'Foto aus Anzeige 3584000010 ähnelt dem eines anderen Verkäufers (Anzeige 3500000001)');
 const hersteller = mitAbgleich([alte], [t('3500000001', 1, [H[0]]), t('3500000002', 2, [H[0]])]);
 pruefe('Liste: Herstellerfoto −5', foto(bewerte(hersteller)), 'herstellerfoto:5');
 const original = mitAbgleich([alte], [t('3590000001', 1, [H[0]])]);
 pruefe('Liste: eigene Anzeige ist älter −15', foto(bewerte(original)), 'foto-original:15');
-pruefe('Liste: gleiches Foto in älterer eigener Anzeige → Original', art(mitAbgleich([mitFoto('3584000050', H[0]), mitFoto('3500000000', H[0])], [t('3550000000', 1, [H[0]])])), '3584000050:original');
+pruefe('Liste: ähnliches Foto in älterer eigener Anzeige → Original', art(mitAbgleich([mitFoto('3584000050', H[0]), mitFoto('3500000000', H[0])], [t('3550000000', 1, [H[0]])])), '3584000050:original');
 pruefe('Liste: geöffnete Anzeige zählt beim Alter mit', art(mitAbgleich([mitFoto(eigeneId, H[0]), mitFoto('3590000000', H[0])], [t('3585000000', 1, [H[0]])])), '3590000000:original');
 const dreimal = mitAbgleich([alte, mitFoto('3584000011', H[1]), mitFoto('3584000012', H[2])],
   [t('3500000001', 1, [H[0]]), t('3500000002', 1, [H[1]]), t('3500000003', 3, [H[2]])]);
@@ -142,6 +142,6 @@ pruefe('Liste Hersteller: Entlastungen bleiben', entlastet(bewerte(hersteller, {
 vm.runInContext(`AnzeigenCheck.i18n.setze('en', ${fs.readFileSync(`${EXT}_locales/en/messages.json`, 'utf8')});`, ctx);
 const en = [...bewerte(liste([anz(800, 0, true), anz(950, 0, true), anz(400, 1, true)])).gruende].filter((g) => g.id.startsWith('verkaeufer')).map((g) => g.text.replace(/\u00a0/g, ' '));
 pruefe('englisch', en, ['Suddenly many new listings – possibly hacked account', 'Private seller offers 3 new items over €300 – possibly an unregistered dealer']);
-pruefe('englisch: Listenfoto', [...bewerte(eins).gruende].find((g) => g.id === 'foto-fremder-verkaeufer').text, 'Photo from the seller’s listing 3584000010 is also used by another seller (listing 3500000001)');
+pruefe('englisch: Listenfoto', [...bewerte(eins).gruende].find((g) => g.id === 'foto-fremder-verkaeufer').text, 'Photo from the seller’s listing 3584000010 resembles a photo from another seller (listing 3500000001)');
 console.log(n - bad, '/', n, 'bestanden');
 process.exitCode = bad ? 1 : 0;

@@ -227,17 +227,18 @@
     function sucheWert(suche, preisBasis, preis, unsicher) {
       const benoetigt = AC.rules.GRENZEN.preisMinVergleichswerte;
       if (preisBasis?.art === 'foto') return wert('PreisFoto', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]);
+      if (preisBasis?.art === 'datenbank') return wert('Preis', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]);
       if (suche?.status === 'laeuft') return wert('Laeuft');
       // Automatische Suche wartet nur auf den Mindestabstand: kein Fehler
       if (suche?.status === 'meldung' && suche.meldung?.schluessel === 'wartenAuto') return wert('Wartet');
-      if (suche?.status === 'meldung') return wert('Fehler');
+      if (suche?.status === 'meldung') return t(suche.meldung?.schluessel === 'wartenHand' ? 'preisPause' : 'preisNichtVerfuegbar');
       if (unsicher) return wert('Unsicher');
       if (preis?.anzahl >= benoetigt) {
         return wert(preis.vonAnderen ? 'PreisAndere' : 'Preis', [AC.i18n.euro(preis.median), preis.anzahl]);
       }
       const anzahl = preis?.anzahl ?? 0;
-      // Einzahl nur in der Erweiterung (die App behält ihren Text unverändert)
-      if (suche?.status === 'fertig' || preis) return wert(!app && anzahl === 1 ? 'ZuWenigeEins' : 'ZuWenige', anzahl);
+      if (anzahl) return anzahl === 1 ? t('wertZuWenigeEins') : wert('ZuWenige', anzahl);
+      if (suche?.status === 'fertig') return t('preisKeineAngebote');
       return wert('Offen');
     }
 
@@ -251,7 +252,8 @@
       const varianteZeile = variante ? h('p', { class: 'ac-eckdaten' }, t('varianteErkannt', variante)) : null;
       const preisAbsatz = preisBasis?.art === 'foto'
         ? h('p', { class: 'ac-eckdaten' }, t('preisMedianFoto', [AC.i18n.euro(preisBasis.median), preisBasis.anzahl]))
-        : preis ? h('p', { class: 'ac-eckdaten' }, preisZeile(preis)) : null;
+        : preisBasis?.art === 'datenbank' ? h('p', { class: 'ac-eckdaten' }, preisZeile({ ...preisBasis, ausDatenbank: preisBasis.anzahl }))
+          : preis ? h('p', { class: 'ac-eckdaten' }, preisZeile(preis)) : null;
       const knopf = (text, gesperrt = false) => {
         const element = h('button', { type: 'button', class: 'ac-suchen' }, text);
         element.disabled = gesperrt;

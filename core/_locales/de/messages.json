@@ -247,7 +247,7 @@
     }
   },
   "preisAuffaelligFoto": {
-    "message": "Preis deutlich unter Anzeigen mit gleichem Foto (Median $P1$ aus $P2$ Anzeigen)",
+    "message": "Preis deutlich unter Anzeigen mit ähnlichem Foto (Median $P1$ aus $P2$ Anzeigen)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -258,7 +258,7 @@
     }
   },
   "preisAuffaelligFotoBundle": {
-    "message": "Preis deutlich unter Anzeigen mit gleichem Foto (Median $P1$ aus $P2$ Anzeigen) – trotz zusätzlichem Zubehör",
+    "message": "Preis deutlich unter Anzeigen mit ähnlichem Foto (Median $P1$ aus $P2$ Anzeigen) – trotz zusätzlichem Zubehör",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -269,7 +269,7 @@
     }
   },
   "preisMedianFoto": {
-    "message": "Median $P1$ aus $P2$ Anzeigen mit gleichem Foto (hat Vorrang vor dem Titelvergleich).",
+    "message": "Median $P1$ aus $P2$ Anzeigen mit ähnlichem Foto (hat Vorrang vor dem Titelvergleich).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -286,7 +286,7 @@
     "message": "Vergleich nur mit Neuware möglich – nicht gewertet"
   },
   "nurHerstellerfoto": {
-    "message": "Nur ein Herstellerfoto bei einem Artikel über $P1$",
+    "message": "Nur ein mögliches Herstellerfoto bei einem Artikel über $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -319,7 +319,7 @@
     }
   },
   "fotoFremd": {
-    "message": "Gleiches Foto in Anzeige eines anderen Verkäufers (ID $P1$).",
+    "message": "Ähnliches Foto in Anzeige eines anderen Verkäufers (ID $P1$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -327,10 +327,10 @@
     }
   },
   "fotoOriginal": {
-    "message": "Foto taucht bei einem neueren Angebot auf – evtl. ist diese Anzeige das Original"
+    "message": "Ähnliches Foto in einem neueren Angebot – evtl. ist diese Anzeige das Original"
   },
   "herstellerfoto": {
-    "message": "Herstellerfoto, wird von mehreren Anbietern genutzt"
+    "message": "Ähnliche Fotos bei mehreren Anbietern – evtl. Herstellerfoto"
   },
   "textFremd": {
     "message": "Fast gleicher Beschreibungstext in Anzeige eines anderen Verkäufers (ID $P1$).",
@@ -341,7 +341,7 @@
     }
   },
   "fotoGleicherVerkaeufer": {
-    "message": "Hinweis: Gleiches Foto in weiterer Anzeige desselben Verkäufers (ID $P1$).",
+    "message": "Hinweis: Ähnliches Foto in weiterer Anzeige desselben Verkäufers (ID $P1$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -415,13 +415,13 @@
     }
   },
   "abgleichKeine": {
-    "message": "keine Anzeige mit gleichem Foto oder Text bekannt"
+    "message": "keine Anzeige mit ähnlichem Foto oder Text bekannt"
   },
   "abgleichEine": {
-    "message": "1 Anzeige mit gleichem Foto oder Text"
+    "message": "1 Anzeige mit ähnlichem Foto oder Text"
   },
   "abgleichMehrere": {
-    "message": "$P1$ Anzeigen mit gleichem Foto oder Text",
+    "message": "$P1$ Anzeigen mit ähnlichem Foto oder Text",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -477,7 +477,7 @@
     }
   },
   "sucheKeineTreffer": {
-    "message": "Keine Anzeige mit gleichem Foto oder sehr ähnlichem Titel gefunden."
+    "message": "Keine Anzeige mit ähnlichem Foto oder sehr ähnlichem Titel gefunden."
   },
   "fotosNichtVerglichen": {
     "message": "Fotos konnten nicht verglichen werden."
@@ -486,10 +486,10 @@
     "message": "Verkäufer nicht lesbar – Treffer können von ihm selbst stammen."
   },
   "titelHinweis": {
-    "message": "Ähnliche Titel sind bei gängigen Artikeln normal. Aussagekräftiger ist ein gleiches Foto."
+    "message": "Ähnliche Titel sind bei gängigen Artikeln normal. Aussagekräftiger ist ein ähnliches Foto."
   },
   "merkmalFoto": {
-    "message": "gleiches Foto"
+    "message": "ähnliches Foto"
   },
   "merkmalTitel": {
     "message": "ähnlicher Titel"
@@ -657,7 +657,7 @@
     "message": "Die Verkäuferseite war nicht lesbar. Vielleicht hat Kleinanzeigen den Seitenaufbau geändert oder verlangt eine Bestätigung – öffne dort einmal selbst die Verkäuferseite."
   },
   "listenFotoFremd": {
-    "message": "Foto aus Anzeige $P1$ dieses Verkäufers nutzt auch ein anderer Verkäufer (Anzeige $P2$)",
+    "message": "Foto aus Anzeige $P1$ ähnelt dem eines anderen Verkäufers (Anzeige $P2$)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -668,7 +668,7 @@
     }
   },
   "listenFotoOriginal": {
-    "message": "Foto aus Anzeige $P1$ dieses Verkäufers taucht bei einem neueren Angebot auf (Anzeige $P2$) – evtl. ist es hier das Original",
+    "message": "Foto aus Anzeige $P1$ ähnelt einem Foto in einem neueren Angebot (Anzeige $P2$) – evtl. ist es hier das Original",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -679,7 +679,7 @@
     }
   },
   "listenFotoHersteller": {
-    "message": "Foto aus Anzeige $P1$ dieses Verkäufers: Herstellerfoto, wird von mehreren Anbietern genutzt (z. B. Anzeige $P2$)",
+    "message": "Foto aus Anzeige $P1$ dieses Verkäufers: Ähnliche Fotos bei mehreren Anbietern – evtl. Herstellerfoto (z. B. Anzeige $P2$)",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -690,7 +690,7 @@
     }
   },
   "listenZeileFremd": {
-    "message": "Anzeige $P1$: gleiches Foto bei einem anderen Verkäufer (Anzeige $P2$).",
+    "message": "Anzeige $P1$: ähnliches Foto bei einem anderen Verkäufer (Anzeige $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -701,7 +701,7 @@
     }
   },
   "listenZeileOriginal": {
-    "message": "Anzeige $P1$: gleiches Foto in einem neueren Angebot (Anzeige $P2$).",
+    "message": "Anzeige $P1$: ähnliches Foto in einem neueren Angebot (Anzeige $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -712,7 +712,7 @@
     }
   },
   "listenZeileHersteller": {
-    "message": "Anzeige $P1$: Herstellerfoto bei mehreren Anbietern (Anzeige $P2$).",
+    "message": "Anzeige $P1$: ähnliche Fotos bei mehreren Anbietern (Anzeige $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1030,7 +1030,7 @@
     }
   },
   "vieleEigeneFotos": {
-    "message": "$P1$ eigene Fotos.",
+    "message": "$P1$ Fotos in der Anzeige.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1313,7 +1313,7 @@
     }
   },
   "wertPreisFoto": {
-    "message": "Ø $P1$ · $P2$ mit gleichem Foto",
+    "message": "Ø $P1$ · $P2$ mit ähnlichem Foto",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1343,8 +1343,17 @@
   "wertWartet": {
     "message": "startet gleich"
   },
+  "preisPause": {
+    "message": "bitte warten"
+  },
+  "preisNichtVerfuegbar": {
+    "message": "nicht verfügbar"
+  },
+  "preisKeineAngebote": {
+    "message": "keine Vergleichspreise"
+  },
   "wertOffen": {
-    "message": "noch nicht"
+    "message": "noch nicht geprüft"
   },
   "wertFehler": {
     "message": "nicht möglich"
