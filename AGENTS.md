@@ -564,3 +564,23 @@ bestätigen, dass keine Dateien verändert wurden.
 
 Die bestehende Architektur, die fachlichen Regeln und
 die vereinbarten Freigabegrenzen bleiben verbindlich.
+
+## 18. Verbindlicher Zeitstempel für Codex
+
+Jede abschließende Codex-Antwort endet mit den folgenden drei
+Zeilen. Das gilt auch für Prüfberichte und Entwicklungsaufgaben.
+
+```text
+📅 Abgeschlossen: TT.MM.JJJJ · HH:MM Uhr (MEZ/MESZ)
+✅ Erledigt: Kurze Zusammenfassung des abgeschlossenen Arbeitsschritts
+➡️ Als Nächstes: Nächster geplanter Arbeitsschritt
+```
+
+Datum und lokale Uhrzeit erst unmittelbar am Ende der Bearbeitung
+für die Zeitzone `Europe/Berlin` ermitteln, niemals schätzen.
+Im Zeitstempel je nach Datum genau eine Abkürzung verwenden,
+MEZ für Winterzeit oder MESZ für Sommerzeit.
+
+Bei einem Abbruch den tatsächlich erreichten Stand nennen.
+Die Angabe des nächsten Schritts erteilt keine Freigabe.
+Alle Sicherheits- und Freigabevorgaben gelten unverändert.
