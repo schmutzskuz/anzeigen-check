@@ -1,0 +1,55 @@
+/* A – Dunkle Bühne und technische Zeichnung */
+:root { --nacht: #101e2b; --papier: #f7f4ec; --mint: #a4f0cd; }
+
+.kopf { border-bottom: 1px solid #ffffff24; }
+.kopf .marke, .menue-zeile a, .menue-handy .sprache, .auftakt { color: #faf8ef; }
+.kopf .marke img { outline: 1px solid #ffffff30; border-radius: 9px; }
+.kopf .menue-zeile a:hover, .kopf .sprache, .rubrik, h1 em, .demo figcaption span { color: var(--mint); }
+.kopf :focus-visible, .auftakt :focus-visible { outline-color: var(--mint); }
+body, main, .fuss { background: var(--papier); }
+.kopf { background: var(--nacht); box-shadow: 0 0 0 100vmax var(--nacht); clip-path: inset(0 -100vmax); }
+@media(max-width:900px) { .kopf { clip-path: none; box-shadow: none; max-width: none; } }
+.auftakt { background: var(--nacht); }
+.auftakt-innen { grid-template-columns: 50% 46%; }
+.demo { grid-area: 1/2/3/3; }
+.rubrik::before { content: ""; display: inline-block; vertical-align: middle; width: 30px; border-top: 2px solid; margin-right: 14px; }
+h1 { font-size: clamp(64px,7vw,87px); font-weight: 720; }
+h1 em { font-style: normal; }
+.lead { color: #cad5de; }
+.aktion .fakten { color: #e6eaed; }
+.aktion .versionen, .aktion .versionen a, .hinweis, .demo figcaption { color: #b6c7d3; }
+.aktion .dunkel, .aktion .dunkel:hover { background: var(--mint); color: var(--nacht); }
+.aktion .hell { color: #fff; border-color: #69818b; }
+.aktion .hell:hover { background: #243d50; }
+.befund { border-color: #44616b; }
+.befund strong, .befund b { color: #ff9a87; }
+.test-kachel { background: #1c3040; color: #e1ecef; }
+.test-status, .test-knopf { color: var(--mint); }
+.test-kachel:hover { background: #253e50; color: white; }
+#installieren { background: var(--nacht); color: var(--papier); max-width: none; padding-inline: max(4vw, (100% - 1144px)/2); }
+#installieren :is(.randnotiz,.einleitung-klein,.nummern li span:not(.nr)) { color: #ccd9e2; }
+#installieren a { color: var(--mint); }
+#installieren .karte { padding: 18px 0; background: transparent; }
+#installieren .nummern li { border-color: #445460; }
+#installieren .nr { background: var(--mint); color: var(--nacht); }
+.mit-symbol svg { stroke: var(--mint); }
+#pruefungen { padding-bottom: 0; }
+@keyframes abtasten {
+  0% { opacity: 0; transform: translateY(3px); }
+  15%,80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(362px); }
+}
+.scan { opacity: 0; }
+@media(prefers-reduced-motion:no-preference) {
+  .scan { animation: abtasten 1.95s ease-in-out both; }
+}
+@media(max-width:900px) {
+  h1 { font-size: clamp(43px,13.2vw,80px); }
+  #installieren { padding-inline: 20px; }
+}
+@keyframes abtasten-neu {
+  0% { opacity: 0; transform: translateY(3px); }
+  15%,80% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(362px); }
+}
+.demo:has(#nochmal:checked) .scan { animation-name: abtasten-neu; }

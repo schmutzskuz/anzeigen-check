@@ -1,0 +1,193 @@
+/* Gemeinsame Bedienelemente der lokalen Entwürfe. Grundlage ist die bestehende Startseite. */
+:root {
+  --breite: 1240px;
+  --linie: #c8c8be;
+  --text: #192936;
+  --grau: #414e55;
+  --flaeche: #eeeae0;
+}
+body { background: var(--papier); }
+.kopf, .auftakt-innen, .abschnitt, .fuss { padding-inline: clamp(20px,4vw,48px); }
+.kopf { padding-block: 25px; position: relative; z-index: 4; }
+.marke { font-size: 23px; letter-spacing: -.05em; }
+.marke img { width: 40px; height: 40px; }
+.kopf nav { font-size: 14px; }
+.kopf .sprache { text-decoration: underline; text-underline-offset: 5px; }
+.auftakt-innen {
+  display: grid;
+  max-width: var(--breite);
+  margin: auto;
+  align-items: center;
+  column-gap: 4%;
+  padding-block: clamp(42px,5vw,76px);
+}
+.titel { align-self: end; }
+.aktion { align-self: start; }
+.rubrik, .demo figcaption, .stufe-name {
+  font: 600 12px/1.5 "Cascadia Mono", Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .09em;
+}
+.rubrik { margin-bottom: 24px; }
+h1 { letter-spacing: -.07em; line-height: .99; }
+.lead { font-size: clamp(17px,1.42vw,20px); line-height: 1.55; margin: 26px 0 30px; max-width: 49ch; text-wrap: pretty; }
+.aktion .knoepfe { justify-content: start; }
+.knoepfe { gap: 9px; }
+.knopf, .tester-form .knopf {
+  border-radius: 7px;
+  padding: 10px 17px;
+  font-size: 15px;
+  min-height: 48px;
+  transition: transform .24s, background-color .24s;
+}
+.knopf.hell { border: 1px solid; background: transparent; }
+.knopf:hover { transform: translateY(-2px); }
+.test-kachel { margin: 0; border-radius: 0; padding: 20px; font-size: 14px; }
+.test-knopf { padding: 0; color: inherit; background: none; text-decoration: underline; text-underline-offset: 4px; }
+.live { animation: none; }
+.demo { margin: 0; min-width: 0; }
+.demo figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.motiv { width: 100%; margin: 18px 0; }
+.befund {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 7px 12px;
+  align-items: center;
+  font-size: 14px;
+  padding-block: 14px;
+  border-block: 1px solid;
+}
+.befund div { display: flex; gap: 10px; align-items: baseline; }
+.befund b { font: bold 16px Consolas,monospace; }
+.befund strong { grid-area: 1/2/3/3; font-size: 13px; text-align: center; }
+.befund strong span { display: block; font-size: 38px; letter-spacing: -.045em; line-height: 1; }
+.befund strong small { font-size: 15px; letter-spacing: 0; font-weight: 500; }
+.hinweis, .produkt small { font-size: 12px; display: block; margin-top: 12px; }
+@keyframes fund { from { opacity: .15; transform: translateY(5px); } }
+@media (prefers-reduced-motion:no-preference) {
+  .befund > * { animation: fund .55s .85s both; }
+  .befund .text { animation-delay: 1.65s; }
+  .befund strong { animation-delay: 2.45s; }
+  .bilder a { animation: zeigen .4s ease-out; }
+  .fall { transition: background-color .3s; }
+}
+
+/* Ampel mit echten Ansichten, frei wählbar auch ohne Scroll-Animationen. */
+.abschnitt { padding-block: clamp(56px,7vw,100px); }
+.abschnitt h2 { letter-spacing: -.05em; text-wrap: balance; }
+.beispiele { display: grid; grid-template-columns: 43% 1fr; gap: 6%; margin-top: 42px; align-items: center; }
+.auswahl { margin: 0; padding: 0; border: 0; min-width: 0; position: relative; }
+.auswahl input { opacity: 0; position: absolute; width: 1px; height: 1px; }
+.fall { border-top: 1px solid var(--linie); position: relative; padding: 20px; }
+.fall:last-child { border-bottom: 1px solid var(--linie); }
+.fall label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ton); font-weight: 750; }
+.fall label::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: currentColor; }
+.fall label::after { content: ""; position: absolute; inset: 0; cursor: pointer; }
+.fall label span { margin-left: auto; font-variant-numeric: tabular-nums; }
+#fall1 + div { --ton: #326c4c; }
+#fall2 + div { --ton: #805a10; }
+#fall3 + div { --ton: #a04438; }
+.fall h3 { margin: 8px 0; line-height: 1.24; font-size: 21px; letter-spacing: -.03em; }
+.fall p { font-size: 15px; color: var(--grau); }
+.auswahl input:checked + div { background: white; box-shadow: inset 4px 0 var(--ton); }
+.auswahl input:focus-visible + div { outline: 3px solid; }
+.produkt { min-width: 0; text-align: center; }
+.umschalter { width: fit-content; margin: auto; border-radius: 6px; min-width: 0; }
+.umschalter label { padding: 0 12px; border-radius: 4px; }
+.bilder { display: grid; place-items: center; height: 475px; margin-block: 24px; }
+.bilder a { display: none; min-width: 0; cursor: zoom-in; }
+.bilder img { width: 100%; border-radius: 8px; box-shadow: 0 15px 32px #16212926; }
+.app img { width: 262px; max-width: 100%; border: 6px solid #182128; border-radius: 26px; }
+.beispiele:has(#fall1:checked) .produkt:has(#geraet-app:checked) .app.beispiel1,
+.beispiele:has(#fall1:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel1,
+.beispiele:has(#fall2:checked) .produkt:has(#geraet-app:checked) .app.beispiel2,
+.beispiele:has(#fall2:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel2,
+.beispiele:has(#fall3:checked) .produkt:has(#geraet-app:checked) .app.beispiel3,
+.beispiele:has(#fall3:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel3 { display: block; }
+
+/* Lesebereiche */
+.karte.gross, .tester-flaeche, .tester-form, .freigeschaltet, .chat, .neu-kasten { border-radius: 10px; }
+.raster { display: block; counter-reset: regel; }
+.raster .karte {
+  background: none;
+  border-radius: 0;
+  border-top: 1px solid var(--linie);
+  display: grid;
+  grid-template-columns: 8% 30% 1fr;
+  align-items: baseline;
+  padding: 24px 0;
+}
+.raster .karte::before { counter-increment: regel; content: "0" counter(regel); color: var(--grau); font: 16px monospace; }
+.raster .karte h3 { font-size: clamp(21px,2.4vw,32px); letter-spacing: -.04em; }
+.raster .karte p { margin: 0; font-size: 17px; }
+.band-dunkel { margin-top: 0; background: var(--nacht); }
+#tester, #faq { padding-bottom: 0; }
+#neu { padding-bottom: 0; }
+.fuss { padding-block: 36px; }
+@media(max-width:1000px) {
+  .kopf nav { gap: 14px; font-size: 13px; }
+  .knoepfe .knopf { font-size: 14px; padding-inline: 10px; }
+}
+@media(max-width:900px) {
+  .kopf { padding-block: 16px; }
+  .kopf .menue-zeile { display: none; }
+  .menue-handy { display: flex; align-items: center; gap: 12px; }
+  .menue-klapp summary { display: flex; padding: 10px; background: #eee; color: #172335; border-radius: 6px; }
+  .kopf .menue-liste { background: white; position: absolute; right: 12px; top: 100%; padding: 16px; flex-direction: column; min-width: 210px; box-shadow: 0 12px 28px #1122; }
+  .kopf .menue-liste a { color: #182534; }
+  .beispiele { grid-template-columns: 1fr; gap: 28px; }
+  .auswahl { display: grid; grid-template-columns: repeat(3,1fr); }
+  .fall { display: contents; }
+  .fall label { grid-row: 1; flex-direction: column; padding: 10px 0; gap: 3px; border-bottom: 3px solid transparent; cursor: pointer; }
+  .fall label span { margin: 0; font-size: 13px; }
+  .fall label::after, .fall h3, .fall p { display: none; }
+  .auswahl input:checked + div label { background: white; border-color: var(--ton); }
+  .auswahl input:focus-visible + div label { outline: 2px solid; }
+  .auswahl input:checked + div :is(h3,p) { grid-column: 1/-1; display: block; }
+  .fall h3 { margin-top: 20px; }
+  .bilder { height: auto; max-width: 600px; margin-inline: auto; }
+  .umschalter label { font-size: 13px; padding-inline: 8px; }
+  .auftakt-innen { display: flex; flex-direction: column; align-items: stretch; max-width: 640px; }
+  .auftakt-innen > * { align-self: stretch; }
+  .demo { margin-top: 38px; }
+  .lead { margin: 18px 0 22px; }
+  .rubrik { margin-bottom: 16px; }
+  .raster .karte { grid-template-columns: 48px 1fr; }
+  .raster .karte p { grid-column: 2; margin-top: 6px; }
+}
+@media(max-width:550px) {
+  .marke { gap: 6px; font-size: 18px; }
+  .marke img { width: 32px; height: 32px; }
+  .menue-handy { gap: 2px; }
+  .menue-handy .sprache, .menue-klapp summary { font-size: 13px; padding-inline: 6px; }
+  .kopf { column-gap: 6px; padding-inline: 14px; }
+  .rubrik, .demo figcaption { font-size: 11px; letter-spacing: .055em; }
+  .befund { font-size: 13px; }
+  .befund b { font-size: 14px; }
+  .knoepfe .knopf { flex: 1 1 auto; }
+  .knoepfe .knopf:first-child { flex-basis: 100%; }
+  .test-kachel { flex-direction: column; text-align: center; }
+  .tester-form, .freigeschaltet, .karte.gross { padding: 16px; }
+  .tester-flaeche { padding: 24px 12px; }
+  .mit-symbol { font-size: 17px !important; }
+  .mit-symbol svg { flex-shrink: 0; }
+  .abschnitt { overflow-wrap: anywhere; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .knopf:hover { transform: none; }
+}
+
+.nach-oben { position: static; margin: 0 auto 24px; animation: none; }
+
+
+/* Ein erneuter Klick wechselt zwischen identischen CSS-Animationen und startet sie neu. */
+.hinweis { display: flex; justify-content: space-between; gap: 5px 12px; align-items: center; flex-wrap: wrap; }
+.hinweis small { font-size: inherit; }
+.hinweis label { cursor: pointer; font-weight: 600; padding-block: 6px; text-decoration: underline; text-underline-offset: 4px; }
+.hinweis input:focus-visible + label { outline: 2px solid; outline-offset: 3px; }
+@keyframes fund-neu { from { opacity: .15; transform: translateY(5px); } }
+.demo:has(#nochmal:checked) .befund > * { animation-name: fund-neu; }
+@media(prefers-reduced-motion:reduce) {
+  #nochmal, .hinweis label { display: none; }
+}
