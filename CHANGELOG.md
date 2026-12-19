@@ -6,6 +6,14 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Webseite – 20.12.2026
+
+- Die Ampelbeispiele nutzen je einen festen Smartphone- und Browserrahmen.
+  Nur der Bildinhalt wechselt. Die Originalaufnahmen bleiben unverändert.
+- Android 2.0 mit direktem APK-Download und dem Stand des Antrags auf
+  Google-Play-Produktionszugang hervorgehoben. Der bisherige Zeitraum bleibt bestehen.
+- Bei geändertem Produktstil ergänzt der Website-Build dessen Prüfsumme im Cache-Parameter.
+
 ## Webseite Android 2.0 – 19.12.2026
 
 - Android-Neuheiten und aktuelle App-Bilder auf beiden Startseiten. Der

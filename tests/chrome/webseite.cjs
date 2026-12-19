@@ -96,6 +96,8 @@ const server = http.createServer(async (req, res) => {
       })()`), ['running', 'paused', 'running']);
       await lies("window.echt = Date.now; window.banner = document.querySelector('[data-release-start]'); window.startwert = banner.dataset.releaseStart; 'ok'");
       for (const [datum, jetzt, aktiv] of [
+        ['2026-12-19', '2026-12-18T22:59Z', false], ['2026-12-19', '2026-12-18T23:00Z', true],
+        ['2026-12-19', '2027-01-15T22:59Z', true], ['2026-12-19', '2027-01-15T23:00Z', false],
         ['', '2030-03-20T08:00Z', false], ['2030-03-20', '2030-03-19T22:59Z', false],
         ['2030-03-20', '2030-03-19T23:00Z', true], ['2030-03-20', '2030-04-16T21:59Z', true],
         ['2030-03-20', '2030-04-16T22:00Z', false],
@@ -104,17 +106,18 @@ const server = http.createServer(async (req, res) => {
           banner.dataset.releaseStart = '${datum}';
           Date.now = () => Date.parse('${jetzt}');
           window.dispatchEvent(new Event('pageshow'));
-          return [!banner.hidden, !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
+          return [!banner.hidden, !!banner.querySelector('.play-status').offsetWidth, !!banner.querySelector('a[href$=".apk"]').offsetWidth,
+            !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
             document.querySelectorAll('#installieren a.knopf').length];
-        })()`), [aktiv, aktiv, true, aktiv, 3]);
+        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3]);
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
-      for (const width of [320, 390, 768, 1366]) {
+      for (const width of [320, 390, 600, 768, 901, 1366]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
         await lies("Promise.all([...document.querySelectorAll('.app-einblicke img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+          [...document.querySelectorAll('.auftakt, .auftakt .knopf, .play-status, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
         if (width === 390 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);
@@ -137,7 +140,52 @@ const server = http.createServer(async (req, res) => {
         document.querySelector('#fall3').click();
         return [stand, !document.querySelector('#stufen').inert, !document.querySelector('.bilder .erw.beispiel3').inert];
       })()`), ['2', true, true]);
-      await lies("document.querySelector('.auftakt a').focus()");
+      // Beim Umschalten bleiben Rahmen, Bildschirm und nachfolgender Inhalt am selben Ort.
+      await lies("document.querySelector('.themen a:last-child').click()");
+      for (const width of [320, 390, 600, 768, 901, 1366]) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
+        for (const typ of ['app', 'web']) {
+          const ergebnis = await lies(`(() => {
+            document.querySelector('#hilfe-${typ}').click();
+            const geraet = document.querySelector('.bilder .${typ === 'app' ? 'mobiltelefon' : 'browserrahmen'}');
+            const ort = el => {
+              const {x,y,width,height} = el.getBoundingClientRect();
+              return [x, y, width, height];
+            };
+            const formen = [1,2,3,1].map(n => {
+              document.querySelector('#fall' + n).click();
+              const [link, extra] = document.querySelectorAll('.bilder a:not([inert])');
+              const bild = link.querySelector('img');
+              const r = bild.getBoundingClientRect();
+              if (extra || !geraet.contains(link) || !link.matches('.beispiel' + n) ||
+                  getComputedStyle(link).visibility !== 'visible' ||
+                  !r.width || !r.height || r.left < 0 || r.right > innerWidth ||
+                  Math.abs(r.width - r.height * bild.naturalWidth / bild.naturalHeight) > .1 ||
+                  bild.src !== link.href) return null;
+              return [...ort(geraet), ...ort(bild), ...ort(document.querySelector('#pruefungen'))];
+            });
+            return !!formen[0] && new Set(formen.map(f => JSON.stringify(f))).size === 1;
+          })()`);
+          pruefe('Fester Rahmen, Originalproportionen und Position ' + typ + ' ' + width, ergebnis, true);
+        }
+      }
+      await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
+      pruefe('Nur der Bildinhalt wechselt während der Überblendung', await lies(`(async () => {
+        document.querySelector('#hilfe-app').click();
+        const telefon = document.querySelector('.bilder .mobiltelefon');
+        const ort = () => JSON.stringify(telefon.getBoundingClientRect());
+        const start = ort();
+        for (const n of [2,3,1]) {
+          document.querySelector('#fall' + n).click();
+          await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(ok)));
+          if (ort() !== start || getComputedStyle(telefon).opacity !== '1' ||
+              getComputedStyle(telefon).visibility !== 'visible') return false;
+        }
+        return true;
+      })()`), true);
+      await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
+      await lies("document.querySelector('.themen a:first-child').click(); document.querySelector('#hilfe-app').click()");
+      await lies("document.querySelector('.auftakt a[href^=\"#\"]').focus()");
       await cdp('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', windowsVirtualKeyCode:13 }, s);
       await cdp('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', windowsVirtualKeyCode:13 }, s);
       pruefe('Tastatur zum Abschnitt', await lies('location.hash'), '#tagcheck-20');

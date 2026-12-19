@@ -732,11 +732,15 @@ if (!WEB_VERSION) abbrechen('backend/public/api.php: VERSION nicht gefunden.');
  * Version holt der Browser die Datei neu, statt eine alte aus dem Zwischenspeicher zu nehmen
  * (sonst steht eine neue Seite ungestylt da, bis Strg+F5 gedrückt wird).
  */
+// Bei reinen Homepage-Updates bleibt die API-Version unverändert.
+// Der Zusatz invalidiert nur den geänderten Produktstil, unabhängig von CRLF im Checkout.
+const produktStil = readFileSync(join(WURZEL, 'website', 'produkt.css'), 'utf8').replace(/\r\n/g, '\n');
+const produktCache = WEB_VERSION + '-' + crc32(produktStil).toString(16);
 function schreibeCacheParameter(datei) {
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
   const neu = text.replace(/(<link\b[^>]*?\bhref="|<script\b[^>]*?\bsrc=")((?!https?:|\/\/)[^"?#]+\.(?:css|js))(?:\?v=[^"#]*)?"/g,
-    (_, vor, adresse) => `${vor}${adresse}?v=${WEB_VERSION}"`);
+    (_, vor, adresse) => `${vor}${adresse}?v=${adresse.endsWith('produkt.css') ? produktCache : WEB_VERSION}"`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 

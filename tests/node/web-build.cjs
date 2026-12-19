@@ -11,7 +11,7 @@ const schreiben = (datei, wert) => fs.writeFileSync(ziel(datei), wert);
 const build = () => execFileSync(process.execPath, ['build.mjs', '--webseite'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
 const html = ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html'];
 for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'tools/chat-android.mjs', 'CHANGELOG.md',
-  'app/version.json', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
+  'app/version.json', 'website/produkt.css', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
   ...html.map(datei => 'website/' + datei)]) {
   fs.cpSync(path.join(HILFE.WURZEL, datei), ziel(datei), { recursive: true });
 }
@@ -65,6 +65,11 @@ pruefe(stand().every((text, i) => text === vorher[i]), 'Wiederholter Build');
 schreiben('CHANGELOG.md', lesen('CHANGELOG.md').replace(/^(## Webseite Android 2\.0 – ).*$/m, (_, titel) => titel + '03.04.2030'));
 build();
 pruefe(['index.html', 'en/index.html'].every(name => lesen('website/' + name).includes('data-release-start="2030-04-03"')), 'Datum des Originals statt eines Patches');
+const stilLink = () => lesen('website/index.html').match(/produkt\.css\?v=[^"]+/)[0];
+const vorStil = stilLink();
+schreiben('website/produkt.css', lesen('website/produkt.css') + '\n/* Neuer Stil */');
+build();
+pruefe(stilLink() !== vorStil && lesen('website/en/index.html').includes(stilLink()), 'Neuer Produktstil auch ohne Backend-Update');
 manifest.version = '99.8.7';
 schreiben('extension/manifest.json', JSON.stringify(manifest));
 assert.throws(build, /Haupt- und Nebenversion/);

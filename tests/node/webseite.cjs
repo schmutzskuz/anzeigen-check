@@ -121,12 +121,13 @@ for (const seite of [...SEITEN, ...NEU]) {
 }
 
 // Zwischenspeicher: Stil-Adressen mit der Webseiten-Version, .htaccess lässt Stile, Skripte und Seiten prüfen
+const stilId = require('node:zlib').crc32(fs.readFileSync(path.join(WEB, 'produkt.css'), 'utf8').replace(/\r\n/g, '\n')).toString(16);
 const webVersion = fs.readFileSync(path.join(HILFE.WURZEL, 'backend/public/api.php'), 'utf8').match(/const VERSION = '([^']+)'/)[1];
 for (const seite of [...SEITEN, ...NEU]) {
   const links = [...inhalt[seite].matchAll(/<link\b[^>]*?href="([^"]+[.]css[^"]*)"/g)].map((m) => m[1]);
   const stil = seite.endsWith('index.html') ? 'start.css' : 'style.css';
   pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.join() === (seite.endsWith('index.html') ? [stil, 'produkt.css'] : [stil])
-    .map(name => (seite.startsWith('en/') ? '../' : '') + name + '?v=' + webVersion).join(), true);
+    .map(name => (seite.startsWith('en/') ? '../' : '') + name + '?v=' + webVersion + (name === 'produkt.css' ? '-' + stilId : '')).join(), true);
 }
 const htaccess = fs.readFileSync(path.join(WEB, '.htaccess'), 'utf8');
 pruefe('.htaccess: no-cache für css, js und html sowie die Versionsdatei', [/<FilesMatch "\\.\(css\|js\|html\)\$">[\s\S]*Cache-Control "no-cache"/.test(htaccess), htaccess.includes('<Files "app-version.json">')], [true, true]);
@@ -152,7 +153,16 @@ for (const seite of ['index.html', 'en/index.html']) {
   const englisch = seite.startsWith('en/');
   pruefe(seite + ': getrennte produktive Versionen', nummern(zeile), [['erweiterung', '1.6.1'], app]);
   pruefe(seite + ': Marke und bisheriges Browser-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">25/100')], [true, true, false, true]);
-  pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes(englisch ? '✦ NEW: TAGCHECK 2.0' : '✦ NEU: TAGCHECK 2.0'), html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, true, false]);
+  pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes(englisch ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!'), html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, true, false]);
+  const aktion = html.match(/<section class="auftakt"[^>]+data-aktion[^>]+hidden>([\s\S]*?)<\/section>/)?.[1] || '';
+  pruefe(seite + ': Android-APK, Chat-Beta, Status und Sprungziel in derselben Aktion', [
+    aktion.includes('Android <!-- version:app -->' + version.versionName),
+    aktion.includes('href="' + APK + '"'), aktion.includes('href="#tagcheck-20"'),
+    /Screenshot-Erkennung <span class="chat-beta">Beta|screenshot recognition <span class="chat-beta">Beta/.test(aktion),
+    aktion.includes(englisch ? 'request for production access' : 'Antrag auf Produktionszugang'),
+    aktion.includes(englisch ? 'not yet publicly available' : 'noch nicht öffentlich'),
+    /Browser|Erweiterung|extension|play\.google\.com/i.test(aktion)
+  ], [true, true, true, true, true, true, false]);
   for (const typ of ['chat', 'start', 'teilen-ergebnis', 'verlauf', 'feedback', 'link']) {
     const bild = 'assets/app-' + typ + (englisch ? '-en' : '') + '.webp';
     const tag = html.match(/<img [^>]+>/g).find(t => t.includes(bild)) || '';
