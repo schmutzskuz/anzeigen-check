@@ -357,9 +357,16 @@ Die verbindlichen Gestaltungsvorgaben stehen in `CLAUDE.md`.
 - Die vorgeschriebenen visuellen Vergleiche durchführen.
 - Bestehende Bedienbarkeit, Kontraste und reduzierte
   Bewegungen berücksichtigen.
-- Die Webseite weiterhin ohne externe Ressourcen,
-  Cookies und JavaScript gemäß ihrer dokumentierten
-  Architektur gestalten.
+- Die Webseite weiterhin ohne externe Ressourcen und Cookies gestalten.
+  JavaScript ist ausschließlich auf `website/index.html` und
+  `website/en/index.html` für die freigegebene interaktive Startseite
+  erlaubt. Beide verwenden dasselbe lokale `website/start.js` ohne
+  Bibliotheken, Tracking, Speicherzugriffe oder Netzabrufe.
+  Wesentliche Inhalte, Installationslinks, Rechtliches und das
+  Testerformular müssen ohne JavaScript zugänglich bleiben.
+  Tastaturbedienung und reduzierte Bewegung berücksichtigen.
+  Diese Ausnahme gilt für keine weitere Seite. Die bereits vorhandene
+  Sprachwahl in Impressum und Datenschutz bleibt unverändert.
 
 ## 12. Build und Tests
 

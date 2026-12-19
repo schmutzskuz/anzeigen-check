@@ -33,6 +33,7 @@ const liste = [
   join(TESTS, 'chrome', 'rueckmeldung.cjs'),
   join(TESTS, 'chrome', 'store.cjs'),
   join(TESTS, 'chrome', 'app.cjs'),
+  join(TESTS, 'chrome', 'webseite.cjs'),
 ].filter((pfad) => !filter.length || filter.some((wort) => relative(TESTS, pfad).replace(/\\/g, '/').includes(wort)));
 
 if (!ohneBuild) {

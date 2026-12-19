@@ -6,6 +6,19 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Backend 1.11.0 – 19.12.2026
+
+- Deutsche und englische Startseite im freigegebenen Design umgesetzt. Direkte Store-Links,
+  Schrittsteuerung und Ampelbeispiele nutzen einen gemeinsamen Produktbereich. Die Testeranmeldung
+  bleibt ein natives Formular. Nur die beiden Startseiten laden ein gemeinsames lokales Skript.
+- Webseiten-Cache aktualisiert. App, Erweiterung und Bewertungsregeln bleiben unverändert.
+
+### Für Nutzer
+- Auf der neuen Startseite kannst du die Bedienung Schritt für Schritt ausprobieren und dir die Ampelfarben für Android und den Browser erklären lassen.
+
+### For users
+- On the new homepage you can follow a step-by-step guide and explore the traffic light ratings for Android and desktop browsers.
+
 ## Erweiterung 1.6.1, App 1.7.1 (Beta), Backend 1.10.1 – 18.12.2026
 
 - Preisvergleich der ROG-Ally-Familie (#62) in `core/suche.js` und `core/dienst.js` korrigiert.

@@ -27,25 +27,23 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="start.css?v=1.10.1">
+  <link rel="stylesheet" href="start.css?v=1.11.0">
+  <link rel="stylesheet" href="produkt.css?v=1.11.0">
+  <script defer src="start.js?v=1.11.0"></script>
 </head>
-<!-- Gestaltung nach docs/design/webseite-entwurf.dc.html. Kein JavaScript: Umschalter, Aufklapper und Bewegung nur mit HTML/CSS.
-     Die Markierungen (version, android, tester, playtest, neu, beta) füllt build.mjs aus app/version.json,
-     extension/manifest.json und CHANGELOG.md. -->
 <body id="oben">
   <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
   <header class="kopf">
     <a class="marke" href="./"><img src="assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
     <nav class="menue-zeile" aria-label="Seitenbereiche">
       <a href="#so-gehts">So funktioniert’s</a>
-      <a href="#installieren">Installieren</a>
       <a href="#pruefungen">Was geprüft wird</a>
       <a href="#datenschutz">Datenschutz</a>
       <a href="#faq">Fragen</a>
       <!-- tester:menue --><a href="#tester">Tester werden</a><!-- /tester:menue -->
       <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
+      <a class="laden" href="#installieren">Installieren</a>
     </nav>
-    <!-- Handy (< 820 px): Sprache und ein Menü zum Aufklappen, ohne JavaScript -->
     <div class="menue-handy">
       <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
       <details class="menue-klapp">
@@ -61,155 +59,242 @@
       </details>
     </div>
   </header>
-
   <main id="inhalt">
-    <section class="einstieg">
-      <!-- tester:hinweis --><a class="test-kachel" href="#tester"><span class="test-status"><span class="live" aria-hidden="true"></span>Test läuft</span><span>Die Android-App kommt in den Play Store</span><span class="test-knopf">Tester werden →</span></a><!-- /tester:hinweis -->
-      <p class="unterzeile">Betrugswarnung für Kleinanzeigen</p>
-      <h1>Erst prüfen.<br>Dann kaufen.</h1>
-      <p class="einleitung">TagCheck schaut sich jede Anzeige an, die du öffnest, und zeigt dir in Sekunden, ob etwas faul ist – mit Ampel, Score und den Gründen dafür.</p>
-      <div class="knoepfe">
-        <!-- STORE-LINK CHROME: Chrome-Web-Store-Adresse eingetragen (erledigt) -->
-        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm">Für Chrome &amp; Edge</a>
-        <!-- STORE-LINK FIREFOX: AMO-Adresse eingetragen (erledigt) -->
-        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/">Für Firefox</a>
+    <section class="einfuehrung">
+      <div class="angebot">
+        <h1>Wie seriös ist<br>diese Anzeige?</h1>
+        <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
+        <div class="start" id="installieren">
+        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
+        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
         <!-- android --><a class="knopf hell" href="#tester">Android-App</a><!-- /android -->
       </div>
-      <p class="fakten">Kostenlos · Ohne Konto · Kein Tracking</p>
-      <p class="versionen">Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --> · <a href="#neu">Was ist neu?</a></p>
-    </section>
+        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
+        <small>Kostenlos · Ohne Konto · Kein Tracking　<a href="#so-gehts">So funktioniert’s</a></small>
+      </div>
+      <figure class="vorschau">
+        <div class="vorfuehrung" aria-hidden="true">
+          <div class="mobiltelefon">
+            <div class="display">
+              <div class="inserat">
+                <div class="kopfleiste"><b>Kleinanzeigen</b><span>Teilen</span></div>
+                <div class="merkmal"><img class="konsole" src="assets/produkt/konsole.jpg" alt=""></div>
+                <h4>Spielkonsole mit Zubehör</h4>
+                <strong class="merkmal">35 €<span class="fokus preisblick"></span></strong>
+                <p>Gebraucht · Versand möglich</p>
+                <p class="merkmal">Verkaufe meine Konsole mit Controller und Kabeln. Sie funktioniert einwandfrei und wurde immer gut gepflegt.</p>
+                <div class="konto merkmal"><b>Privater Anbieter</b><p>Aktiv seit 2025 · Gut bewertet</p></div>
+              </div>
+              <div class="original schlussbild"><img src="assets/produkt/screenshot-4-rot.png" alt=""></div>
+            </div>
+          </div>
 
-    <!-- Bühne: links das Gerät (klebt beim Scrollen), rechts Grün, Gelb, Rot. Das Gerät wechselt die Stufe über
-         benannte View-Timelines (Progressive Enhancement); ohne Unterstützung zeigt es die rote Stufe. -->
-    <section id="so-gehts" class="buehne" aria-labelledby="so-titel">
-      <h2 id="so-titel" class="nur-vorlesen">So funktioniert’s</h2>
-      <div class="buehne-spalten">
-        <div class="klebt">
-          <fieldset class="umschalter">
-            <legend class="nur-vorlesen">Ansicht wählen</legend>
-            <input type="radio" name="geraet" id="geraet-app" value="app" checked>
-            <label for="geraet-app">Android-App</label>
-            <input type="radio" name="geraet" id="geraet-browser" value="browser">
-            <label for="geraet-browser">Browser-Erweiterung</label>
+          <div class="webfenster">
+          <div class="fenster">
+            <span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+            <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span>
+            <div class="seitenkopf"><img src="assets/produkt/2-gelb.png" alt=""></div>
+            <div class="webinhalt">
+              <div class="merkmal"><img class="ware" src="assets/produkt/clean-premium-smartphone.png" alt="Hellgrünes Smartphone"><span class="fokus fotoblick"></span></div>
+              <div>
+                <b>Smartphone 128 GB</b>
+                <strong class="merkmal">280 €</strong>
+                <p>Sehr gut · Versand möglich</p>
+                <div class="wortlaut merkmal">
+                  <b>Beschreibung</b>
+                  <p>Sehr gut erhaltenes Smartphone in Hellgrün mit 128 GB Speicher. Abholung oder Versand möglich.</p>
+                </div>
+              </div>
+              <div class="wechsel">
+                <div class="konto merkmal"><b>Privater Anbieter</b><p>Aktiv seit 2025</p><p>Gute Bewertungen</p></div>
+                <div class="ausschnitt schlussbild"><img src="assets/produkt/2-gelb.png" alt="TagCheck im Browser. Vorsicht, 65 von 100. Ein Foto ähnelt dem eines anderen Verkäufers. Verkäufer und Ort vergleichen."></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        </div>
+        <figcaption>
+          <span class="legende" aria-hidden="true"><span>Beispiel · Android-App</span><span>Beispiel · Desktop-Browser</span></span>
+          <span class="nur-vorlesen">Beispielprüfungen in der App und am Computer. Die vollständigen Begründungen stehen unter der Ampel.</span>
+          <button type="button" hidden data-app="Android" data-browser="Browser" data-halt="Pause" data-weiter="Fortsetzen">Pause</button>
+        </figcaption>
+      </figure>
+    </section>
+    <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
+      <span id="ampel"></span>
+      <span class="anker" id="so-titel"></span>
+      <div class="beispiele bedienung">
+        <div class="regler">
+          <h2 id="bedientitel">TagCheck kennenlernen</h2>
+          <div class="themen" aria-labelledby="bedientitel">
+            <a id="tab-ablauf" href="#so-gehts">So funktioniert’s</a>
+            <a id="tab-ampel" href="#ampel">Was bedeutet die Ampel?</a>
+          </div>
+          <fieldset class="plattform">
+            <legend class="nur-vorlesen">Plattform wählen</legend>
+            <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-web" checked>
+            <label id="geraet-browser" for="hilfe-web">Browser-Erweiterung</label>
+            <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-app">
+            <label id="geraet-app" for="hilfe-app">Android-App</label>
           </fieldset>
-          <div class="geraete" role="img" aria-label="Beispiel: TagCheck zeigt eine Anzeige als unauffällig, mit einzelnen Warnsignalen oder mit hohem Risiko.">
-            <div class="handy" aria-hidden="true">
-              <div class="handy-rahmen">
-                <div class="bild bild1" style="--stufe: #3b7a5a">
-                  <div class="app-kopf">
-                    <div class="app-zeile"><span class="app-urteil">Unauffällig<small>Fahrrad, 28 Zoll</small></span><span class="app-score">92</span></div>
-                    <div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
-                  </div>
-                  <div class="app-gruende"><p><b>+10</b>Etablierter Verkäufer mit guten Bewertungen</p><p><b>+5</b>Mindestens 5 eigene Fotos</p></div>
-                  <div class="app-fuss"><span>Zur Anzeige</span></div>
+          <div class="inhalte">
+            <div id="ablauf">
+              <div class="schritttext" aria-live="polite">
+                <ol class="schritte" aria-label="Android-App">
+                  <li><b>Anzeige öffnen</b> Wähle in der Kleinanzeigen-App ein Angebot aus.</li>
+                  <li><b>Auf „Teilen“ tippen</b> Öffne über die Anzeige das Teilen-Menü von Android.</li>
+                  <li><b>TagCheck suchen</b> Android zeigt die verfügbaren Apps. Ihre Reihenfolge kann abweichen.</li>
+                  <li><b>TagCheck auswählen</b> Tippe in der App-Liste auf TagCheck, um den Link zu übergeben.</li>
+                  <li><b>Die Prüfung startet automatisch</b> Beim ersten Start schließt du vorher noch die Einführung ab.</li>
+                  <li><b>Ergebnis lesen</b> Im Beispiel führen der niedrige Preis und wiederverwendete Inhalte zu 5 von 100 Punkten.</li>
+                </ol>
+                <ol class="schritte" aria-label="Browser-Erweiterung">
+                  <li><b>Anzeige öffnen</b> Öffne nach der Installation der Erweiterung ein Angebot auf kleinanzeigen.de.</li>
+                  <li><b>TagCheck prüft automatisch</b> Die Erweiterung liest die Anzeige beim Laden. Du musst das Symbol in der Symbolleiste nicht anklicken.</li>
+                  <li><b>Oben rechts nachsehen</b> Sobald die Anzeige lesbar ist, erscheint das Panel. Weitere Vergleiche können die Einschätzung aktualisieren.</li>
+                  <li><b>Gründe lesen</b> Im Beispiel fällt ein ähnliches Foto bei einem anderen Verkäufer auf. Der Vertrauens-Score liegt bei 65 von 100.</li>
+                </ol>
+              </div>
+              <div class="steuerung" hidden>
+                <div class="schrittwahl">
+                  <button type="button" class="zurueck"><span aria-hidden="true">←</span> Zurück</button>
+                  <output data-muster="Schritt {i} von {n}"></output>
+                  <button type="button" class="weiter">Weiter <span aria-hidden="true">→</span></button>
                 </div>
-                <div class="bild bild2" style="--stufe: #8c6418">
-                  <div class="app-kopf">
-                    <div class="app-zeile"><span class="app-urteil">Vorsicht<small>Kaffeevollautomat</small></span><span class="app-score">58</span></div>
-                    <div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
-                  </div>
-                  <div class="app-gruende"><p><b>−20</b>„Freunde und Familie“ im Text</p><p><b>−10</b>Keine Bewertungen</p><p><b>−5</b>Nur ein Foto</p></div>
-                  <div class="app-fuss"><span>Zur Anzeige</span></div>
-                </div>
-                <div class="bild bild3" style="--stufe: #b0564c">
-                  <div class="app-kopf">
-                    <div class="app-zeile"><span class="app-urteil">Hohes Risiko<small>Spielkonsole mit Zubehör</small></span><span class="app-score">40</span></div>
-                    <div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div>
-                  </div>
-                  <div class="app-gruende"><p><b>−35</b>Preis deutlich unter vergleichbaren Angeboten</p><p><b>−25</b>Fast gleicher Text bei einem anderen Verkäufer</p></div>
-                  <div class="app-fuss"><span>Zur Anzeige</span></div>
+                <div class="wiedergabe">
+                  <button type="button" class="halt" data-weiter="Fortsetzen">Pause</button>
+                  <button type="button" class="neu">Erneut abspielen</button>
                 </div>
               </div>
             </div>
-            <div class="browser" aria-hidden="true">
-              <div class="browser-leiste"><span></span><span></span><span></span><span class="adresse">kleinanzeigen.de/s-anzeige/…</span></div>
-              <div class="browser-seite">
-                <div class="platzhalter-foto"></div>
-                <div class="platzhalter-text"><span></span><span></span><span></span><span></span></div>
-                <div class="bild bild1 panel" style="--stufe: #3b7a5a">
-                  <div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Unauffällig<small>Fahrrad, 28 Zoll</small></span><span class="panel-score">92<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div>
-                  <div class="panel-karte"><p><b>+10</b>Etablierter Verkäufer mit guten Bewertungen</p><p><b>+5</b>Mindestens 5 eigene Fotos</p></div>
+            <div id="stufen">
+              <p class="wahlhilfe">Vertrauens-Score im Beispiel
+                <span class="wert" aria-live="polite">
+                  <span class="gruen">100/100</span><span class="gelb">65/100</span>
+                  <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
+                </span>
+              </p>
+              <fieldset class="auswahl">
+                <legend class="nur-vorlesen">Ampelfarbe</legend>
+                <input type="radio" name="stufe" id="fall1" checked>
+                <div class="fall">
+                  <label for="fall1">Grün<span>70–100</span></label>
+                  <h3>Unauffällig. Positive Merkmale überwiegen.</h3>
+                  <p>Ein älteres Konto mit guten Bewertungen, ein normaler Preis oder Abholung mit „Sicher bezahlen“ sprechen für ein Angebot. Grün ist trotzdem keine Garantie.</p>
                 </div>
-                <div class="bild bild2 panel" style="--stufe: #8c6418">
-                  <div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Vorsicht<small>Kaffeevollautomat</small></span><span class="panel-score">58<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div>
-                  <div class="panel-karte"><p><b>−20</b>„Freunde und Familie“ im Text</p><p><b>−10</b>Keine Bewertungen</p><p><b>−5</b>Nur ein Foto</p></div>
+                <input type="radio" name="stufe" id="fall2">
+                <div class="fall">
+                  <label for="fall2">Gelb<span>41–69</span></label>
+                  <h3>Einzelne Warnsignale. Schau genauer hin.</h3>
+                  <p>Neues Konto, nur ein Foto, „Freunde und Familie“ im Text. Dazu bekommst du konkrete Tipps, worauf du jetzt achten solltest.</p>
                 </div>
-                <div class="bild bild3 panel" style="--stufe: #b0564c">
-                  <div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Hohes Risiko<small>Spielkonsole mit Zubehör</small></span><span class="panel-score">40<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div>
-                  <div class="panel-karte"><p><b>−35</b>Preis deutlich unter vergleichbaren Angeboten</p><p><b>−25</b>Fast gleicher Text bei einem anderen Verkäufer</p></div>
+                <input type="radio" name="stufe" id="fall3">
+                <div class="fall">
+                  <label for="fall3">Rot<span>0–40</span></label>
+                  <h3>Mehrere Warnsignale. Lieber vorsichtig sein.</h3>
+                  <p>Dasselbe Foto bei einem anderen Verkäufer, der Preis weit unter Marktwert: Solche Muster kommen bei Betrug häufig vor. Nichts vorab überweisen, lieber abholen oder „Sicher bezahlen“ nutzen.</p>
                 </div>
-              </div>
+              </fieldset>
             </div>
           </div>
         </div>
-        <div class="stufen">
-          <div class="stufe stufe1">
-            <!-- Nur schmale Bildschirme: festes Gerät dieser Stufe (Kopie der Bildschirme oben) -->
-            <div class="stufe-geraet" aria-hidden="true"><div class="handy"><div class="handy-rahmen"><div class="bild" style="--stufe: #3b7a5a"><div class="app-kopf"><div class="app-zeile"><span class="app-urteil">Unauffällig<small>Fahrrad, 28 Zoll</small></span><span class="app-score">92</span></div><div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="app-gruende"><p><b>+10</b>Etablierter Verkäufer mit guten Bewertungen</p><p><b>+5</b>Mindestens 5 eigene Fotos</p></div><div class="app-fuss"><span>Zur Anzeige</span></div></div></div></div><div class="browser"><div class="browser-leiste"><span></span><span></span><span></span><span class="adresse">kleinanzeigen.de/s-anzeige/…</span></div><div class="browser-seite"><div class="platzhalter-foto"></div><div class="platzhalter-text"><span></span><span></span><span></span><span></span></div><div class="bild panel" style="--stufe: #3b7a5a"><div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Unauffällig<small>Fahrrad, 28 Zoll</small></span><span class="panel-score">92<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="panel-karte"><p><b>+10</b>Etablierter Verkäufer mit guten Bewertungen</p><p><b>+5</b>Mindestens 5 eigene Fotos</p></div></div></div></div></div>
-            <p class="stufe-name gruen">Grün</p>
-            <h3>Unauffällig.<br>Keine Warnsignale gefunden.</h3>
-            <p>Altes Konto, gute Bewertungen, normaler Preis: TagCheck zeigt dir auch, was für eine Anzeige spricht. Eine Garantie ist Grün trotzdem nicht.</p>
+        <div class="medien">
+          <div class="hilfebild" aria-hidden="true">
+            <div class="teilen">
+              <div class="auszug">
+                <p>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14l4-4M7 11l-2 2a4 4 0 0 0 6 6l2-2m4-4 2-2a4 4 0 0 0-6-6l-2 2"/></svg>
+                  <span>https://www.kleinanzeigen.de/s-anzeige/…</span>
+                </p>
+                <div class="kopie">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M5 17H3V3h13v2"/></svg>
+                  Kopieren
+                </div>
+                <div class="ziele">
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><path fill="#3275df" d="M6 9Q6 6 9 6H23Q26 6 26 9V20Q26 23 23 23H12L6 27Z"/><path d="M10 13h12M10 17h8" stroke="white" stroke-width="2"/></svg>Messages</span>
+                  <span><img src="assets/produkt/ic_launcher_round.png" alt="">TagCheck</span>
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><g fill="none" stroke-width="4"><path d="M7 23V10" stroke="#4285f4"/><path d="M25 23V10" stroke="#34a853"/><path d="M6 10l10 8 10-8" stroke="#e94335"/></g></svg>Gmail</span>
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#3267cf"/><path d="M10 10l12 12-6 5V5l6 5-12 12" fill="none" stroke="white" stroke-width="2"/></svg>Bluetooth</span>
+                </div>
+              </div>
+            </div>
+            <div class="laden-app"><b>TagCheck</b><p>Anzeige wird geladen …</p></div>
           </div>
-          <div class="stufe stufe2">
-            <!-- Nur schmale Bildschirme: festes Gerät dieser Stufe (Kopie der Bildschirme oben) -->
-            <div class="stufe-geraet" aria-hidden="true"><div class="handy"><div class="handy-rahmen"><div class="bild" style="--stufe: #8c6418"><div class="app-kopf"><div class="app-zeile"><span class="app-urteil">Vorsicht<small>Kaffeevollautomat</small></span><span class="app-score">58</span></div><div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="app-gruende"><p><b>−20</b>„Freunde und Familie“ im Text</p><p><b>−10</b>Keine Bewertungen</p><p><b>−5</b>Nur ein Foto</p></div><div class="app-fuss"><span>Zur Anzeige</span></div></div></div></div><div class="browser"><div class="browser-leiste"><span></span><span></span><span></span><span class="adresse">kleinanzeigen.de/s-anzeige/…</span></div><div class="browser-seite"><div class="platzhalter-foto"></div><div class="platzhalter-text"><span></span><span></span><span></span><span></span></div><div class="bild panel" style="--stufe: #8c6418"><div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Vorsicht<small>Kaffeevollautomat</small></span><span class="panel-score">58<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="panel-karte"><p><b>−20</b>„Freunde und Familie“ im Text</p><p><b>−10</b>Keine Bewertungen</p><p><b>−5</b>Nur ein Foto</p></div></div></div></div></div>
-            <p class="stufe-name gelb">Gelb</p>
-            <h3>Einzelne Warnsignale.<br>Schau genauer hin.</h3>
-            <p>Neues Konto, nur ein Foto, „Freunde und Familie“ im Text. Dazu bekommst du konkrete Tipps, worauf du jetzt achten solltest.</p>
-          </div>
-          <div class="stufe stufe3">
-            <!-- Nur schmale Bildschirme: festes Gerät dieser Stufe (Kopie der Bildschirme oben) -->
-            <div class="stufe-geraet" aria-hidden="true"><div class="handy"><div class="handy-rahmen"><div class="bild" style="--stufe: #b0564c"><div class="app-kopf"><div class="app-zeile"><span class="app-urteil">Hohes Risiko<small>Spielkonsole mit Zubehör</small></span><span class="app-score">40</span></div><div class="app-frage"><span>Stimmt die Einschätzung?</span><span class="app-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="app-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="app-gruende"><p><b>−35</b>Preis deutlich unter vergleichbaren Angeboten</p><p><b>−25</b>Fast gleicher Text bei einem anderen Verkäufer</p></div><div class="app-fuss"><span>Zur Anzeige</span></div></div></div></div><div class="browser"><div class="browser-leiste"><span></span><span></span><span></span><span class="adresse">kleinanzeigen.de/s-anzeige/…</span></div><div class="browser-seite"><div class="platzhalter-foto"></div><div class="platzhalter-text"><span></span><span></span><span></span><span></span></div><div class="bild panel" style="--stufe: #b0564c"><div class="panel-kopf"><span class="panel-marke">TagCheck<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></span><span class="panel-zeile"><span class="panel-urteil">Hohes Risiko<small>Spielkonsole mit Zubehör</small></span><span class="panel-score">40<small>/100</small></span></span><div class="panel-frage"><span>Stimmt das?</span><span class="panel-knopf ja"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span class="panel-knopf nein"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span></div></div><div class="panel-karte"><p><b>−35</b>Preis deutlich unter vergleichbaren Angeboten</p><p><b>−25</b>Fast gleicher Text bei einem anderen Verkäufer</p></div></div></div></div></div>
-            <p class="stufe-name rot">Rot</p>
-            <h3>Mehrere Warnsignale.<br>Lieber vorsichtig sein.</h3>
-            <p>Dasselbe Foto bei einem anderen Verkäufer, der Preis weit unter Marktwert: Solche Muster kommen bei Betrug häufig vor. Nichts vorab überweisen, lieber abholen oder „Sicher bezahlen“ nutzen.</p>
+          <div class="produkt">
+            <div class="bilder">
+              <a href="assets/produkt/screenshot-2-gruen.png" class="app beispiel1" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-2-gruen.png" alt="App-Beispiel vergrößern · 1"></span></span></span></a>
+              <a href="assets/produkt/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/1-gruen.png" alt="Browser-Beispiel vergrößern · 1"></a>
+              <a href="assets/produkt/screenshot-3-gelb.png" class="app beispiel2" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-3-gelb.png" alt="App-Beispiel vergrößern · 2"></span></span></span></a>
+              <a href="assets/produkt/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/2-gelb.png" alt="Browser-Beispiel vergrößern · 2"></a>
+              <a href="assets/produkt/screenshot-4-rot.png" class="app beispiel3" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-4-rot.png" alt="App-Beispiel vergrößern · 3"></span></span></span></a>
+              <a href="assets/produkt/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/3-rot.png" alt="Browser-Beispiel vergrößern · 3"></a>
+            </div>
+            <small>Produktansichten · Zum Vergrößern antippen</small>
           </div>
         </div>
       </div>
-    </section>
-
-    <section id="installieren" class="abschnitt einblenden">
-      <h2>In einer Minute startklar</h2>
-      <p class="einleitung-klein">Am Computer als Browser-Erweiterung, unterwegs als Android-App.</p>
-      <div class="zwei">
-        <div class="karte gross">
-          <h3 class="mit-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Browser-Erweiterung</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Store öffnen</b><span>Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Anzeige öffnen</b><span>Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li>
+      <p class="grenze">Automatische Einschätzung – kein Beweis.</p>
+      <div class="auswertung">
+        <details>
+          <summary>Wie entsteht der Vertrauens-Score?</summary>
+          <p class="einleitung-klein">Der Vertrauens-Score beginnt bei 100. Warnsignale kosten Punkte. Ein etabliertes Konto mit guten Bewertungen oder Abholung mit „Sicher bezahlen“ können je nach Angebot Punkte zurückbringen.</p>
+          <p class="einleitung-klein"><b>28-Zoll-Fahrrad · 92/100.</b> Für das Angebot sprechen unter anderem ein etablierter Verkäufer mit guten Bewertungen (+10) und mindestens fünf eigene Fotos (+5).</p>
+          <p class="einleitung-klein"><b>Kaffeevollautomat · 58/100.</b> Zu den Warnsignalen zählen die Bitte um Zahlung per PayPal „Freunde und Familie“ (−20), fehlende Bewertungen (−10) und nur ein Foto (−5).</p>
+        </details>
+        <details>
+          <summary>Android · Warum 5 von 100?</summary>
+          <ol>
+            <li><b>Eine Konsole für 35 €</b><p>Öffne die Anzeige in Kleinanzeigen und wähle „Teilen“ und dann „TagCheck“. Die App prüft das Angebot.</p></li>
+            <li><b>Ein Drittel des Preises</b><p>Vergleichbare Angebote liegen im Mittel bei 105 €. Für die gebrauchte Konsole verlangt der Anbieter nur 35 €. Das kostet hier 35 Punkte.</p></li>
+            <li><b>Fast derselbe Text</b><p>Die Beschreibung stimmt fast vollständig mit der eines anderen Verkäufers überein. Dafür zieht TagCheck 25 Punkte ab.</p></li>
+            <li><b>Wer verkauft die Konsole?</b><p>TagCheck berücksichtigt Kontoalter und Bewertungen. Das private Konto ist seit über einem Jahr aktiv. Hier ergibt sich kein weiterer Abzug.</p></li>
+            <li><b>Ein ähnliches Foto</b><p>Ein anderer Verkäufer hat ein sehr ähnliches Foto schon früher verwendet. Das ergibt hier 35 Punkte Abzug. Die Ähnlichkeit allein beweist keine Kopie.</p></li>
+            <li><b>Hohes Risiko · 5 von 100</b><p>Preis, Text und Foto kosten zusammen 95 Punkte. Die guten Bewertungen heben die Warnsignale nicht auf. Prüfe die verlinkten Angebote und überweise nichts vorab.</p></li>
           </ol>
-        </div>
-        <div class="karte gross">
-          <h3 class="mit-symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>Android-App</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span><!-- android:schritt -->Während des Tests über den Play-Store-Test weiter unten, danach direkt im Play Store.<!-- /android:schritt --></span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Anzeige teilen</b><span>In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>TagCheck wählen</b><span>In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li>
+          <nav>
+            <a href="assets/produkt/screenshot-4-rot.png" target="_blank" rel="noopener noreferrer">Originalansicht ↗</a>
+            <a href="#am-rechner">Zum Browser ↓</a>
+          </nav>
+        </details>
+        <details id="am-rechner">
+          <summary>Browser · Warum 65 von 100?</summary>
+          <ol>
+            <li><b>Anzeige am PC öffnen</b><p>Ein Smartphone für 280 € auf kleinanzeigen.de. Die Browser-Erweiterung startet die Prüfung automatisch.</p></li>
+            <li><b>Reicht der Vergleich?</b><p>Nur ein anderes Angebot passt zum Smartphone. Das reicht für einen verlässlichen Preisvergleich nicht aus. Der Preis bleibt ohne Abzug.</p></li>
+            <li><b>Was steht im Text?</b><p>Die Beschreibung nennt Speicher und Versand. TagCheck findet hier weder Zeitdruck noch eine Forderung nach Vorkasse.</p></li>
+            <li><b>Das Konto einordnen</b><p>Das Konto besteht seit 2025 und hat gute Bewertungen. Ein ganz neues Konto ohne Bewertungen wäre auffälliger.</p></li>
+            <li><b>Bilder abgleichen</b><p>Ein ähnliches Bild taucht bei einem anderen Verkäufer auf. Das kostet in diesem Beispiel 35 Punkte. Ähnlichkeit allein beweist keine Kopie. Vergleiche beide Angebote und die Orte.</p></li>
+            <li><b>Vorsicht · 65 von 100</b><p>Im Panel siehst du den Abzug und den Link zum anderen Angebot. Preis, Text und Konto führen hier zu keinem weiteren Abzug. Gelb ist kein Betrugsbeweis.</p></li>
           </ol>
-        </div>
+          <nav>
+            <a href="assets/produkt/2-gelb.png" target="_blank" rel="noopener noreferrer">Originalansicht ↗</a>
+            <a href="#ampel">Zur Ampel ↓</a>
+          </nav>
+        </details>
       </div>
-      <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="app.html">Android-App Schritt für Schritt</a>.</p>
     </section>
-
-    <section id="pruefungen" class="abschnitt einblenden">
-      <h2>Was TagCheck prüft</h2>
+    <section id="pruefungen" class="abschnitt">
+      <div><h2>Was TagCheck prüft</h2>
       <p class="einleitung-klein">Die Regeln stammen aus echten Betrugsfällen und decken fünf Bereiche ab.</p>
+      </div>
       <div class="raster">
-        <div class="karte"><h3>Preis</h3><p>Vergleicht mit ähnlichen Angeboten und warnt, wenn der Preis deutlich unter dem Marktpreis liegt. Bei Neuware strenger, bei Defektem gar nicht.</p></div>
-        <div class="karte"><h3>Fotos</h3><p>Findet dasselbe Foto bei anderen Verkäufern und erkennt reine Herstellerbilder. Rückwärts-Bildersuche mit einem Klick.</p></div>
-        <div class="karte"><h3>Text</h3><p>Vorkasse, „Freunde und Familie“, Kontaktdaten, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen und kopierte Textbausteine.</p></div>
-        <div class="karte"><h3>Verkäufer</h3><p>Sehr junge Konten ohne Bewertungen, allgemeine Namen wie „Privat“ und Anzeichen für gehackte Konten.</p></div>
-        <div class="karte"><h3>Entlastendes</h3><p>Lange online, Preis gesenkt, viele eigene Fotos, etablierte Verkäufer und Abholung mit „Sicher bezahlen“ sprechen für die Anzeige.</p></div>
+        <details open><summary>Preis</summary><p>Vergleicht mit ähnlichen Angeboten und warnt, wenn der Preis deutlich unter dem Marktpreis liegt. Bei Neuware strenger, bei Defektem gar nicht.</p></details>
+        <details><summary>Text</summary><p>Vorkasse, „Freunde und Familie“, Kontaktdaten, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen und kopierte Textbausteine.</p></details>
+        <details><summary>Verkäufer</summary><p>Sehr junge Konten ohne Bewertungen, allgemeine Namen wie „Privat“ und Anzeichen für gehackte Konten.</p></details>
+        <details><summary>Fotos</summary><p>Sucht nach ähnlichen Fotos bei anderen Verkäufern und nach Hinweisen auf Herstellerbilder. Ähnlichkeit allein belegt keine Kopie. Rückwärts-Bildersuche mit einem Klick.</p></details>
+        <details><summary>Entlastendes</summary><p>Lange online, Preis gesenkt, viele eigene Fotos, etablierte Verkäufer und Abholung mit „Sicher bezahlen“ sprechen für die Anzeige.</p></details>
       </div>
     </section>
-
-    <section id="link" class="abschnitt einblenden">
+    <section id="link" class="abschnitt">
       <div class="zwei mittig">
         <div>
           <p class="stufe-name blau">Neu in der App</p>
           <h2>„Zahlung erhalten – hier bestätigen“?</h2>
-          <p class="einleitung-klein">Teile den Link aus dem Chat mit TagCheck. Die App erkennt nachgemachte Kleinanzeigen-Seiten sofort – ohne den Link zu öffnen.</p>
+          <p class="einleitung-klein">Teile den Link aus dem Chat mit TagCheck. Die App prüft die Adresse auf Hinweise auf eine nachgemachte Kleinanzeigen-Seite – ohne den Link zu öffnen.</p>
         </div>
         <div class="chat" aria-label="Beispiel einer Chat-Nachricht mit Warnung" role="img">
           <p class="chat-nachricht" aria-hidden="true">Habe bezahlt! Bestätige hier den Empfang: kleinanzeigen-zahlung-de.com/empfang</p>
@@ -217,8 +302,7 @@
         </div>
       </div>
     </section>
-
-    <section id="datenschutz" class="band-dunkel einblenden">
+    <section id="datenschutz" class="band-dunkel">
       <div class="abschnitt">
         <h2>Datenschutz in einfachen Worten</h2>
         <p class="einleitung-klein">TagCheck arbeitet fast komplett auf deinem Gerät. Für den Abgleich mit anderen Anzeigen braucht es nur Prüfsummen.</p>
@@ -243,15 +327,14 @@
             </ul>
           </div>
         </div>
-        <p class="nachsatz">Kein Konto, keine Werbung, keine Cookies. Gespeicherte Prüfsummen werden nach 365 Tagen gelöscht, und mit „Anonyme Hashes teilen“ in den Einstellungen schaltest du das Speichern ganz ab. Alle Einzelheiten stehen in der <a href="datenschutz.html#de">Datenschutzerklärung</a>. Der <a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Quellcode</a> ist öffentlich – wer mag, kann nachsehen, was TagCheck tut.</p>
+        <p class="nachsatz">Kein Konto, keine Werbung, keine Cookies. Gespeicherte Prüfsummen werden nach 365 Tagen gelöscht, und mit „Anonyme Hashes teilen“ in den Einstellungen schaltest du das Speichern ganz ab. Alle Einzelheiten stehen in der <a href="datenschutz.html#de" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a>. Der <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">Quellcode</a> ist öffentlich – wer mag, kann nachsehen, was TagCheck tut.</p>
       </div>
     </section>
-
-    <!-- tester:abschnitt --><section id="tester" class="abschnitt einblenden">
+    <!-- tester:abschnitt --><section id="tester" class="abschnitt">
       <div class="tester-flaeche">
         <div class="tester-links">
           <div>
-            <p class="stufe-name gruen-dunkel"><span class="live" aria-hidden="true"></span>Play-Store-Test läuft</p>
+            <p class="stufe-name gruen-dunkel">Play-Store-Test läuft</p>
             <h2>Android-Tester gesucht</h2>
             <p class="einleitung-klein">Bevor TagCheck öffentlich in den Play Store darf, läuft die App 14 Tage im geschlossenen Test. So bist du dabei:</p>
           </div>
@@ -273,26 +356,49 @@
             <label for="tester-adresse">1 · E-Mail-Adresse deines Google-Kontos</label>
             <input id="tester-adresse" name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
             <div class="tester-falle" hidden aria-hidden="true" style="display:none"><label for="tester-homepage">Bitte leer lassen</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
-            <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>Ich bin einverstanden, dass meine Adresse für den Test an Google (Play Console) weitergegeben und nach dem Test gelöscht wird. (<a href="datenschutz.html#de">Datenschutzerklärung</a>)</span></label>
+            <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>Ich bin einverstanden, dass meine Adresse für den Test an Google (Play Console) weitergegeben und nach dem Test gelöscht wird. (<a href="datenschutz.html#de" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a>)</span></label>
             <button class="knopf dunkel" type="submit">Als Tester eintragen</button>
           </form>
           <div class="freigeschaltet">
             <b>3 · Schon freigeschaltet?</b>
             <span>Dann hast du eine E-Mail mit der Anleitung bekommen. Schau zur Not auch im Spam-Ordner nach.</span>
-            <!-- playtest --><a class="knopf play" href="https://play.google.com/apps/testing/info.tagcheck.app" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>Testversion im Play Store laden</a><!-- /playtest -->
+            <!-- playtest --><a class="knopf play" href="https://play.google.com/apps/testing/info.tagcheck.app" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>Testversion im Play Store laden</a><!-- /playtest -->
             <small>Klappt erst nach der Freischaltung. Vorher zeigt Google „Seite nicht gefunden“ – dann einfach auf die E-Mail warten.</small>
           </div>
         </div>
       </div>
     </section><!-- /tester:abschnitt -->
-
-    <section id="faq" class="abschnitt schmal einblenden">
-      <!-- Alter Anker: bestehende Links auf #fragen funktionieren weiter -->
+    <section id="faq" class="abschnitt schmal">
       <span id="fragen" class="anker"></span>
       <h2>Häufige Fragen</h2>
+      <details class="anleitung">
+        <summary>Installation Schritt für Schritt</summary>
+        <p class="einleitung-klein">Am Computer als Browser-Erweiterung, unterwegs als Android-App.</p>
+        <div class="zwei">
+        <div class="karte gross">
+          <h3 class="mit-symbol">Browser-Erweiterung</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Store öffnen</b><span>Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>Anzeige öffnen</b><span>Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li>
+          </ol>
+        </div>
+        <div class="karte gross">
+          <h3 class="mit-symbol">Android-App</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span><!-- android:schritt -->Während des Tests über den Play-Store-Test weiter oben, danach direkt im Play Store.<!-- /android:schritt --></span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Anzeige teilen</b><span>In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>TagCheck wählen</b><span>In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li>
+          </ol>
+        </div>
+      </div>
+        <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a><!-- tester:hinweis --> · <a href="#tester">Android-App im Play Store testen</a><!-- /tester:hinweis --></p>
+        <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
+        <p><a href="#neu">Aktuelle Änderungen im Überblick</a></p>
+      </details>
       <details>
         <summary>Kostet das was?</summary>
-        <p>Nein. TagCheck ist kostenlos, ohne Werbung und ohne Abo. Wer mag, kann das Projekt mit einem <a href="https://ko-fi.com/tagcheck" rel="noopener">Kaffee unterstützen</a>.</p>
+        <p>Nein. TagCheck ist kostenlos, ohne Werbung und ohne Abo. Wer mag, kann das Projekt mit einem <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer">Kaffee unterstützen</a>.</p>
       </details>
       <details>
         <summary>Ist eine rote Ampel ein Beweis für Betrug?</summary>
@@ -300,19 +406,19 @@
       </details>
       <details>
         <summary>Welche Browser werden unterstützt?</summary>
-        <p>Chrome und Edge (beide über den Chrome Web Store) sowie Firefox, jeweils am Computer. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p>
+        <p>Chrome und Edge (beide über den Chrome Web Store) sowie Firefox, jeweils am Computer. Die Erweiterung gibt es auch für Firefox auf Android. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p>
       </details>
       <details id="frage-chrome">
         <summary>Chrome warnt beim Installieren, die Erweiterung sei nicht vertrauenswürdig. Ist das gefährlich?</summary>
-        <p>Nein. Diese Warnung zeigt Chrome nur bei eingeschaltetem „Erweitertem Safe Browsing“, und zwar für Erweiterungen neuer Entwickler, bis sie eine Weile im Store sind. Sie bedeutet nicht, dass etwas gefunden wurde. TagCheck wurde von Google geprüft und freigegeben, der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check">öffentlich auf GitHub</a>. Mit „Trotzdem installieren“ geht es weiter.</p>
+        <p>Nein. Diese Warnung zeigt Chrome nur bei eingeschaltetem „Erweitertem Safe Browsing“, und zwar für Erweiterungen neuer Entwickler, bis sie eine Weile im Store sind. Sie bedeutet nicht, dass etwas gefunden wurde. TagCheck wurde von Google geprüft und freigegeben, der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Trotzdem installieren“ geht es weiter.</p>
       </details>
       <details>
         <summary>Funktioniert TagCheck auf dem Handy?</summary>
-        <p>Auf Android ja: Mit der TagCheck-App<!-- beta:wort --> (Beta)<!-- /beta:wort --> schickst du eine Anzeige aus der Kleinanzeigen-App über „Teilen → TagCheck“ zur Prüfung. <a href="app.html">So installierst du sie</a>. Für das iPhone gibt es TagCheck noch nicht.</p>
+        <p>Auf Android ja: Mit der TagCheck-App<!-- beta:wort --> (Beta)<!-- /beta:wort --> schickst du eine Anzeige aus der Kleinanzeigen-App über „Teilen → TagCheck“ zur Prüfung. <a href="app.html" target="_blank" rel="noopener noreferrer">So installierst du sie</a>. Für das iPhone gibt es TagCheck noch nicht.</p>
       </details>
       <details>
         <summary>Google Play Protect blockiert die Android-App. Ist das gefährlich?</summary>
-        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html">Anleitung</a>).</p>
+        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk" target="_blank" rel="noopener noreferrer">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html" target="_blank" rel="noopener noreferrer">Anleitung</a>).</p>
       </details>
       <details>
         <summary>Ist TagCheck von Kleinanzeigen?</summary>
@@ -323,8 +429,7 @@
         <p>Tippe oben im Ergebnis auf „Falsch bewertet“, wähle „zu streng“, „zu mild“ oder „sonstiges“ und schreib auf Wunsch kurz dazu, was nicht stimmt. Die Anzeigedaten werden dabei zur Prüfung mitgesendet. Eine Mail an <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> geht auch. Jede Meldung wird angesehen und hilft, die Regeln besser zu machen.</p>
       </details>
     </section>
-
-    <section id="neu" class="abschnitt schmal einblenden">
+    <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
         <summary><span class="neu-titel">Was ist neu?<small>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --></small></span></summary>
         <!-- neu:punkte --><ul>
@@ -334,32 +439,24 @@
           <li>Du siehst jetzt genauer, ob passende Angebote fehlen oder der Preisvergleich gerade nicht verfügbar ist.</li>
           <li>Für die Entwicklung von TagCheck sind wir von Claude Code auf OpenAI Codex umgestiegen.</li>
         </ul><!-- /neu:punkte -->
-        <p><a href="neu.html">Alle Änderungen ansehen</a></p>
+        <p><a href="neu.html" target="_blank" rel="noopener noreferrer">Alle Änderungen ansehen</a></p>
       </details>
     </section>
-
-    <section class="abschnitt schluss einblenden">
-      <h2>Bei der nächsten Anzeige dabei.</h2>
-      <div class="knoepfe">
-        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm">Für Chrome &amp; Edge</a>
-        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/">Für Firefox</a>
-        <!-- android --><a class="knopf hell" href="#tester">Android-App</a><!-- /android -->
-      </div>
-      <p class="fakten">Automatische Einschätzung – kein Beweis.</p>
-    </section>
   </main>
-
-  <a class="nach-oben" href="#oben" aria-label="Nach oben"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></a>
 
   <footer class="fuss">
     <span>TagCheck · privates Projekt, keine Verbindung zu Kleinanzeigen</span>
     <nav aria-label="Weitere Seiten">
-      <a href="neu.html">Was ist neu?</a>
-      <a href="https://ko-fi.com/tagcheck" rel="noopener">Projekt unterstützen</a>
-      <a href="datenschutz.html#de">Datenschutz</a>
-      <a href="impressum.html#de">Impressum</a>
-      <a href="https://github.com/schmutzskuz/anzeigen-check" rel="noopener">Quellcode auf GitHub</a>
+      <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu?</a>
+      <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer">Projekt unterstützen</a>
+      <a href="datenschutz.html#de" target="_blank" rel="noopener noreferrer">Datenschutz</a>
+      <a href="impressum.html#de" target="_blank" rel="noopener noreferrer">Impressum</a>
+      <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">Quellcode auf GitHub</a>
+      <a href="#oben">Nach oben ↑</a>
     </nav>
   </footer>
+  <button class="nach-oben" type="button" aria-label="Nach oben" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
 </body>
 </html>

@@ -23,7 +23,11 @@ for (const seite of SEITEN) {
   pruefe(`${seite}: APK-Link mit Version`, html.includes(`href="${APK}"`), true);
   const alteLinks = [...html.matchAll(/https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/[^"]+/g)].map((m) => m[0]).filter((url) => url !== APK);
   pruefe(`${seite}: kein alter APK-Link`, [alteLinks, /tagcheck\.apk/.test(html)], [[], false]);
-  pruefe(`${seite}: kein Skript`, /<script/i.test(html), false);
+  const skripte = html.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  const basis = deutsch ? '' : '../';
+  pruefe(`${seite}: nur das freigegebene lokale Startskript`, skripte, seite.endsWith('index.html')
+    ? [`<script defer src="${basis}start.js?v=${HILFE.backendVersion()}"></script>`] : []);
+  pruefe(`${seite}: keine Inline-Ereignisse oder Skriptlinks`, /\son\w+\s*=|(?:href|src)="javascript:/i.test(html), false);
   const fremd = [...html.matchAll(/<(?:img|link|source|iframe)\b[^>]*?(?:src|href)="(https?:\/\/[^"]+)"[^>]*>/g)]
     .filter((m) => !/rel="(canonical|alternate)"/.test(m[0])).map((m) => m[1]);
   pruefe(`${seite}: keine fremden Ressourcen`, fremd, []);
@@ -57,10 +61,18 @@ for (const [seite, hilfe] of [['index.html', 'app.html'], ['en/index.html', 'app
   pruefe(`${seite}: Link zur Hilfeseite`, html.includes(`href="${hilfe}"`), true);
   pruefe(`${seite}: Hinweis unbekannte Quellen`, /unbekannten Quellen erlauben|allow installation from unknown sources/.test(html), true);
   const androidZiel = version.testerBanner ? '#tester' : (version.playStoreUrl || 'app.html');
-  const knoepfe = [...html.matchAll(/<div class="knoepfe">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  pruefe(`${seite}: zweimal Chrome, Firefox und Android-App (${androidZiel}), ohne Versionsnummer`,
-    knoepfe.map((k) => [/Chrome &amp; Edge/.test(k), /Firefox/.test(k), k.includes(`<!-- android --><a class="knopf hell" href="${androidZiel}">`), /version|\d+\.\d+\.\d+/i.test(k.replace(/<!--[\s\S]*?-->/g, ''))]),
-    [[true, true, true, false], [true, true, true, false]]);
+  const start = html.match(/<div class="start" id="installieren">([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const links = [...start.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
+  pruefe(`${seite}: drei direkte Installationsziele im Einstieg`, links,
+    ['https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm',
+      'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/', androidZiel]);
+  pruefe(`${seite}: Beta und Versionen separat, keine doppelten Installationsbereiche`,
+    [/version|\d+\.\d+\.\d+/i.test(start), (html.match(/id="installieren"/g) ?? []).length, html.includes('class="anleitung"')], [false, 1, true]);
+  const falsch = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)].filter(([tag, ziel]) => {
+    const intern = /^(#|mailto:|\.\.?\/$|en\/$)/.test(ziel);
+    return intern ? tag.includes('target=') : !tag.includes('target="_blank" rel="noopener noreferrer"');
+  });
+  pruefe(`${seite}: interne Navigation und sichere neue Tabs`, falsch, []);
 }
 pruefe('FAQ deutsch angepasst', [/Auf Android ja/.test(inhalt['index.html']), /iPhone gibt es TagCheck noch nicht/.test(inhalt['index.html']), /Browser auf dem Handy werden bisher nicht/.test(inhalt['index.html'])], [true, true, false]);
 pruefe('FAQ englisch angepasst', [/On Android, yes/.test(inhalt['en/index.html']), /no TagCheck for the iPhone yet/.test(inhalt['en/index.html'])], [true, true]);
@@ -89,7 +101,7 @@ for (const seite of ['index.html', 'en/index.html']) {
   const zeile = anker(kopf.match(/<nav class="menue-zeile"[\s\S]*?<\/nav>/)?.[0] ?? '');
   const handy = anker(kopf.match(/<details class="menue-klapp">[\s\S]*?<\/details>/)?.[0] ?? '');
   pruefe(`${seite}: Menü-Anker vorhanden`, zeile.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(zeile.length === 6 ? [] : ["Anzahl"]), []);
-  pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.join(), true, true]);
+  pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.sort().join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.sort().join(), true, true]);
 }
 
 // Play-Protect-Warnung: Schritt in der Installationsanleitung und FAQ-Eintrag (mit Link zum Quellcode)
@@ -141,7 +153,8 @@ const webVersion = fs.readFileSync(path.join(HILFE.WURZEL, 'backend/public/api.p
 for (const seite of [...SEITEN, ...NEU]) {
   const links = [...inhalt[seite].matchAll(/<link\b[^>]*?href="([^"]+[.]css[^"]*)"/g)].map((m) => m[1]);
   const stil = seite.endsWith('index.html') ? 'start.css' : 'style.css';
-  pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.length > 0 && links.every((l) => l.endsWith(`${stil}?v=${webVersion}`)), true);
+  pruefe(`${seite}: Stil-Adresse mit ?v=<Webseiten-Version>`, links.join() === (seite.endsWith('index.html') ? [stil, 'produkt.css'] : [stil])
+    .map(name => (seite.startsWith('en/') ? '../' : '') + name + '?v=' + webVersion).join(), true);
 }
 const htaccess = fs.readFileSync(path.join(WEB, '.htaccess'), 'utf8');
 pruefe('.htaccess: no-cache für css, js und html sowie die Versionsdatei', [/<FilesMatch "\\.\(css\|js\|html\)\$">[\s\S]*Cache-Control "no-cache"/.test(htaccess), htaccess.includes('<Files "app-version.json">')], [true, true]);
@@ -160,13 +173,13 @@ for (const seite of ['app.html', 'en/app.html']) {
 const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
 pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
 
-// Version als zweite Zeile in jedem Download-Knopf, keine Versionszeile darunter
+// Versionen und Neuigkeiten im Einstieg und in der aufklappbaren Übersicht
 for (const [seite, wort] of [['index.html', 'Erweiterung'], ['en/index.html', 'Extension']]) {
   const html = inhalt[seite];
-  const zeile = html.match(/<p class="versionen">([\s\S]*?)<\/p>/)?.[1] ?? '';
+  const zeile = html.match(/<div class="versionen"><span>([\s\S]*?)<\/div>/)?.[1] ?? '';
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
   const soll = [['erweiterung', manifest.version], ['app', version.versionName]];
-  pruefe(`${seite}: Versionszeile „${wort} X · App Y · …“ mit Link auf #neu`, [nummern(zeile), zeile.startsWith(`${wort} `), zeile.includes('href="#neu"')], [soll, true, true]);
+  pruefe(`${seite}: Versionszeile „${wort} X · App Y · …“ mit Link auf neu.html`, [nummern(zeile), zeile.startsWith(`${wort} `), zeile.includes('href="neu.html"')], [soll, true, true]);
   const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
   pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, soll, true]);
 }
@@ -178,14 +191,14 @@ for (const [seite, link, knoepfe] of [['app.html', 'Was ist neu?', 1], ['en/app.
   pruefe(`${seite}: keine Versionszeile unter den Knöpfen, „${link}“ als Hinweis`, [/class="versionen"/.test(html), html.includes(`<p class="hinweis"><a href="neu.html">${link}</a></p>`)], [false, true]);
 }
 const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
-// Neuester Abschnitt mit Nutzer-Liste (reine Webseiten- oder Technik-Einträge haben keine)
+// Der neueste Eintrag kann auch ausschließlich die Webseite betreffen.
 const neuester = changelog.split(/^## /m).slice(1).find((a) => a.includes('\n### Für Nutzer\n'))
   .match(/^(.*?) – /)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');
 for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], ['en/neu.html', '### For users', true]]) {
   const html = inhalt[seite];
   pruefe(`${seite}: erzeugt, kein Skript, keine fremden Ressourcen`, [html.includes('Erzeugt von build.mjs aus CHANGELOG.md'), /<script/i.test(html), /<(?:img|link)\b[^>]*?(?:src|href)="https?:\/\/(?!tagcheck\.info)/.test(html)], [true, false, false]);
   pruefe(`${seite}: ein Eintrag je Abschnitt mit "${kopf}"`, [...html.matchAll(/<article class="neu-eintrag">/g)].length, changelog.split(`\n${kopf}\n`).length - 1);
-  pruefe(`${seite}: neueste Version zuerst`, html.match(/<h2>(.*?)<\/h2>/)?.[1], englisch ? neuester.replace('Erweiterung', 'Extension') : neuester);
+  pruefe(`${seite}: neueste Version zuerst`, html.match(/<h2>(.*?)<\/h2>/)?.[1], neuester ? (englisch ? neuester.replace('Erweiterung', 'Extension') : neuester) : (englisch ? 'Website' : 'Webseite'));
   pruefe(`${seite}: keine Technik (Backend, Code)`, /Backend|schema\.sql|<code>/.test(html), false);
   pruefe(`${seite}: Versionen, ohne Link auf sich`, [html.includes(`<p class="versionen">`), /href="neu\.html"/.test(html.split('<main>')[1])], [true, false]);
 }
@@ -212,9 +225,9 @@ const startCss = fs.readFileSync(path.join(WEB, 'start.css'), 'utf8');
 for (const [seite, sprache] of [['index.html', 'de'], ['en/index.html', 'en']]) {
   const html = inhalt[seite];
   const sichtbar = html.replace(/<template data-tester>[\s\S]*?<\/template>/g, '');
-  // Play-Store-Test: Kachel, Abschnitt und Menüpunkt folgen testerBanner (aus = in <template>, nie angezeigt)
-  pruefe(`${seite}: Test-Kachel, Abschnitt #tester und Menüpunkt ${version.testerBanner ? 'sichtbar' : 'ausgeblendet'}`,
-    [sichtbar.includes('class="test-kachel"'), sichtbar.includes('<section id="tester"'), /<nav[\s\S]*?href="#tester"[\s\S]*?<\/nav>/.test(sichtbar.match(/<header[\s\S]*?<\/header>/)[0])],
+  // Play-Store-Test: Hinweis, Abschnitt und Menüpunkt folgen testerBanner (aus = in <template>, nie angezeigt)
+  pruefe(`${seite}: Testhinweis, Abschnitt #tester und Menüpunkt ${version.testerBanner ? 'sichtbar' : 'ausgeblendet'}`,
+    [/<!-- tester:hinweis -->.*?href="#tester"/.test(sichtbar), sichtbar.includes('<section id="tester"'), /<nav[\s\S]*?href="#tester"[\s\S]*?<\/nav>/.test(sichtbar.match(/<header[\s\S]*?<\/header>/)[0])],
     [version.testerBanner, version.testerBanner, version.testerBanner]);
   // Formular der Startseite: gleicher Endpunkt, Rücksprung auf die Startseite
   const formular = html.slice(html.indexOf('<form class="tester-form"'), html.indexOf('</form>'));
@@ -230,17 +243,21 @@ for (const [seite, sprache] of [['index.html', 'de'], ['en/index.html', 'en']]) 
   const abschnitt = changelog.split(/^## /m).slice(1).find((t) => t.includes(`\n### ${kopf}\n`) && /^(Erweiterung|App) /.test(t));
   const erster = abschnitt.split(`### ${kopf}\n`)[1].split('\n').find((z) => z.startsWith('- ')).slice(2).replace(/`/g, '');
   pruefe(`${seite}: „Was ist neu?“ zeigt die Punkte der neuesten Version`, (html.match(/<!-- neu:punkte -->([\s\S]*?)<!-- \/neu:punkte -->/)?.[1] ?? '').includes(erster.slice(0, 40)), true);
-  // Bühne ohne JavaScript: Radio-Knöpfe mit Beschriftung, drei Stufen je Gerät
-  pruefe(`${seite}: Umschalter aus zwei Radio-Knöpfen mit Label, je Gerät drei Stufen`,
-    [/<input type="radio" name="geraet" id="geraet-app" value="app" checked>\s*<label for="geraet-app">/.test(html), /<input type="radio" name="geraet" id="geraet-browser"[^>]*>\s*<label for="geraet-browser">/.test(html), (html.match(/class="bild bild[123]"/g) ?? []).length, (html.match(/class="bild bild[123] panel"/g) ?? []).length],
-    [true, true, 3, 3]);
+  // Die Grundansicht verlinkt beide Themen und zeigt alle Schritte ohne Skript.
+  pruefe(`${seite}: Plattformwahl und drei Originalansichten pro Gerät`,
+    ['hilfe-app', 'hilfe-web'].map(id => html.includes(`id="${id}"`) && html.includes(`for="${id}"`))
+      .concat(['app', 'erw'].map(typ => [1, 2, 3].every(n => html.includes(`class="${typ} beispiel${n}"`)))), [true, true, true, true]);
+  pruefe(`${seite}: Anleitungen, Ampel, frühere Anker und manuelle Steuerung`,
+    ['#so-gehts', '#ampel', 'id="so-titel"', 'id="geraet-app"', 'id="geraet-browser"', 'class="zurueck"', 'class="weiter"', 'class="neu"'].every(w => html.includes(w)), true);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+  pruefe(`${seite}: eindeutige IDs`, new Set(ids).size, ids.length);
   pruefe(`${seite}: Schrift selbst gehostet (preload, gleiche Herkunft)`, html.includes('assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin'), true);
-  pruefe(`${seite}: Knopf „Nach oben“ mit aria-label`, /<a class="nach-oben" href="#oben" aria-label="[^"]+">/.test(html) && html.includes('<body id="oben">'), true);
+  pruefe(`${seite}: Knopf „Nach oben“ mit aria-label`, /<button class="nach-oben" type="button" aria-label="[^"]+" disabled>/.test(html) && html.includes('<body id="oben">'), true);
   pruefe(`${seite}: Fußzeile mit Was ist neu, Ko-fi, Datenschutz, Impressum`, ['neu.html', 'https://ko-fi.com/tagcheck', 'datenschutz.html#', 'impressum.html#'].map((z) => (html.match(/<footer[\s\S]*?<\/footer>/)?.[0] ?? '').includes(z)), [true, true, true, true]);
 }
-// Keine Ich-Form auf Startseiten und Hilfeseiten; ausgenommen sind Sätze, in denen der Besucher spricht
+// Keine Ich-Form auf Startseiten und Hilfeseiten; ausgenommen sind Sätze, in denen Besucher oder Beispielverkäufer sprechen
 // (Einwilligung, Fragen wie „Wie melde ich …“, „Ich habe einen Fehler gefunden“)
-const BESUCHER = [/Ich bin einverstanden, dass meine Adresse/g, /I agree that my address/g, /Meine Adresse wird nur für den Test genutzt/g, /My address is only used for the test/g,
+const BESUCHER = [/Can I trust/g, /Verkaufe meine Konsole/g, /Selling my console/g, /Ich bin einverstanden, dass meine Adresse/g, /I agree that my address/g, /Meine Adresse wird nur für den Test genutzt/g, /My address is only used for the test/g,
   /Wie melde ich/g, /How do I/g, /Ich habe einen Fehler gefunden/g, /I found a bug/g, /work on my phone/g];
 for (const seite of SEITEN) {
   let text = inhalt[seite].replace(/<head>[\s\S]*?<\/head>/, '').replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
@@ -248,11 +265,20 @@ for (const seite of SEITEN) {
   pruefe(`${seite}: keine Ich-Form`, text.match(seite.startsWith('en/') ? /\b(I|me|my|mine|I'd|I'm)\b/g : /\b(ich|mir|mich|mein\w*)\b/gi) ?? [], []);
 }
 pruefe('start.css: Schrift Inter mit font-display: swap, Lizenz daneben', [/@font-face \{[^}]*font-family: "Inter";[^}]*font-display: swap;[^}]*url\("assets\/fonts\/inter-latin-var\.woff2"\)/.test(startCss), fs.existsSync(path.join(WEB, 'assets/fonts/OFL.txt'))], [true, true]);
-pruefe('start.css: Scroll-Animationen nur hinter @supports, Gerät ohne Unterstützung rot (bild3 oben)', [/@supports \(animation-timeline: view\(\)\) \{[\s\S]*?\.bild2 \{ animation/.test(startCss), !/^\.bild[23] \{ (opacity|animation)/m.test(startCss), /@supports \(animation-timeline: scroll\(\)\)/.test(startCss)], [true, true, true]);
-const ruhig = startCss.slice(startCss.indexOf('@media (prefers-reduced-motion: reduce)'));
-pruefe('start.css: reduzierte Bewegung schaltet Pulsieren, Scroll-Animationen, weiches Scrollen und Aufklappen ab',
-  ['scroll-behavior: auto', '.live', '.einblenden', '.bild2', '.nach-oben', 'details::details-content'].map((t) => ruhig.includes(t)), [true, true, true, true, true, true]);
-pruefe('start.css: Umschalter per :checked/:has, mit Fokus-Rahmen', [startCss.includes('.buehne:has(#geraet-browser:checked) .browser'), startCss.includes('.umschalter input:focus-visible + label')], [true, true]);
+const produkt = fs.readFileSync(path.join(WEB, 'produkt.css'), 'utf8');
+const skript = fs.readFileSync(path.join(WEB, 'start.js'), 'utf8');
+pruefe('Startseite: reduzierte Bewegung in Stil und Steuerung',
+  [startCss.includes('scroll-behavior: auto'), produkt.includes('prefers-reduced-motion: reduce'), skript.includes('prefers-reduced-motion: reduce')], [true, true, true]);
+pruefe('Plattformwahl, Fokus und Ampel ohne JavaScript',
+  [':has(#hilfe-web:checked)', '.plattform input:focus-visible + label', '#ampel:target', ':has(#fall3:checked)'].every(w => produkt.includes(w)), true);
+pruefe('Startskript: keine externen Abrufe, Persistenz oder HTML-Injektion',
+  /\b(fetch|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|innerHTML|cookie|eval)\b/.test(skript), false);
+for (const seite of ['impressum.html', 'datenschutz.html']) {
+  // Beide Rechtsseiten enthalten ab Werk nur die bestehende Auswahl des Sprachankers.
+  const bloecke = fs.readFileSync(path.join(WEB, seite), 'utf8').match(/<script\b[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  pruefe(`${seite}: nur bisherige Sprachwahl, kein Startskript`,
+    [bloecke.length, bloecke[0]?.startsWith('<script>'), bloecke[0]?.includes('navigator.language')], [1, true, true]);
+}
 pruefe('start.css: Meldungen nur über :target, Formular verschwindet nach „Danke“', [startCss.includes('.tester-meldung:target { display: block; }'), startCss.includes('#tester-danke:target ~ .tester-form { display: none; }')], [true, true]);
 
 console.log(`${n - bad} / ${n} bestanden`);

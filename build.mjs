@@ -668,7 +668,7 @@ function schreibePlayTest(datei, sprache) {
   const start = datei.endsWith('index.html');
   const block = start
     ? (url
-      ? `<a class="knopf play" href="${html(url)}" rel="noopener">${play}${de ? 'Testversion im Play Store laden' : 'Get the test version on Google Play'}</a>`
+      ? `<a class="knopf play" href="${html(url)}" target="_blank" rel="noopener noreferrer">${play}${de ? 'Testversion im Play Store laden' : 'Get the test version on Google Play'}</a>`
       : `<span>${de ? 'Der Link folgt in Kürze.' : 'The link is coming soon.'}</span>`)
     : url
     ? `<a class="knopf zweit" href="${html(url)}" rel="noopener">${de ? 'Am Test teilnehmen' : 'Join the test'}</a>`
@@ -802,16 +802,16 @@ function schreibeStartseite(datei, sprache) {
   const fehlt = ['android', 'android:schritt', 'tester:abschnitt', 'tester:hinweis', 'tester:menue', 'neu:punkte'].filter((m) => !text.includes(`<!-- ${m} -->`));
   if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
   const ziel = APP_VERSION.testerBanner ? '#tester' : (APP_VERSION.playStoreUrl || 'app.html');
-  const knopf = `<a class="knopf hell" href="${html(ziel)}">${de ? 'Android-App' : 'Android app'}</a>`;
+  const knopf = `<a class="knopf hell" href="${html(ziel)}"${ziel.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${de ? 'Android-App' : 'Android app'}</a>`;
   // Neueste Erweiterung und neueste App (oft derselbe Abschnitt), Punkte ohne Doppelte
   const eintraege = neuigkeiten(sprache);
   const erweiterung = eintraege.find((e) => /\b(Erweiterung|Extension)\b/.test(e.titel));
   const app = eintraege.find((e) => /\bApp\b/.test(e.titel));
   const punkte = [...new Set([...(app?.punkte ?? []), ...(erweiterung?.punkte ?? [])])];
   if (!punkte.length) abbrechen('CHANGELOG.md: keine "Für Nutzer"-Punkte für die Startseite.');
-  const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt)}</li>`).join('\n')}\n        </ul>`;
+  const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt).replaceAll('<a href="https://', '<a target="_blank" rel="noopener noreferrer" href="https://')}</li>`).join('\n')}\n        </ul>`;
   const schritt = APP_VERSION.testerBanner
-    ? (de ? 'Während des Tests über den Play-Store-Test weiter unten, danach direkt im Play Store.' : 'During the test via the Play Store test below, afterwards straight from Google Play.')
+    ? (de ? 'Während des Tests über den Play-Store-Test weiter oben, danach direkt im Play Store.' : 'During the test via the Play Store test above, afterwards straight from Google Play.')
     : APP_VERSION.playStoreUrl
       ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
       : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
