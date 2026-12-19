@@ -207,6 +207,75 @@
   .vorschau button { padding: 0 2px; }
 }
 
+
+/* Direkte Installationswege und eine gemeinsame Anleitung für beide Geräte. */
+.angebot .start { display: grid; width: min(100%, 315px); gap: 10px; }
+.angebot .start .knopf { justify-content: center; padding-inline: 8px; font-size: 15px; text-align: center; }
+.start .hell { color: var(--text); border-color: #83908f; }
+.start .hell:hover, .plattform label:hover { background: #e8ede8; }
+.angebot small a { display: inline-block; padding-block: 8px; }
+.start a:focus-visible, .bedienung button:focus-visible, .plattform input:focus-visible + label {
+  outline: 3px solid #277052; outline-offset: 3px;
+}
+.bedienung { border-top: 1px solid var(--linie); }
+.bedienung.interaktiv { display: grid; grid-template-columns: 39% 54%; justify-content: space-between; align-items: center; }
+.plattform { display: inline-flex; margin: 24px 0; border: 0; min-width: 0; padding: 4px; background: #e9ebe6; border-radius: 8px; }
+.plattform label { display: grid; place-items: center; min-height: 44px; padding: 0 14px; cursor: pointer; font-size: 14px; font-weight: 560; border-radius: 5px; }
+.plattform input:checked + label { background: white; box-shadow: 0 1px 4px #17263621; }
+.schritte { padding-left: 20px; color: var(--grau); }
+.schritte b { color: var(--text); }
+.bedienung:not(.interaktiv):has(#hilfe-web:checked) ol:first-child, .bedienung:not(.interaktiv):has(#hilfe-app:checked) ol:last-child,
+.bedienung:not(.interaktiv) .hilfebild, .bedienung [hidden], .hilfebild .fokus { display: none; }
+.interaktiv :is(.schritttext, .schritte, .hilfebild) { display: grid; padding: 0; list-style: none; }
+.interaktiv :is(.schritte, li, .hilfebild > *) { grid-area: 1/1; min-width: 0; }
+.interaktiv li { visibility: hidden; opacity: 0; max-width: 40ch; }
+.interaktiv li.aktuell { visibility: visible; opacity: 1; }
+.interaktiv li b { display: block; font-size: 19px; line-height: 1.3; letter-spacing: -.025em; margin-bottom: 6px; }
+.steuerung { display: flex; align-items: center; gap: 16px; font-size: 14px; margin-top: 12px; }
+.steuerung .halt { min-width: 5.7em; text-align: left; }
+.steuerung span { color: var(--grau); font-variant-numeric: tabular-nums; }
+.steuerung button { min-height: 44px; cursor: pointer; background: transparent; padding: 0; border: 0; color: var(--text); font: inherit; font-weight: 560; text-decoration: underline; text-underline-offset: 4px; }
+.steuerung button:hover { color: #236043; }
+.hilfebild { place-items: center; min-width: 0; isolation: isolate; }
+.hilfebild .mobiltelefon { width: min(208px, 28svh, 49vw); }
+.hilfebild .webfenster { max-width: min(100%, 86svh); }
+.bedienung:has(#hilfe-web:checked) .mobiltelefon, .bedienung:has(#hilfe-app:checked) .webfenster,
+.hilfebild :is(.schlussbild, .teilen, .laden-app) { opacity: 0; }
+.hilfebild[data-schritt="3"] .teilen, .hilfebild[data-schritt="4"] .laden-app,
+.hilfebild[data-schritt="5"] .original, .hilfebild:is([data-schritt="3"],[data-schritt="4"]) .ausschnitt { opacity: 1; }
+.hilfebild .kopfleiste span { padding: 1cqw 2cqw; border-radius: 2cqw; }
+.hilfebild[data-schritt="2"] .kopfleiste span { background: #235d41; color: white; }
+.hilfebild[data-schritt="2"] .adresszeile img, .hilfebild[data-schritt="4"] .ausschnitt { outline: .35cqw solid #35775a; outline-offset: .3cqw; }
+.teilen, .laden-app { position: absolute; inset: 0; font-size: 5.4cqw; }
+.teilen { display: flex; align-items: end; background: #1322344a; }
+.teilen > div { background: #f5f6fb; border-radius: 10cqw 10cqw 0 0; padding: 9cqw 7cqw 13cqw; width: 100%; }
+.teilen p { color: var(--grau); font-size: 4.3cqw; }
+.teilen span { display: grid; justify-items: center; margin: 8cqw auto 0; width: fit-content; gap: 2cqw; }
+.teilen img { width: 21cqw; }
+.laden-app { background: #f6f5f2; }
+.laden-app b { display: block; background: var(--text); color: white; padding: 11cqw 7cqw 5cqw; }
+.laden-app p { padding: 6cqw; background: white; margin: 5cqw; }
+@media (prefers-reduced-motion: no-preference) {
+  .hilfebild :is(.mobiltelefon, .webfenster, .schlussbild, .teilen, .laden-app, .kopfleiste span, .adresszeile img) {
+    transition: opacity .38s ease, background-color .3s, color .3s, outline-color .3s;
+  }
+  .interaktiv li.aktuell { transition: opacity .32s ease; }
+}
+@media (max-width: 900px) {
+  .bedienung.interaktiv { grid-template-columns: 100%; gap: 16px; }
+  .plattform { margin: 16px 0 20px; }
+  .steuerung { margin-top: 4px; }
+  .hilfebild .mobiltelefon { width: min(186px, 25svh, 48vw); }
+}
+@media (max-width: 560px) {
+  .angebot .start { width: 100%; }
+  .angebot small { font-size: 12px; }
+  .plattform { display: flex; }
+  .plattform label { flex: auto; font-size: 13px; padding-inline: 4px; }
+  .steuerung { gap: 9px; font-size: 13px; }
+  .interaktiv li { font-size: 15px; }
+}
+
   </style>
 </head>
 <body id="oben">
@@ -242,10 +311,10 @@
         <h1>Can I trust<br>this listing?</h1>
         <p>TagCheck checks listings on Kleinanzeigen and explains potential signs of fraud. Open a listing in your browser or share it with TagCheck on Android.</p>
         <div class="start">
-          <a class="knopf dunkel" href="#installieren">Install for free</a>
-          <a href="#so-gehts">How it works</a>
+          <a class="knopf dunkel" href="#installieren">Install browser extension</a>
+          <a class="knopf hell" href="../../website/en/app.html">Download Android app</a>
         </div>
-        <small>No account · No tracking</small>
+        <small>Free · No account · No tracking　<a href="#so-gehts">How it works</a></small>
       </div>
       <figure class="vorschau">
         <div class="vorfuehrung" aria-hidden="true">
@@ -296,8 +365,47 @@
         </figcaption>
       </figure>
     </section>
-    <section class="abschnitt muster" id="so-gehts">
-      <div id="ampel"></div>
+    <section class="abschnitt bedienung" id="so-gehts" aria-labelledby="bedientitel">
+      <div class="regler">
+        <h2 id="bedientitel">How to use TagCheck</h2>
+        <fieldset class="plattform">
+          <legend class="nur-vorlesen">Choose a guide</legend>
+          <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-app" checked>
+          <label for="hilfe-app">Android app</label>
+          <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-web">
+          <label for="hilfe-web">Browser extension</label>
+        </fieldset>
+        <div class="schritttext" aria-live="polite">
+          <ol class="schritte" aria-label="Android app">
+            <li><b>Open a listing</b> Choose a listing in the Kleinanzeigen app.</li>
+            <li><b>Tap Share</b> Open the Android share menu from the listing.</li>
+            <li><b>Choose TagCheck</b> Tap TagCheck in the list of apps to share the link.</li>
+            <li><b>The check starts automatically</b> The first time you use TagCheck, finish the introduction first.</li>
+            <li><b>Read the result</b> In this example, the low price and reused content lead to a score of 5/100.</li>
+          </ol>
+          <ol class="schritte" aria-label="Browser extension">
+            <li><b>Open a listing</b> With the extension installed, open a listing on kleinanzeigen.de.</li>
+            <li><b>TagCheck checks automatically</b> The extension reads the listing as it loads. No click on the toolbar icon is needed.</li>
+            <li><b>Look at the top right</b> The panel appears as soon as the listing can be read. The assessment updates as comparisons come in.</li>
+            <li><b>Read the reasons</b> In this example, a similar photo from another seller is a warning sign. The score is 65/100.</li>
+          </ol>
+        </div>
+        <div class="steuerung" hidden>
+          <span>Example · <output></output></span>
+          <button type="button" class="halt" data-weiter="Resume" data-schritt="Next" data-neu="Replay">Pause</button>
+          <button type="button" class="neu">Restart</button>
+        </div>
+      </div>
+      <div class="hilfebild" aria-hidden="true">
+        <div class="teilen">
+          <div><b>Share link</b><p>www.kleinanzeigen.de/s-anzeige/…</p>
+            <span><img src="../../website/assets/icon.svg" alt="">TagCheck</span>
+          </div>
+        </div>
+        <div class="laden-app"><b>TagCheck</b><p>Loading listing …</p></div>
+      </div>
+    </section>
+    <section class="abschnitt muster" id="ampel">
       <div class="beispiele">
         <div class="erklaerung">
           <h2>What do the colours mean?</h2>
@@ -574,8 +682,87 @@
   let pausiert = false;
   let sichtbar = false;
 
+  // Eine gemeinsame Uhr für beide Anleitungen. Bei einer Pause bleibt die Restzeit erhalten.
+  const hilfe = document.querySelector('.bedienung');
+  const buehne = hilfe.querySelector('.hilfebild');
+  const wahl = hilfe.querySelector('.plattform');
+  const listen = hilfe.querySelectorAll('.schritte');
+  const halt = hilfe.querySelector('.halt');
+  const neu = hilfe.querySelector('.neu');
+  const ausgabe = hilfe.querySelector('output');
+  const dauer = 2900;
+  let schritt = 0;
+  let rest = dauer;
+  let gestartet;
+  let timer;
+  let angehalten = false;
+  let imBild = false;
+
+  // Die gleichen Beispielanzeigen und unveränderten Ergebnisbilder wie im Einstieg verwenden.
+  for (const geraet of film.querySelector('.vorfuehrung').children) {
+    buehne.append(geraet.cloneNode(true));
+  }
+  buehne.querySelector('.display').append(...buehne.querySelectorAll('.teilen, .laden-app'));
+  hilfe.classList.add('interaktiv');
+  hilfe.querySelector('.steuerung').hidden = false;
+
+  function stopp() {
+    if (timer === undefined) return;
+    clearTimeout(timer);
+    timer = undefined;
+    rest = Math.max(0, rest - (performance.now() - gestartet));
+  }
+
+  function zeigeSchritt(index) {
+    stopp();
+    schritt = index;
+    rest = dauer;
+    aktualisieren();
+  }
+
+  function steuereAnleitung() {
+    const web = wahl.querySelector('#hilfe-web').checked;
+    const liste = listen[web ? 1 : 0];
+    const anzahl = liste.children.length;
+    const fertig = schritt === anzahl - 1;
+    const spielt = imBild && !document.hidden && !reduziert.matches && !angehalten && !fertig;
+    if (spielt && timer === undefined) {
+      gestartet = performance.now();
+      timer = setTimeout(() => zeigeSchritt(schritt + 1), rest);
+    } else if (!spielt) stopp();
+
+    buehne.dataset.schritt = schritt + 1;
+    for (const punkt of hilfe.querySelectorAll('li')) {
+      punkt.classList.toggle('aktuell', punkt === liste.children[schritt]);
+    }
+    const stand = (schritt + 1) + ' / ' + anzahl;
+    if (ausgabe.value !== stand) ausgabe.value = stand;
+    halt.textContent = fertig ? halt.dataset.neu : reduziert.matches ? halt.dataset.schritt
+      : angehalten ? halt.dataset.weiter : 'Pause';
+    neu.hidden = fertig;
+    return spielt;
+  }
+
+  function anfang() {
+    angehalten = false;
+    zeigeSchritt(0);
+  }
+  wahl.addEventListener('change', anfang);
+  neu.addEventListener('click', anfang);
+  halt.addEventListener('click', () => {
+    if (neu.hidden) return anfang();
+    if (reduziert.matches) return zeigeSchritt(schritt + 1);
+    angehalten = !angehalten;
+    aktualisieren();
+  });
+  new IntersectionObserver((eintraege) => {
+    imBild = eintraege.at(-1).intersectionRatio >= .45;
+    aktualisieren();
+  }, { threshold: .45 }).observe(buehne);
+
   function aktualisieren() {
-    const aktiv = !reduziert.matches && sichtbar && !document.hidden && !pausiert;
+    const zeigtHilfe = steuereAnleitung();
+    const aktiv = !reduziert.matches && sichtbar && !document.hidden && !pausiert && !zeigtHilfe;
     film.style.setProperty('--lauf', aktiv ? 'running' : 'paused');
     taste.hidden = false;
     taste.toggleAttribute('data-wechsel', reduziert.matches);
