@@ -1,4 +1,28 @@
 {
+  "appStartTitel": {
+    "message": "Anzeige, Link oder Chat prüfen"
+  },
+  "appStartInfo": {
+    "message": "Erkenne Betrugsrisiken bei Kleinanzeigen."
+  },
+  "appStartAnzeige": {
+    "message": "Anzeige prüfen"
+  },
+  "appStartNummer": {
+    "message": "Link oder Anzeigennummer"
+  },
+  "appStartChat": {
+    "message": "Nachrichten auf Betrugsmuster prüfen"
+  },
+  "appStartLink": {
+    "message": "Link prüfen"
+  },
+  "appStartAdresse": {
+    "message": "Zahlungs- und Service-Links"
+  },
+  "appStartVerlauf": {
+    "message": "Lokal gespeicherte Anzeigen"
+  },
   "appUnterstuetzen": {
     "message": "☕ TagCheck ist kostenlos. Unterstütze die Weiterentwicklung, wenn du möchtest. ↗"
   },

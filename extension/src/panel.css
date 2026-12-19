@@ -1,12 +1,13 @@
-/*
- * Panel der Erweiterung im Aufbau der App (Entwürfe docs/design/panel-entwurf-{hell,dunkel,rot}.dc.html):
- * farbiger Kopf in der Stufenfarbe mit Urteil, Titel, Score und Rückmeldung (Haken/X), darunter eine graue
- * Fläche mit weißen Karten. Grundstile und Farbvariablen kommen aus core/panel.css; diese Datei gilt nur für
- * #ac-panel.ac-erw, das baut allein die Erweiterung (die App nutzt core/panel.css + app/www/app.css).
- */
+/* Die Erweiterung zeigt ihre Bewertung automatisch in der geöffneten Anzeige. */
 
 #ac-panel.ac-erw {
-  --ac-erw-flaeche: #f4f5f6;
+  --ac-erw-flaeche: #f7f9f8;
+  --ac-text: #121b22;
+  --ac-ton: #e9f6ee;
+  border: 1px solid var(--ac-erw-trenner);
+  border-radius: 17px;
+  overflow: auto;
+  overscroll-behavior: contain;
   --ac-erw-karte: #fff;
   --ac-erw-trenner: #eceef0;
   --ac-erw-leise: #5a5f66;
@@ -15,13 +16,13 @@
   background: var(--ac-erw-flaeche);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
 }
-#ac-panel.ac-erw.ac-rot { --ac-kopf-farbe: #b0564c; --ac-erw-stufe: #a5483f; }
-#ac-panel.ac-erw.ac-gelb { --ac-kopf-farbe: #8c6418; --ac-erw-stufe: #8c6418; }
-#ac-panel.ac-erw.ac-gruen { --ac-kopf-farbe: #3b7a5a; --ac-erw-stufe: #2f7a52; }
-#ac-panel.ac-erw.ac-unbekannt { --ac-kopf-farbe: #1e2b3c; --ac-erw-stufe: #5a5f66; }
+#ac-panel.ac-erw.ac-rot { --ac-ton: #fff0ed; --ac-erw-stufe: #a23832; }
+#ac-panel.ac-erw.ac-gelb { --ac-ton: #fff5d9; --ac-erw-stufe: #835600; }
+#ac-panel.ac-erw.ac-gruen { --ac-erw-stufe: #126840; }
+#ac-panel.ac-erw.ac-unbekannt { --ac-ton: #edf0f3; --ac-erw-stufe: #485564; }
 
-/* Dunkel: Kopf behält die Stufenfarbe, der Rest aus den Dunkel-Variablen (helle Ampelfarben) */
 #ac-panel.ac-erw.ac-dunkel {
+  --ac-text: #e6e7e9;
   --ac-erw-flaeche: #17191c;
   --ac-erw-karte: #24282d;
   --ac-erw-trenner: #33383e;
@@ -32,59 +33,49 @@
 }
 #ac-panel.ac-erw.ac-dunkel.ac-unbekannt { --ac-erw-stufe: var(--ac-leise); }
 
-/* ---------- Kopf ---------- */
+#ac-panel.ac-erw.ac-dunkel.ac-rot { --ac-ton: #402624; }
+#ac-panel.ac-erw.ac-dunkel.ac-gelb { --ac-ton: #392f1c; }
+#ac-panel.ac-erw.ac-dunkel.ac-gruen { --ac-ton: #16382a; }
+#ac-panel.ac-erw.ac-dunkel.ac-unbekannt { --ac-ton: #303842; }
 
-#ac-panel.ac-erw .ac-erw-kopf { flex: none; padding: 12px 14px; background: var(--ac-kopf-farbe); color: #fff; }
-#ac-panel.ac-erw .ac-marke { display: flex; align-items: center; justify-content: space-between; min-height: 24px; font-size: 12px; }
-#ac-panel.ac-erw .ac-marke-name { font-weight: 700; }
-#ac-panel.ac-erw .ac-einklappen {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin-right: -4px;
-  background: none;
-  border: 0;
-  border-radius: 6px;
-  color: #fff;
-  cursor: pointer;
+/* Kopf und Wertung */
+#ac-panel.ac-erw .ac-erw-kopf { flex: none; padding: 8px 12px 0; }
+#ac-panel.ac-erw .ac-marke { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+#ac-panel.ac-erw .ac-marke img { width: 28px; height: 28px; object-fit: contain; }
+#ac-panel.ac-erw .ac-marke-name { margin-right: auto; font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+#ac-panel.ac-erw :is(.ac-optionen, .ac-einklappen) {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  background: none; border: 0; border-radius: 8px; color: var(--ac-text); cursor: pointer;
 }
-#ac-panel.ac-erw .ac-einklappen svg { width: 14px; height: 14px; }
-#ac-panel.ac-erw .ac-einklappen:hover { background: rgba(255, 255, 255, 0.16); }
-#ac-panel.ac-erw .ac-einklappen:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
-
+#ac-panel.ac-erw .ac-optionen svg { width: 19px; height: 19px; stroke-width: 1.8; }
+#ac-panel.ac-erw .ac-einklappen svg { width: 18px; height: 18px; }
+#ac-panel.ac-erw :is(.ac-optionen,.ac-einklappen):hover { background: var(--ac-erw-trenner); }
 #ac-panel.ac-erw .ac-kopf {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-  padding: 0;
-  cursor: default;
+  display: grid; grid-template-columns: auto minmax(0,1fr); gap: 7px 14px; align-items: center;
+  padding: 11px 13px; border-radius: 12px; background: var(--ac-ton); cursor: default;
 }
-#ac-panel.ac-erw .ac-kopf-links { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-#ac-panel.ac-erw .ac-urteil { color: #fff; font-size: 19px; font-weight: 700; line-height: 1.2; }
+#ac-panel.ac-erw .ac-kopf-links { display: grid; overflow-wrap: anywhere; }
+#ac-panel.ac-erw .ac-score-label { font-size: 12px; color: var(--ac-text); }
+#ac-panel.ac-erw .ac-urteil { color: var(--ac-erw-stufe); font-size: 16px; font-weight: 700; line-height: 1.25; }
 #ac-panel.ac-erw .ac-titel {
-  overflow: hidden;
-  margin: 0;
-  color: #fff;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  grid-column: 1/-1; margin: 0; max-height: 4.3em; overflow: auto; overflow-wrap: anywhere;
+  color: var(--ac-text); font-size: 13px; font-weight: 500;
 }
-#ac-panel.ac-erw .ac-kopf-rechts { display: flex; flex: none; align-items: baseline; gap: 2px; }
-#ac-panel.ac-erw .ac-zahl { font-size: 40px; font-weight: 700; line-height: 0.9; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
-#ac-panel.ac-erw .ac-von { color: #fff; font-size: 12px; font-variant-numeric: tabular-nums; }
+#ac-panel.ac-erw .ac-kopf-rechts { display: flex; align-items: baseline; gap: 2px; }
+#ac-panel.ac-erw .ac-zahl { color: var(--ac-text); font-size: 36px; font-weight: 750; line-height: 1; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
+#ac-panel.ac-erw .ac-von { color: var(--ac-erw-leise); font-size: 12px; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-titel { display: none; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-erw-kopf { padding-bottom: 10px; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-kopf { padding: 7px 9px; gap: 8px; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-zahl { font-size: 28px; }
+#ac-panel.ac-erw.ac-eingeklappt .ac-urteil { font-size: 14px; }
 
 /* Rückmeldung: "Stimmt die Einschätzung?" mit zwei weißen Symbol-Knöpfen */
 #ac-panel.ac-erw .ac-melde-zeile {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.28);
+  padding: 0 2px;
 }
 #ac-panel.ac-erw .ac-melde-zeile .ac-melde-frage { flex: 1; min-width: 0; margin: 0; font-weight: 400; }
 #ac-panel.ac-erw .ac-melde-zeile .ac-melde-knoepfe { flex: none; flex-wrap: nowrap; gap: 8px; }
@@ -94,8 +85,8 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  background: #fff;
-  border: 0;
+  background: var(--ac-erw-karte);
+  border: 1px solid var(--ac-rand);
   border-radius: 9px;
   cursor: pointer;
 }
@@ -103,7 +94,7 @@
 #ac-panel.ac-erw .ac-symbol-knopf.ac-melde-passt { color: #2f7a52; }
 #ac-panel.ac-erw .ac-symbol-knopf.ac-melde-falsch { color: #a5483f; }
 #ac-panel.ac-erw .ac-symbol-knopf:hover { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
-#ac-panel.ac-erw .ac-symbol-knopf[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.55); }
+#ac-panel.ac-erw .ac-symbol-knopf[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--ac-rot); }
 #ac-panel.ac-erw .ac-symbol-knopf:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #ac-panel.ac-erw .ac-symbol-knopf:disabled { opacity: 0.6; cursor: wait; }
 
@@ -114,14 +105,38 @@
 
 /* ---------- Graue Fläche mit Karten ---------- */
 
-#ac-panel.ac-erw .ac-inhalt { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+#ac-panel.ac-erw .ac-inhalt { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px 12px; }
+#ac-panel.ac-erw .ac-inhalt > * { flex: none; min-width: 0; }
+#ac-panel.ac-erw .teilaktion button {
+  width: 100%; padding: 9px; text-align: center; background: var(--ac-knopf); color: #fff;
+  border: 0; border-radius: 9px; cursor: pointer; font-weight: 600;
+}
+#ac-panel.ac-erw .teilaktion button:hover { background: var(--ac-knopf-hover); }
+#ac-panel.ac-erw .teilaktion textarea { display: block; width: 100%; padding: 6px; background: var(--ac-hinter); color: var(--ac-text); }
+#ac-panel.ac-erw .teilaktion [role="status"]:not(:empty) { margin-top: 6px; }
+#ac-panel.ac-erw :is(button,a,summary,textarea):focus-visible { outline: 2px solid var(--ac-akzent); outline-offset: 1px; }
+#ac-panel.ac-erw.ac-dunkel .ac-melde-passt.ac-symbol-knopf { color: var(--ac-gruen); }
+#ac-panel.ac-erw.ac-dunkel .ac-melde-falsch.ac-symbol-knopf { color: var(--ac-rot); }
+@media (max-height: 420px) {
+  #ac-panel.ac-erw { display: block; max-height: calc(100dvh - 24px); top: 10px; }
+  #ac-panel.ac-erw .ac-inhalt { overflow: visible; }
+}
+@media (max-width: 320px) {
+  #ac-panel.ac-erw { right: 6px; max-width: calc(100vw - 12px); }
+  #ac-panel.ac-erw .ac-kopf { gap: 6px; padding: 8px; }
+  #ac-panel.ac-erw .ac-zahl { font-size: 26px; }
+  #ac-panel.ac-erw .ac-zeilen summary { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #ac-panel.ac-erw button { transition: background-color .15s ease; }
+}
 #ac-panel.ac-erw .ac-karte { padding: 2px 12px; background: var(--ac-erw-karte); border-radius: 10px; }
 #ac-panel.ac-erw .ac-abschnitt { margin-top: 0; }
 #ac-panel.ac-erw .ac-karte > .ac-leer { padding: 10px 0; }
 
 /* Gründe: Punkte links fett in der Stufenfarbe, Text rechts, dünne Trennlinien */
 #ac-panel.ac-erw .ac-gruende { gap: 0; }
-#ac-panel.ac-erw .ac-gruende li { gap: 10px; padding: 10px 0; border-top: 1px solid var(--ac-erw-trenner); }
+#ac-panel.ac-erw .ac-gruende li { gap: 8px; padding: 8px 0; border-top: 1px solid var(--ac-erw-trenner); }
 #ac-panel.ac-erw .ac-gruende li:first-child { border-top: 0; }
 #ac-panel.ac-erw .ac-grund { line-height: 1.4; }
 #ac-panel.ac-erw .ac-grund-links { margin-top: 3px; color: var(--ac-erw-leise); }
@@ -142,7 +157,7 @@
 #ac-panel.ac-erw .ac-zeilen > .ac-abschnitt { border-top: 1px solid var(--ac-erw-trenner); }
 #ac-panel.ac-erw .ac-zeilen > .ac-abschnitt:first-child { border-top: 0; }
 #ac-panel.ac-erw .ac-zeilen summary { align-items: center; gap: 10px; padding: 9px 0; }
-#ac-panel.ac-erw .ac-zeile-name { flex: none; color: var(--ac-text); }
+#ac-panel.ac-erw .ac-zeile-name { flex: none; max-width: 55%; color: var(--ac-text); }
 #ac-panel.ac-erw .ac-zeile-wert { margin-left: auto; color: var(--ac-erw-leise); text-align: right; font-variant-numeric: tabular-nums; }
 #ac-panel.ac-erw .ac-zeilen summary::after { margin-left: 0; color: var(--ac-erw-leise); }
 #ac-panel.ac-erw .ac-zeilen .ac-klapp-inhalt { margin-top: 0; padding-bottom: 10px; }

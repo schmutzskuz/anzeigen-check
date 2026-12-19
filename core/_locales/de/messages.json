@@ -245,6 +245,9 @@
   "abschnittKennung": {
     "message": "Kennung"
   },
+  "scoreLabel": {
+    "message": "Vertrauens-Score"
+  },
   "ampelGruen": {
     "message": "Unauffällig"
   },

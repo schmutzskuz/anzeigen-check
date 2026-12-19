@@ -1,8 +1,15 @@
 /* Die App und das Popup liefern dieselben Farbvariablen für beide Farbschemata. */
 #chat p { margin: 10px 0 0; }
 #chat-ergebnis:not(:empty) { line-height: 1.5; }
-#chat-ergebnis:focus-visible { outline: 2px solid var(--akzent); outline-offset: 5px; border-radius: 4px; }
-#chat-ergebnis strong { display: block; font-size: 1.15em; }
-#chat-ergebnis[data-risiko="Hoch"] strong { color: var(--rot); }
-#chat-ergebnis[data-risiko="Vorsicht"] strong { color: var(--gelb); }
+#chat-ergebnis:focus-visible { outline: 2px solid var(--leise); outline-offset: 5px; border-radius: 4px; }
+#chat-ergebnis strong {
+  display: block; padding: 10px 12px; border-radius: 10px; font-size: 1.15em; line-height: 1.25;
+  background: #edf0f3;
+}
+.dunkel #chat-ergebnis strong { background: #303842; }
+#chat-ergebnis[data-risiko="Hoch"] strong { background: #fff0ed; color: #a23832; }
+#chat-ergebnis[data-risiko="Vorsicht"] strong { background: #fff5d9; color: #835600; }
+.dunkel #chat-ergebnis[data-risiko="Hoch"] strong { background: #402624; color: var(--rot); }
+.dunkel #chat-ergebnis[data-risiko="Vorsicht"] strong { background: #392f1c; color: var(--gelb); }
+#chat-ergebnis:not(:empty) + div { margin-top: 16px; }
 #chat button[hidden] { display: none; }

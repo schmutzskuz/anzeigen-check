@@ -12,7 +12,7 @@ Vor dem Release die native Übergabe auf Android bei Kaltstart, laufender App un
 
 ## M2.2 – Prüfergebnisse teilen · abgeschlossen
 
-„Ergebnis teilen“ öffnet in der App über das vorhandene Capacitor-Plugin die Android-Auswahl für Klartext. TagCheck schließt sich selbst als Ziel aus. Das Öffnen des Dialogs bestätigt keinen Versand. „Ergebnis kopieren“ im Erweiterungs-Popup schreibt auf Wunsch in die Zwischenablage. Falls die Übergabe fehlschlägt, steht die Zusammenfassung im markierten Textfeld zum manuellen Kopieren bereit. Die automatische Anzeigenprüfung und das Panel bleiben unverändert.
+„Ergebnis teilen“ öffnet in der App über das vorhandene Capacitor-Plugin die Android-Auswahl für Klartext. TagCheck schließt sich selbst als Ziel aus. Das Öffnen des Dialogs bestätigt keinen Versand. „Ergebnis kopieren“ im Erweiterungs-Popup und seit M2.5 auch im Panel schreibt auf Wunsch in die Zwischenablage. Falls die Übergabe fehlschlägt, steht die Zusammenfassung im markierten Textfeld zum manuellen Kopieren bereit. Die automatische Anzeigenprüfung bleibt unverändert.
 
 `core/teilen.js` erstellt die Zusammenfassung erst beim Antippen, auf Deutsch oder Englisch und ohne eigene Netzabrufe, Speicherung oder neue Berechtigungen.
 
@@ -33,7 +33,7 @@ Die bestehende IndexedDB speichert Anzeigen-ID, Kurztitel (höchstens 80 Zeichen
 - Liste und Detailansicht bleiben lokal. Das Detail zeigt die frühere Einschätzung mit Datum und Hinweis auf mögliche Änderungen. Nur „Erneut prüfen“ startet die normale Anzeigenprüfung mit allen bisherigen Beschränkungen.
 - Einzelne Einträge oder den ganzen Verlauf nach Bestätigung löschen. Auch „Zwischenspeicher und Verlauf leeren“ löscht die Einträge und behält die Einstellungen. Abschalten entfernt nach Bestätigung die Einträge und die Aktivierung.
 
-## M2.4 – Freiwillige Unterstützung und englische Übersetzungen · lokal umgesetzt
+## M2.4 – Freiwillige Unterstützung und englische Übersetzungen · abgeschlossen
 
 TagCheck bleibt vollständig kostenlos. Die Idee monatlicher Erinnerungen wurde verworfen. Keine Pop-ups, automatischen Spendenaufrufe, Hinweise nach Prüfungen oder Warnungen, Animationen, Zeitsteuerung oder Tracking.
 
@@ -42,9 +42,13 @@ TagCheck bleibt vollständig kostenlos. Die Idee monatlicher Erinnerungen wurde 
 - Der bisherige Unterstützen-Link in den Einstellungen beider Plattformen bleibt erhalten. Pro Ansicht gibt es höchstens einen Link. Ausschließlich https://ko-fi.com/tagcheck verwenden, ohne Widgets, automatische Abrufe oder zusätzliche Berechtigungen.
 - Die englische grüne Bewertung lautet „Looks normal“, die Aktion in der App „Open listing“. Auch Hilfetexte, geteilte Ergebnisse und Verlauf verwenden die passenden Bezeichnungen. Beispiele auf der Homepage erst in M2.6 anpassen.
 
-## M2.5 – Gemeinsames neues App- und Erweiterungsdesign · Logo freigegeben
+## M2.5 – Gemeinsames neues App- und Erweiterungsdesign · lokal umgesetzt
 
-Die vollständige Neugestaltung erfolgt erst in M2.5. Bis dahin bleiben die bestehende Gestaltung, alle Bedienelemente, Logos und Icons erhalten. Die finale grafische Referenz wird separat bereitgestellt.
+App, Panel, Popup und Einstellungen verwenden Systemschrift, neutrale Hintergründe, grüne Aktionen und eine eigene Fläche für Score, Risikostufe und Titel. Die Stufe ist immer auch als Text erkennbar. Hell, Dunkel, System, Deutsch und Englisch bleiben wählbar. Die neue Gestaltung ersetzt die älteren Gestaltungsvorgaben und Panel-Entwürfe für diese Ansichten. Die fachlichen Regeln gelten weiter.
+
+- **App** – Vier Einstiege für Anzeige, Chat, Link und Verlauf. Anzeige und Link öffnen das jeweilige Eingabefeld mit Tastaturfokus. Die Übergabe aus Android bleibt direkt möglich. Hilfe und Einstellungen sind oben erreichbar, der freiwillige Unterstützen-Link bleibt ganz unten. Die lokale Chat- und Linkprüfung, die gesonderte Chat-Einschätzung und der freiwillige Verlauf mit Löschfunktionen bleiben erhalten.
+- **Erweiterung** – Die geöffnete Anzeige startet die Prüfung weiterhin automatisch. Das Panel aktualisiert sich während der Prüfung. Auch eingeklappt bleiben Score und Urteil sichtbar. Das Popup zeigt eine Kurzfassung und ermöglicht die manuelle Chat-Prüfung. Das Panel bietet zusätzlich Einstellungen und die vorhandene datensparsame Kopierfunktion an. Synthetische Seitenklicks lösen keine Kopie aus.
+- **Ergebnis** – Auf die Bewertung folgen Warnungen, Hinweise und Entlastungen, aufklappbare Prüfdetails, gegebenenfalls Handlungstipps sowie Rückmeldung und Teilen beziehungsweise Kopieren. Datenbank-, Foto-, Text-, Preis- und Verkäuferfunktionen bleiben erhalten. Keine Änderung der Bewertungslogik, Abrufe, Speicherfristen oder Berechtigungen.
 
 **Verbindliche Logo-Entscheidung des Projektinhabers**
 
@@ -53,13 +57,20 @@ Die vollständige Neugestaltung erfolgt erst in M2.5. Bis dahin bleiben die best
 - Kurze schwarze, geschwungene Schnur durch die Öse. Schwarzer Schriftzug „TagCheck“ auf weißem Hintergrund.
 - Keine Farbverläufe, Schatten, übermäßig dicken Umrandungen oder zusätzliches umgedrehtes L.
 
-Die einheitliche Designsprache umfasst Android-App-Icon, adaptive Android-Icons, Browser-Erweiterungsicons, grüne, gelbe, rote und neutrale Statusvarianten, Homepage-Logo, Favicons, Store-Grafiken und Produktansichten. Beide Farbschemata, Kontraste, Touch-Bedienung und Tastaturbedienung berücksichtigen.
+**Grafiken lokal erzeugen**
+
+1. `node tools/marke.cjs` zeichnet die Vektorpfade in `docs/design/tagcheck.svg` und `tagcheck-horizontal.svg`, die Browser- und Store-Symbole sowie Android-Launcher, runde und adaptive Icons und Startgrafiken für beide Ausrichtungen. Die Wortmarke benötigt keine installierte Schrift. Die Browser-Werkzeugleiste startet neutral. Panel und Werkzeugleiste verwenden die zum Ergebnis passende neutrale, grüne, gelbe oder rote Variante. Die PNGs mit 16 und 32 Pixeln haben einen verstärkten Haken und eine etwas kräftigere Schnur.
+2. `node build.mjs` verteilt die Quellen. Bei Aufträgen ohne Webseitenänderungen die Webausgabe isolieren, da der reguläre Build auch Webseiten schreibt.
+3. `node tools/playstore-grafiken.cjs` erzeugt die Vorstellungsgrafik (1024 × 500) und sieben Aufnahmen der App (1080 × 1920) in `docs/playstore/`. Die Testumgebung ersetzt die nativen Plugins und Serverantworten lokal. Titel und Fotos der Beispielseiten dürfen nicht in die Aufnahmen gelangen. Die bisherigen WebP-Ausgaben der Hilfeseite entstehen nur mit der separaten Option `--webseite` nach entsprechender Freigabe. Das Play-Symbol (512 × 512) entsteht in Schritt 1.
+4. `node tools/store-grafiken.cjs` erzeugt die drei echten Panelansichten mit synthetischen Anzeigen und das Chat-Popup (je 1280 × 800) sowie das Werbebild (440 × 280) in `docs/store/`. Der Begleittext steht außerhalb der Oberfläche. Anschließend stellt das Werkzeug die aktuellen Aufnahmen beider Plattformen in `docs/design/tagcheck-2.0-vergleich.png` nebeneinander.
+
+**Offene Praxistests** – Auf Android Launcher-Masken, Startbild, Systemleisten, Schriftvergrößerung, TalkBack, Bildschirmtastatur, Hoch- und Querformat, Teilen in beide Richtungen und Verlauf nach einem Neustart prüfen. Die simulierten App-Prüfungen ersetzen diese Gerätetests nicht. Auf Firefox einschließlich Android die Anzeige, das Popup und den Kopierdialog praktisch prüfen. Vor einer Einreichung die Store-Aufnahmen mit der endgültigen Fassung vergleichen.
 
 ## M2.6 – Gemeinsame Versionierung und Homepage · geplant
 
 Vor dem Release die neuen Regeln mit den bisherigen Vorgaben abstimmen und die Anpassung von `CLAUDE.md` ausdrücklich freigeben lassen. App und Erweiterung starten gemeinsam mit 2.0.0, danach 2.1.0, 2.2.0 usw. Die ersten beiden Stellen bleiben identisch. Nur bei Fehlerkorrekturen darf die dritte Stelle abweichen. Die Homepage zeigt eine automatisch abgeleitete gemeinsame „Version 2.0“, später „Version 2.1“ usw. Technische Versionsquellen, Android-versionCode und Updateprüfung bleiben erhalten.
 
-Auf der bestehenden Clean-&-Premium-Homepage TagCheck 2.0.0 für begrenzte Zeit prominent ankündigen. Einen eigenen Bereich für die wichtigsten Neuerungen mit Vorstellung des Chat-Betrugsscans einplanen, das freigegebene Logo einbinden und deutsche und englische Veröffentlichungshinweise bereitstellen. Die automatische Aktualisierung durch `build.mjs` beibehalten und den tatsächlichen Google-Play-Teststatus korrekt kennzeichnen.
+Auf der bestehenden Clean-&-Premium-Homepage TagCheck 2.0.0 für begrenzte Zeit prominent ankündigen. Einen eigenen Bereich für die wichtigsten Neuerungen mit Vorstellung des Chat-Betrugsscans einplanen, das freigegebene Logo, Favicons und die tatsächlichen neuen Produktansichten aus M2.5 einbinden und deutsche und englische Veröffentlichungshinweise bereitstellen. Die automatische Aktualisierung durch `build.mjs` beibehalten und den tatsächlichen Google-Play-Teststatus korrekt kennzeichnen.
 
 ## M2.7 – Vollständige Qualitätssicherung und Android-Praxistests · geplant
 

@@ -245,6 +245,9 @@
   "abschnittKennung": {
     "message": "Extension ID"
   },
+  "scoreLabel": {
+    "message": "Trust score"
+  },
   "ampelGruen": {
     "message": "Looks normal"
   },

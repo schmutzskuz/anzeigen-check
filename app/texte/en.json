@@ -1,4 +1,28 @@
 {
+  "appStartTitel": {
+    "message": "Check a listing, link or chat"
+  },
+  "appStartInfo": {
+    "message": "Spot signs of fraud on Kleinanzeigen."
+  },
+  "appStartAnzeige": {
+    "message": "Check a listing"
+  },
+  "appStartNummer": {
+    "message": "Listing link or number"
+  },
+  "appStartChat": {
+    "message": "Look for scam patterns in messages"
+  },
+  "appStartLink": {
+    "message": "Check a link"
+  },
+  "appStartAdresse": {
+    "message": "Payment and service links"
+  },
+  "appStartVerlauf": {
+    "message": "Listings saved on this device"
+  },
   "appUnterstuetzen": {
     "message": "☕ TagCheck is free. Support its development if you'd like. ↗"
   },

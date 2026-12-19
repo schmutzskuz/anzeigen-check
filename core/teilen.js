@@ -93,7 +93,7 @@
   }
 
   /** Erst beim Klick formatieren. Bei gesperrter Zwischenablage nur den sicheren Klartext anbieten. */
-  function aktion(erstelleText, nativ) {
+  function aktion(erstelleText, nativ, imSeitenpanel = false) {
     const bereich = document.createElement('div');
     bereich.className = 'teilaktion';
     const knopf = document.createElement('button');
@@ -105,7 +105,9 @@
     status.setAttribute('role', 'status');
     bereich.append(knopf, status);
 
-    knopf.addEventListener('click', async () => {
+    knopf.addEventListener('click', async (ereignis) => {
+      // Die offene Webseite darf keine Kopie über einen simulierten Klick auslösen.
+      if (imSeitenpanel && !ereignis.isTrusted) return;
       const text = erstelleText();
       if (!text) {
         status.textContent = t('teilenFehler');

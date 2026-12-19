@@ -1,19 +1,18 @@
-/* Gleiche Gestaltung wie das Panel: farbiger Kopf, darunter 16 px Luft, Abstände statt Linien, eine Akzentfarbe. */
 :root {
-  --akzent: #1e2b3c;
+  --akzent: #126840;
   --text: #1c1f23;
-  --leise: #6b7076;
+  --leise: #56616b;
   --rand: #dcdcd8;
   --rot: #c0392b;
   --gelb: #a87500;
   --gruen: #2e7d4f;
-  --grau: #8a8f94;
+  --grau: #626972;
   --hinter: #fff;
 }
 
 /* Dunkles Schema (Einstellung "Darstellung"), Farben wie im Panel */
 :root.dunkel {
-  --akzent: #9fbadb;
+  --akzent: #71db9f;
   --text: #e6e7e9;
   --leise: #a6abb1;
   --rand: #444b53;
@@ -28,27 +27,38 @@
 
 body {
   width: 320px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   background: var(--hinter);
   color: var(--text);
   font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Kopf wie im Panel: Fläche in der Stufenfarbe (ohne Ergebnis neutral), Schrift weiß */
-.kopf { padding: 12px 16px; background: #1e2b3c; color: #fff; }
-.kopf.rot { background: #b0564c; }
-.kopf.gelb { background: #8c6418; }
-.kopf.gruen { background: #3b7a5a; }
-.marke { display: flex; align-items: baseline; gap: 8px; font-size: 12px; }
-.name { font-weight: 700; }
-.untertitel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.urteilzeile { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 6px; }
-.urteilzeile[hidden] { display: none; }
-.links { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-#ampeltext { font-size: 19px; font-weight: 700; line-height: 1.2; }
-#titel { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.rechts { display: flex; flex: none; align-items: baseline; gap: 2px; }
-#zahl { font-size: 40px; font-weight: 700; line-height: 0.9; letter-spacing: -1.5px; font-variant-numeric: tabular-nums; }
-.von { font-size: 12px; font-variant-numeric: tabular-nums; }
+button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.kopf { padding: 10px 16px 0; }
+.marke { display: flex; align-items: center; gap: 7px; }
+.name { font-size: 20px; font-weight: 750; letter-spacing: -.5px; }
+.untertitel { color: var(--leise); margin-top: 3px; font-size: 12px; }
+#einstellungen { margin-left: auto; width: 36px; height: 36px; border: 0; background: none; color: var(--text); cursor: pointer; }
+#einstellungen svg { width: 21px; vertical-align: middle; }
+#einstellungen:hover { color: var(--akzent); }
+#einstellungen span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.kopf.rot { --ton: #fff0ed; --stufe: #a23832; }
+.kopf.gelb { --ton: #fff5d9; --stufe: #835600; }
+.kopf.gruen { --ton: #e9f6ee; --stufe: #126840; }
+.dunkel .kopf.rot { --ton: #402624; --stufe: var(--rot); }
+.dunkel .kopf.gelb { --ton: #392f1c; --stufe: var(--gelb); }
+.dunkel .kopf.gruen { --ton: #16382a; --stufe: var(--gruen); }
+.urteilzeile:not([hidden]) {
+  display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 7px 12px;
+  margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--ton);
+}
+.links { display: grid; font-size: 12px; }
+#ampeltext { color: var(--stufe); font-size: 16px; font-weight: 700; line-height: 1.25; }
+#titel { grid-column: 1/-1; font-weight: 500; }
+.rechts { grid-row: 1; display: flex; align-items: baseline; gap: 2px; }
+#zahl { font-size: 36px; font-weight: 750; line-height: 1; letter-spacing: -1.5px; }
+.von { font-size: 12px; color: var(--leise); }
 
 main { padding: 0 16px 16px; }
 #meldung { margin-top: 16px; }
@@ -67,7 +77,6 @@ li > span:first-child { flex: 1; min-width: 0; }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 16px; }
 
-#einstellungen,
 #datenschutz,
 #unterstuetzen {
   background: none;
@@ -83,13 +92,12 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #datenschutz,
 #unterstuetzen { color: var(--leise); }
 #unterstuetzen { flex-basis: 100%; }
-#einstellungen:hover,
 #datenschutz:hover,
 #unterstuetzen:hover { text-decoration-color: currentColor; }
 
 #chat-bereich { margin-top: 16px; --gelb: #8a6000; }
 :root.dunkel #chat-bereich { --gelb: #f2b63c; }
-#chat-bereich summary { cursor: pointer; font-weight: 600; color: var(--akzent); padding: 6px 0; }
+#chat-bereich summary { cursor: pointer; font-weight: 600; color: var(--akzent); padding: 11px 12px; border: 1px solid var(--rand); border-radius: 10px; font-size: 14px; }
 #chat { margin-top: 8px; }
 #chat textarea, #chat button, .teilaktion textarea, .teilaktion button {
   width: 100%; margin-top: 8px; padding: 8px 10px; font: inherit;
@@ -99,6 +107,6 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #chat button, .teilaktion button { cursor: pointer; font-weight: 600; color: var(--akzent); }
 .teilaktion button { min-height: 40px; }
 .teilaktion [role="status"]:not(:empty) { margin-top: 8px; }
-#chat .haupt { background: #1e2b3c; color: #fff; }
+#chat .haupt, #anzeige-teilen button { background: #147649; border-color: #147649; color: #fff; }
 #chat .hinweis { color: var(--leise); font-size: 12px; }
 #chat .fehler { color: var(--rot); }

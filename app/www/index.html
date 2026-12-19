@@ -11,16 +11,15 @@
   <link rel="stylesheet" href="core/chat.css">
 </head>
 <body>
-  <!-- Kopf, fest oben: Farbe der Ampelstufe (body[data-stufe]), sonst neutral dunkelblau.
-       Bei einem Ergebnis stehen darunter Urteil, Score und Rückmeldung (aus dem Panel hierher verschoben). -->
+  <!-- Marke und Aktionen, darunter bei einer Prüfung die Bewertung. -->
   <header class="kopfleiste">
     <div class="kopf-zeile">
       <button type="button" id="zurueck" class="symbol" hidden data-i18n-title="appZurueck" aria-label="">‹</button>
       <img src="icons/icon.svg" width="28" height="28" alt="" class="logo">
       <span class="name">TagCheck</span>
       <span id="beta-schild" class="beta-schild" data-i18n="betaSchild" hidden></span>
-      <button type="button" id="hilfe" class="hilfe" data-i18n-title="introHilfe">?</button>
-      <button type="button" id="zu-einstellungen" class="textknopf" data-i18n="einstellungen"></button>
+      <button type="button" id="hilfe" class="hilfe" data-i18n-title="introHilfe"><span aria-hidden="true">?</span></button>
+      <button type="button" id="zu-einstellungen" class="symbol" data-i18n-title="einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.1 3.6-2 1.8v4.6l2 1.8-2.1 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.1-3.6 2-1.8V9.7l-2-1.8 2.1-3.6 2.4 1.1 2-.9ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0"/></svg></button>
     </div>
     <div id="ergebnis-kopf" class="ergebnis-kopf" hidden></div>
   </header>
@@ -30,27 +29,41 @@
     <p id="update-hinweis" class="update-hinweis" role="status" hidden><span id="update-text"></span> <a id="update-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/latest" data-i18n="updateLaden"></a></p>
     <!-- Start: Link einfügen oder über "Teilen" aus der Kleinanzeigen-App -->
     <section id="ansicht-start" class="ansicht">
-      <p class="untertitel" data-i18n="appUntertitel"></p>
-      <form id="eingabe" class="karte" autocomplete="off">
-        <label for="link" data-i18n="appEingabeLabel"></label>
-        <textarea id="link" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appEingabePlatzhalter"></textarea>
-        <p id="eingabe-fehler" class="fehler" role="alert" hidden></p>
-        <button type="submit" class="haupt" data-i18n="appPruefen"></button>
-      </form>
-      <p class="hinweis" data-i18n="appTeilenHinweis"></p>
-      <div class="knoepfe">
-        <button type="button" class="zweit" id="zu-chat" data-i18n="chatTitel"></button>
-        <button type="button" class="zweit" id="zu-verlauf" data-i18n="appVerlaufTitel"></button>
+      <h1 data-i18n="appStartTitel"></h1>
+      <p class="untertitel" data-i18n="appStartInfo"></p>
+      <div class="karte start-menue">
+        <button type="button" class="start-aktion" id="zu-anzeige" aria-controls="eingabe" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 13 3h7a1 1 0 0 1 1 1v7L11 21a2 2 0 0 1-3 0l-5-5a2 2 0 0 1 0-3ZM17.5 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/></svg>
+          <span><strong data-i18n="appStartAnzeige"></strong><small data-i18n="appStartNummer"></small></span>
+        </button>
+        <form id="eingabe" hidden autocomplete="off">
+          <label for="link" data-i18n="appEingabeLabel"></label>
+          <textarea id="link" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appEingabePlatzhalter"></textarea>
+          <p id="eingabe-fehler" class="fehler" role="alert" hidden></p>
+          <button type="submit" class="haupt" data-i18n="appPruefen"></button>
+          <p class="hinweis" data-i18n="appTeilenHinweis"></p>
+        </form>
+        <button type="button" class="start-aktion" id="zu-chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7l-5 4ZM9 10h.3m5.4 0h.3"/></svg>
+          <span><strong data-i18n="chatTitel"></strong><small data-i18n="appStartChat"></small></span>
+        </button>
+        <button type="button" class="start-aktion" id="zu-link" aria-controls="linkform" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2m4 5a5 5 0 0 0-7 0l-4 4a5 5 0 1 0 7 7l2-2"/></svg>
+          <span><strong data-i18n="appStartLink"></strong><small data-i18n="appStartAdresse"></small></span>
+        </button>
+        <form id="linkform" hidden autocomplete="off">
+          <h2 class="karten-titel" data-i18n="appLinkTitel"></h2>
+          <p class="erklaerung" data-i18n="appLinkErklaerung"></p>
+          <label for="chatlink" class="abstand-klein" data-i18n="appLinkLabel"></label>
+          <textarea id="chatlink" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appLinkPlatzhalter"></textarea>
+          <p id="link-fehler" class="fehler" role="alert" hidden></p>
+          <button type="submit" class="haupt" data-i18n="appLinkPruefen"></button>
+        </form>
+        <button type="button" class="start-aktion" id="zu-verlauf">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></svg>
+          <span><strong data-i18n="appVerlaufTitel"></strong><small data-i18n="appStartVerlauf"></small></span>
+        </button>
       </div>
-      <!-- Link aus dem Chat prüfen (core/linkpruefung.js): nur die Adresse, nichts wird geöffnet oder gesendet -->
-      <form id="linkform" class="karte" autocomplete="off">
-        <h2 class="karten-titel" data-i18n="appLinkTitel"></h2>
-        <p class="erklaerung" data-i18n="appLinkErklaerung"></p>
-        <label for="chatlink" class="abstand-klein" data-i18n="appLinkLabel"></label>
-        <textarea id="chatlink" rows="3" spellcheck="false" autocapitalize="off" data-i18n-placeholder="appLinkPlatzhalter"></textarea>
-        <p id="link-fehler" class="fehler" role="alert" hidden></p>
-        <button type="submit" class="zweit breit" data-i18n="appLinkPruefen"></button>
-      </form>
       <p class="hinweis" data-i18n="appDatenHinweis"></p>
       <p class="hinweis beta-hinweis" hidden><span data-i18n="betaVorMail"></span> <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> <span data-i18n="betaNachMail"></span></p>
       <a class="projekt-hinweis" href="https://ko-fi.com/tagcheck" rel="noopener noreferrer" data-i18n="appUnterstuetzen"></a>

@@ -119,6 +119,21 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await oeffne('3582865528');
   pruefe('Button vorhanden', (await suchbereich()) === 'Ähnliche Anzeigen suchen', await panel());
   pruefe('nichts gesucht ohne Klick', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).sort().join())")) === 'autoSuche,backendUrl,sprache');
+  pruefe('Automatisches Panel mit Statuslogo, Score und beschrifteten Aktionen', await werte(tab, `(() => {
+    const p = document.querySelector('#ac-panel');
+    const bild = p.querySelector('.ac-marke img');
+    return bild.naturalWidth === 48 && p.classList.contains('ac-' + bild.src.split('/').pop().split('-')[0])
+      && !!p.querySelector('.ac-optionen[aria-label]') && !!p.querySelector('.teilaktion button')
+      && /^\\d+$/.test(p.querySelector('.ac-zahl').textContent);
+  })()`));
+  pruefe('Einklappen und Aufklappen mit Fokus und unverändertem Score', await werte(tab, `(() => {
+    const p = document.querySelector('#ac-panel'), taste = p.querySelector('.ac-einklappen');
+    const inhalt = p.querySelector('.ac-inhalt'), score = p.querySelector('.ac-zahl');
+    taste.focus(); taste.click();
+    const zu = taste.getAttribute('aria-expanded') === 'false' && !inhalt.offsetHeight && score.offsetHeight;
+    taste.click();
+    return !!zu && taste === document.activeElement && taste.getAttribute('aria-expanded') === 'true' && inhalt.offsetHeight > 0;
+  })()`));
 
   await klick(3000);
   const blockiert = await suchbereich();
@@ -446,7 +461,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await cdp('Page.bringToFront', {}, tab);
   await oeffne('3500000999');
   await warte(2500);
-  pruefe('Panel: roter Kopf', (await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-rot') && getComputedStyle(document.querySelector('#ac-panel .ac-erw-kopf')).backgroundColor")) === 'rgb(176, 86, 76)');
+  pruefe('Panel: roter Kopf', (await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-rot') && getComputedStyle(document.querySelector('#ac-panel .ac-kopf')).backgroundColor")) === 'rgb(255, 240, 237)');
   pruefe('Toolbar: rot', (await letztesIcon()) === '/icons/rot-16.png', await werte(swS, 'globalThis.__icons.slice(-4)'));
   const tabId = (await werte(swS, 'globalThis.__icons.at(-1)'))[0];
   await oeffne('3582865528');
@@ -698,6 +713,15 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const popLink = await werte(p3, "(async () => { await AnzeigenCheck.i18n.laden(); AnzeigenCheck.i18n.uebersetzeSeite(); const a = document.getElementById('unterstuetzen'); return a.href + '|' + a.textContent; })()");
   pruefe('Popup: Unterstützen-Link', popLink === 'https://ko-fi.com/tagcheck|☕ TagCheck ist kostenlos. Freiwillig unterstützen ↗', popLink);
   pruefe('Panel ohne Unterstützen-Link', await werte(tab, "!document.querySelector('#ac-panel a[href*=\"ko-fi\"]') && !document.getElementById('ac-panel').textContent.includes('☕')"));
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 300, height: 260, deviceScaleFactor: 1, mobile: false }, tab);
+  pruefe('Sehr kleines Fenster: Kopf und Inhalt erreichbar, kein seitlicher Überlauf', await werte(tab, `(() => {
+    const p = document.querySelector('#ac-panel'), i = p.querySelector('.ac-inhalt');
+    const taste = p.querySelector('.teilaktion button');
+    taste.focus();
+    const r = taste.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight && [p,i].every(e => e.scrollWidth <= e.clientWidth);
+  })()`));
+  await cdp('Emulation.clearDeviceMetricsOverride', {}, tab);
 
   // ---------- Verwaister Kontext: Erweiterung neu laden ----------
   await cdp('Page.bringToFront', {}, tab);

@@ -69,7 +69,7 @@
     einklappbar: false,
     eingeklappt: { lies: () => false, setze: () => {} },
     dunkel: () => AC.darstellung.istDunkel(darstellung),
-    // App-Aufbau: Kopf und Rückmeldezeile wandern in die Kopfleiste (siehe zeigeErgebnisKopf)
+    // App-Aufbau: Score und Urteil wandern in die Kopfleiste (siehe zeigeErgebnisKopf)
     app: true,
   });
 
@@ -402,6 +402,7 @@
     if (!fund) {
       zeige('start');
       $('link').value = String(eingabe ?? '').trim().slice(0, 500);
+      zeigeEingabe('eingabe');
       $('eingabe-fehler').textContent = t('appKeinLink');
       $('eingabe-fehler').hidden = false;
       return;
@@ -453,11 +454,10 @@
       const neu = ansicht.panel(zustand);
       $('ergebnis').replaceChildren(neu);
       $('anzeige-teilen').replaceChildren(AC.teilen.aktion(() => AC.teilen.anzeige(ergebnis), nativTeilen));
-      // Urteil, Score und Rückmeldezeile in die feste Kopfleiste verschieben (nicht doppelt bauen)
+      // Urteil, Score und Titel in die feste Kopfleiste verschieben (nicht doppelt bauen)
       if (ansichtJetzt === 'ergebnis') {
-        zeigeErgebnisKopf(...neu.querySelectorAll(':scope > .ac-kopf, :scope > .ac-melde-zeile'));
+        zeigeErgebnisKopf(...neu.querySelectorAll(':scope > .ac-kopf'));
         setzeStufe(ergebnis.ampel);
-        $('ergebnis-kopf').classList.toggle('dunkel-kopf', AC.darstellung.istDunkel(darstellung));
         $('fussleiste').hidden = false;
       }
       ansicht.nachEinfuegen(neu);
@@ -727,6 +727,7 @@
     AC.i18n.uebersetzeSeite(document);
     zeichneVerlauf();
     $('zurueck').setAttribute('aria-label', t('appZurueck'));
+    $('zu-einstellungen').setAttribute('aria-label', t('einstellungen'));
     $('hilfe').setAttribute('aria-label', t('introHilfe'));
     $('einfuehrung').setAttribute('aria-label', t('introTitel'));
     setzeIntroSeite(introSeite);
@@ -739,6 +740,23 @@
     if (updateVersion) $('update-text').textContent = t('updateVerfuegbar', updateVersion);
   }
 
+  // Die beiden Eingaben teilen sich den Platz. Beim Wechsel bleibt der Entwurf erhalten.
+  const eingaben = [$('zu-anzeige'), $('zu-link')];
+  function zeigeEingabe(id) {
+    for (const knopf of eingaben) {
+      const formular = $(knopf.getAttribute('aria-controls'));
+      formular.hidden = formular.id !== id;
+      knopf.setAttribute('aria-expanded', String(!formular.hidden));
+    }
+    if (id) $(id).querySelector('textarea').focus();
+  }
+  for (const knopf of eingaben) {
+    knopf.addEventListener('click', () => {
+      const id = knopf.getAttribute('aria-controls');
+      zeigeEingabe($(id).hidden ? id : null);
+    });
+  }
+
   $('eingabe').addEventListener('submit', (ereignis) => {
     ereignis.preventDefault();
     pruefe($('link').value);
@@ -747,6 +765,7 @@
   $('linkform').addEventListener('submit', (ereignis) => {
     ereignis.preventDefault();
     if (pruefeLink($('chatlink').value)) return;
+    zeigeEingabe('linkform');
     $('link-fehler').textContent = t('appLinkKeiner');
     $('link-fehler').hidden = false;
   });
@@ -755,14 +774,14 @@
     $('chatlink').value = '';
     letzteLinkpruefung = null;
     zeige('start');
-    $('chatlink').focus();
+    zeigeEingabe('linkform');
   });
   $('zu-einstellungen').addEventListener('click', () => zeige('einstellungen'));
   $('zurueck').addEventListener('click', zurueck);
   $('neue-pruefung').addEventListener('click', () => {
     $('link').value = '';
     zeige('start');
-    $('link').focus();
+    zeigeEingabe('eingabe');
   });
   $('anzeige-oeffnen').addEventListener('click', () => oeffneExtern(zustand.link));
   document.addEventListener('visibilitychange', () => ablauf.beiSichtbarkeit(zustand));

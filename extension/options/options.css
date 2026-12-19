@@ -1,28 +1,28 @@
 /* Gleiche Gestaltung wie Panel und Popup: Abstände statt Linien, runde Ecken, eine Akzentfarbe. */
 :root {
-  --akzent: #1e2b3c;
-  --akzent-hover: #2d3f56;
+  --akzent: #126840;
+  --akzent-hover: #105f3b;
   --text: #1c1f23;
-  --leise: #6b7076;
-  --flaeche: #f4f4f2;
+  --leise: #56616b;
+  --flaeche: #f6f8f7;
   --rand: #d4d4cf;
   --hinter: #fff;
-  --knopf: #1e2b3c;
-  --knopf-hover: #2d3f56;
+  --knopf: #126840;
+  --knopf-hover: #105f3b;
   --schatten: 0 4px 20px rgba(0, 0, 0, 0.08);
 }
 
 /* Dunkles Schema (Einstellung "Darstellung"), Farben wie im Panel */
 :root.dunkel {
-  --akzent: #9fbadb;
-  --akzent-hover: #bcd0e8;
+  --akzent: #71db9f;
+  --akzent-hover: #abedc7;
   --text: #e6e7e9;
   --leise: #a6abb1;
   --flaeche: #15171a;
   --rand: #444b53;
   --hinter: #1e2125;
-  --knopf: #3d5878;
-  --knopf-hover: #4a6890;
+  --knopf: #116c44;
+  --knopf-hover: #147649;
   --schatten: 0 4px 20px rgba(0, 0, 0, 0.45);
 }
 
@@ -31,16 +31,17 @@
 [hidden] { display: none !important; }
 
 body {
-  padding: 40px 16px;
+  padding: clamp(8px, 5vw, 40px) 12px;
+  overflow-wrap: anywhere;
   background: var(--flaeche);
   color: var(--text);
-  font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 main {
   max-width: 600px;
   margin: 0 auto;
-  padding: 24px;
+  padding: clamp(14px, 5vw, 32px);
   background: var(--hinter);
   border-radius: 12px;
   box-shadow: var(--schatten);
@@ -48,15 +49,16 @@ main {
 
 .marke { display: flex; align-items: center; gap: 12px; }
 .marke img { border-radius: 10px; }
-h1 { color: var(--akzent); font-size: 18px; font-weight: 700; line-height: 1.25; }
+h1 { color: var(--text); font-size: 22px; letter-spacing: -.6px; font-weight: 700; line-height: 1.25; }
 .untertitel { color: var(--leise); }
 
 /* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
 .abschnitt { margin-top: 28px; }
-h2 { margin-bottom: 10px; color: var(--leise); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+h2 { margin-bottom: 12px; font-size: 17px; letter-spacing: -.25px; }
 
 label { display: block; margin-bottom: 6px; font-weight: 600; }
 
+select, button { max-width: 100%; min-height: 40px; }
 select,
 input[type="url"] {
   padding: 8px 10px;

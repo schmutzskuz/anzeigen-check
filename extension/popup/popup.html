@@ -9,15 +9,18 @@
 <body>
   <header class="kopf" id="kopf">
     <div class="marke">
+      <img src="../icons/icon-48.png" width="32" height="32" alt="">
       <span class="name" data-i18n="appName">TagCheck</span>
-      <span class="untertitel" data-i18n="appUntertitel"></span>
+      <button type="button" id="einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linejoin="round" d="M10 2h4l.7 2.5 2 .9 2.4-1.1 2.1 3.6-2 1.8v4.6l2 1.8-2.1 3.6-2.4-1.1-2 .9L14 22h-4l-.7-2.5-2-.9-2.4 1.1-2.1-3.6 2-1.8V9.7l-2-1.8 2.1-3.6 2.4 1.1 2-.9Z"/><circle cx="12" cy="12" r="3.5"/></svg><span data-i18n="einstellungen"></span></button>
     </div>
+    <div class="untertitel" data-i18n="appUntertitel"></div>
     <div class="urteilzeile" id="urteilzeile" hidden>
       <div class="links">
+        <span data-i18n="scoreLabel"></span>
         <span id="ampeltext"></span>
-        <span id="titel"></span>
       </div>
       <div class="rechts"><span id="zahl"></span><span class="von">/100</span></div>
+      <span id="titel"></span>
     </div>
   </header>
   <main>
@@ -36,7 +39,6 @@
     </details>
 
     <footer>
-      <button type="button" id="einstellungen" data-i18n="einstellungen"></button>
       <a id="datenschutz" href="https://tagcheck.info/datenschutz.html" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
       <a id="unterstuetzen" href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer" data-i18n="popupUnterstuetzen"></a>
     </footer>

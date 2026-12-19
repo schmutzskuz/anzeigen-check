@@ -7,20 +7,20 @@
 
 #ac-panel,
 #ac-bildersuche {
-  --ac-akzent: #1e2b3c;
-  --ac-akzent-hover: #2d3f56;
+  --ac-akzent: #116740;
+  --ac-akzent-hover: #09472b;
   --ac-text: #1c1f23;
   --ac-leise: #6b7076;
   --ac-flaeche: #f4f4f2;
   --ac-rand: #dcdcd8;
   --ac-rot: #c0392b;
-  --ac-gelb: #a87500;
+  --ac-gelb: #895b00;
   --ac-gruen: #2e7d4f;
-  --ac-grau: #8a8f94;
+  --ac-grau: #626b71;
   --ac-hinter: #fff;
   --ac-schatten: 0 4px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
-  --ac-knopf: #1e2b3c;
-  --ac-knopf-hover: #2d3f56;
+  --ac-knopf: #147649;
+  --ac-knopf-hover: #105f3b;
   --ac-knopf-text: #fff;
 }
 
@@ -30,8 +30,8 @@
  */
 #ac-panel.ac-dunkel,
 #ac-bildersuche.ac-dunkel {
-  --ac-akzent: #9fbadb;
-  --ac-akzent-hover: #bcd0e8;
+  --ac-akzent: #82dfae;
+  --ac-akzent-hover: #b8f5d2;
   --ac-text: #e6e7e9;
   --ac-leise: #a6abb1;
   --ac-flaeche: #2a2e34;
@@ -42,8 +42,8 @@
   --ac-grau: #8f959c;
   --ac-hinter: #1e2125;
   --ac-schatten: 0 4px 20px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --ac-knopf: #3d5878;
-  --ac-knopf-hover: #4a6890;
+  --ac-knopf: #116c44;
+  --ac-knopf-hover: #147649;
   --ac-knopf-text: #fff;
   color-scheme: dark;
 }
@@ -121,7 +121,7 @@
   white-space: nowrap;
 }
 
-#ac-panel .ac-inhalt { overflow-y: auto; padding: 0 16px 16px; }
+#ac-panel .ac-inhalt { overflow-wrap: anywhere; min-height: 0; overflow-y: auto; padding: 0 16px 16px; }
 #ac-panel .ac-titel { margin-top: -4px; color: var(--ac-leise); font-size: 12px; overflow-wrap: anywhere; }
 
 /* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
@@ -137,6 +137,7 @@
 
 /* Gründe: Text links, kleine Zahl rechts */
 #ac-panel .ac-gruende { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+#ac-panel .ac-grund, #ac-panel .ac-zeile-wert, #ac-panel .ac-zeile-name { min-width: 0; overflow-wrap: anywhere; }
 #ac-panel .ac-gruende li { display: flex; align-items: baseline; gap: 12px; }
 #ac-panel .ac-grund { flex: 1; min-width: 0; }
 #ac-panel .ac-punkte { flex: none; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -110,8 +110,8 @@ const server = require('http').createServer((q, a) => {
   await cdp('Page.enable', {}, tab);
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1000, height: 760, deviceScaleFactor: 2, mobile: false }, tab);
   const oeffne = async (nr) => { await cdp('Page.navigate', { url: `https://www.kleinanzeigen.de/s-anzeige/test/${nr}-227-1916` }, tab); await warte(4500); };
-  // Rückmeldung: Zeile mit Haken/X im farbigen Kopf, Formular bzw. Dank als Karte im Inhalt
-  const melden = () => werte(tab, "(() => { const z = document.querySelector('#ac-panel .ac-melde-zeile'); const k = document.querySelector('#ac-panel .ac-melden'); if (!z && !k) return null; const teile = [z, k].filter(Boolean); return { text: teile.map((e) => e.textContent).join(''), knoepfe: teile.flatMap((e) => [...e.querySelectorAll('button')]).map((b) => b.getAttribute('aria-label') || b.textContent), formular: !!k?.querySelector('textarea'), imKopf: !!z?.closest('.ac-erw-kopf') }; })()");
+  // Rückmeldung: Zeile mit Haken/X im Inhalt, Formular bzw. Dank als Karte im Inhalt
+  const melden = () => werte(tab, "(() => { const z = document.querySelector('#ac-panel .ac-melde-zeile'); const k = document.querySelector('#ac-panel .ac-melden'); if (!z && !k) return null; const teile = [z, k].filter(Boolean); return { text: teile.map((e) => e.textContent).join(''), knoepfe: teile.flatMap((e) => [...e.querySelectorAll('button')]).map((b) => b.getAttribute('aria-label') || b.textContent), formular: !!k?.querySelector('textarea'), imInhalt: !!z?.closest('.ac-inhalt') }; })()");
   const klick = async (auswahl, ms = 700) => { await werte(tab, `document.querySelector('#ac-panel ${auswahl}').click()`); await warte(ms); };
   const offeneAbschnitte = () => werte(tab, "[...document.querySelectorAll('#ac-panel .ac-klapp')].map((d) => d.open).join()");
   const foto = async (name) => {
@@ -122,12 +122,17 @@ const server = require('http').createServer((q, a) => {
 
   await oeffne('3582865528');
   let m = await melden();
-  pruefe('Frage und zwei Knöpfe (Haken/X) im Kopf, Hinweis erst im Formular', m && m.knoepfe.join('|') === 'Passt|Falsch bewertet' && m.text === 'Stimmt die Einschätzung?' && m.imKopf, m);
-  const lage = await werte(tab, "(() => { const p = (x) => document.querySelector('#ac-panel ' + x); const f = (x) => getComputedStyle(p(x)); const k = (x) => p(x).getBoundingClientRect(); return { reihe: [...p('.ac-inhalt').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k !== 'ac-abschnitt' && k !== 'ac-karte')[0]), kopf: f('.ac-erw-kopf').backgroundColor, passt: f('.ac-melde-passt').backgroundColor, haken: f('.ac-melde-passt').color, kreuz: f('.ac-melde-falsch').color, groesse: [k('.ac-melde-passt').width, k('.ac-melde-passt').height], svg: !!p('.ac-melde-passt svg') && !!p('.ac-melde-falsch svg'), eineReihe: k('.ac-melde-passt').top === k('.ac-melde-falsch').top, breit: p('.ac-inhalt').scrollWidth - p('.ac-inhalt').clientWidth }; })()");
-  pruefe('Kopf in Stufenfarbe, Inhalt beginnt mit den Gründen', ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(lage.kopf) && lage.reihe[0] === 'ac-gruende-abschnitt', lage);
+  pruefe('Frage und zwei Knöpfe (Haken/X) im Inhalt, Hinweis erst im Formular', m && m.knoepfe.join('|') === 'Passt|Falsch bewertet' && m.text === 'Stimmt die Einschätzung?' && m.imInhalt, m);
+  const lage = await werte(tab, "(() => { const p = (x) => document.querySelector('#ac-panel ' + x); const f = (x) => getComputedStyle(p(x)); const k = (x) => p(x).getBoundingClientRect(); return { reihe: [...p('.ac-inhalt').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k !== 'ac-abschnitt' && k !== 'ac-karte')[0]), kopf: f('.ac-kopf').backgroundColor, passt: f('.ac-melde-passt').backgroundColor, haken: f('.ac-melde-passt').color, kreuz: f('.ac-melde-falsch').color, groesse: [k('.ac-melde-passt').width, k('.ac-melde-passt').height], svg: !!p('.ac-melde-passt svg') && !!p('.ac-melde-falsch svg'), eineReihe: k('.ac-melde-passt').top === k('.ac-melde-falsch').top, breit: p('.ac-inhalt').scrollWidth - p('.ac-inhalt').clientWidth }; })()");
+  pruefe('Kopf in Stufenfarbe, Inhalt beginnt mit den Gründen', ['rgb(255, 240, 237)', 'rgb(255, 245, 217)', 'rgb(233, 246, 238)'].includes(lage.kopf) && lage.reihe[0] === 'ac-gruende-abschnitt', lage);
   pruefe('weiße Knöpfe 34 × 34 mit Haken/X als SVG, in einer Reihe', lage.passt === 'rgb(255, 255, 255)' && lage.haken === 'rgb(47, 122, 82)' && lage.kreuz === 'rgb(165, 72, 63)' && lage.groesse.join() === '34,34' && lage.svg && lage.eineReihe && lage.breit === 0, lage);
   pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false,false', await offeneAbschnitte());
   await foto('1-zeile');
+  pruefe('Kopieren im Panel ignoriert simulierte Klicks der Seite', await werte(tab, `(() => {
+    const knopf = document.querySelector('#ac-panel .teilaktion button');
+    knopf.click();
+    return !knopf.disabled && !knopf.nextElementSibling.childNodes.length;
+  })()`));
 
   // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei den Gründen mit ähnlichem Foto bzw. Text
   const links = await werte(tab, "[...document.querySelectorAll('#ac-panel .ac-gruende li')].filter((li) => li.querySelector('.ac-grund-link')).map((li) => ({ grund: li.querySelector('.ac-grund').firstChild.textContent, text: li.querySelector('.ac-grund-link').textContent, href: li.querySelector('.ac-grund-link').getAttribute('href'), ziel: li.querySelector('.ac-grund-link').target, rel: li.querySelector('.ac-grund-link').rel }))");
@@ -197,14 +202,14 @@ const server = require('http').createServer((q, a) => {
   // ---------- Darstellung dunkel ----------
   await werte(swS, "chrome.storage.local.set({ darstellung: 'dunkel' })");
   await oeffne('3582865536');
-  const farben = () => werte(tab, "(() => { const p = document.getElementById('ac-panel'); const f = (x) => getComputedStyle(p.querySelector(x)); return { dunkel: p.classList.contains('ac-dunkel'), hinter: getComputedStyle(p).backgroundColor, karte: f('.ac-karte').backgroundColor, text: f('.ac-grund').color, kopf: f('.ac-erw-kopf').backgroundColor, punkte: f('.ac-punkte').color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+  const farben = () => werte(tab, "(() => { const p = document.getElementById('ac-panel'); const f = (x) => getComputedStyle(p.querySelector(x)); return { dunkel: p.classList.contains('ac-dunkel'), hinter: getComputedStyle(p).backgroundColor, karte: f('.ac-karte').backgroundColor, text: f('.ac-grund').color, kopf: f('.ac-kopf').backgroundColor, punkte: f('.ac-punkte').color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
   let fa = await farben();
-  pruefe('dunkel: Panel und Bildersuche dunkel, Text und Ampel hell', fa.dunkel && fa.leiste && fa.hinter === 'rgb(23, 25, 28)' && fa.karte === 'rgb(36, 40, 45)' && fa.text === 'rgb(230, 231, 233)' && ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(fa.kopf) && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(fa.punkte), fa);
+  pruefe('dunkel: Panel und Bildersuche dunkel, Text und Ampel hell', fa.dunkel && fa.leiste && fa.hinter === 'rgb(23, 25, 28)' && fa.karte === 'rgb(36, 40, 45)' && fa.text === 'rgb(230, 231, 233)' && ['rgb(64, 38, 36)', 'rgb(57, 47, 28)', 'rgb(22, 56, 42)'].includes(fa.kopf) && ['rgb(255, 132, 115)', 'rgb(242, 182, 60)', 'rgb(95, 207, 143)'].includes(fa.punkte), fa);
   await foto('7-dunkel');
   await werte(swS, "chrome.storage.local.set({ darstellung: 'hell' })");
   await warte(800);
   fa = await farben();
-  pruefe('Wechsel auf hell gilt sofort ohne Neuladen', !fa.dunkel && fa.hinter === 'rgb(244, 245, 246)' && fa.karte === 'rgb(255, 255, 255)', fa);
+  pruefe('Wechsel auf hell gilt sofort ohne Neuladen', !fa.dunkel && fa.hinter === 'rgb(247, 249, 248)' && fa.karte === 'rgb(255, 255, 255)', fa);
   await werte(swS, "chrome.storage.local.set({ darstellung: 'system' })");
   await warte(500);
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'dark' }] }, tab);

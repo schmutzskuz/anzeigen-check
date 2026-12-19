@@ -44,9 +44,9 @@
    * @param neuHinweis   optional { lies() → { version, punkte[], offen } | null, ansehen(), weg() }:
    *                     einmaliger Hinweis "Neu in Version X" nach einem Update (Erweiterung)
    * @param dunkel       optional () → true für das dunkle Farbschema (Einstellung "Darstellung")
-   * @param app          true nur in der App: Ergebnis im App-Aufbau (Kopf mit Urteil, Score und Rückmeldung zum
+   * @param app          true nur in der App: Ergebnis im App-Aufbau (Kopf mit Urteil und Score zum
    *                     Verschieben in die Kopfleiste, Karten, zweispaltige Zeilen). Die Erweiterung setzt es nie;
-   *                     ihr Panel (Klasse ac-erw) hat einen eigenen farbigen Kopf, Stile in extension/src/panel.css.
+   *                     ihr Panel (Klasse ac-erw) hat einen eigenen Kopf, Stile in extension/src/panel.css.
    */
   function erzeuge({ eigeneBilder, aktionen, einklappbar = true, eingeklappt, neuHinweis = null, dunkel = () => false, app = false }) {
     const schema = () => (dunkel() ? ' ac-dunkel' : '');
@@ -71,25 +71,33 @@
       return element;
     }
 
-    /**
-     * Gerüst der Erweiterung (Aufbau wie die App, Entwurf docs/design/panel-entwurf-*.dc.html):
-     * farbiger Kopf in der Stufenfarbe mit "TagCheck" und Einklapp-Knopf, Urteil, Titel und Score,
-     * darunter die Rückmeldezeile; danach die graue Fläche mit den Karten.
-     */
-    function panelGeruest({ ampel, zahl, urteil, scoreText, titel, meldeZeile = null }, inhalt) {
+    /** Gleiche Bewertung in App und Erweiterung, auch ohne Farbwahrnehmung verständlich. */
+    function bewertung(zahl, urteil, titel, scoreText) {
+      return h('div', { class: 'ac-kopf' },
+        h('div', { class: 'ac-kopf-rechts', 'aria-hidden': scoreText ? 'true' : null },
+          h('span', { class: 'ac-zahl' }, zahl),
+          zahl !== '?' ? h('span', { class: 'ac-von' }, '/100') : null),
+        h('div', { class: 'ac-kopf-links' },
+          h('span', { class: 'ac-score-label', 'aria-hidden': 'true' }, t('scoreLabel')),
+          urteil ? h('span', { class: 'ac-urteil' }, urteil) : null),
+        scoreText ? h('span', { class: 'ac-sr' }, scoreText) : null,
+        titel ? h('span', { class: 'ac-titel', title: titel }, titel) : null);
+    }
+
+    /** Die Marke im Panel folgt wie das Symbol in der Werkzeugleiste dem aktuellen Status. */
+    function panelGeruest({ ampel, zahl, urteil, scoreText, titel }, inhalt) {
       const knopf = einklappbar ? h('button', { type: 'button', class: 'ac-einklappen' }) : null;
+      const optionen = knopfMit('ac-optionen', '', () => aktionen.einstellungen());
+      optionen.setAttribute('aria-label', t('einstellungen'));
+      optionen.title = t('einstellungen');
+      optionen.append(symbol(ZAHNRAD));
+      const basis = eigeneBilder();
+      const status = ['gruen', 'gelb', 'rot'].includes(ampel) ? ampel : 'neutral';
       const kopf = h('div', { class: 'ac-erw-kopf' },
-        h('div', { class: 'ac-marke' }, h('span', { class: 'ac-marke-name' }, t('appName')), knopf),
-        h('div', { class: 'ac-kopf' },
-          h('div', { class: 'ac-kopf-links' },
-            urteil ? h('span', { class: 'ac-urteil' }, urteil) : null,
-            titel ? h('span', { class: 'ac-titel', title: titel }, titel) : null),
-          h('div', { class: 'ac-kopf-rechts', 'aria-hidden': scoreText ? 'true' : null },
-            h('span', { class: 'ac-zahl' }, zahl),
-            zahl !== '?' ? h('span', { class: 'ac-von' }, '/100') : null),
-          // Für Screenreader: "Vertrauens-Score: 40 von 100"
-          scoreText ? h('span', { class: 'ac-sr' }, scoreText) : null),
-        meldeZeile);
+        h('div', { class: 'ac-marke' },
+          basis ? h('img', { src: basis + status + '-48.png', alt: '', width: 26, height: 26 }) : null,
+          h('span', { class: 'ac-marke-name' }, t('appName')), optionen, knopf),
+        bewertung(zahl, urteil, titel, scoreText));
       const panel = h('aside', { id: PANEL_ID, class: `ac-erw ac-${ampel}${schema()}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
         kopf,
         h('div', { class: 'ac-inhalt' }, ...inhalt));
@@ -441,6 +449,7 @@
       svg.append(linie);
       return svg;
     }
+    const ZAHNRAD = 'M10 2h4l.6 2.4 2 .9 2.2-1.1 2.4 3.6-1.7 1.8v4.8l1.7 1.8-2.4 3.6-2.2-1.1-2 .9L14 22h-4l-.6-2.4-2-.9-2.2 1.1-2.4-3.6 1.7-1.8V9.6L2.8 7.8l2.4-3.6 2.2 1.1 2-.9Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0Z';
     const HAKEN = 'M5 12.5l4.5 4.5L19 7.5';
     const KREUZ = 'M6.5 6.5l11 11M17.5 6.5l-11 11';
     const PFEIL_ZU = 'M6 15l6-6 6 6';
@@ -456,8 +465,7 @@
     }
 
     /**
-     * Rückmeldung in zwei Teilen – die Zeile "Stimmt die Einschätzung?" mit Haken und X (im farbigen Kopf;
-     * die App verschiebt sie in ihre Kopfleiste) und darunter im Inhalt Formular, Fehler bzw. Dank. Der Hinweis
+     * Rückmeldung in zwei Teilen – die Zeile "Stimmt die Einschätzung?" mit Haken und X  und darunter im Inhalt Formular, Fehler bzw. Dank. Der Hinweis
      * zum Mitsenden steht nur im aufgeklappten Formular. Ohne Server nicht angezeigt.
      * @returns [zeile | null, rest | null]
      */
@@ -560,22 +568,12 @@
         h('ul', { class: 'ac-tipps' }, ...tipps.map((schluessel) => h('li', {}, t(schluessel)))));
     }
 
-    /**
-     * App-Aufbau: Kopf (Urteil, Titel, Score) und Rückmeldezeile stehen vorn im Panel; app.js verschiebt sie in
-     * die Kopfleiste. Danach Karten: Gründe, "Was jetzt?", Zeilen für Preisvergleich, weitere Anzeigen und Datenbank.
-     */
+    /** Nur die kompakte Bewertung wandert in die Kopfleiste. */
     function panelApp(zustand) {
       const { ergebnis, abgleich, suche } = zustand;
       merkeFokus();
       const [meldeZeile, meldeRest] = meldenApp(zustand);
-      const kopf = h('div', { class: 'ac-kopf ac-app-kopf' },
-        h('div', { class: 'ac-kopf-links' },
-          h('span', { class: 'ac-urteil' }, ergebnis.ampelText),
-          zustand.titel ? h('span', { class: 'ac-titel' }, zustand.titel) : null),
-        h('div', { class: 'ac-kopf-rechts', 'aria-hidden': 'true' },
-          h('span', { class: 'ac-zahl' }, String(ergebnis.vertrauen)),
-          h('span', { class: 'ac-von' }, '/100')),
-        h('span', { class: 'ac-sr' }, t('vertrauensScore', ergebnis.vertrauen)));
+      const kopf = bewertung(String(ergebnis.vertrauen), ergebnis.ampelText, zustand.titel, t('vertrauensScore', ergebnis.vertrauen));
       const zeilen = [
         suchAbschnitt(zustand, suche, ergebnis.preisBasis, AC.ablauf.vereintePreise(zustand), ergebnis.gruende.some((g) => g.id === 'preis-unsicher')),
         verkaeuferAbschnitt(zustand),
@@ -584,22 +582,21 @@
       const meldeHinweis = meldeZeile && !meldeRest ? h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')) : null;
       return h('aside', { id: PANEL_ID, class: `ac-app ac-${ergebnis.ampel}${schema()}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
         kopf,
-        meldeZeile,
         h('div', { class: 'ac-inhalt' },
-          meldeRest,
           h('section', { class: 'ac-abschnitt ac-karte ac-gruende-abschnitt' },
             h('h3', {}, t('abschnittGruende')),
             gruendeListe(ergebnis),
             ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
-          tippsAbschnitt(ergebnis, ' ac-karte'),
           zeilen.length ? h('div', { class: 'ac-karte ac-zeilen' }, ...zeilen) : null,
+          tippsAbschnitt(ergebnis, ' ac-karte'),
+          meldeZeile, meldeRest,
           h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
           meldeHinweis));
     }
 
     /**
      * Das ganze Panel zum Zustand einer Anzeige (zustand.ergebnis muss gesetzt sein).
-     * Erweiterung: farbiger Kopf mit Rückmeldezeile, darunter Karten wie in der App.
+     * Gründe, Prüfdetails, Tipps und Rückmeldung wie in der App.
      */
     function panel(zustand) {
       if (app) return panelApp(zustand);
@@ -618,17 +615,17 @@
         urteil: ergebnis.ampelText,
         scoreText: t('vertrauensScore', ergebnis.vertrauen),
         titel: zustand.titel,
-        meldeZeile,
       }, [
         neuAbschnitt(),
-        meldeRest,
         h('section', { class: 'ac-abschnitt ac-karte ac-gruende-abschnitt' },
           // Überschrift nur für Screenreader; sichtbar spricht die Karte für sich
           h('h3', { class: 'ac-sr' }, t('abschnittGruende')),
           gruendeListe(ergebnis),
           ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
-        tippsAbschnitt(ergebnis, ' ac-karte'),
         zeilen.length ? h('div', { class: 'ac-karte ac-zeilen' }, ...zeilen) : null,
+        tippsAbschnitt(ergebnis, ' ac-karte'),
+        meldeZeile, meldeRest,
+        AC.teilen.aktion(() => AC.teilen.anzeige(ergebnis), null, true),
         h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
       ]);
     }

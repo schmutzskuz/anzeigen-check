@@ -8,7 +8,7 @@ const VERSION = HILFE.erweiterungsVersion();
 const S = HILFE.tempOrdner('chrome');
 const chrome = spawn(HILFE.chrome(), [
   '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-store-' + Date.now())}`, '--remote-debugging-pipe',
-  '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--window-size=900,900', '--lang=de-DE', 'about:blank',
+  '--enable-unsafe-extension-debugging', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND', '--no-first-run', '--no-default-browser-check', '--window-size=900,900', '--lang=de-DE', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let nummer = 0; const offen = new Map(); let puffer = '';
 chrome.stdio[4].on('data', (d) => {
@@ -87,6 +87,19 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     await cdp('Page.reload', {}, p);
     await warte(900);
     pruefe('Popup: echter Ergebnisbereich ohne automatische Kopie', await werte(p, "!document.querySelector('#ergebnis').hidden && window.kopien.length === 0 && !document.querySelector('#ergebnis img')"), await werte(p, "[typeof window.kopien,document.getElementById('meldung').textContent,typeof browser]"));
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 280, height: 300, deviceScaleFactor: 1, mobile: false }, p);
+    await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, p);
+    pruefe('Popup: lange Texte bei schmalem Fenster mit Scrollbalken und reduzierter Bewegung', await werte(p, `(() => {
+      const titel = document.querySelector('#titel'), original = titel.textContent;
+      titel.textContent = 'Beispiel'.repeat(60);
+      const html = document.documentElement;
+      const passt = html.scrollHeight > html.clientHeight && html.scrollWidth <= html.clientWidth
+        && titel.scrollWidth <= titel.clientWidth && getComputedStyle(titel).transitionDuration === '0s'
+        && document.querySelector('#einstellungen span').textContent && document.querySelector('.marke img').naturalWidth === 48;
+      titel.textContent = original;
+      return passt;
+    })()`));
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
     await werte(p, "window.abrufe = 0; window.fetch = () => { window.abrufe++; throw new Error('Netz'); }; document.querySelector('#anzeige-teilen button').click(); 'ok'");
     pruefe('Popup: Zwischenablage nur mit Kurztext', await werte(p, "window.kopien.length === 1 && window.kopien[0].includes('65/100') && window.kopien[0].includes('Vorsicht') && window.kopien[0].includes('Ähnliches Foto') && !/Testmarker|img|123456789/.test(window.kopien[0]) && document.querySelector('#anzeige-teilen').textContent.includes('Ergebnis kopiert')"));
     const kopie = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);

@@ -162,6 +162,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Erste Installation: kein „Was ist neu“, Version gemerkt', await werte(s, "AnzeigenCheck.speicher.get('neuGesehen').then((w) => document.getElementById('neu-fenster').hidden && w.neuGesehen === AnzeigenCheck.appFassung.version)"));
     await werte(s, "document.getElementById('neue-pruefung').click(); 'ok'");
 
+    pruefe('Neue Prüfung öffnet direkt die Eingabe', await werte(s, "document.activeElement.id === 'link' && !document.querySelector('#eingabe').hidden"));
+    await klick('zu-anzeige');
     // ---------- Beta-Kennzeichnung ----------
     const koFi = 'https://ko-fi.com/tagcheck';
     const sichtbareUnterstuetzung = () => werte(s,
@@ -197,8 +199,18 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
       pruefe(`Unterstützung: lesbar und ohne Überlauf bei ${breite} px`, await werte(s,
         "(() => { const a = document.querySelector('.projekt-hinweis'); return a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= innerWidth; })()"));
       await foto(s, `kopf-${breite}`);
+      pruefe('Vier direkt erreichbare Startaktionen bei ' + breite, await werte(s,
+        "[...document.querySelectorAll('.start-aktion')].filter(k => k.innerText && k.offsetHeight >= 48 && k.scrollWidth <= k.clientWidth).length === 4"));
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true }, s);
+    await werte(s, "document.getElementById('zu-anzeige').focus()");
+    for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, text: type === 'keyDown' ? '\r' : '' }, s);
+    pruefe('Tastatur öffnet die Anzeigenprüfung und setzt den Fokus', await werte(s,
+      "document.activeElement.id === 'link' && document.querySelector('#zu-anzeige').getAttribute('aria-expanded') === 'true'"));
+    await klick('zu-link');
+    pruefe('Linkprüfung öffnet separat ohne Überlauf', await werte(s,
+      "document.activeElement.id === 'chatlink' && document.querySelector('#eingabe').hidden && document.documentElement.scrollWidth <= innerWidth"));
+    await klick('zu-link');
     await klick('hilfe');
     await warte(300);
     pruefe('Einführung klein (320×568): Knopf sichtbar, kein Querscrollen', await werte(s, "(() => { const r = document.getElementById('intro-weiter').getBoundingClientRect(); const seite = document.querySelector('.intro-seite'); return r.bottom <= window.innerHeight && seite.scrollWidth <= seite.clientWidth; })()"));
@@ -257,7 +269,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Ungültige Eingabe: Meldung', await werte(s, "!document.getElementById('eingabe-fehler').hidden && document.getElementById('eingabe-fehler').textContent.startsWith('Keine Kleinanzeigen-Anzeige')"));
 
     // ---------- Link-Prüfung (core/linkpruefung.js): nichts wird abgerufen, Adresse nur als Text ----------
-    const linkLage = () => werte(s, "({ sichtbar: !document.getElementById('ansicht-link').hidden, stufe: document.body.dataset.stufe, kopf: document.querySelector('#ergebnis-kopf .ac-urteil')?.textContent, karten: [...document.querySelectorAll('#link-ergebnis .link-karte')].map((k) => k.querySelector('.link-stufe').textContent), host: [...document.querySelectorAll('#link-ergebnis .link-host')].map((h) => h.textContent), links: document.querySelectorAll('#link-ergebnis a').length, kopfFarbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: document.getElementById('fussleiste').hidden })");
+    const linkLage = () => werte(s, "({ sichtbar: !document.getElementById('ansicht-link').hidden, stufe: document.body.dataset.stufe, kopf: document.querySelector('#ergebnis-kopf .ac-urteil')?.textContent, karten: [...document.querySelectorAll('#link-ergebnis .link-karte')].map((k) => k.querySelector('.link-stufe').textContent), host: [...document.querySelectorAll('#link-ergebnis .link-host')].map((h) => h.textContent), links: document.querySelectorAll('#link-ergebnis a').length, kopfFarbe: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-kopf')).backgroundColor, fuss: document.getElementById('fussleiste').hidden })");
     const vorLink = anfragen.length;
     const teileErgebnis = (bereich) => werte(s, "document.querySelector('#" + bereich + " .teilaktion button').click(); 'ok'");
     pruefe('Teilen: kein altes Ergebnis nach Ladefehler', await werte(s, "!document.querySelector('#anzeige-teilen button')"));
@@ -299,11 +311,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Fremde Adresse im Anzeigen-Feld: Link-Prüfung grau', lk.sichtbar && lk.stufe === 'grau' && lk.kopf === 'Keine Kleinanzeigen-Seite' && lk.host.join() === 'example.com' && lk.links === 0 && lk.fuss, lk);
     await werte(s, "window.__zurueck(); 'ok'");
     await warte(200);
-    pruefe('Link-Prüfung: Zurück zum Start, Kopf neutral', await werte(s, "!document.getElementById('ansicht-start').hidden && !document.body.dataset.stufe && getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor === 'rgb(30, 43, 60)'"));
+    pruefe('Link-Prüfung: Zurück zum Start, Kopf neutral', await werte(s, "!document.getElementById('ansicht-start').hidden && !document.body.dataset.stufe && getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor === 'rgb(247, 249, 248)'"));
     await werte(s, "document.getElementById('chatlink').value = 'Zahlung erhalten! Hier bestätigen: https://kleinanzeigen.de.zahlung-sicher.example/confirm?id=5'; document.querySelector('#linkform button').click(); 'ok'");
     await warte(300);
     lk = await linkLage();
-    pruefe('Chat-Link gefälscht: rot, Host hervorgehoben, kein anklickbarer Link', lk.sichtbar && lk.stufe === 'rot' && lk.kopf === 'Nachgemachte Adresse' && lk.kopfFarbe === 'rgb(176, 86, 76)' && lk.host.join() === 'kleinanzeigen.de.zahlung-sicher.example' && lk.links === 0, lk);
+    pruefe('Chat-Link gefälscht: rot, Host hervorgehoben, kein anklickbarer Link', lk.sichtbar && lk.stufe === 'rot' && lk.kopf === 'Nachgemachte Adresse' && lk.kopfFarbe === 'rgb(255, 240, 237)' && lk.host.join() === 'kleinanzeigen.de.zahlung-sicher.example' && lk.links === 0, lk);
     pruefe('Chat-Link gefälscht: Warnung', /gibt sich als Kleinanzeigen aus/.test(await werte(s, "document.querySelector('#link-ergebnis .link-warnung')?.textContent || ''")));
     await foto(s, 'link-rot');
     await werte(s, "window.__teile({ text: 'Deine Anzeige: https://www.kleinanzeigen.de/s-vorschau.html und https://bit.ly/3abc' }); 'ok'");
@@ -332,8 +344,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
     pruefe('Geteilt: Score und Titel im Kopf', await werte(s, "/^\\d+$/.test(document.querySelector('#ergebnis-kopf .ac-zahl').textContent) && document.querySelector('#ergebnis-kopf .ac-titel').textContent.length > 3 && !document.querySelector('#ac-panel .ac-zahl')"));
     pruefe('Bildersuche-Buttons', await werte(s, "document.querySelectorAll('#bilder .ac-knoepfe a').length >= 3"));
-    const kopfFarbe = await werte(s, "({ stufe: document.body.dataset.stufe, farbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, schrift: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-urteil')).color, zahl: parseFloat(getComputedStyle(document.querySelector('#ergebnis-kopf .ac-zahl')).fontSize), fest: getComputedStyle(document.querySelector('.kopfleiste')).position })");
-    pruefe('Kopf in Stufenfarbe, weiße Schrift, Score 56 px, fest oben', ['rot', 'gelb', 'gruen'].includes(kopfFarbe.stufe) && { rot: 'rgb(176, 86, 76)', gelb: 'rgb(140, 100, 24)', gruen: 'rgb(59, 122, 90)' }[kopfFarbe.stufe] === kopfFarbe.farbe && kopfFarbe.schrift === 'rgb(255, 255, 255)' && kopfFarbe.zahl === 56 && kopfFarbe.fest === 'sticky', kopfFarbe);
+    const kopfFarbe = await werte(s, "({ stufe: document.body.dataset.stufe, farbe: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-kopf')).backgroundColor, schrift: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-urteil')).color, zahl: parseFloat(getComputedStyle(document.querySelector('#ergebnis-kopf .ac-zahl')).fontSize), fest: getComputedStyle(document.querySelector('.kopfleiste')).position })");
+    pruefe('Kopf in Stufenfarbe, kontrastierende Schrift, Score 48 px, fest oben', ['rot', 'gelb', 'gruen'].includes(kopfFarbe.stufe) && { rot: 'rgb(255, 240, 237)', gelb: 'rgb(255, 245, 217)', gruen: 'rgb(233, 246, 238)' }[kopfFarbe.stufe] === kopfFarbe.farbe && kopfFarbe.schrift === { rot: 'rgb(162, 56, 50)', gelb: 'rgb(131, 86, 0)', gruen: 'rgb(18, 104, 64)' }[kopfFarbe.stufe] && kopfFarbe.zahl === 48 && kopfFarbe.fest === 'sticky', kopfFarbe);
     // "Zur Anzeige": fest in der Fußleiste, öffnet außerhalb der App
     const zur = await werte(s, "(() => { const k = document.getElementById('anzeige-oeffnen'); const r = k.getBoundingClientRect(); return { sichtbar: !document.getElementById('fussleiste').hidden && r.height === 52, text: k.textContent.replace(/\\s+/g, ' ').trim(), unten: Math.abs(window.innerHeight - r.bottom) < 30, fest: getComputedStyle(document.getElementById('fussleiste')).position === 'fixed' }; })()");
     pruefe('Zur Anzeige: Knopf 52 px fest unten in der Fußleiste', zur.sichtbar && zur.text === 'Zur Anzeige ↗' && zur.unten && zur.fest, zur);
@@ -353,9 +365,23 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const suchAnfragen = anfragen.filter((a) => a.url.includes('s-suchanfrage.html'));
     pruefe('Preisvergleich automatisch gesucht (genau 1 Abruf)', suchAnfragen.length === 1, anfragen.map((a) => a.url));
     pruefe('Zeilen: Preisvergleich, weitere Anzeigen, Datenbank', nachAbgleich.kurz.length === 3 && /^Preisvergleich/.test(nachAbgleich.kurz[0]) && /^Weitere Anzeigen/.test(nachAbgleich.kurz[1]) && /^Datenbank/.test(nachAbgleich.kurz[2]), nachAbgleich);
-    const tipps = await werte(s, "({ ueber: document.querySelector('#ac-panel .ac-tipps-abschnitt h3')?.textContent, zahl: document.querySelectorAll('#ac-panel .ac-tipps li').length, nachGruenden: document.querySelector('#ac-panel .ac-gruende-abschnitt')?.nextElementSibling?.classList.contains('ac-tipps-abschnitt'), ampel: document.body.dataset.stufe })");
-    pruefe('„Was jetzt?“ direkt unter den Gründen (nur gelb/rot)', tipps.ampel === 'gruen' ? !tipps.ueber : tipps.ueber === 'Was jetzt?' && tipps.zahl >= 1 && tipps.zahl <= 3 && tipps.nachGruenden, tipps);
+    const tipps = await werte(s, "({ ueber: document.querySelector('#ac-panel .ac-tipps-abschnitt h3')?.textContent, zahl: document.querySelectorAll('#ac-panel .ac-tipps li').length, nachDetails: document.querySelector('#ac-panel .ac-zeilen')?.nextElementSibling?.classList.contains('ac-tipps-abschnitt'), ampel: document.body.dataset.stufe })");
+    pruefe('„Was jetzt?“ direkt unter den Details (nur gelb/rot)', tipps.ampel === 'gruen' ? !tipps.ueber : tipps.ueber === 'Was jetzt?' && tipps.zahl >= 1 && tipps.zahl <= 3 && tipps.nachDetails, tipps);
     await foto(s, '2-ergebnis');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 420, deviceScaleFactor: 2, mobile: true }, s);
+    pruefe('Langer Titel und lange Gründe in kleinem Fenster vollständig erreichbar', await werte(s, `(() => {
+      const titel = document.querySelector('.ergebnis-kopf .ac-titel'), original = titel.textContent;
+      const grund = document.querySelector('#ac-panel .ac-grund'), probe = document.createTextNode('Beispiel'.repeat(50));
+      titel.textContent = probe.data;
+      grund.append(probe);
+      titel.scrollTop = titel.scrollHeight;
+      const ok = titel.scrollTop > 0 && titel.scrollWidth <= titel.clientWidth && grund.scrollWidth <= grund.clientWidth
+        && document.documentElement.scrollWidth <= innerWidth && getComputedStyle(document.querySelector('.kopfleiste')).position === 'static';
+      titel.textContent = original;
+      probe.remove();
+      return ok;
+    })()`));
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
 
     // Gegen-Anzeigen: Link „andere Anzeige ansehen“ bei gleichem Foto und Text, öffnet außerhalb der App
     // Im Test findet auch die Suche das Foto bei weiteren Anzeigen: Herstellerfoto mit mehreren Gegen-Anzeigen
@@ -385,14 +411,14 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Abschnitte starten zugeklappt', JSON.stringify(await offeneAbschnitte()) === '[false,false,false]', await offeneAbschnitte());
 
     // ---------- Rückmeldung "Passt" / "Falsch bewertet" ----------
-    const melden = () => werte(s, "(() => { const teile = [document.querySelector('#ergebnis-kopf .ac-melde-zeile'), document.querySelector('#ac-panel .ac-melden')].filter(Boolean); if (!teile.length) return null; const hinweis = document.querySelector('#ac-panel .ac-melde-hinweis')?.textContent ?? ''; return { text: teile.map((a) => a.textContent).join(''), hinweis, knoepfe: teile.flatMap((a) => [...a.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.textContent)), formular: teile.some((a) => !!a.querySelector('textarea')), fehler: teile.map((a) => a.querySelector('[role=alert]:not([hidden])')?.textContent).find(Boolean) ?? null }; })()");
-    const knopf = (auswahl) => werte(s, `document.querySelector('#ergebnis-kopf ${auswahl}, #ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
+    const melden = () => werte(s, "(() => { const teile = [document.querySelector('#ac-panel .ac-melde-zeile'), document.querySelector('#ac-panel .ac-melden')].filter(Boolean); if (!teile.length) return null; const hinweis = document.querySelector('#ac-panel .ac-melde-hinweis')?.textContent ?? ''; return { text: teile.map((a) => a.textContent).join(''), hinweis, knoepfe: teile.flatMap((a) => [...a.querySelectorAll('button')].map((b) => b.getAttribute('aria-label') || b.textContent)), formular: teile.some((a) => !!a.querySelector('textarea')), fehler: teile.map((a) => a.querySelector('[role=alert]:not([hidden])')?.textContent).find(Boolean) ?? null }; })()");
+    const knopf = (auswahl) => werte(s, `document.querySelector('#ac-panel .ac-melde-zeile ${auswahl}, #ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
     let mz = await melden();
     pruefe('Melden: Frage, zwei Knöpfe und Hinweis', mz && mz.knoepfe.join('|') === 'Passt|Falsch bewertet' && mz.text === 'Stimmt die Einschätzung?' && mz.hinweis === 'Die Anzeigedaten werden zur Prüfung mitgesendet.', mz);
-    const lage = await werte(s, "(() => { const f = (x) => document.querySelector('#ergebnis-kopf ' + x); const r = f('.ac-melde-passt').getBoundingClientRect(); return { imKopf: !!f('.ac-melde-zeile') && !document.querySelector('#ac-panel .ac-melde-zeile'), groesse: [r.width, r.height], radius: getComputedStyle(f('.ac-melde-passt')).borderRadius, hinter: getComputedStyle(f('.ac-melde-passt')).backgroundColor, passt: getComputedStyle(f('.ac-melde-passt')).color, falsch: getComputedStyle(f('.ac-melde-falsch')).color, svg: !!f('.ac-melde-passt svg') && f('.ac-melde-passt').textContent === '', unten: f('.ac-melde-falsch').getBoundingClientRect().bottom, hoehe: window.innerHeight }; })()");
-    pruefe('Melden: Zeile im Kopf, weiße Symbolknöpfe 44 × 44', lage.imKopf && lage.groesse.join() === '44,44' && lage.radius === '10px' && lage.hinter === 'rgb(255, 255, 255)' && lage.svg, lage);
+    const lage = await werte(s, "(() => { const f = (x) => document.querySelector('#ac-panel ' + x); f('.ac-melde-passt').scrollIntoView({block:'center'}); const r = f('.ac-melde-passt').getBoundingClientRect(); return { imInhalt: !!f('.ac-melde-zeile') && !document.querySelector('#ergebnis-kopf .ac-melde-zeile') && r.top >= document.querySelector('.kopfleiste').getBoundingClientRect().bottom, groesse: [r.width, r.height], radius: getComputedStyle(f('.ac-melde-passt')).borderRadius, hinter: getComputedStyle(f('.ac-melde-passt')).backgroundColor, passt: getComputedStyle(f('.ac-melde-passt')).color, falsch: getComputedStyle(f('.ac-melde-falsch')).color, svg: !!f('.ac-melde-passt svg') && f('.ac-melde-passt').textContent === '', unten: f('.ac-melde-falsch').getBoundingClientRect().bottom, hoehe: document.querySelector('#fussleiste').getBoundingClientRect().top }; })()");
+    pruefe('Melden: Zeile im Inhalt, weiße Symbolknöpfe 44 × 44', lage.imInhalt && lage.groesse.join() === '44,44' && lage.radius === '10px' && lage.hinter === 'rgb(255, 255, 255)' && lage.svg, lage);
     pruefe('Melden: Haken grün, X rot', lage.passt === 'rgb(47, 122, 82)' && lage.falsch === 'rgb(165, 72, 63)', lage);
-    pruefe('Melden: ohne Scrollen sichtbar', lage.unten < lage.hoehe, lage);
+    pruefe('Melden: beim Scrollen oberhalb der Fußleiste sichtbar', lage.unten < lage.hoehe, lage);
     await foto(s, 'melden-zeile');
     // Aufgeklappter Abschnitt bleibt beim Neuzeichnen offen
     await werte(s, "document.querySelector('#ac-panel .ac-suche summary').click(); 'ok'");
@@ -401,7 +427,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(400);
     mz = await melden();
     pruefe('Melden: Formular klappt unter dem Kopf auf', mz.formular && mz.knoepfe.join('|') === 'Passt|Falsch bewertet|Senden|Abbrechen' && /zu streng/.test(mz.text) && /zu mild/.test(mz.text) && /sonstiges/.test(mz.text) && mz.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.'), mz);
-    pruefe('Melden: „Falsch bewertet“ als aufgeklappt markiert', await werte(s, "document.querySelector('#ergebnis-kopf .ac-melde-falsch').getAttribute('aria-expanded') === 'true'"));
+    pruefe('Melden: „Falsch bewertet“ als aufgeklappt markiert', await werte(s, "document.querySelector('#ac-panel .ac-melde-falsch').getAttribute('aria-expanded') === 'true'"));
     pruefe('Abschnitt bleibt beim Neuzeichnen offen', JSON.stringify(await offeneAbschnitte()) === '[true,false,false]', await offeneAbschnitte());
     await knopf('.ac-melde-falsch');
     await warte(400);
@@ -498,8 +524,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await foto(s, '4-einstellungen-dunkel');
     await werte(s, 'window.__zurueck(); "ok"');
     await warte(400);
-    const panelDunkel = await werte(s, "(() => { const p = document.getElementById('ac-panel'); return { klasse: p.classList.contains('ac-dunkel'), karte: getComputedStyle(p.querySelector('.ac-karte')).backgroundColor, kopf: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: getComputedStyle(document.getElementById('fussleiste')).backgroundColor, zur: [getComputedStyle(document.getElementById('anzeige-oeffnen')).backgroundColor, getComputedStyle(document.getElementById('anzeige-oeffnen')).color], punkte: getComputedStyle(p.querySelector('.ac-risiko .ac-punkte') || p.querySelector('.ac-punkte')).color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
-    pruefe('Dunkel: Karten dunkel, Kopf in Stufenfarbe, „Zur Anzeige“ hell', panelDunkel.klasse && panelDunkel.leiste && panelDunkel.karte === 'rgb(30, 33, 37)' && ['rgb(176, 86, 76)', 'rgb(140, 100, 24)', 'rgb(59, 122, 90)'].includes(panelDunkel.kopf) && panelDunkel.fuss === 'rgb(30, 33, 37)' && panelDunkel.zur.join() === 'rgb(230, 231, 233),rgb(28, 31, 35)', panelDunkel);
+    const panelDunkel = await werte(s, "(() => { const p = document.getElementById('ac-panel'); return { klasse: p.classList.contains('ac-dunkel'), karte: getComputedStyle(p.querySelector('.ac-karte')).backgroundColor, kopf: getComputedStyle(document.querySelector('#ergebnis-kopf .ac-kopf')).backgroundColor, fuss: getComputedStyle(document.getElementById('fussleiste')).backgroundColor, zur: [getComputedStyle(document.getElementById('anzeige-oeffnen')).backgroundColor, getComputedStyle(document.getElementById('anzeige-oeffnen')).color], punkte: getComputedStyle(p.querySelector('.ac-risiko .ac-punkte') || p.querySelector('.ac-punkte')).color, leiste: document.getElementById('ac-bildersuche')?.classList.contains('ac-dunkel') }; })()");
+    pruefe('Dunkel: Karten dunkel, Kopf in Stufenfarbe, „Zur Anzeige“ grün', panelDunkel.klasse && panelDunkel.leiste && panelDunkel.karte === 'rgb(30, 33, 37)' && ['rgb(64, 38, 36)', 'rgb(57, 47, 28)', 'rgb(22, 56, 42)'].includes(panelDunkel.kopf) && panelDunkel.fuss === 'rgb(30, 33, 37)' && panelDunkel.zur.join() === 'rgb(17, 108, 68),rgb(255, 255, 255)', panelDunkel);
     await foto(s, '3-ergebnis-dunkel');
     await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
     await warte(300);

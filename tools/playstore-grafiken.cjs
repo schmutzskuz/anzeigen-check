@@ -1,11 +1,12 @@
 // Erzeugt die Grafiken für den Google-Play-Eintrag in docs/playstore/:
-//   icon-512.png                      App-Symbol 512 × 512 (volle Fläche, Google rundet selbst ab)
+//   Symbol vorher mit node tools/marke.cjs erzeugen.
 //   vorstellungsgrafik-1024x500.png   Vorstellungsgrafik im Stil der Webseite
 //   screenshot-1-einfuehrung.png … 4  Handy-Bildschirmfotos der echten App-Oberfläche (1080 × 1920)
 //   screenshot-5-linkpruefung.png     Link-Prüfung mit roter Warnung (nachgemachte Adresse)
-// und für die Hilfeseite der Webseite website/assets/app-{teilen,ergebnis,daten,link}[-en].webp (720 × 1360)
+//   screenshot-6-start.png, screenshot-7-chat.png
+// Nur mit --webseite zusätzlich für die Hilfeseite der Webseite website/assets/app-{teilen,ergebnis,daten,link}[-en].webp (720 × 1360)
 //
-//   node tools/playstore-grafiken.cjs [Zielordner]
+//   node tools/playstore-grafiken.cjs [Zielordner] [--webseite]
 //
 // TAGCHECK_VORSCHAU=<ordner> legt dort zusätzlich vorschau-rot-dunkel.png und vorschau-link-gruen.png ab
 // (zum Ansehen, nicht für den Store).
@@ -23,7 +24,7 @@ const path = require('path');
 const fs = require('fs');
 
 const WWW = `${HILFE.WURZEL}/app/www`;
-const ZIEL = path.resolve(process.argv[2] || `${HILFE.WURZEL}/docs/playstore`);
+const ZIEL = path.resolve(process.argv.slice(2).find(a => a !== '--webseite') || `${HILFE.WURZEL}/docs/playstore`);
 const TEMP = HILFE.tempOrdner('playstore');
 const PORT = 3919;
 const WEBSEITE = `${HILFE.WURZEL}/website/assets`;
@@ -94,7 +95,7 @@ const server = http.createServer((req, res) => {
 
 const ERSATZ = `(() => {
   const tagcheck = { geteilterText: async () => ({ text: null }), addListener: () => Promise.resolve({ remove() {} }), oeffne: async () => {}, installer: async () => ({ paket: null }) };
-  const app = { getInfo: async () => ({ version: '1.3.0', build: '8' }), addListener: () => Promise.resolve({ remove() {} }), exitApp: () => {} };
+  const app = { getInfo: async () => ({ version: '${require('../app/version.json').versionName}', build: '${require('../app/version.json').versionCode}' }), addListener: () => Promise.resolve({ remove() {} }), exitApp: () => {} };
   const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
   let echt;
   Object.defineProperty(window, 'capacitorExports', { configurable: true, get: () => echt, set: (wert) => {
@@ -104,44 +105,19 @@ const ERSATZ = `(() => {
   } });
 })();`;
 
-/* ---------- Grafik-Seiten (reines HTML/CSS, Farben wie website/style.css) ---------- */
-const SYMBOL = (flaeche) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%"><rect x="0" y="0" width="128" height="128" ${flaeche}fill="#1E2B3C"/><path d="M18 64 L42 37 Q44.5 34 48.5 34 H100 Q108 34 108 42 V86 Q108 94 100 94 H48.5 Q44.5 94 42 91 Z" fill="#F5F2EA"/><circle cx="36" cy="64" r="5.5" fill="#1E2B3C"/><polyline points="56,65 70,79 95,50" fill="none" stroke="#2E9E5B" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const GRUNDSTIL = 'html,body{margin:0;padding:0}body{font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums;color:#1c1f23}';
+// Vorstellungsgrafik mit derselben Wortmarke wie im Browser-Store.
 const seiten = {
-  'icon.html': `<!doctype html><meta charset="utf-8"><style>${GRUNDSTIL}body{width:512px;height:512px}</style>${SYMBOL('')}`,
-  'vorstellung.html': `<!doctype html><meta charset="utf-8"><style>${GRUNDSTIL}
-    body{width:1024px;height:500px;background:#f4f4f2;position:relative;overflow:hidden}
-    .links{position:absolute;left:64px;top:0;bottom:0;width:470px;display:flex;flex-direction:column;justify-content:center}
-    .symbol{width:96px;height:96px;border-radius:22px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.08);margin-bottom:28px}
-    h1{margin:0;font-size:68px;letter-spacing:-.02em;line-height:1.05;color:#1e2b3c}
-    .unter{margin-top:14px;font-size:27px;line-height:1.3;color:#3d4248}
-    .punkte{margin-top:34px;display:flex;gap:10px;align-items:center;font-size:19px;color:#5f646a}
-    .punkte i{display:inline-block;width:16px;height:16px;border-radius:50%}
-    .karte{position:absolute;left:580px;top:64px;width:380px;height:372px;background:#fff;border-radius:12px;box-shadow:0 4px 20px rgba(0,0,0,.12);padding:22px 24px;box-sizing:border-box}
-    .kopf{display:flex;align-items:center;gap:14px}
-    .kopf .s{width:44px;height:44px;border-radius:10px;overflow:hidden}
-    .zahl{font-size:46px;font-weight:700;line-height:1}.zahl small{font-size:17px;font-weight:400;color:#5f646a}
-    .urteil{color:#c0392b;font-weight:600;font-size:17px;margin-top:2px}
-    h3{margin:22px 0 10px;font-size:13px;letter-spacing:.06em;color:#5f646a;font-weight:600}
-    .g{display:flex;justify-content:space-between;gap:14px;margin-bottom:11px;font-size:17px;line-height:1.3}.g b{font-weight:400;color:#c0392b}.g em{font-style:normal;color:#5f646a}
-    .hinweis{position:absolute;left:24px;right:24px;bottom:18px;font-size:14px;color:#5f646a}
-  </style>
-  <div class="links"><div class="symbol">${SYMBOL('')}</div><h1>TagCheck</h1>
-    <div class="unter">Betrugswarnung für<br>Online-Kleinanzeigen</div>
-    <div class="punkte"><i style="background:#2e7d4f"></i><i style="background:#d9a21b"></i><i style="background:#c0392b"></i>&nbsp;Fotos · Texte · Preise · Verkäufer</div></div>
-  <div class="karte"><div class="kopf"><div class="s"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="100%" height="100%"><rect width="128" height="128" fill="#1E2B3C"/><path d="M18 64 L42 37 Q44.5 34 48.5 34 H100 Q108 34 108 42 V86 Q108 94 100 94 H48.5 Q44.5 94 42 91 Z" fill="#F5F2EA"/><circle cx="36" cy="64" r="5.5" fill="#1E2B3C"/><path d="M58 52 L88 80 M88 52 L58 80" stroke="#c0392b" stroke-width="11" stroke-linecap="round"/></svg></div>
-    <div><div class="zahl">35<small> /100</small></div><div class="urteil">Hohes Risiko</div></div></div>
-    <h3>GRÜNDE</h3>
-    <div class="g"><span>Preis deutlich unter vergleichbaren Angeboten</span><b>−20</b></div>
-    <div class="g"><span>Gleiches Foto bei einem anderen Verkäufer</span><b>−35</b></div>
-    <div class="g"><span>Verkäufer ohne Abzeichen</span><b>−10</b></div>
-    <div class="g"><span>Mehrere Warnsignale zusammen</span><em>Info</em></div>
-    <div class="hinweis">Automatische Einschätzung – kein Beweis.</div></div>`,
+  'vorstellung.html': `<!doctype html><meta charset="utf-8"><style>
+    body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center;
+      background: #f7f9f8; color: #121b22; font: 600 39px/1.3 system-ui; letter-spacing: -1px; }
+    svg { width: 460px; margin-bottom: 36px; }
+    p { margin: 12px 0 0; color: #126840; font-size: 30px; letter-spacing: -.5px; }
+  </style>${fs.readFileSync(path.join(HILFE.WURZEL, 'docs/design/tagcheck-horizontal.svg'), 'utf8')}
+  <div>Betrugsrisiken bei Kleinanzeigen erkennen</div><p>Anzeigen, Chats und Links prüfen</p>`,
 };
 
-/* ---------- Chrome fernsteuern ---------- */
 const chrome = spawn(HILFE.chrome(), [
-  '--headless=new', `--user-data-dir=${path.join(TEMP, 'chrome-' + Date.now())}`, '--remote-debugging-pipe',
+  '--headless=new', '--disable-gpu', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', `--user-data-dir=${path.join(TEMP, 'chrome-' + Date.now())}`, '--remote-debugging-pipe',
   '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-component-update', '--lang=de-DE', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let nummer = 0; const offen = new Map(); let puffer = '';
@@ -171,16 +147,11 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
     };
     console.log(`Grafiken nach ${ZIEL}:`);
 
-    // Symbol und Vorstellungsgrafik
-    await cdp('Emulation.setDeviceMetricsOverride', { width: 512, height: 512, deviceScaleFactor: 1, mobile: false }, s);
-    await lade(`http://127.0.0.1:${PORT}/seite/icon.html`);
-    await foto('icon-512.png', 512, 512);
+    // Vorstellungsgrafik
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1024, height: 500, deviceScaleFactor: 1, mobile: false }, s);
     await lade(`http://127.0.0.1:${PORT}/seite/vorstellung.html`);
     await foto('vorstellungsgrafik-1024x500.png', 1024, 500);
 
-    // Handy: 360 × 640 mit Faktor 3 = 1080 × 1920
-    await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 640, deviceScaleFactor: 3, mobile: true }, s);
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ERSATZ }, s);
     const handyFoto = async (name) => {
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, s);
@@ -203,6 +174,8 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       await warte(300);
     };
 
+    await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }, s);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 450, height: 800, deviceScaleFactor: 2.4, mobile: true }, s);
     // 1. Einführung (erster Start)
     await lade(`http://127.0.0.1:${PORT}/index.html`);
     await werte("document.getElementById('einfuehrung').hidden ? 'zu' : 'offen'").then(async (z) => {
@@ -212,12 +185,27 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
     await werte("document.getElementById('intro-ueberspringen').click(); 'ok'");
     await warte(500);
 
+    await handyFoto('screenshot-6-start.png');
+    await werte("document.getElementById('zu-einstellungen').click(); const wahl = document.getElementById('darstellung'); wahl.value = 'dunkel'; wahl.dispatchEvent(new Event('change')); document.getElementById('zurueck').click(); 'ok'");
+    await warte(350);
+    await werte("document.querySelector('#zu-chat').click(); document.querySelector('#chat-text').value = 'Bitte bestätige deine Kreditkartendaten, um das Geld zu erhalten.'; document.querySelector('#chat-start').click(); 'ok'");
+    await warte(400);
+    if (!await werte("document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch'")) throw new Error('Chat-Ergebnis fehlt');
+    await werte("document.querySelector('#chat-ergebnis').blur()");
+    await handyFoto('screenshot-7-chat.png');
+
     // 2–4. Ergebnisse: jeweils frisch geladen, damit der Zwischenspeicher nichts vermischt
     for (const [nr, name, v] of [[2, 'gruen', 'gruen'], [3, 'gelb', 'gelb'], [4, 'rot', 'rot']]) {
       variante = v;
+      // Je nach Umfang einen passenden Telefonbildschirm wählen. Das Bild bleibt 1080 × 1920.
+      const breite = v === 'rot' ? 432 : 486;
+      await cdp('Emulation.setDeviceMetricsOverride', {
+        width: breite, height: breite * 16 / 9, deviceScaleFactor: 1080 / breite, mobile: true,
+      }, s);
       // Frischer Speicher je Variante (Prüfergebnisse werden sonst bis zu 24 h wiederverwendet)
-      await lade(`http://127.0.0.1:${PORT}/index.html`);
-      await werte("new Promise((ok) => { const d = indexedDB.deleteDatabase('tagcheck'); d.onsuccess = d.onerror = d.onblocked = () => ok('ok'); })");
+      await cdp('Page.navigate', { url: 'about:blank' }, s);
+      await warte(300);
+      await cdp('Storage.clearDataForOrigin', { origin: `http://127.0.0.1:${PORT}`, storageTypes: 'indexeddb' }, s);
       await lade(`http://127.0.0.1:${PORT}/index.html`);
       await werte("AnzeigenCheck.speicher.set({ einfuehrungGesehen: true, darstellung: 'hell' }).then(() => 'ok')");
       await lade(`http://127.0.0.1:${PORT}/index.html`);
@@ -226,6 +214,7 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       await unkenntlich();
       const score = await werte("document.querySelector('#ergebnis-kopf .ac-zahl')?.textContent");
       console.log(`  Variante ${v}: Score ${score}`);
+      if (!score || await werte('document.body.dataset.stufe') !== v) throw new Error('Unerwartete Risikostufe: ' + v);
       await handyFoto(`screenshot-${nr}-${name}.png`);
       if (v === 'rot' && VORSCHAU) {
         await werte("AnzeigenCheck.speicher.set({ darstellung: 'dunkel' }).then(() => { AnzeigenCheck.darstellung.wendeAn('dunkel'); document.getElementById('zu-einstellungen').click(); return 'ok'; })");
@@ -243,12 +232,15 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
     await lade(`http://127.0.0.1:${PORT}/index.html`);
     await werte("document.getElementById('chatlink').value = 'Zahlung erhalten! Bitte hier bestätigen: https://kleinanzeigen-sicher-bezahlen.example/zahlung/bestaetigen'; document.querySelector('#linkform button').click(); 'ok'");
     await warte(400);
+    if (await werte('document.body.dataset.stufe') !== 'rot') throw Error('Linkwarnung fehlt');
     await handyFoto('screenshot-5-linkpruefung.png');
     if (VORSCHAU) {
       await werte("document.getElementById('link-neu').click(); document.getElementById('chatlink').value = 'https://www.kleinanzeigen.de/s-anzeige/beispiel/3590000000-279-1234'; document.querySelector('#linkform button').click(); 'ok'");
       await warte(400);
       await vorschauFoto('vorschau-link-gruen.png');
     }
+
+    if (!process.argv.includes('--webseite')) return;
 
     // Webseite (app.html, DE/EN): die drei Seiten der Einführung und die Link-Prüfung als WebP, 720 × 1360
     console.log(`Webseite nach ${WEBSEITE}:`);
