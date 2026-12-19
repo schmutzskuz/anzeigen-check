@@ -103,6 +103,28 @@ Entwicklungsablauf Builds, Tests oder Commits vorsieht.
 
 ## 5. Freigaben und sichere Arbeitsweise
 
+### Dauerfreigabe für beauftragte Entwicklung ab M2.8j
+
+- Gewöhnliche beauftragte Entwicklungsarbeiten ohne unnötige Rückfragen
+  abschließen. Nach erfolgreichen vorgeschriebenen Tests und Kontrolle von
+  Diff und Index ausschließlich beauftragte Änderungen automatisch auf
+  main committen und ohne Force auf GitHub pushen. Keine fremden oder
+  ungeprüften Commits mitnehmen. Dies gilt als ausdrückliche Freigabe
+  für diese Schritte in den folgenden Abschnitten und in CLAUDE.md.
+- Keine grafische Computersteuerung. Git, gh, PowerShell und vorhandene
+  Schnittstellen bevorzugen. Notwendige Plesk-Einstellungen nimmt der
+  Inhaber selbst vor. Automatisierte Headless-Projekttests bleiben erlaubt.
+- Geprüfte öffentliche Website-Änderungen anschließend automatisch über
+  den abgesicherten deploy-Branch und Plesk ausliefern und live prüfen.
+  Vorgehen und Rückfall siehe docs/DEPLOYMENT.md. Kein vollständiges
+  Deployment von main. Unveröffentlichte Browser-Funktionen, Store-Texte,
+  Screenshots und Ankündigungen zurückhalten. Bei Abweichungen anhalten.
+- Diese Dauerfreigabe umfasst keine produktiven Datenbankänderungen,
+  Android-Releases, Git-Tags, GitHub-Releases, Browser-Store- oder
+  Google-Play-Veröffentlichungen. Diese benötigen separate Freigaben.
+  Lesende Aufträge, engere Auftragsgrenzen und die Sonderregeln für
+  Rückmeldungen bleiben verbindlich.
+
 ### Ausschließlich lesende Aufträge
 
 Bei einer Bestandsaufnahme, Analyse oder ausdrücklich
@@ -148,8 +170,8 @@ lesenden Aufgabe:
 - Eine Freigabe für lokale Änderungen oder Tests ist keine
   Freigabe für eine Veröffentlichung.
 - Die bestehende Reihenfolge der Release-Schritte einhalten.
-- Beachten, dass ein Push auf `main` die automatische
-  Bereitstellung durch Plesk auslösen kann.
+- Vor jedem Push das Deployment-Ziel prüfen. Ein Webhook kann
+  auch bei Pushes auf andere Branches oder Tags ausgelöst werden.
 - Vor einem Commit die vorgesehenen Änderungen kontrollieren.
 - Commits gemäß der dokumentierten Arbeitsweise mit
   aussagekräftigen deutschen Nachrichten erstellen,
@@ -362,8 +384,8 @@ Die verbindlichen Gestaltungsvorgaben stehen in `CLAUDE.md`.
   `website/en/index.html` für die freigegebene interaktive Startseite
   erlaubt. Beide verwenden dasselbe lokale `website/start.js` ohne
   Bibliotheken, Tracking, Speicherzugriffe oder Netzabrufe.
-  Wesentliche Inhalte, Installationslinks, Rechtliches und das
-  Testerformular müssen ohne JavaScript zugänglich bleiben.
+  Wesentliche Inhalte, Installationslinks, Rechtliches und gegebenenfalls ein
+  freigegebenes Testerformular müssen ohne JavaScript zugänglich bleiben.
   Tastaturbedienung und reduzierte Bewegung berücksichtigen.
   Diese Ausnahme gilt für keine weitere Seite. Die bereits vorhandene
   Sprachwahl in Impressum und Datenschutz bleibt unverändert.

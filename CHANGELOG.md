@@ -6,7 +6,36 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
-## Erweiterung 2.0.0, App 2.0.0, Backend 1.12.0 – unveröffentlicht
+## Webseite Android 2.0 – 19.12.2026
+
+- Android-Neuheiten und aktuelle App-Bilder auf beiden Startseiten. Der
+  hervorgehobene Hinweis läuft 28 Berliner Kalendertage. Testanmeldung
+  entfernt. Die Browser-Version folgt der letzten Veröffentlichung.
+- Gezielte Website-Auslieferung über Git und Plesk mit getrennter Freigabe
+  für Serveränderungen. Die Startseite wechselt von Cache 1.11.0 auf 1.12.0.
+
+## Erweiterung 2.0.0 – unveröffentlicht
+
+- Neues Design, Logo, Ergebnis kopieren und Feedback im Erweiterungsmenü
+  vorbereitet. Die Store-Fassung bleibt bis zur eigenen Freigabe zurückgestellt.
+
+### Für Nutzer
+- TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Wir haben auch Fehler behoben.
+- Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
+- Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
+- Über „Feedback & Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.
+- TagCheck erkennt in Anzeigen auch manche verfremdeten Schreibweisen von PayPal-Zahlungen ohne Käuferschutz.
+- Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
+
+### For users
+- TagCheck has a new logo and a redesigned interface. We also fixed bugs.
+- Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
+- Extension: Copy the result from the panel or popup. Listings are still checked automatically.
+- Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
+- TagCheck can now spot some disguised spellings of PayPal payments without buyer protection in listings.
+- English wording is clearer. A discreet link lets you support TagCheck if you wish.
+
+## App 2.0.0, Backend 1.12.0 – 19.12.2026
 
 - GitHub-Freigabe an die bereits signierte Android-Chat-APK und den öffentlichen
   Datenschutzstand gebunden. Wiederherstellung vor der Migration lokal geprüft.
@@ -27,22 +56,18 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   eindeutigen Index für das Tageslimit. Die App prüft Downloadziele auch aus dem Cache.
 
 ### Für Nutzer
-- TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Wir haben auch Fehler behoben.
-- Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
-- App: Teile eine kurze Zusammenfassung der Prüfung und aktiviere auf Wunsch einen lokalen Verlauf für bis zu 50 Anzeigen aus den letzten 30 Tagen.
-- Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
-- Über „Feedback & Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.
-- TagCheck erkennt in Anzeigen auch manche verfremdeten Schreibweisen von PayPal-Zahlungen ohne Käuferschutz.
-- Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
+- Die Android-App hat ein neues Logo und ein überarbeitetes Design.
+- Mit der Chatprüfung (Beta) kannst du Nachrichten einfügen oder Text aus Screenshots auf dem Gerät erkennen lassen.
+- Teile eine Zusammenfassung des Ergebnisses. Auf Wunsch merkt sich die App bis zu 50 Prüfungen für 30 Tage.
+- Über „Feedback & Ideen“ kannst du Vorschläge und technische Probleme melden.
+- Die App erkennt mehr Schreibweisen für PayPal-Zahlungen ohne Käuferschutz. Wir haben englische Texte verbessert und Fehler behoben.
 
 ### For users
-- TagCheck has a new logo and a redesigned interface. We also fixed bugs.
-- Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
-- App: Share a short summary of a check and optionally keep up to 50 listings from the last 30 days on your device.
-- Extension: Copy the result from the panel or popup. Listings are still checked automatically.
-- Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
-- TagCheck can now spot some disguised spellings of PayPal payments without buyer protection in listings.
-- English wording is clearer. A discreet link lets you support TagCheck if you wish.
+- The Android app has a new logo and a redesigned interface.
+- With chat checks (Beta), paste a message or read text from screenshots on your device.
+- Share a summary of your result. Optionally keep up to 50 checks for 30 days.
+- Send suggestions and report technical issues via “Feedback & ideas”.
+- The app recognises more ways of spelling PayPal payments without buyer protection. We improved the English text and fixed bugs.
 
 ## Backend 1.11.0 – 19.12.2026
 

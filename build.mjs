@@ -520,21 +520,25 @@ const APK_LINK = /https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/
  * <!-- version:erweiterung|app --> … (Versionsnummer in den Download-Knöpfen).
  */
 function schreibeVersionen(datei, sprache) {
+  // Maßgeblich ist der letzte datierte Store-Eintrag, nicht das Entwicklungsmanifest.
+  const browser = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
+    .match(/^## Erweiterung (\d+\.\d+\.\d+)\b.* – \d{2}\.\d{2}\.\d{4}$/m)?.[1];
+  if (!browser) abbrechen('Keine veröffentlichte Browser-Version im Changelog.');
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
   const v = APP_VERSION.versionName;
   // Auf "Was ist neu?" selbst ohne Link auf sich
   const link = datei.endsWith('neu.html') ? '' : ` · <a href="neu.html">${sprache === 'de' ? 'Was ist neu?' : 'What’s new?'}</a>`;
   const zeile = sprache === 'de'
-    ? `<p class="versionen">Chrome/Edge und Firefox: Version ${html(manifest.version)} · Android-App: Version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`
-    : `<p class="versionen">Chrome/Edge and Firefox: version ${html(manifest.version)} · Android app: version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`;
+    ? `<p class="versionen">Chrome/Edge und Firefox: Version ${html(browser)} · Android-App: Version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`
+    : `<p class="versionen">Chrome/Edge and Firefox: version ${html(browser)} · Android app: version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`;
   const neu = text
     .replace(APK_LINK, downloadUrl(v))
     .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
     .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`)
     // Version als zweite Zeile in den Download-Knöpfen
     .replace(/<!-- version:(erweiterung|app) -->[\s\S]*?<!-- \/version:\1 -->/g,
-      (_, art) => `<!-- version:${art} -->${html(art === 'app' ? v : manifest.version)}<!-- /version:${art} -->`);
+      (_, art) => `<!-- version:${art} -->${html(art === 'app' ? v : browser)}<!-- /version:${art} -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
@@ -551,7 +555,7 @@ function neuigkeiten(sprache) {
   for (const abschnitt of text.split(/^## /m).slice(1)) {
     const [kopf, ...rest] = abschnitt.split('\n');
     const teil = rest.join('\n').split(/^### /m).find((t) => t.startsWith(`${unter}\n`));
-    if (!teil) continue;
+    if (!teil || !/ – \d{2}\.\d{2}\.\d{4}$/.test(kopf)) continue;
     const punkte = [];
     for (const zeile of teil.split('\n').slice(1)) {
       if (zeile.startsWith('- ')) punkte.push(zeile.slice(2).trim());
@@ -663,59 +667,6 @@ function schreibeBeta(datei, sprache) {
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
-/* ---------- Link zum Play-Store-Test auf der Webseite ---------- */
-
-/**
- * Füllt <!-- playtest --> … <!-- /playtest --> in app.html (DE/EN): mit "playTestUrl" aus
- * app/version.json der helle Knopf "Am Test teilnehmen" (Schritt 2) mit zwei Hinweisen (bis zu einem Tag
- * Wartezeit, vorher die Fassung von der Webseite deinstallieren), ohne "Link folgt in Kürze".
- * Die Adresse prüft leseVersion() (nur https://play.google.com/…).
- */
-function schreibePlayTest(datei, sprache) {
-  const url = APP_VERSION.playTestUrl;
-  const de = sprache === 'de';
-  // Startseite: großer grüner Knopf in der Karte „Schon freigeschaltet?“
-  const play = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>';
-  const start = datei.endsWith('index.html');
-  const block = start
-    ? (url
-      ? `<a class="knopf play" href="${html(url)}" target="_blank" rel="noopener noreferrer">${play}${de ? 'Testversion im Play Store laden' : 'Get the test version on Google Play'}</a>`
-      : `<span>${de ? 'Der Link folgt in Kürze.' : 'The link is coming soon.'}</span>`)
-    : url
-    ? `<a class="knopf zweit" href="${html(url)}" rel="noopener">${de ? 'Am Test teilnehmen' : 'Join the test'}</a>`
-      + `<p class="hinweis">${de
-        ? 'Nach dem Eintragen kann es bis zu einem Tag dauern, bis der Link für dich funktioniert.'
-        : 'After signing up, it can take up to a day until the link works for you.'}</p>`
-      + `<p class="hinweis">${de
-        ? 'Falls du TagCheck schon von dieser Webseite installiert hast, bitte vorher deinstallieren.'
-        : 'If you already installed TagCheck from this website, please uninstall it first.'}</p>`
-    : `<p class="hinweis">${de ? 'Link folgt in Kürze.' : 'Link coming soon.'}</p>`;
-  const pfad = join(WURZEL, 'website', datei);
-  const text = readFileSync(pfad, 'utf8');
-  const neu = text.replace(/<!-- playtest -->[\s\S]*?<!-- \/playtest -->/, () => `<!-- playtest -->${block}<!-- /playtest -->`);
-  if (neu === text && !text.includes('<!-- playtest -->')) abbrechen(`website/${datei}: Markierung <!-- playtest --> fehlt.`);
-  if (neu !== text) writeFileSync(pfad, neu);
-}
-
-/**
- * Füllt <!-- testzeile --> … <!-- /testzeile --> (auffällige Zeile unter den Download-Knöpfen auf der
- * Startseite und auf app.html, DE/EN): ohne "playTestUrl" "Android-Tester … gesucht – hier eintragen",
- * mit "playTestUrl" "Play-Store-Test läuft – als Tester mitmachen" (ganzer Text ist der Link).
- */
-function schreibeTestzeile(datei, sprache) {
-  const de = sprache === 'de';
-  const ziel = datei.startsWith('en/') && datei !== 'en/index.html' ? '#tester' : datei.endsWith('index.html') ? 'app.html#tester' : '#tester';
-  const laeuft = Boolean(APP_VERSION.playTestUrl);
-  const zeile = laeuft
-    ? `<a href="${ziel}">${de ? 'Play-Store-Test läuft – als Tester mitmachen' : 'Play Store test running – join as a tester'}</a>`
-    : `${de ? 'Android-Tester für den Play Store gesucht' : 'Android testers wanted for the Play Store'} – <a href="${ziel}">${de ? 'hier eintragen' : 'sign up here'}</a>`;
-  const pfad = join(WURZEL, 'website', datei);
-  const text = readFileSync(pfad, 'utf8');
-  if (!text.includes('<!-- testzeile -->')) abbrechen(`website/${datei}: Markierung <!-- testzeile --> fehlt.`);
-  const neu = text.replace(/<!-- testzeile -->[\s\S]*?<!-- \/testzeile -->/, () => `<!-- testzeile -->${zeile}<!-- /testzeile -->`);
-  if (neu !== text) writeFileSync(pfad, neu);
-}
-
 function impressumSeite() {
   const a = Object.fromEntries(Object.entries(ANBIETER).map(([k, v]) => [k, html(v)]));
   const anschrift = (land) => `<p>${a.name}<br>${a.strasse}<br>${a.ort}<br>${land}</p>`;
@@ -789,31 +740,12 @@ function schreibeCacheParameter(datei) {
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
-/* ---------- Früherer Hinweisbalken "Tester gesucht" (entfallen mit Webseite 1.9.0) ---------- */
+/* ---------- Startseite (DE/EN): Android, Vorstellung und Neuigkeiten ---------- */
 
-/** Entfernt den alten Balken zwischen <!-- tester-balken --> und <!-- /tester-balken -->, falls noch vorhanden. */
-function entferneTesterBalken(datei) {
-  const pfad = join(WURZEL, 'website', datei);
-  const text = readFileSync(pfad, 'utf8');
-  const neu = text.replace(/<!-- tester-balken -->[\s\S]*?<!-- \/tester-balken -->/g, '');
-  if (neu !== text) writeFileSync(pfad, neu);
-}
-
-/* ---------- Startseite (DE/EN): Android-Knopf, Play-Store-Test, „Was ist neu?“ ---------- */
-
-/**
- * Füllt die Markierungen der Startseite aus app/version.json und CHANGELOG.md:
- * - <!-- android --> … : Knopf „Android-App“ – während des Tests (testerBanner) auf #tester, sonst auf playStoreUrl
- *   (leer = app.html)
- * - <!-- android:schritt --> … : erster Schritt der App-Installation passend dazu
- * - <!-- tester:ART --> … (hinweis, menue, abschnitt): bei testerBanner sichtbar, sonst in <template> verpackt.
- *   <template> wird nie angezeigt, der Inhalt bleibt aber in der Datei und kommt beim Einschalten zurück.
- * - <!-- neu:punkte --> … : die „Für Nutzer“- bzw. „For users“-Punkte der neuesten Erweiterungs- und App-Version
- */
-// Das Datum gehört zum ursprünglichen Release. Spätere Patches starten die vier Wochen nicht neu.
+// Der erste öffentliche Webtag bleibt unabhängig von App- und Store-Releases.
 function startDatum20() {
   const kopf = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
-    .split(/\r?\n/).find(zeile => /^## Erweiterung 2\.0\.0, App 2\.0\.0\b/.test(zeile));
+    .split(/\r?\n/).find(zeile => /^## Webseite Android 2\.0\b/.test(zeile));
   if (!kopf || kopf.endsWith(' – unveröffentlicht')) return '';
   const [, tag, monat, jahr] = / – (\d{2})\.(\d{2})\.(\d{4})$/.exec(kopf) ?? [];
   const iso = [jahr, monat, tag].join('-');
@@ -827,32 +759,20 @@ function schreibeStartseite(datei, sprache) {
   const de = sprache === 'de';
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
-  const fehlt = ['android', 'android:schritt', 'tester:abschnitt', 'tester:hinweis', 'tester:menue', 'neu:punkte', 'version:gemeinsam'].filter((m) => !text.includes(`<!-- ${m} -->`));
+  const fehlt = ['android', 'android:schritt', 'neu:punkte', 'version:app', 'version:erweiterung'].filter((m) => !text.includes(`<!-- ${m} -->`));
   if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
-  const ziel = APP_VERSION.testerBanner ? '#tester' : (APP_VERSION.playStoreUrl || 'app.html');
+  const ziel = APP_VERSION.playStoreUrl || 'app.html';
   const knopf = `<a class="knopf hell" href="${html(ziel)}"${ziel.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${de ? 'Android-App' : 'Android app'}</a>`;
-  // Neueste Erweiterung und neueste App (oft derselbe Abschnitt), Punkte ohne Doppelte
-  const eintraege = neuigkeiten(sprache);
-  const erweiterung = eintraege.find((e) => /\b(Erweiterung|Extension)\b/.test(e.titel));
-  const app = eintraege.find((e) => /\bApp\b/.test(e.titel));
-  const punkte = [...new Set([...(app?.punkte ?? []), ...(erweiterung?.punkte ?? [])])];
+  const punkte = neuigkeiten(sprache).find(e => /\bApp\b/.test(e.titel))?.punkte ?? [];
   if (!punkte.length) abbrechen('CHANGELOG.md: keine "Für Nutzer"-Punkte für die Startseite.');
   const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt).replaceAll('<a href="https://', '<a target="_blank" rel="noopener noreferrer" href="https://')}</li>`).join('\n')}\n        </ul>`;
-  const schritt = APP_VERSION.testerBanner
-    ? (de ? 'Während des Tests über den Play-Store-Test weiter oben, danach direkt im Play Store.' : 'During the test via the Play Store test above, afterwards straight from Google Play.')
-    : APP_VERSION.playStoreUrl
-      ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
-      : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
+  const schritt = APP_VERSION.playStoreUrl
+    ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
+    : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
   const neu = text
-    .replace(/<!-- version:gemeinsam -->.*?<!-- \/version:gemeinsam -->/g,
-      `<!-- version:gemeinsam -->${gemeinsam}<!-- /version:gemeinsam -->`)
     .replace(/data-release-start="[^"]*"/, `data-release-start="${startDatum20()}"`)
     .replace(/<!-- android:schritt -->[\s\S]*?<!-- \/android:schritt -->/, () => `<!-- android:schritt -->${schritt}<!-- /android:schritt -->`)
     .replace(/<!-- android -->[\s\S]*?<!-- \/android -->/g, () => `<!-- android -->${knopf}<!-- /android -->`)
-    .replace(/<!-- tester:(\w+) -->([\s\S]*?)<!-- \/tester:\1 -->/g, (_, art, inhalt) => {
-      const roh = inhalt.replace(/^<template data-tester>/, '').replace(/<\/template>$/, '');
-      return `<!-- tester:${art} -->${APP_VERSION.testerBanner ? roh : `<template data-tester>${roh}</template>`}<!-- /tester:${art} -->`;
-    })
     .replace(/<!-- neu:punkte -->[\s\S]*?<!-- \/neu:punkte -->/, () => `<!-- neu:punkte -->${liste}<!-- /neu:punkte -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
@@ -861,13 +781,9 @@ const SEITEN = [['index.html', 'de'], ['app.html', 'de'], ['neu.html', 'de'], ['
 for (const [datei] of SEITEN) schreibeCacheParameter(datei);
 for (const [datei, sprache] of SEITEN) schreibeVersionen(datei, sprache);
 for (const [datei, sprache] of SEITEN) schreibeBeta(datei, sprache);
-for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibePlayTest(datei, sprache);
-for (const [datei, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) schreibeTestzeile(datei, sprache);
-for (const [datei, sprache] of [['index.html', 'de'], ['en/index.html', 'en']]) {
-  schreibePlayTest(datei, sprache);
-  schreibeStartseite(datei, sprache);
+for (const [datei, sprache] of SEITEN) {
+  if (datei.endsWith('index.html')) schreibeStartseite(datei, sprache);
 }
-for (const datei of [...SEITEN.map(([d]) => d), 'datenschutz.html', 'impressum.html']) entferneTesterBalken(datei);
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);

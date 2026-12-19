@@ -1,4 +1,4 @@
-// Beide Startseiten im isolierten Chrome prüfen. POST ausschließlich an den lokalen Testserver.
+// Beide Startseiten im isolierten Chrome prüfen.
 const HILFE = require('../hilfe.cjs');
 const http = require('node:http');
 let fehler = 0;
@@ -49,16 +49,8 @@ const pruefe = (name, ist, soll) => {
 
 const web = path.join(HILFE.WURZEL, 'website');
 const typ = { html: 'text/html', css: 'text/css', js: 'text/javascript', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp', ico: 'image/x-icon' };
-let antwort, seite, daten;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
-  if (req.method === 'POST' && url.pathname === '/simulation') {
-    let text = '';
-    for await (const teil of req) text += teil;
-    daten = Object.fromEntries(new URLSearchParams(text));
-    res.writeHead(303, { Location: seite + '#tester-' + antwort });
-    return res.end();
-  }
   const datei = path.join(web, url.pathname);
   const mime = typ[path.extname(datei).slice(1)];
   if (!mime || !datei.startsWith(web + path.sep) || !fs.existsSync(datei)) {
@@ -85,7 +77,7 @@ const server = http.createServer(async (req, res) => {
     throw new Error('Nicht geladen: ' + pfad);
   }
   for (const sprache of ['de', 'en']) for (const ohne of [false, true]) {
-    seite = (sprache === 'de' ? '/' : '/en/') + 'index.html' + (ohne ? '?ohne' : '');
+    const seite = (sprache === 'de' ? '/' : '/en/') + 'index.html' + (ohne ? '?ohne' : '');
     await cdp('Page.navigate', { url: basis + seite }, s);
     await geladen(seite);
     pruefe(seite + ' Bilder', await lies('[...document.images].filter(b => b.loading !== "lazy").every(b => b.naturalWidth > 0)'), true);
@@ -112,17 +104,17 @@ const server = http.createServer(async (req, res) => {
           banner.dataset.releaseStart = '${datum}';
           Date.now = () => Date.parse('${jetzt}');
           window.dispatchEvent(new Event('pageshow'));
-          return [!banner.hidden, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
+          return [!banner.hidden, !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
             document.querySelectorAll('#installieren a.knopf').length];
-        })()`), [aktiv, aktiv, aktiv, 3]);
+        })()`), [aktiv, aktiv, true, aktiv, 3]);
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
       for (const width of [320, 390, 768, 1366]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
-        await lies("document.querySelector('#tagcheck-20 img').loading = 'eager'; document.querySelector('#tagcheck-20 img').decode()");
+        await lies("Promise.all([...document.querySelectorAll('.app-einblicke img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .auftakt h1, .neuheiten, #installieren a, .neuheiten img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+          [...document.querySelectorAll('.auftakt, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
         if (width === 390 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);
@@ -164,23 +156,7 @@ const server = http.createServer(async (req, res) => {
       await cdp('Emulation.clearDeviceMetricsOverride', {}, s);
       await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
     } else pruefe('Ohne Skript regulärer Einstieg', await lies("!!document.querySelector('[data-standard]').offsetWidth && !document.querySelector('[data-aktion]').offsetWidth"), true);
-    if (!require('../../app/version.json').testerBanner) continue;
-    pruefe('API', await lies('document.forms[0].action'), 'https://api.tagcheck.info/api.php?action=testerAnmeldung');
-    pruefe('Pflichtfelder', await lies('!document.forms[0].email.checkValidity() && !document.forms[0].einwilligung.checkValidity()'), true);
-    for (antwort of ['fehler', 'einwilligung', 'zuviele', 'technisch', 'danke']) {
-      daten = null;
-      await lies(`(() => {
-        const f = document.forms[0];
-        f.action = '/simulation';
-        f.email.value = 'test@example.invalid';
-        f.einwilligung.checked = true;
-        f.requestSubmit();
-      })()`);
-      await geladen(seite + '#tester-' + antwort);
-      pruefe('POST ' + sprache, daten, { sprache, ziel: 'start', email: 'test@example.invalid', homepage: '', einwilligung: '1' });
-      pruefe('Rückmeldung', await lies('[...document.querySelectorAll(".tester-meldung")].filter(m => m.offsetHeight).map(m => m.id)'), ['tester-' + antwort]);
-      pruefe('Formular', await lies('!!document.forms[0].offsetHeight'), antwort !== 'danke');
-    }
+    pruefe('Keine Tester-Anmeldung', await lies('document.forms.length'), 0);
   }
   pruefe('Skriptfehler', fehler, 0);
   console.log(`${n - bad} / ${n} bestanden`);

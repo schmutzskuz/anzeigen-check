@@ -2,7 +2,7 @@
   "versionName": "2.0.0",
   "versionCode": 14,
   "beta": false,
-  "playTestUrl": "https://play.google.com/apps/testing/info.tagcheck.app",
-  "testerBanner": true,
+  "playTestUrl": "",
+  "testerBanner": false,
   "playStoreUrl": ""
 }

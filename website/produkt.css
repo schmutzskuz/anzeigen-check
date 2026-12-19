@@ -67,8 +67,8 @@ h1 { font-size: clamp(44px, 4.65vw, 62px); line-height: 1.07; letter-spacing: -.
 .artikel strong { font-size: 21px; margin-block: 2px; }
 .artikel span { font-size: 13px; color: var(--grau-hell); }
 .pruefung { min-width: 0; position: relative; }
-.ausschnitt { position: relative; aspect-ratio: auto; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
-.ausschnitt img { width: 100%; display: block; }
+.ausschnitt { position: relative; aspect-ratio: 340/503; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
+.ausschnitt img { width: 376.4706%; position: absolute; left: -267.35294%; top: -3.181%; }
 .fortschritt { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 15px; color: var(--grau); visibility: hidden; }
 figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--grau-hell); margin-top: 10px; }
 figcaption label::before { content: ""; display: inline-block; margin-right: 7px; border: 5px solid transparent; border-right: 0; border-left: 8px solid currentColor; }
@@ -283,7 +283,7 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .adresszeile span { flex: 1; font-size: 1.8cqw; background: #e9edef; border-radius: 2cqw; padding: .6cqw 2cqw; }
 .adresszeile img, .bilder .erw .adresszeile img { width: 2.8cqw; }
 .seitenkopf { height: 7.3cqw; overflow: clip; border-bottom: .45cqw solid #b8e547; }
-.seitenkopf { display: flex; align-items: center; padding-inline: 3cqw; font-size: 3cqw; font-weight: 700; color: #33563d; }
+.seitenkopf img { width: 103%; margin-left: -9%; clip-path: inset(0 44% 0 0); }
 .webinhalt { display: grid; grid-template-columns: 36% 26% 32%; gap: 3%; padding: 2.5%; align-items: start; color: var(--text); line-height: 1.4; }
 .webinhalt .ware { width: 100%; border-radius: .7cqw; }
 .webinhalt b, .webinhalt strong { display: block; font-size: 2.45cqw; letter-spacing: -.025em; }
@@ -635,19 +635,57 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .bedienung .fall label span { grid-column: 1/-1; text-align: center; }
 }
 
-/* Freigegebener Zeitraum der 2.0-Vorstellung. Ohne Skript bleibt der normale Einstieg sichtbar. */
+/* Nur der Hinweis im Einstieg wechselt nach 28 Tagen. */
 [data-aktion][hidden], [data-standard][hidden] { display: none; }
-.auftakt strong { display: block; color: #176745; text-transform: uppercase; font-size: 13px; letter-spacing: .12em; margin-bottom: 14px; }
-.auftakt h1 { font-size: clamp(36px, 4vw, 56px); text-wrap: balance; }
-.angebot .auftakt p { margin: 18px 0 8px; }
-.auftakt a { display: inline-block; padding-block: 8px; margin-bottom: 14px; font-weight: 600; color: #176745; }
-.neuheiten { display: grid; grid-template-columns: minmax(0, 1fr) 32%; align-items: center; gap: 7%; border-top: 1px solid var(--linie); }
-.neuheiten h3 { font-size: clamp(20px, 2vw, 26px); margin-block: 26px 8px; }
-.neuheiten p, .neuheiten dd { color: var(--grau); margin: 0; max-width: 62ch; }
-.neuheiten dt { font-weight: 650; margin-top: 16px; }
-.neuheiten img { width: min(100%, 310px); height: auto; justify-self: center; border-radius: 30px; box-shadow: 0 16px 38px #19293a20; }
-@media (max-width: 760px) {
-  .neuheiten { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .neuheiten img { width: min(90%, 258px); }
-  .auftakt h1 { font-size: clamp(30px, 8.6vw, 42px); }
+.auftakt strong {
+  display: inline-flex; align-items: center; gap: 12px; margin-bottom: 18px;
+  color: #176745; font-size: 13px; letter-spacing: .085em;
+}
+.auftakt strong span, .chat-beta {
+  padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 650;
+  letter-spacing: normal; color: #185c41; background: #e2f5e9;
+}
+.angebot > p { margin-bottom: 12px; }
+.auftakt a, .dauerlink {
+  display: inline-flex; gap: 10px; align-items: center; padding-block: 10px;
+  margin-bottom: 18px; font-weight: 650; color: #176745; font-size: 16px;
+}
+.auftakt a span { font-size: 21px; line-height: 1; }
+.dauerlink { font-size: 14px; color: var(--grau); }
+.neuheiten { border-top: 1px solid var(--linie); }
+.neuheiten h2 { margin: 8px 0 32px; }
+.app-einblicke {
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 22px;
+}
+.app-einblicke article {
+  display: grid; grid-template-rows: subgrid; grid-row: span 2;
+  border-radius: 24px; padding: clamp(20px, 2.2vw, 32px);
+  background: var(--flaeche);
+}
+.app-einblicke article:first-child { background: #eaf6ef; }
+.app-einblicke h3 { font-size: clamp(19px, 1.65vw, 24px); margin: 0 0 12px; line-height: 1.3; letter-spacing: -.03em; }
+.app-einblicke p { color: var(--grau); margin: 0; font-size: 16px; line-height: 1.55; }
+.chat-beta { display: inline-block; vertical-align: middle; background: #166845; color: white; }
+.app-einblicke a { display: block; width: min(94%, 212px); align-self: end; justify-self: center; border-radius: 16px; cursor: zoom-in; }
+.app-einblicke img {
+  display: block; width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain;
+  border-radius: inherit; box-shadow: 0 8px 24px #19293a18; background: #f7f9f8;
+}
+@media (max-width: 990px) {
+  .app-einblicke { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 16px; }
+}
+@media (max-width: 620px) {
+  .app-einblicke { grid-template-columns: minmax(0,1fr); }
+  .app-einblicke article {
+    grid-row: auto; grid-template-rows: auto; grid-template-columns: minmax(0,1fr) 35%;
+    align-items: center; gap: 14px; padding: 18px 16px; border-radius: 18px;
+  }
+  .app-einblicke h3 { overflow-wrap: anywhere; hyphens: auto; font-size: 18px; }
+  .app-einblicke p { font-size: 14px; line-height: 1.45; }
+  .app-einblicke a { width: 100%; align-self: center; border-radius: 8px; }
+  .auftakt strong { font-size: 12px; letter-spacing: .045em; gap: 8px; }
+}
+@media (max-width: 359px) {
+  .app-einblicke article { grid-template-columns: minmax(0,1fr); }
+  .app-einblicke a { width: 165px; }
 }

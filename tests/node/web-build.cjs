@@ -49,26 +49,20 @@ for (const sprache of ['', 'en/']) {
   const sichtbar = seite.replace(/<template data-tester>[\s\S]*?<\/template>/g, '');
   const punkt = sprache ? 'Version change test' : 'Test des Versionswechsels';
   pruefe(!sichtbar.includes('href="#tester"') && !sichtbar.includes('id="tester"'), 'Testbereich abgeschaltet');
-  pruefe(!sichtbar.includes('Beta') && sichtbar.includes('<!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
+  pruefe(!sichtbar.includes('(Beta)') && sichtbar.includes('<!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
   pruefe(sichtbar.includes('tagcheck-' + app.versionName + '.apk'), 'APK');
-  pruefe(sichtbar.includes('<!-- version:gemeinsam -->' + manifest.version.replace(/\.\d+$/, '') + '<!-- /version:gemeinsam -->'), 'Gemeinsame Version trotz verschiedener Patches');
+  pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Getrennte Versionen');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');
   pruefe(sichtbar.includes(punkt) && lesen('website/' + sprache + 'neu.html').includes(punkt), 'Neuigkeiten');
 }
-app.testerBanner = app.beta = true;
-app.playTestUrl = 'https://play.google.com/apps/testing/example.invalid';
-schreiben('app/version.json', JSON.stringify(app));
+schreiben('CHANGELOG.md', '## Erweiterung 9.0.0 – unveröffentlicht\n\n### Für Nutzer\n- SperrprobeDE\n\n### For users\n- SperrprobeEN\n\n' + lesen('CHANGELOG.md'));
 build();
-for (const sprache of ['', 'en/']) {
-  const seite = lesen('website/' + sprache + 'index.html');
-  pruefe(!seite.includes('<template data-tester>') && seite.includes('id="tester"') && seite.includes('<!-- android --><a class="knopf hell" href="#tester">'), 'Testbereich wieder sichtbar');
-  pruefe(seite.includes(app.playTestUrl) && seite.includes('(Beta)'), 'Play-Test und Beta');
-}
+pruefe(html.every(f => !/9\.0\.0|SperrprobeDE|SperrprobeEN/.test(lesen('website/' + f))), 'Unveröffentlichte Erweiterung bleibt verborgen');
 const stand = () => html.map(datei => lesen('website/' + datei));
 const vorher = stand();
 build();
 pruefe(stand().every((text, i) => text === vorher[i]), 'Wiederholter Build');
-schreiben('CHANGELOG.md', lesen('CHANGELOG.md').replace(/^(## Erweiterung 2\.0\.0, App 2\.0\.0.* – ).*$/m, (_, titel) => titel + '03.04.2030'));
+schreiben('CHANGELOG.md', lesen('CHANGELOG.md').replace(/^(## Webseite Android 2\.0 – ).*$/m, (_, titel) => titel + '03.04.2030'));
 build();
 pruefe(['index.html', 'en/index.html'].every(name => lesen('website/' + name).includes('data-release-start="2030-04-03"')), 'Datum des Originals statt eines Patches');
 manifest.version = '99.8.7';

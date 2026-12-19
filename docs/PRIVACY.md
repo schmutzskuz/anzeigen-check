@@ -28,7 +28,7 @@ to compare checksums.
   few details such as price and category. Only when you actively choose **“Looks right”** or
   **“Wrong assessment”** at the top of the result is a snapshot of the ad sent along (without seller name and
   photos, see “Feedback”).
-- Only if you sign up as a tester for the Play Store test (voluntary, with consent) is the email address
+- Only if you signed up as a tester for the Play Store test (voluntary, with consent) is the email address
   of your Google account stored until the test ends (see “Tester sign-up”).
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
   third parties (the only exception: the tester address in the Google Play Console, see “Tester
@@ -243,16 +243,14 @@ yourself.
 ## Website tagcheck.info
 
 The website https://tagcheck.info sets no cookies, contains no tracking or analytics and loads
-nothing from other servers (no external fonts, scripts or images). Only the sign-up form for the Play
-Store test (see below) sends the entered address to `api.tagcheck.info` when submitted. Visiting it only produces the
+nothing from other servers (no external fonts, scripts or images). Visiting it only produces the
 usual web server access logs described above. Links to the stores, to GitHub (download of the Android
 app) or to Ko-fi only open the provider's page when clicked; their privacy policies then apply.
 
 ## Tester sign-up for the Play Store test
 
-On https://tagcheck.info/app.html you can sign up as a tester for the closed test of the Android app
-in the Google Play Store. This is voluntary and only possible with your **consent** (checkbox in the
-form).
+Website registration is closed. If you voluntarily signed up using the former form, the
+following information still applies to the data sent to api.tagcheck.info with your **consent**.
 
 - **What is stored:** the email address of your Google account, the time of the sign-up and the
   language of the page (German or English). No IP address is stored; for protection against abuse
@@ -308,7 +306,7 @@ Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buy
 about fraud and to protect the service from abuse. Regular comparisons use only checksums and the
 limited details described above. You explicitly send feedback to help review assessments,
 investigate technical problems and evaluate suggestions.
-The tester sign-up is based on your **consent** (Art. 6(1)(a) GDPR), which you give with the checkbox
+The tester sign-up is based on your **consent** (Art. 6(1)(a) GDPR), which you gave with the checkbox
 in the form and can withdraw at any time.
 
 ## Request data deletion {#deletion}
@@ -372,8 +370,8 @@ described above. No data is sold or used for advertising.
 at the respective provider (Google, TinEye or Microsoft) and the photo address is sent there. Their
 privacy policies then apply.
 
-**Play Store test:** if you sign up as a tester, I add your address to the tester list in the Google Play
-Console; Google then processes it under its own privacy policy.
+**Play Store test:** Google’s privacy policy also applies to addresses on the tester list in the
+Google Play Console.
 
 **Support the project:** the link in the settings and the popup only opens
 https://ko-fi.com/tagcheck when clicked. No extension data is transmitted; the Ko-fi privacy

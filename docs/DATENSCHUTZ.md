@@ -28,7 +28,7 @@ Prüfsummen abgleichen.
   Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie. Nur wenn du oben im Ergebnis
   aktiv **„Passt“** oder **„Falsch bewertet“** wählst, geht eine Momentaufnahme der Anzeige mit
   (ohne Verkäufername und Fotos, siehe „Rückmeldungen“).
-- Nur wenn du dich als Tester für den Play-Store-Test einträgst (freiwillig, mit Einwilligung), wird die
+- Nur wenn du dich als Tester für den Play-Store-Test eingetragen hast (freiwillig, mit Einwilligung), wird die
   E-Mail-Adresse deines Google-Kontos bis zum Ende des Tests gespeichert (siehe „Tester-Anmeldung“).
 - Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Daten werden nicht verkauft und
   nicht an Dritte weitergegeben (einzige Ausnahme: die Tester-Adresse in der Google Play Console, siehe
@@ -259,16 +259,15 @@ Mal ausdrücklich selbst.
 
 Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking und keine
 Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
-Bilder). Nur das Anmeldeformular für den Play-Store-Test (siehe unten) sendet beim Absenden die
-eingegebene Adresse an `api.tagcheck.info`. Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
+Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
 an. Links zu den Stores, zu GitHub (Download der Android-App) oder zu Ko-fi öffnen erst beim Klick die
 Seite des jeweiligen Anbieters; dann gelten dessen Datenschutzbestimmungen.
 
 ## Tester-Anmeldung für den Play-Store-Test
 
-Auf https://tagcheck.info/app.html kannst du dich als Tester für den geschlossenen Test der Android-App
-im Google Play Store eintragen. Das ist freiwillig und nur mit deiner **Einwilligung** (Haken im
-Formular) möglich.
+Die Anmeldung über die Webseite ist geschlossen. Wenn du dich über das frühere Formular
+freiwillig angemeldet hast, gelten für deine mit **Einwilligung** an api.tagcheck.info
+übermittelten Daten weiterhin die folgenden Angaben.
 
 - **Was gespeichert wird:** die E-Mail-Adresse deines Google-Kontos, der Zeitpunkt der Anmeldung und
   die Sprache der Seite (Deutsch oder Englisch). Es wird keine IP-Adresse gespeichert; für den
@@ -330,7 +329,7 @@ Für den regulären Abgleich werden nur Prüfsummen und die oben genannten Angab
 Rückmeldungen übermittelst du ausdrücklich selbst. Sie helfen, Fehleinschätzungen und technische
 Probleme zu untersuchen und Verbesserungsvorschläge auszuwerten.
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
-Haken im Formular erteilst und jederzeit widerrufen kannst.
+Haken im Formular erteilt hast und jederzeit widerrufen kannst.
 
 ## Daten löschen lassen {#loeschen}
 
@@ -397,8 +396,8 @@ Nutzer der Erweiterung weiter. Es werden keine Daten verkauft oder für Werbung 
 sich ein neuer Tab beim jeweiligen Anbieter (Google, TinEye bzw. Microsoft) und die Adresse des
 Fotos wird dorthin übermittelt. Dann gelten deren Datenschutzbestimmungen.
 
-**Play-Store-Test:** Wenn du dich als Tester einträgst, trage ich deine Adresse in die Tester-Liste der
-Google Play Console ein; Google verarbeitet sie dann nach den eigenen Datenschutzbestimmungen.
+**Play-Store-Test:** Für Adressen in der Tester-Liste der Google Play Console gelten auch die
+Datenschutzbestimmungen von Google.
 
 **Projekt unterstützen:** Der Link in den Einstellungen und im Popup öffnet erst beim Klick die
 Seite https://ko-fi.com/tagcheck. Dabei werden keine Daten der Erweiterung übertragen; es gelten
