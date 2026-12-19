@@ -458,6 +458,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(300);
     pruefe('Einstellungen: Server fest', await werte(s, "document.getElementById('server').textContent") === 'https://api.tagcheck.info');
     pruefe('Einstellungen: Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
+    pruefe('Verlauf: trotz geprüfter Anzeigen standardmäßig aus und leer', await werte(s,
+      "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => !w.anzeigenVerlauf && !document.querySelector('#verlauf-aktiv').checked)"));
     pruefe('Einstellungen: Darstellung „Wie System“', await werte(s, "document.getElementById('darstellung').value === 'system' && [...document.getElementById('darstellung').options].map((o) => o.textContent).join('|') === 'Wie System|Hell|Dunkel'"));
     const neuListe = await werte(s, "({ titel: document.querySelector('#neu-liste summary').textContent.trim(), versionen: [...document.querySelectorAll('#neu-eintraege .neu-version')].map((p) => p.textContent), punkte: document.querySelectorAll('#neu-eintraege li').length, version: AnzeigenCheck.appFassung.version })");
     pruefe('Einstellungen: „Was ist neu“ mit den letzten Versionen', neuListe.titel === 'Was ist neu' && neuListe.versionen.length >= 2 && neuListe.versionen.length <= 8 && neuListe.versionen[0].startsWith(`Version ${neuListe.version} · `) && /\d{4}$/.test(neuListe.versionen[0]) && neuListe.punkte >= neuListe.versionen.length, neuListe);
@@ -546,6 +548,120 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await klick('intro-ueberspringen');
     pruefe('„Skip“ schließt', !(await intro()).offen);
 
+    // ---------- Freiwilliger Verlauf in echter IndexedDB, nur simulierte Netzantworten ----------
+    const verlaufDaten = () => werte(s, "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => w.anzeigenVerlauf || [])");
+    // Die Seitenbegrenzung gilt über alle bisherigen Testschritte und Neustarts hinweg.
+    async function warteAufEintrag(nach = 0) {
+      for (let i = 0; i < 260; i++) {
+        const aktuell = await verlaufDaten();
+        if (aktuell[0]?.zeit > nach) return aktuell;
+        await warte(250);
+      }
+      throw new Error('Verlauf nach 65 Sekunden nicht aktualisiert');
+    }
+    const oeffneVerlauf = async () => { await klick('zu-verlauf'); await warte(250); };
+    const waehleEintrag = () => werte(s, "document.querySelector('#verlauf-liste button').click(); 'ok'");
+    const bestaetige = async () => { await klick('verlauf-bestaetigen'); await warte(250); };
+    const pruefUrl = 'https://www.kleinanzeigen.de/s-anzeige/' + ID;
+    await oeffneVerlauf();
+    pruefe('Verlauf: Hinweis vor Aktivierung, Englisch', await werte(s,
+      "document.querySelector('#verlauf-status').textContent.includes('History is off') && document.querySelector('#verlauf-daten').innerText.includes('50 listings') && document.querySelector('#verlauf-ein').offsetWidth > 0"));
+    await klick('verlauf-ein');
+    await warte(250);
+    pruefe('Verlauf: kein Nachtrag, leerer Zustand', !(await verlaufDaten()).length && await werte(s,
+      "document.querySelector('#verlauf-leer').innerText === 'No saved listings' && document.querySelector('#verlauf-alle').hidden"));
+    await klick('zurueck');
+    await klick('zu-chat');
+    await werte(s, "document.querySelector('#chat-text').value = 'Testverlauf Nur Vorkasse!'; 'ok'");
+    await klick('chat-start');
+    await klick('zurueck');
+    pruefe('Verlauf: kein Chat gespeichert', !(await verlaufDaten()).length && await werte(s,
+      "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testverlauf'))"));
+    // Ein frischer Abgleich muss die Freigabe zum Teilen unabhängig vom Verlauf beachten.
+    await klick('zu-einstellungen');
+    await warte(250);
+    await klick('leeren');
+    await bestaetige();
+    await werte(s, "AnzeigenCheck.speicher.set({sprache:'de', autoSuche:false, teilen:false, darstellung:'hell'})");
+    await cdp('Page.reload', {}, s);
+    await warte(1500);
+    const vorPruefung = anfragen.length;
+    await werte(s, "document.querySelector('#link').value = '" + ID + "'; document.querySelector('#eingabe button').click(); 'ok'");
+    await warteAufEintrag();
+    await warte(5000); // Laufende Teilbewertungen abschließen lassen
+    const liste = await verlaufDaten();
+    pruefe('Verlauf: echte App-Prüfung mit aktuellem Score gespeichert', liste.length === 1 && liste[0].id === ID &&
+      liste[0].vertrauen === await werte(s, "Number(document.querySelector('#ergebnis-kopf .ac-zahl').textContent)"));
+    const abgleich = anfragen.slice(vorPruefung).filter(a => a.url.endsWith('action=check'));
+    pruefe('Verlauf: regulärer Abgleich ohne Freigabe zum Speichern, keine Zusatzfelder',
+      anfragen.slice(vorPruefung).some(a => a.url === pruefUrl) && abgleich.length === 1 &&
+      abgleich[0].data.share === false && Object.keys(abgleich[0].data).sort().join() === Object.keys(check.data).sort().join());
+    await klick('neue-pruefung');
+    const vorVerlauf = anfragen.length;
+    await oeffneVerlauf();
+    pruefe('Verlauf: Deutsch, hell, Titel, Datum, Ampel und Score', await werte(s,
+      "!document.documentElement.classList.contains('dunkel') && document.querySelector('#verlauf-liste .verlauf-titel').innerText.length > 0 && document.querySelector('.verlauf-datum').innerText.startsWith('Zuletzt geprüft am') && document.querySelector('.verlauf-urteil." + liste[0].ampel + " strong').innerText === '" + liste[0].vertrauen + "/100'"));
+    await foto(s, 'verlauf-hell');
+    await waehleEintrag();
+    pruefe('Verlauf: frühere Einschätzung, Hinweis und Kurzgründe', await werte(s,
+      "document.querySelector('#ansicht-verlaufdetail').innerText.includes('Frühere Einschätzung') && document.querySelector('#verlauf-detail').innerText.includes('verändert haben') && document.querySelectorAll('#verlauf-detail li').length") === liste[0].gruende.length);
+    await foto(s, 'verlauf-detail');
+    pruefe('Verlauf: Liste und Details ohne Netzabrufe', anfragen.length === vorVerlauf);
+    await klick('verlauf-neu');
+    pruefe('Verlauf: erneute Prüfung öffnet Ergebnis', await werte(s, "!document.querySelector('#ansicht-ergebnis').hidden"));
+    const erneut = await warteAufEintrag(liste[0].zeit);
+    const abrufe = anfragen.slice(vorVerlauf).filter(a => a.url === pruefUrl).length;
+    pruefe('Verlauf: genau ein ausdrücklicher Abruf über Anzeigen-ID', abrufe === 1, abrufe);
+    pruefe('Verlauf: aktualisiert statt verdoppelt', erneut.length === 1 && erneut[0].zeit > liste[0].zeit &&
+      erneut[0].id === ID, { anzahl: erneut.length, neuer: erneut[0]?.zeit > liste[0].zeit });
+    await werte(s, "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => AnzeigenCheck.speicher.set({sprache:'en', darstellung:'dunkel', anzeigenVerlauf:[{...w.anzeigenVerlauf[0], titel:'<img src=x onerror=alert(1)>' + 'X'.repeat(60), gruende:['teilenVorkasse']}] }))");
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true }, s);
+    await cdp('Page.reload', {}, s);
+    await warte(1500);
+    await oeffneVerlauf();
+    pruefe('Verlauf: nach Neustart dunkel auf 320 px, Titel als Text', await werte(s,
+      "document.documentElement.classList.contains('dunkel') && document.querySelector('#verlauf-liste').innerText.includes('<img') && !document.querySelector('#verlauf-liste img') && document.documentElement.scrollWidth <= innerWidth"));
+    await foto(s, 'verlauf-dunkel');
+    await waehleEintrag();
+    pruefe('Verlauf: schmale englische Detailansicht, übersetzter Grund, kein HTML', await werte(s,
+      "document.querySelector('#verlauf-detail li').textContent === AnzeigenCheck.i18n.t('teilenVorkasse') && document.querySelector('#verlauf-detail').innerText.includes('may have changed') && document.querySelector('#verlauf-neu').innerText === 'Check again' && !document.querySelector('#verlauf-detail img') && document.documentElement.scrollWidth <= innerWidth"));
+    await foto(s, 'verlauf-detail-en');
+    await klick('verlauf-entfernen');
+    await werte(s, 'window.__zurueck(); "ok"');
+    pruefe('Verlauf: Zurück im Dialog bricht Löschen ab', (await verlaufDaten()).length === 1 &&
+      await werte(s, "!document.querySelector('#verlauf-dialog').open && !document.querySelector('#ansicht-verlaufdetail').hidden"));
+    await klick('verlauf-entfernen');
+    await bestaetige();
+    pruefe('Verlauf: Eintrag entfernt, zurück zur Liste', !(await verlaufDaten()).length && await werte(s, "!document.querySelector('#verlauf-leer').hidden"));
+    const fuelleVerlauf = async () => {
+      await werte(s, "AnzeigenCheck.speicher.set({anzeigenVerlauf:['10000001','10000002'].map(id => ({id, titel:'Test', zeit:Date.now(), vertrauen:90, ampel:'gruen', gruende:[]}))})");
+      await oeffneVerlauf();
+    };
+    await klick('zurueck');
+    await fuelleVerlauf();
+    await klick('verlauf-alle');
+    await bestaetige();
+    pruefe('Verlauf: Gesamtlöschung bei weiter aktiver Speicherung', !(await verlaufDaten()).length && await werte(s, "document.querySelector('#verlauf-aktiv').checked"));
+    await klick('zurueck');
+    await fuelleVerlauf();
+    await klick('zu-einstellungen');
+    await warte(250);
+    await klick('leeren');
+    pruefe('Verlauf: Cache-Löschung fragt nach', await werte(s, "document.querySelector('#verlauf-dialog').open && document.querySelector('#verlauf-frage').innerText.includes('cache')"));
+    await bestaetige();
+    pruefe('Verlauf: Cache-Löschung bestätigt und Einstellungen erhalten', await werte(s, "AnzeigenCheck.speicher.get(null).then(w => !w.anzeigenVerlauf && w.verlaufAktiv && w.sprache === 'en' && w.teilen === false && document.querySelector('#einstellungen-status').innerText.includes('Cache and history cleared'))"));
+    await klick('zurueck');
+    await klick('zurueck');
+    await fuelleVerlauf();
+    await klick('zu-einstellungen');
+    await warte(250);
+    await klick('verlauf-aktiv');
+    await klick('verlauf-abbrechen');
+    pruefe('Verlauf: Abbruch erhält beide Anzeigen', (await verlaufDaten()).length === 2);
+    await klick('verlauf-aktiv');
+    await bestaetige();
+    pruefe('Verlauf: Deaktivieren löscht alle Einträge sofort', await werte(s,
+      "AnzeigenCheck.speicher.get(null).then(w => !w.anzeigenVerlauf && !w.verlaufAktiv && !document.querySelector('#verlauf-aktiv').checked)"));
     pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
   } catch (fehler) {
     console.log('ABBRUCH', fehler.stack);

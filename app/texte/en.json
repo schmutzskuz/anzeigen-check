@@ -1,4 +1,76 @@
 {
+  "appVerlaufTitel": {
+    "message": "History"
+  },
+  "appVerlaufSchalter": {
+    "message": "Save listing history on this device"
+  },
+  "appVerlaufInfo": {
+    "message": "From now on, TagCheck will keep up to 50 listings on this device for 30 days. It saves the listing ID, short title, check time, score, risk level and up to three brief reasons. No photos or chats."
+  },
+  "appVerlaufAus": {
+    "message": "History is off. Previous checks will not be added later."
+  },
+  "appVerlaufEin": {
+    "message": "Enable history"
+  },
+  "appVerlaufAbschalten": {
+    "message": "Disable history"
+  },
+  "appVerlaufLeer": {
+    "message": "No saved listings"
+  },
+  "appVerlaufLokal": {
+    "message": "On this device only · up to 50 listings · 30 days"
+  },
+  "appVerlaufDatum": {
+    "message": "Last checked on $1"
+  },
+  "appVerlaufFrueher": {
+    "message": "Previous assessment"
+  },
+  "appVerlaufHinweis": {
+    "message": "The listing or its assessment may have changed since then."
+  },
+  "appVerlaufNummer": {
+    "message": "Listing $1"
+  },
+  "appVerlaufNeu": {
+    "message": "Check again"
+  },
+  "appVerlaufEinzeln": {
+    "message": "Delete entry"
+  },
+  "appVerlaufAlle": {
+    "message": "Clear history"
+  },
+  "appVerlaufFrage": {
+    "message": "Delete this entry from your history?"
+  },
+  "appVerlaufAlleFrage": {
+    "message": "Delete all saved listings? New checks will still be saved."
+  },
+  "appVerlaufAusFrage": {
+    "message": "Turn off history and delete all saved listings on this device?"
+  },
+  "appVerlaufCache": {
+    "message": "Clear cache and history"
+  },
+  "appVerlaufCacheFrage": {
+    "message": "Clear the cache and all saved listings? Your settings will be kept."
+  },
+  "appVerlaufGeleert": {
+    "message": "Cache and history cleared. New checks will still be saved."
+  },
+  "appLeerenFehler": {
+    "message": "Some local data could not be deleted. Please try again."
+  },
+  "appVerlaufFehler": {
+    "message": "Could not load or update your history. Please try again."
+  },
+  "appVerlaufWiederholen": {
+    "message": "Reload"
+  },
   "appChatWahl": {
     "message": "Would you like to check something else instead of the full chat?"
   },

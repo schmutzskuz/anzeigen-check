@@ -477,6 +477,8 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1200);
   pruefe('Optionen dunkel: sofort, gespeichert', (await werte(o3, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.querySelector('main')).backgroundColor")) === 'true|rgb(30, 33, 37)'
     && (await werte(swS, "chrome.storage.local.get('darstellung').then((w) => w.darstellung)")) === 'dunkel');
+  // Nach dem Popup die Optionen sichtbar machen, damit Chrome den Screenshot zeichnet.
+  await cdp('Page.bringToFront', {}, o3);
   { const b = await cdp('Page.captureScreenshot', {}, o3); fs.writeFileSync(path.join(S, 'optionen-dunkel.png'), Buffer.from(b.data, 'base64')); }
   pruefe('Panel dunkel ohne Neuladen', await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-dunkel')"));
   const pop4 = await cdp('Target.createTarget', { url: 'chrome-extension://' + id + '/popup/popup.html' });

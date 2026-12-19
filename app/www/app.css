@@ -193,6 +193,33 @@ button.zweit { border: 1px solid var(--rand); background: var(--hinter); color: 
 .beta-hinweis { font-size: 13px; }
 .beta-hinweis a { color: var(--akzent); }
 
+/* ---------- Lokaler Anzeigenverlauf ---------- */
+
+.verlauf-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#verlauf-alle { font-size: 14px; padding-inline: 12px; }
+#verlauf-status, #verlauf-frage { margin: 0; }
+#verlauf-liste { list-style: none; padding: 0; display: grid; gap: 10px; }
+#verlauf-liste:empty { display: none; }
+.verlauf-eintrag {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  width: 100%; gap: 6px 12px; border: 0; text-align: left; color: var(--text); font: inherit;
+}
+button.verlauf-eintrag:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; }
+.verlauf-titel { font-weight: 600; overflow-wrap: anywhere; }
+.verlauf-datum { grid-column: 1 / -1; color: var(--leise); font-size: 13px; }
+.verlauf-urteil { text-align: right; font-size: 13px; font-weight: 600; }
+.verlauf-urteil strong { display: block; font-size: 20px; line-height: 1.2; }
+.verlauf-urteil.gruen { color: var(--gruen); }
+.verlauf-urteil.gelb { color: var(--gelb); }
+.verlauf-urteil.rot { color: var(--rot); }
+#verlauf-detail ul { margin: 16px 0; padding-left: 20px; }
+#verlauf-detail li + li { margin-top: 6px; }
+#verlauf-detail .hinweis { margin-top: 12px; }
+#verlauf-dialog { width: min(420px, 90vw); border: none; color: var(--text); }
+#verlauf-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+#verlauf-dialog .knoepfe { margin-top: 16px; }
+#verlauf-dialog button { margin: 0; }
+
 /* ---------- Einstellungen ---------- */
 
 .karte label + select { margin-bottom: 4px; }

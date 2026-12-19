@@ -17,7 +17,9 @@
   // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
   const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen',
     // Schutz vor Sperren bei Kleinanzeigen: Pause und Abrufzähler bleiben auch nach dem Leeren
-    'kleinanzeigenSperre', 'kleinanzeigenAbrufe']);
+    'kleinanzeigenSperre', 'kleinanzeigenAbrufe',
+    // Der Verlauf wird getrennt und nur nach Bestätigung geleert.
+    ...AC.verlauf.SCHLUESSEL]);
   // Neue Version: beim Start und beim Zurückkehren in die App nachsehen, aber höchstens einmal pro
   // Stunde abrufen; Download nur von den Releases dieses Projekts
   const UPDATE_ABSTAND_MS = 60 * 60 * 1000;
@@ -34,6 +36,9 @@
   let ansichtVorher = 'start';
   let dienst = null;
   let appVersion = '';
+  const verlauf = AC.verlauf.erzeuge(AC.speicher, zeichneVerlauf);
+  let merkeErgebnis = null;
+  let verlaufId = null;
   // Einstellung "Darstellung" ('system' | 'hell' | 'dunkel')
   let darstellung = 'system';
 
@@ -95,10 +100,11 @@
   /* ---------- Ansichten ---------- */
 
   function zeige(name) {
+    if ($('verlauf-dialog').open) schliesseFrage();
     if (ansichtJetzt === 'chat' && name !== 'chat') leereChat();
     if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
     ansichtJetzt = name;
-    for (const art of ['start', 'ergebnis', 'link', 'chat', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
+    for (const art of ['start', 'ergebnis', 'link', 'chat', 'verlauf', 'verlaufdetail', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
     $('zurueck').hidden = name === 'start';
     // Farbiger Kopf und Fußleiste nur beim Ergebnis bzw. bei der Link-Prüfung
     if (name === 'ergebnis' && zustand.ergebnis) {
@@ -109,17 +115,23 @@
     else kopfNeutral();
     $('zu-einstellungen').hidden = name === 'einstellungen';
     if (name === 'einstellungen') fuelleEinstellungen();
+    zeichneVerlauf();
     window.scrollTo(0, 0);
   }
 
   function zurueck() {
+    if ($('verlauf-dialog').open) {
+      schliesseFrage();
+      return true;
+    }
     if (!$('neu-fenster').hidden) {
       schliesseNeuFenster();
       return true;
     }
     if (!$('einfuehrung').hidden) return zurueckInEinfuehrung();
     if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
-    else if (['ergebnis', 'link', 'chat'].includes(ansichtJetzt)) zeige('start');
+    else if (ansichtJetzt === 'verlaufdetail') zeige('verlauf');
+    else if (['ergebnis', 'link', 'chat', 'verlauf'].includes(ansichtJetzt)) zeige('start');
     else return false;
     return true;
   }
@@ -396,6 +408,7 @@
     }
     $('eingabe-fehler').hidden = true;
     const nummer = ++ladeNummer;
+    merkeErgebnis = verlauf.beginne(fund.id);
     zustand = AC.ablauf.leererZustand(fund.id);
     zeige('ergebnis');
     zeigeMeldung('appLaedt');
@@ -421,6 +434,7 @@
     if (!daten) return zeigeMeldung(AC.parser.anzeigenIdAusUrl(url) ? 'appLesefehler' : 'appAnzeigeWeg');
 
     zustand = AC.ablauf.leererZustand(daten.anzeigenId);
+    if (daten.anzeigenId !== fund.id) merkeErgebnis = null;
     zustand.daten = daten;
     zustand.link = daten.url || url;
     aktualisiere();
@@ -435,6 +449,7 @@
     Object.assign(zustand, { titel: daten.titel, ergebnis });
     if (signatur !== zustand.signatur) {
       zustand.signatur = signatur;
+      merkeErgebnis?.(daten.titel, ergebnis);
       const neu = ansicht.panel(zustand);
       $('ergebnis').replaceChildren(neu);
       $('anzeige-teilen').replaceChildren(AC.teilen.aktion(() => AC.teilen.anzeige(ergebnis), nativTeilen));
@@ -493,6 +508,92 @@
     oeffneExtern(link.href);
   });
 
+  /* ---------- Lokaler Anzeigenverlauf ---------- */
+
+  function verlaufZeile(e, knopf) {
+    const farbe = { gruen: 'ampelGruen', gelb: 'ampelGelb', rot: 'ampelRot' };
+    const datum = new Date(e.zeit).toLocaleString(AC.i18n.sprache === 'de' ? 'de-DE' : 'en-GB',
+      { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const zeile = el(knopf ? 'button' : 'div', knopf ? 'karte verlauf-eintrag' : 'verlauf-eintrag',
+      el('span', 'verlauf-titel', e.titel || t('appVerlaufNummer', e.id)),
+      el('span', 'verlauf-urteil ' + e.ampel, el('strong', '', e.vertrauen + '/100'), t(farbe[e.ampel])),
+      el('span', 'verlauf-datum', t('appVerlaufDatum', datum)));
+    if (knopf) {
+      zeile.type = 'button';
+      zeile.addEventListener('click', () => {
+        verlaufId = e.id;
+        zeige('verlaufdetail');
+      });
+    }
+    return zeile;
+  }
+
+  function zeichneVerlauf() {
+    const { aktiv, liste, fehler } = verlauf;
+    $('verlauf-aktiv').checked = aktiv;
+    $('leeren').textContent = t(aktiv ? 'appVerlaufCache' : 'cacheLeeren');
+    $('verlauf-liste').replaceChildren();
+    $('verlauf-detail').replaceChildren();
+    if (ansichtJetzt === 'verlaufdetail') {
+      const e = liste.find((eintrag) => eintrag.id === verlaufId);
+      if (!e) return zeige('verlauf');
+      $('verlauf-detail').append(verlaufZeile(e, false));
+      if (e.gruende.length) $('verlauf-detail').append(el('ul', '', ...e.gruende.map((id) => el('li', '', t(id)))));
+      $('verlauf-detail').append(el('p', 'hinweis', t('appVerlaufHinweis')), el('p', 'hinweis', t('hinweisKeinBeweis')));
+    } else if (ansichtJetzt === 'verlauf') {
+      $('verlauf-status').textContent = t(fehler ? 'appVerlaufFehler' : aktiv ? 'appVerlaufLokal' : 'appVerlaufAus');
+      $('verlauf-daten').hidden = $('verlauf-ein').hidden = aktiv || fehler;
+      $('verlauf-laden').hidden = !fehler;
+      $('verlauf-leer').hidden = !aktiv || fehler || liste.length > 0;
+      $('verlauf-alle').hidden = !liste.length;
+      $('verlauf-liste').replaceChildren(...liste.map((e) => el('li', '', verlaufZeile(e, true))));
+    }
+  }
+
+  function schliesseFrage() {
+    $('verlauf-dialog').close();
+    $('verlauf-bestaetigen').onclick = null;
+  }
+
+  function frageVorLoeschen(frage, knopf, aktion) {
+    $('verlauf-frage').textContent = t(frage);
+    $('verlauf-bestaetigen').textContent = t(knopf);
+    $('verlauf-bestaetigen').onclick = () => {
+      schliesseFrage();
+      aktion();
+    };
+    $('verlauf-dialog').showModal();
+  }
+
+  async function schalteVerlauf(an) {
+    const ok = await verlauf.schalte(an);
+    $('einstellungen-status').textContent = t(ok ? 'gespeichert' : 'appVerlaufFehler');
+  }
+
+  $('verlauf-abbrechen').addEventListener('click', schliesseFrage);
+  $('zu-verlauf').addEventListener('click', async () => {
+    await verlauf.lade();
+    if (ansichtJetzt === 'start') zeige('verlauf');
+  });
+  $('verlauf-laden').addEventListener('click', () => verlauf.lade());
+  $('verlauf-ein').addEventListener('click', () => schalteVerlauf(true));
+  $('verlauf-aktiv').addEventListener('change', () => {
+    if ($('verlauf-aktiv').checked) return schalteVerlauf(true);
+    $('verlauf-aktiv').checked = true;
+    frageVorLoeschen('appVerlaufAusFrage', 'appVerlaufAbschalten', () => schalteVerlauf(false));
+  });
+  $('verlauf-alle').addEventListener('click', () =>
+    frageVorLoeschen('appVerlaufAlleFrage', 'appVerlaufAlle', () => verlauf.loesche()));
+  $('verlauf-entfernen').addEventListener('click', () =>
+    frageVorLoeschen('appVerlaufFrage', 'appVerlaufEinzeln', () => verlauf.loesche(verlaufId)));
+  $('verlauf-neu').addEventListener('click', () => {
+    // Ausschließlich die geprüfte ID durch den regulären Anzeigenablauf schicken.
+    if (verlauf.liste.some((e) => e.id === verlaufId)) pruefe('https://www.kleinanzeigen.de/s-anzeige/' + verlaufId);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') verlauf.lade();
+  });
+
   /* ---------- Einstellungen ---------- */
 
   async function fuelleEinstellungen() {
@@ -504,7 +605,7 @@
     $('darstellung').value = darstellung;
     $('server').textContent = AC.einstellungen.SERVER;
     fuelleNeuListe();
-    $('einstellungen-status').textContent = '';
+    $('einstellungen-status').textContent = verlauf.fehler ? t('appVerlaufFehler') : '';
   }
 
   async function speichere(werte) {
@@ -527,11 +628,20 @@
     wendeDarstellungAn();
     await speichere({ darstellung });
   });
-  $('leeren').addEventListener('click', async () => {
-    const alles = await AC.speicher.get(null);
-    const weg = Object.keys(alles).filter((schluessel) => !BLEIBT.has(schluessel));
-    if (weg.length) await AC.speicher.remove(weg);
-    $('einstellungen-status').textContent = t('cacheGeleert', weg.length);
+  async function leereDaten() {
+    try {
+      if ((verlauf.aktiv || verlauf.fehler) && !await verlauf.loesche()) throw new Error();
+      const alles = await AC.speicher.get(null);
+      const weg = Object.keys(alles).filter((schluessel) => !BLEIBT.has(schluessel));
+      if (weg.length) await AC.speicher.remove(weg);
+      $('einstellungen-status').textContent = verlauf.aktiv ? t('appVerlaufGeleert') : t('cacheGeleert', weg.length);
+    } catch {
+      $('einstellungen-status').textContent = t('appLeerenFehler');
+    }
+  }
+  $('leeren').addEventListener('click', () => {
+    if (verlauf.aktiv || verlauf.fehler) frageVorLoeschen('appVerlaufCacheFrage', 'appVerlaufCache', leereDaten);
+    else leereDaten();
   });
 
   /* ---------- Darstellung (hell/dunkel) ---------- */
@@ -615,6 +725,7 @@
 
   function uebersetze() {
     AC.i18n.uebersetzeSeite(document);
+    zeichneVerlauf();
     $('zurueck').setAttribute('aria-label', t('appZurueck'));
     $('hilfe').setAttribute('aria-label', t('introHilfe'));
     $('einfuehrung').setAttribute('aria-label', t('introTitel'));
@@ -743,6 +854,7 @@
       App ? App.getInfo().catch(() => null) : null,
       AC.speicher.get(['einfuehrungGesehen', 'neuGesehen']).catch(() => ({})),
       AC.i18n.laden(),
+      verlauf.lade(),
     ]);
     const version = info?.version ?? '0.0.0';
     // Gespeicherte Such- und Prüfergebnisse gelten nur für dieselbe App-Version

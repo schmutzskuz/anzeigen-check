@@ -38,7 +38,10 @@
         <button type="submit" class="haupt" data-i18n="appPruefen"></button>
       </form>
       <p class="hinweis" data-i18n="appTeilenHinweis"></p>
-      <button type="button" class="zweit breit" id="zu-chat" data-i18n="chatTitel"></button>
+      <div class="knoepfe">
+        <button type="button" class="zweit" id="zu-chat" data-i18n="chatTitel"></button>
+        <button type="button" class="zweit" id="zu-verlauf" data-i18n="appVerlaufTitel"></button>
+      </div>
       <!-- Link aus dem Chat prüfen (core/linkpruefung.js): nur die Adresse, nichts wird geöffnet oder gesendet -->
       <form id="linkform" class="karte" autocomplete="off">
         <h2 class="karten-titel" data-i18n="appLinkTitel"></h2>
@@ -50,6 +53,30 @@
       </form>
       <p class="hinweis" data-i18n="appDatenHinweis"></p>
       <p class="hinweis beta-hinweis" hidden><span data-i18n="betaVorMail"></span> <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> <span data-i18n="betaNachMail"></span></p>
+    </section>
+
+    <section id="ansicht-verlauf" class="ansicht" hidden>
+      <div class="verlauf-kopf">
+        <h1 data-i18n="appVerlaufTitel"></h1>
+        <button type="button" id="verlauf-alle" class="zweit" data-i18n="appVerlaufAlle" hidden></button>
+      </div>
+      <div id="verlauf-info" class="karte">
+        <p id="verlauf-status" role="status"></p>
+        <p id="verlauf-daten" class="erklaerung" data-i18n="appVerlaufInfo"></p>
+        <button type="button" id="verlauf-ein" class="haupt" data-i18n="appVerlaufEin"></button>
+        <button type="button" id="verlauf-laden" class="zweit breit" data-i18n="appVerlaufWiederholen" hidden></button>
+      </div>
+      <p class="hinweis" id="verlauf-leer" data-i18n="appVerlaufLeer" hidden></p>
+      <ol id="verlauf-liste"></ol>
+    </section>
+
+    <section id="ansicht-verlaufdetail" class="ansicht" hidden>
+      <h1 data-i18n="appVerlaufFrueher"></h1>
+      <div id="verlauf-detail" class="karte"></div>
+      <div class="knoepfe">
+        <button type="button" id="verlauf-neu" class="zweit" data-i18n="appVerlaufNeu"></button>
+        <button type="button" id="verlauf-entfernen" class="zweit" data-i18n="appVerlaufEinzeln"></button>
+      </div>
     </section>
 
     <section id="ansicht-chat" class="ansicht" hidden>
@@ -112,6 +139,11 @@
           <span data-i18n="teilenLabel"></span>
         </label>
         <p class="erklaerung" data-i18n="teilenHilfe"></p>
+        <label class="haken">
+          <input type="checkbox" id="verlauf-aktiv" aria-describedby="verlauf-hilfe">
+          <span data-i18n="appVerlaufSchalter"></span>
+        </label>
+        <p class="erklaerung" id="verlauf-hilfe" data-i18n="appVerlaufInfo"></p>
         <p id="einstellungen-status" class="erklaerung" role="status"></p>
       </div>
 
@@ -134,6 +166,14 @@
       </nav>
     </section>
   </main>
+
+  <dialog id="verlauf-dialog" class="karte" aria-labelledby="verlauf-frage">
+    <p id="verlauf-frage"></p>
+    <div class="knoepfe">
+      <button type="button" id="verlauf-abbrechen" class="zweit" data-i18n="meldenAbbrechen" autofocus></button>
+      <button type="button" id="verlauf-bestaetigen" class="zweit"></button>
+    </div>
+  </dialog>
 
   <!-- Fußleiste, fest unten: öffnet die Anzeige außerhalb der App (Kleinanzeigen-App, sonst Browser) -->
   <footer id="fussleiste" class="fussleiste" hidden>
@@ -261,6 +301,7 @@
   <script src="core/chatansicht.js"></script>
   <script src="core/ansicht.js"></script>
   <script src="speicher.js"></script>
+  <script src="verlauf.js"></script>
   <script src="einstellungen.js"></script>
   <script src="netz.js"></script>
   <script src="app.js"></script>

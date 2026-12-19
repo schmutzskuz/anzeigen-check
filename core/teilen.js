@@ -61,16 +61,23 @@
     return [kopf, ...auswahl.map((id) => '• ' + t(id)), '', 'https://tagcheck.info/', t('teilenHinweis')].join('\n');
   }
 
-  function anzeige(ergebnis) {
-    const { vertrauen, ampel, gruende } = ergebnis ?? {};
-    if (!Number.isInteger(vertrauen) || vertrauen < 0 || vertrauen > 100 || !AMPEL.has(ampel) || !Array.isArray(gruende)) return '';
+  // Für Teilen und lokale Wiederanzeige nur freigegebene Übersetzungsschlüssel.
+  const KURZTEXTE = new Set(REGELN.values());
+  const istKurztext = (id) => KURZTEXTE.has(id);
+  function grundSchluessel(gruende) {
     // Gleiche Priorität wie im Panel: höchste Risikopunkte zuerst, dann Hinweise
     // und Entlastungen. Nur auf der gefilterten Kopie sortieren.
     const rang = (g) => g.punkte > 0 ? 0 : g.punkte === 0 ? 1 : 2;
     const auswahl = gruende.filter((g) => REGELN.has(g?.id) && Number.isFinite(g.punkte))
       .sort((a, b) => rang(a) - rang(b) || b.punkte - a.punkte);
+    return [...new Set(auswahl.map((g) => REGELN.get(g.id)))].slice(0, 3);
+  }
+
+  function anzeige(ergebnis) {
+    const { vertrauen, ampel, gruende } = ergebnis ?? {};
+    if (!Number.isInteger(vertrauen) || vertrauen < 0 || vertrauen > 100 || !AMPEL.has(ampel) || !Array.isArray(gruende)) return '';
     const kopf = 'TagCheck – ' + t('teilenScore', vertrauen) + ' · ' + t(AMPEL.get(ampel));
-    return zusammenfassung(kopf, auswahl.map((g) => REGELN.get(g.id)));
+    return zusammenfassung(kopf, grundSchluessel(gruende));
   }
 
   const CHAT_STUFEN = new Set(['Neutral', 'Vorsicht', 'Hoch']);
@@ -134,5 +141,5 @@
     return bereich;
   }
 
-  AC.teilen = { anzeige, chat, aktion };
+  AC.teilen = { anzeige, chat, aktion, grundSchluessel, istKurztext };
 })();

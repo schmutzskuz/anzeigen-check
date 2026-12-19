@@ -1,4 +1,76 @@
 {
+  "appVerlaufTitel": {
+    "message": "Verlauf"
+  },
+  "appVerlaufSchalter": {
+    "message": "Anzeigenverlauf auf diesem Gerät speichern"
+  },
+  "appVerlaufInfo": {
+    "message": "TagCheck merkt sich ab jetzt nur auf diesem Gerät bis zu 50 Anzeigen für 30 Tage. Gespeichert werden Anzeigen-ID, Kurztitel, Prüfzeit, Score, Ampel und bis zu drei Kurzgründe. Keine Fotos oder Chats."
+  },
+  "appVerlaufAus": {
+    "message": "Der Verlauf ist ausgeschaltet. Bisherige Prüfungen werden nicht nachträglich gespeichert."
+  },
+  "appVerlaufEin": {
+    "message": "Speicherung aktivieren"
+  },
+  "appVerlaufAbschalten": {
+    "message": "Speicherung deaktivieren"
+  },
+  "appVerlaufLeer": {
+    "message": "Keine gespeicherten Anzeigen"
+  },
+  "appVerlaufLokal": {
+    "message": "Nur auf diesem Gerät · bis zu 50 Anzeigen · 30 Tage"
+  },
+  "appVerlaufDatum": {
+    "message": "Zuletzt geprüft am $1"
+  },
+  "appVerlaufFrueher": {
+    "message": "Frühere Einschätzung"
+  },
+  "appVerlaufHinweis": {
+    "message": "Die Anzeige oder ihre Bewertung kann sich inzwischen verändert haben."
+  },
+  "appVerlaufNummer": {
+    "message": "Anzeige $1"
+  },
+  "appVerlaufNeu": {
+    "message": "Erneut prüfen"
+  },
+  "appVerlaufEinzeln": {
+    "message": "Eintrag löschen"
+  },
+  "appVerlaufAlle": {
+    "message": "Verlauf löschen"
+  },
+  "appVerlaufFrage": {
+    "message": "Diesen Eintrag aus dem Verlauf löschen?"
+  },
+  "appVerlaufAlleFrage": {
+    "message": "Alle gespeicherten Anzeigen löschen? Neue Prüfungen werden weiterhin gespeichert."
+  },
+  "appVerlaufAusFrage": {
+    "message": "Speicherung deaktivieren und den gesamten Verlauf auf diesem Gerät löschen?"
+  },
+  "appVerlaufCache": {
+    "message": "Zwischenspeicher und Verlauf leeren"
+  },
+  "appVerlaufCacheFrage": {
+    "message": "Zwischenspeicher und alle gespeicherten Anzeigen löschen? Deine Einstellungen bleiben erhalten."
+  },
+  "appVerlaufGeleert": {
+    "message": "Zwischenspeicher und Verlauf geleert. Neue Prüfungen werden weiterhin gespeichert."
+  },
+  "appLeerenFehler": {
+    "message": "Die lokalen Daten konnten nicht vollständig gelöscht werden. Bitte versuche es erneut."
+  },
+  "appVerlaufFehler": {
+    "message": "Der Verlauf konnte nicht geladen oder geändert werden. Bitte versuche es erneut."
+  },
+  "appVerlaufWiederholen": {
+    "message": "Erneut laden"
+  },
   "appChatWahl": {
     "message": "Möchtest du statt des ganzen Chats etwas anderes prüfen?"
   },
