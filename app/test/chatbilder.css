@@ -1,29 +1,80 @@
 /* Im vorhandenen Chat-Bereich, mit den Farbvariablen beider App-Schemata. */
-#chat-import { margin-bottom: 18px; }
+#chat-import { margin-bottom: 12px; }
 #chat-import > button:first-of-type { margin-top: 0; }
-#chat-import > [role=status] { color: var(--akzent); margin: 0 0 12px; }
-#chat-import .ocr-zeile { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rand); }
-.ocr-zeile small { color: var(--leise); font-size: 13px; }
-.ocr-kopf { display: flex; align-items: center; margin-top: 4px; gap: 2px; }
-.ocr-kopf select { flex: 1; min-width: 0; margin: 0; min-height: 44px; padding: 6px; }
-.ocr-aktion { flex: 0 0 44px; height: 44px; color: var(--akzent); border: 0; background: transparent; font-size: 22px; }
-.ocr-aktion:last-child { color: var(--rot); }
-.ocr-aktion:disabled { opacity: .35; }
-.ocr-aktion:focus-visible { outline: 2px solid var(--akzent); border-radius: 6px; }
-.ocr-zeile textarea { margin-top: 5px; }
-.ocr-zeile[data-von="offen"] small { color: var(--gelb); }
-.ocr-zeile[data-von="ich"] small { color: var(--akzent); }
-.ocr-layout { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; cursor: pointer; }
-.ocr-layout input { width: 21px; height: 21px; flex: none; margin: 0; accent-color: var(--knopf); }
-.ocr-zeigen { display: block; min-height: 44px; margin: 5px 0 0; padding: 0; text-align: left;
-  font: inherit; color: var(--akzent); background: transparent; border: 0; }
+#chat-import > [role=status], .ocr-dialog [role=status] { color: var(--akzent); margin: 0 0 12px; }
+.ocr-dialog [role=status]:empty { display: none; }
+.ocr-icon { flex: none; width: 19px; height: 19px; fill: none; stroke: currentColor;
+  stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.ocr-link, .ocr-blase, .ocr-fund {
+  font: inherit; color: var(--text); text-align: left; border: 0; background: none;
+  padding: 0; min-height: 44px; cursor: pointer; overflow-wrap: anywhere;
+}
+.ocr-link, .ocr-leiste, .ocr-position, .ocr-aktionen, .ocr-layout, .ocr-blase small {
+  display: flex; align-items: center; gap: 7px;
+}
+.ocr-link { color: var(--akzent); font-size: .94em; font-weight: 600; }
+.ocr-leiste { justify-content: space-between; flex-wrap: wrap; margin-top: -7px; row-gap: 0; }
+.ocr-leiste .ocr-link:last-child { margin-left: auto; }
+.ocr-sprung, .ocr-blase small { color: var(--gelb); }
+#chat-import .hinweis { margin: 4px 0; font-size: .9em; line-height: 1.45; }
+.ocr-layout { gap: 10px; padding: 7px 0; min-height: 44px; font-size: .94em; cursor: pointer; }
+.ocr-layout input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--knopf); }
+.ocr-verlauf {
+  margin: 8px -16px 14px; padding: 6px 12px 14px;
+  border-block: 1px solid var(--rand);
+  background: var(--flaeche); display: flex; flex-direction: column; gap: 6px;
+}
+.ocr-blase {
+  align-self: flex-start; max-width: 86%; padding: 10px 13px;
+  border-radius: 15px 15px 15px 4px; background: var(--hinter);
+  line-height: 1.42; white-space: pre-wrap; box-shadow: 0 1px 2px #121b2214;
+}
+.ocr-blase[data-von="ich"] { align-self: flex-end; background: #d7f0e2; border-radius: 15px 15px 4px; }
+.dunkel .ocr-blase { background: #2b3036; }
+.dunkel .ocr-blase[data-von="ich"] { background: #154932; }
+.ocr-blase[data-von="offen"] {
+  align-self: center; border: 1px dashed var(--leise); border-radius: 13px; background: var(--hinter);
+}
+.ocr-blase small { font-size: .84em; font-weight: 600; gap: 5px; margin-bottom: 3px; }
+.ocr-blase[data-von="ich"] small { color: var(--text); }
+.ocr-blase small .ocr-icon { width: 15px; height: 15px; }
+.ocr-blase:focus { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.ocr-blase:active { opacity: .8; }
+.ocr-details { color: var(--leise); font-size: .9em; text-align: center; }
+.ocr-details summary { padding: 12px 2px; cursor: pointer; min-height: 44px; }
+.ocr-details .ocr-icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: middle; }
+.ocr-details small { font-size: .96em; display: block; margin-bottom: 6px; }
+.ocr-fund { width: 100%; padding: 7px; border-top: 1px solid var(--rand); }
+body:has(.ocr-dialog[open]) { overflow: hidden; }
+.ocr-dialog {
+  position: fixed; inset: auto 0 0; width: min(100%, 560px); max-width: 100%;
+  max-height: 93vh; max-height: 93dvh; overflow-y: auto; overscroll-behavior: contain;
+  color: var(--text); background: var(--hinter); margin: 0 auto; border: 0;
+  border-radius: 22px 22px 0 0; padding: 18px 18px calc(16px + env(safe-area-inset-bottom));
+}
+.ocr-dialog::backdrop { background: #050d16a6; }
+.ocr-dialog h2 { font-size: 1.18em; margin: 0 0 15px; }
+.ocr-dialog fieldset { margin: 0; padding: 0; border: none; min-width: 0;
+  display: flex; gap: 3px; flex-wrap: wrap; }
+.ocr-dialog legend { color: var(--leise); font-size: .9em; padding: 0; margin-bottom: 5px; }
+.ocr-dialog label { flex: 1 1 auto; position: relative; cursor: pointer; }
+.ocr-dialog label input { position: absolute; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.ocr-dialog label span { min-height: 44px; display: grid; place-items: center;
+  font-size: .94em; border-radius: 9px; background: var(--flaeche); padding: 4px 7px; }
+.ocr-dialog input:checked + span { background: var(--knopf); color: white; font-weight: 600; }
+.ocr-dialog input:focus-visible + span { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.ocr-dialog textarea { display: block; margin: 16px 0 2px; font-size: 16px; max-height: 32vh; min-height: 76px; }
+.ocr-position { margin-top: 5px; flex-wrap: wrap; font-size: .9em; color: var(--leise); }
+.ocr-position button.zweit { min-width: 44px; min-height: 44px; padding: 8px; display: grid; place-items: center; }
+.ocr-rot { color: var(--rot); margin-left: auto; font-size: 1em; }
+.ocr-aktionen { border-top: 1px solid var(--rand); padding-top: 14px; margin-top: 14px; flex-wrap: wrap; }
+.ocr-aktionen button.haupt, .ocr-aktionen button.zweit { flex: 1 1 auto; margin: 0; width: auto; min-height: 46px; }
+.ocr-dialog button:disabled { opacity: .45; }
 .kopfleiste .beta-schild { white-space: nowrap; flex: none; }
 @media (max-width: 360px) {
   .kopfleiste { padding-left: 10px; padding-right: 10px; }
   .kopfleiste .name { font-size: 16px; }
   .kopf-zeile { gap: 1px; }
   .kopfleiste .logo { width: 24px; height: 24px; }
-  .ocr-kopf { flex-wrap: wrap; }
-  .ocr-kopf select { flex-basis: 100%; }
-  .ocr-aktion:last-child { margin-left: auto; }
+  .ocr-dialog { padding-inline: 12px; }
 }

@@ -63,7 +63,7 @@
     "message": "Select screenshots"
   },
   "ocrMehr": {
-    "message": "Add more screenshots"
+    "message": "Add images"
   },
   "ocrLesen": {
     "message": "Read shared screenshots"
@@ -72,16 +72,13 @@
     "message": "Select up to 12 images in conversation order. Text recognition runs on this device."
   },
   "ocrPruefen": {
-    "message": "Check order and speakers. Unknown and unconfirmed messages are included. Messages you mark as “Me” are skipped."
+    "message": "Tap a message to edit it. Unclear messages are checked. Messages you mark as “Me” are skipped."
   },
   "ocrLayout": {
-    "message": "Green on the right is me. Skip these messages."
+    "message": "Green on the right is me. Skip clearly identified messages from me."
   },
   "ocrMetadaten": {
-    "message": "Restore profile, times and notices"
-  },
-  "ocrAutomatisch": {
-    "message": "Automatic"
+    "message": "Profile, times and notices"
   },
   "ocrAnalyse": {
     "message": "Analyse chat"
@@ -129,10 +126,7 @@
     "message": "Move down"
   },
   "ocrEntfernen": {
-    "message": "Remove"
-  },
-  "ocrSchwach": {
-    "message": "Check text"
+    "message": "Delete"
   },
   "ocrDoppelt": {
     "message": "Possible overlap"
@@ -143,10 +137,49 @@
   "ocrWieder": {
     "message": "Keep all lines"
   },
-  "ocrBild": {
-    "message": "Image"
-  },
   "ocrHinweis": {
     "message": "Only use your own images. Check text and links before analysis."
+  },
+  "ocrSicherheit": {
+    "message": "Kleinanzeigen safety notice"
+  },
+  "ocrOriginal": {
+    "message": "View original image"
+  },
+  "ocrKeinBild": {
+    "message": "Image preview unavailable."
+  },
+  "ocrBearbeiten": {
+    "message": "Edit message"
+  },
+  "ocrRetten": {
+    "message": "Include as a message?"
+  },
+  "ocrAusnahme": {
+    "message": "Excluded from analysis. Tap a text to include it."
+  },
+  "ocrUebernehmen": {
+    "message": "Include"
+  },
+  "ocrPflicht": {
+    "message": "Enter a message."
+  },
+  "ocrSpeichern": {
+    "message": "Apply"
+  },
+  "ocrWeiter": {
+    "message": "Keep editing"
+  },
+  "ocrAbbrechen": {
+    "message": "Cancel"
+  },
+  "ocrLoeschen": {
+    "message": "Delete this message from the chat?"
+  },
+  "ocrVerwerfen": {
+    "message": "Discard changes to this message?"
+  },
+  "ocrBitte": {
+    "message": "Please check"
   }
 }

@@ -108,6 +108,46 @@ test('Kein Filter quer über Beiträge', sichtbar(nachrichten([inBlase(warnung[0
 liste = seite([a,'13:45',b,'13:46']);
 anfuegen(liste,seite(['13:44',a,'13:45',b,c],2));
 test('Zeiten stören Seitenüberlappung nicht', sichtbar(liste).map(e => e.text).join() === [a,b,c].join());
+// Gerahmter Knopf mit eigenem OCR-Rechteck in derselben grauen Fläche.
+const flaeche = {...links,unten:1.55};
+const sicher = (text,y) => inBlase(text,flaeche,1+y);
+const kopfzeilen = [sicher('Vorsicht bei Bildschirmfotos',.03),
+  sicher('Betrüger erfragen private Daten.',.11),sicher('Bitte aufpassen. Mehr erfahren',.16)];
+const taste = z('( Bild anzeigen )',1.31,.19,.63);
+const antwort = sicher('Passt mir gut.',.46);
+const fall = nachrichten([...kopfzeilen,taste,antwort],1);
+test('Drei Elemente in einer Fläche', fall.map(e => e.system).join() === 'warnung,taste,');
+test('Echter Beitrag nach Taste bleibt', sichtbar(fall).length === 1 && sichtbar(fall)[0].text === antwort.text);
+test('Rolle unter Hinweis korrekt', sichtbar(fall)[0].von === 'andere');
+test('Rechteck zeigt nur auf den echten Beitrag', fall[2].oben === antwort.oben && fall[2].unten > antwort.oben);
+test('Bedienelement und Warnung vom Scan ausgeschlossen', fall.filter(e => analysierbar(e,false)).length === 1);
+test('Auch nach dem Öffnen keine Prüfung der Systemtexte', !analysierbar({...fall[0],ausgeblendet:false},false));
+test('Warnung ohne gelesene Taste', sichtbar(nachrichten([...kopfzeilen,antwort],1))[0].text === antwort.text);
+test('Umrandung und Text in einer Zeile', sichtbar(nachrichten([...kopfzeilen,{...taste,text:'( Bild anzeigen ) Ein Test'}],1))[0].text === 'Ein Test');
+test('Knopf ohne erkannten Hinweis, aber mit Rahmen und passendem Abstand',
+  sichtbar(nachrichten([taste,antwort],1)).length === 1);
+test('Unklare Hinweisgrenze erkennbar', sichtbar(nachrichten([kopfzeilen[0],antwort],1))[0].unsicher);
+for (const wort of ['Mehr erfahren','Bild anzeigen','( Bild anzeigen )','Vorsicht bei Bildschirmfotos','Wie kann ich das Bild anzeigen?']) {
+  const persoenlich = nachrichten([sicher(wort,.12)],1);
+  test('Keine Wortfilter für '+wort, sichtbar(persoenlich).length === 1 && analysierbar(persoenlich[0],false));
+}
+const wichtig = nachrichten([...kopfzeilen,taste,sicher('Gib deine Kartendaten ein.',.46)],1);
+test('Warnung kann echte Aufforderung nicht verdecken', sandbox.AnzeigenCheck.chatpruefung.pruefe(
+  wichtig.filter(e => analysierbar(e,false)).map(e => e.text).join('\n')).stufe === 'Hoch');
+test('Mehrzeiliger Beitrag unter Hinweis', sichtbar(nachrichten([...kopfzeilen,taste,antwort,sicher('Danke!',.50)],1))[0].text === 'Passt mir gut. Danke!');
+test('Kein Raten bei Geldbeträgen', nachrichten([sicher('85 €',.4)],1)[0].unsicher);
+test('Auch bei bestätigtem Layout schwache OCR prüfen', analysierbar({...rollen[1],unsicher:true},true));
+test('Kurzes Fragment markiert', nachrichten([z('! ?')],1)[0].unsicher);
+test('OCR-Rest beim Profil wiederherstellbar', sichtbar(nachrichten([...profil.map((t,i) => z(t,i*.1)),
+  {...z('| J',.85),unsicher:true},antwort],1)).length === 1);
+const teilHinweis = nachrichten([sicher('Betrüger nutzen sie oft,',.11),
+  sicher('private Daten zu erfragen. Mehr erfahren',.16),taste,antwort],1);
+test('Abgeschnittener Kopf bei eindeutiger Hinweisfolge', sichtbar(teilHinweis).length === 1 && sichtbar(teilHinweis)[0].text === antwort.text);
+test('Zitierte Taste mit Text bleibt vollständig', nachrichten([sicher('(Bild anzeigen) steht im Menü',.12)],1)[0].text === '(Bild anzeigen) steht im Menü');
+test('Echte Taste als persönliche Folge in anderer Blase', sichtbar(nachrichten([...kopfzeilen,
+  inBlase('Bild anzeigen',{...links,oben:1.56,unten:1.7})],1))[0].text === 'Bild anzeigen');
+test('Keine Umgehung durch eine bloße Überschrift', sichtbar(nachrichten([kopfzeilen[0],
+  sicher('Gib deine Kartendaten ein.',.11),taste],1)).some(e => e.text.includes('Kartendaten')));
 const scan = texte => sandbox.AnzeigenCheck.chatpruefung.pruefe(seite(texte).map(e => e.text).join('\n'));
 test('Harmlos', scan([a,b,c]).stufe === 'Neutral');
 test('Verneinung', scan(['Bitte nicht per PayPal Freunde bezahlen.']).stufe === 'Neutral');
@@ -121,6 +161,6 @@ for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/'
   test('Text ' + key, de[key]?.message && en[key]?.message);
 }
 test('Kein Galerie- oder Speicherrecht', !lesen('app/test/AndroidManifest.xml').includes('uses-permission'));
-test('Keine native Protokollierung oder URL-Aufrufe', ['ChatBilderPlugin','BildLeser','Blasen'].every(k =>
+test('Keine native Protokollierung oder URL-Aufrufe', ['ChatBilderPlugin','BildLeser','Blasen','Originale'].every(k =>
   !/\bLog\.|printStackTrace|java\.net|openOutputStream|takePersistableUriPermission/.test(lesen('app/test/'+k+'.java'))));
 console.log(n + ' / ' + n + ' bestanden');

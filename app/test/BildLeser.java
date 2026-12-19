@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.BitmapRegionDecoder;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
@@ -14,6 +16,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import org.json.JSONArray;
@@ -47,7 +50,7 @@ final class BildLeser {
 
     private int zeilen, zeichen, kacheln;
 
-    static JSObject lies(Context context, List<Uri> bilder, BooleanSupplier abbruch) throws IOException {
+    static JSObject lies(Context context, List<Uri> bilder, Originale speicher, List<Integer> ids, BooleanSupplier abbruch) throws IOException {
         BildLeser leser = new BildLeser();
         JSONArray seiten = new JSONArray();
         TessBaseAPI tess = new TessBaseAPI();
@@ -59,19 +62,22 @@ final class BildLeser {
             for (Uri uri : bilder) {
                 if (abbruch.getAsBoolean()) break;
                 try {
-                    seiten.put(leser.bild(context, uri, tess, abbruch));
+                    ids.add(0);
+                    seiten.put(leser.bild(context, uri, tess, speicher, ids, bilder.size(), abbruch));
                 } catch (IOException | RuntimeException unlesbar) {
                     // Ein fehlerhaftes Bild darf keine unvollständige Seite vortäuschen.
+                    speicher.entferne(ids.set(ids.size() - 1, 0));
                     seiten.put(new JSONArray());
                 }
             }
-            return new JSObject().put("seiten", seiten);
+            return new JSObject().put("seiten", seiten).put("originale", new JSONArray(ids));
         } finally {
             tess.recycle();
         }
     }
 
-    private JSONArray bild(Context context, Uri uri, TessBaseAPI tess, BooleanSupplier abbruch) throws IOException {
+    private JSONArray bild(Context context, Uri uri, TessBaseAPI tess, Originale speicher,
+            List<Integer> ids, int anzahl, BooleanSupplier abbruch) throws IOException {
         if (uri == null || !"content".equals(uri.getScheme()) || uri.getAuthority() == null
                 || uri.getAuthority().startsWith(context.getPackageName())) throw new IOException();
         try (ParcelFileDescriptor datei = context.getContentResolver().openFileDescriptor(uri, "r")) {
@@ -82,7 +88,10 @@ final class BildLeser {
             try {
                 int w = decoder.getWidth(), h = decoder.getHeight();
                 BildPlan plan = new BildPlan(w, h);
+                int id = speicher.anlegen(w, h, anzahl - ids.size() + 1);
+                ids.set(ids.size() - 1, id);
                 BitmapFactory.Options option = new BitmapFactory.Options();
+                option.inMutable = true;
                 option.inPreferredConfig = Bitmap.Config.ARGB_8888;
                 option.inSampleSize = plan.faktor;
                 // Überlappender Rand für angeschnittene Textzeilen. Jede Zeilenmitte gehört
@@ -93,10 +102,27 @@ final class BildLeser {
                     Rect ausschnitt = new Rect(0, plan.oben(y), w, plan.unten(y, h));
                     Bitmap bild = decoder.decodeRegion(ausschnitt, option);
                     if (bild == null) throw new IOException();
+                    Bitmap eingang = bild;
                     try {
+                        speicher.kachel(id, bild, ausschnitt, h);
                         Blasen blasen = new Blasen(bild.getWidth(), bild.getHeight(),
                             (zeile, rgb) -> bild.getPixels(rgb, 0, rgb.length, 0, zeile, rgb.length, 1));
-                        tess.setImage(bild);
+                        // Die Vorschau ist bereits unverändert gesichert. Nur im OCR-Eingang
+                        // nachgewiesene Avatar-Kreise außerhalb der Sprechblasen abdecken.
+                        List<int[]> masken = new ArrayList<>();
+                        blasen.avatare((l, o, r, u, farbe) -> masken.add(new int[]{l, o, r, u, farbe}));
+                        if (!masken.isEmpty()) {
+                            // Manche Decoder liefern trotz inMutable eine nur lesbare Kachel.
+                            if (!bild.isMutable()) eingang = bild.copy(Bitmap.Config.ARGB_8888, true);
+                            if (eingang == null) throw new IOException();
+                            Canvas c = new Canvas(eingang);
+                            Paint p = new Paint();
+                            for (int[] m : masken) {
+                                p.setColor(m[4]);
+                                c.drawRect(m[0], m[1], m[2], m[3], p);
+                            }
+                        }
+                        tess.setImage(eingang);
                         if (tess.getUTF8Text() == null || abbruch.getAsBoolean()) continue;
                         ResultIterator it = tess.getResultIterator();
                         if (it == null) continue;
@@ -133,9 +159,11 @@ final class BildLeser {
                         } finally { it.delete(); }
                     } finally {
                         tess.clear();
+                        if (eingang != null && eingang != bild) eingang.recycle();
                         bild.recycle();
                     }
                 }
+                if (seite.length() == 0) speicher.entferne(ids.set(ids.size() - 1, 0));
                 return seite;
             } finally { decoder.recycle(); }
         }

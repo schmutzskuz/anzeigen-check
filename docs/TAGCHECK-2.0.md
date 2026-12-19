@@ -269,6 +269,37 @@ Der gemeinsame Build und `node tests/alle.mjs` bestanden mit 2.604 Einzelprüfun
 
 Vor M2.8 die Aktualisierung und den Erhalt der Einstellungen auf Android bestätigen. Im Flugmodus Originalauflösung, Kompression, Hell- und Dunkelmodus, Bildauswahl, Teilen bei Kalt- und Warmstart, überlappende Aufnahmen, Speicherverbrauch und Verwerfen prüfen. Insbesondere die tatsächlichen Tesseract-Rechtecke und Zuordnungen mit dem Bildschirm vergleichen. Fehlende oder beschädigte Zeichen können die Erkennung weiterhin stören. Die Übernahme in die reguläre App, Datenschutz-, Lizenz- und Store-Prüfung sowie die Veröffentlichung bleiben gesonderte Schritte.
 
+## M2.7c – Chatvorschau und Plattformhinweise in TagCheck Test · 19.12.2026
+
+### Bedienung
+
+Die Vorschau zeigt eigene Nachrichten rechts in Grün, fremde links in Grau und nicht zugeordnete mittig mit gestricheltem Rand. „Bitte prüfen“ kennzeichnet unklare Rollen, unsichere Texte, verdächtige Fragmente, mögliche Doppelungen und Geldbeträge, bei denen ein Lesefehler besonders ins Gewicht fällt. Die Anzahl über dem Gespräch springt beim Antippen jeweils zum nächsten fraglichen Eintrag.
+
+Eine Blase öffnet unten einen Dialog. Text, Absender und Position lassen sich gemeinsam ändern. Erst „Übernehmen“ aktualisiert den Chat. Löschen und Abbrechen mit Änderungen benötigen eine Bestätigung. Escape und die Android-Zurück-Taste schließen zuerst den Dialog oder dessen Rückfrage. Alle Funktionen sind mit der Tastatur erreichbar. Bei geöffneter Tastatur berücksichtigt der Dialog den sichtbaren Ausschnitt und ist scrollbar.
+
+Die Zuordnung aus M2.7b bleibt erhalten. Grün rechts kann einmal für die aktuelle Auswahl bestätigt werden. Neue Bilder setzen die Bestätigung zurück. Die Layoutwahl allein überspringt keine unsicheren OCR-Texte. Eine manuelle Sprecherkorrektur gilt für den einzelnen Beitrag. Erst „Chat analysieren“ übergibt die Texte an die unveränderte lokale Chatprüfung. Manuelle Eingabe, Anzeigenbewertung und reguläre App bleiben unverändert.
+
+### Systemtexte und eigentliche Nachricht
+
+Eine graue Fläche kann einen Plattformhinweis, eine umrandete Taste und darunter einen echten Beitrag enthalten. Vor der Zeilengruppierung prüft die Test-App Überschrift, typische Erklärung, Hilfelink, Abstand, Koordinaten und Grenzen benachbarter Blasen. Ein umrandetes „Bild anzeigen“ kann von Tesseract mit Klammern oder ohne eigenes Blasenrechteck gelesen werden. Der Beitrag darunter behält sein eigenes Textrechteck und die Rolle der Blase. Einzelne persönliche Aussagen über solche Tasten bleiben erhalten. Bei uneindeutiger Abgrenzung sind Korrekturen möglich.
+
+„Kleinanzeigen-Sicherheitshinweis“ und „Profil, Zeiten und Hinweise“ sind aufklappbar. Aufklappen allein nimmt den Inhalt nicht in die Analyse auf. Bei einer falschen Trennung kann ein Abschnitt durch Antippen ausdrücklich als Nachricht übernommen werden. Übereinstimmende Zeilen an Bildgrenzen bleiben wie in M2.7b wiederherstellbar. Vor Tesseract werden typische graue Avatar-Kreise außerhalb der Blase anhand von Form, Lage und Kontrast abgedeckt. Wörter und Ziffern werden nicht automatisch erraten.
+
+### Originalvergleich und Datenschutz
+
+„Originalbild ansehen“ zeigt das zum Beitrag gehörende Bild in einem nativen Android-Dialog. Der markierte Höhenbereich folgt den OCR-Zeilen, auch nach dem Verschieben. Er kann bei ungenauer Texterkennung abweichen. Die Vorschau wird beim ersten Lesen aus den bereits decodierten Abschnitten vor der Avatarbereinigung zusammengesetzt. Maximal 1.080 × 8.192 Pixel, vier Megapixel je Bild und 14 Megapixel insgesamt in RGB565. Bei langen Aufnahmen oder Mehrfachauswahl sinkt die Auflösung. Bei zu wenig Speicher kann die Vorschau entfallen. Kein erneuter Abruf und keine Bilddatei im App-Speicher.
+
+Die WebView erhält nur eine temporäre Nummer, Text und Positionsdaten. Die Bildansicht schützt Android mit FLAG_SECURE. Verwerfen, Verlassen, Analyse oder Beenden gibt die Vorschauen frei. Keine persistierten Leserechte, Bild- oder Textuploads, Telemetrie oder neue Netzwerkziele. Ausschließlich künstliche Bild- und Textbeispiele im Projekt.
+
+### Prüfungen und Update
+
+- Die Geometrieprüfung am freigegebenen Referenzbild nutzte 22 vorgegebene Messbereiche in 20 vollständigen Blasen. Alle 22 lagen in der erwarteten Farbklasse. Neun Avatarpositionen erkannt. Dabei wurden keine Texte extrahiert oder gespeichert.
+- `node tests/android/chatbilder.cjs` bestand 11/11 Bildprüfungen einschließlich vier Durchläufen mit lokaler Windows-OCR. Das zusätzliche synthetische Bild mit grauer Blase, Avatar, Warnung, Hilfelink, umrandeter Taste und eigenständigem Folgetext lieferte genau eine persönliche Nachricht. Dieser Test prüft die echte Java-Bildauswertung, jedoch keine Android-Tesseract-Laufzeit.
+- Gemeinsamer Build und isolierter Debug-Build erfolgreich. `node tests/alle.mjs` bestand 2.645 Einzelprüfungen in 47 Suiten ohne Auslassungen, einschließlich 123 Prüfungen des Chatimports. Dazu kamen 129/129 im Chrome-Gesamttest, 66/66 in der Testoberfläche mit simulierten Android-Eingaben, 24/24 für die Java-Kachelplanung und 52/52 für das APK-Paket. Die Sichtprüfung umfasste helle und dunkle Blasen und den Bearbeitungsdialog. Im Browser wurden auch 50 Beiträge, große Schrift und ein verkleinerter Sichtbereich geprüft. Alle 58 Webdateien stimmen mit der geprüften Oberfläche überein.
+- Die isolierte Debug-APK `dist/tagcheck-test-2.0.0-m27c-debug.apk` aktualisiert `info.tagcheck.app.test` („TagCheck Test“) von Code 16 auf 17. SHA-256 `5408FC2D3306C331545DBF6C2E50E6B11B69515041AC6528B0E2C4C822824494`. Dasselbe Debug-Zertifikat wie M2.7b, unveränderte Datenbank `tagcheck-test`, regulärer Code 14. Zur Aktualisierung die alte Test-App installiert lassen und „Aktualisieren“ wählen.
+
+Vor M2.8 auf dem Gerät die Datenübernahme, deutsche und englische Tesseract-Texte, Fehler bei Zahlen, den genauen Übergang vom Bildknopf zur Antwort, Avatarzeichen, lange Bilder und Originalmarkierung überprüfen. Auch das Android-Teilen, Tastatur, Zurück-Taste, Flugmodus und Speicherdruck bleiben Praxistests. App-Übernahme, Datenschutz-, Lizenz- und Store-Prüfung sowie Release benötigen gesonderte Freigaben.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.

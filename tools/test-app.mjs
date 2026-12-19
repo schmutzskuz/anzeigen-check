@@ -71,7 +71,7 @@ const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    b
 schreibe(modul + 'build.gradle', gradle + `
 android.applicationVariants.all { variante ->
     if (variante.buildType.name == 'debug') {
-        variante.outputs.all { versionCodeOverride = 16 }
+        variante.outputs.all { versionCodeOverride = 17 }
     }
 }
 dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }
@@ -79,7 +79,7 @@ dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }
 schreibe(debug + 'res/values/strings.xml', lesen(modul + 'src/main/res/values/strings.xml')
   .replaceAll('>TagCheck<', '>' + name + '<').replaceAll('>info.tagcheck.app<', '>' + id + '<'));
 kopie('app/test/AndroidManifest.xml', debug + 'AndroidManifest.xml');
-for (const klasse of ['ChatBilderPlugin', 'BildLeser', 'BildPlan', 'Blasen']) {
+for (const klasse of ['ChatBilderPlugin', 'BildLeser', 'BildPlan', 'Blasen', 'Originale']) {
   kopie('app/test/' + klasse + '.java', debug + 'java/info/tagcheck/app/' + klasse + '.java');
 }
 schreibe(java + 'MainActivity.java', ersetze(lesen(java + 'MainActivity.java'), 'registerPlugin(TagCheckPlugin.class);',
@@ -120,5 +120,6 @@ app = ersetze(app, '  function leereAuswahl() {', `  const importChat = AC.chatb
 app = ersetze(app, '  function leereChat() {', '  function leereChat() {\n    importChat.leere();');
 app = ersetze(app, '    chat.zuruecksetzen(text);', '    importChat.leere();\n    chat.zuruecksetzen(text);');
 app = ersetze(app, '    pruefeUpdate();', '    pruefeUpdate();\n    importChat.start();');
+app = ersetze(app, '  function zurueck() {', '  function zurueck() {\n    if (importChat.zurueck()) return true;');
 schreibe(web + 'app.js', app);
 console.log(test);

@@ -19,10 +19,16 @@ final class Blasen {
         }
     }
 
+    interface Maske {
+        void fuellen(int l, int o, int r, int u, int farbe);
+    }
+
+    private final Zeilen pixel;
     private final List<Blase> flaechen = new ArrayList<>();
     private final int breite, hoehe, schritt, spalten, reihen;
 
     Blasen(int w, int h, Zeilen bild) {
+        pixel = bild;
         breite = w;
         hoehe = h;
         schritt = (w + 359) / 360;
@@ -96,6 +102,38 @@ final class Blasen {
         if (flaechen.size() < 512) flaechen.add(new Blase(l * schritt, o * schritt,
             Math.min(breite, r * schritt), Math.min(hoehe, u * schritt),
             typ == 1 ? "gruen" : typ == 2 ? "grau" : "hell", punkte));
+    }
+
+    // Nur ein heller grauer Kreis neben dem unteren Rand einer linken Blase.
+    // Auf dem Ring mindestens 10 passende Stichproben, außerhalb dunkler Grund.
+    void avatare(Maske maske) {
+        int[] rgb = new int[breite];
+        for (Blase b : flaechen) {
+            if (!b.farbe.equals("grau") || b.links < breite * .115 || b.links > breite * .17) continue;
+            int radius = (int) Math.round(breite * .049);
+            int x = b.links / 2, y = b.unten - radius;
+            if (y < radius || b.unten >= hoehe || x <= radius) continue;
+            pixel.lesen(y, rgb);
+            int grund = rgb[0];
+            if (grau(grund) > 55) continue;
+            int treffer = 0;
+            for (int i = 0; i < 12; i++) {
+                double winkel = Math.PI * i / 6;
+                int dx = (int) Math.round(.78 * radius * Math.cos(winkel));
+                int dy = (int) Math.round(.78 * radius * Math.sin(winkel));
+                pixel.lesen(y + dy, rgb);
+                int p = rgb[x + dx];
+                int hell = grau(p);
+                if (hell >= 80 && hell <= 175 && Math.abs((p & 255) - (p >> 16 & 255)) < 22) treffer++;
+            }
+            if (treffer < 10) continue;
+            int ecke = (int) (.88 * radius);
+            pixel.lesen(y - ecke, rgb);
+            if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
+            pixel.lesen(y + ecke, rgb);
+            if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
+            maske.fuellen(x - radius, y - radius, x + radius, b.unten, grund);
+        }
     }
 
     Blase zuordnung(int l, int o, int r, int u) {

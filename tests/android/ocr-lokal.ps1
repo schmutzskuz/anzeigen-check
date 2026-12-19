@@ -16,7 +16,7 @@ function Read-TagCheckErgebnis($operation, [Type]$typ) {
 }
 $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('de-DE'))
 if (!$ocr) { throw 'Deutsche Windows-OCR fehlt' }
-foreach ($name in 'hell','dunkel','verlauf') {
+foreach ($name in 'hell','dunkel','verlauf','hinweis') {
     $pfad = Join-Path $Ordner "$name.png"
     $datei = Read-TagCheckErgebnis ([Windows.Storage.StorageFile]::GetFileFromPathAsync($pfad)) ([Windows.Storage.StorageFile])
     $strom = Read-TagCheckErgebnis ($datei.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])

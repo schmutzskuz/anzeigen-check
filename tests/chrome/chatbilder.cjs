@@ -1,9 +1,10 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'16' };
+window.testInfo = { version:'2.0.0', build:'17' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
+  original: async ziel => {ocr.zeige=ziel;}, entfernen: async () => {},
   addListener: (_,cb) => { window.bildEingang = cb; },
   bereit: async () => ({anzahl:ocr.anzahl}),
   uebernehmen: async () => { ocr.gelesen++; ocr.anzahl=0; return ocr.wahl; },
@@ -41,27 +42,44 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await click('zu-chat');
   await q(`window.scans=0; const scan=AnzeigenCheck.chatpruefung.pruefe;
     AnzeigenCheck.chatpruefung.pruefe=t=>{scans++;return scan(t)};
-    ocr.wahl={seiten:[[zeile('Guten Tag, ist der Artikel noch da?',0),zeile('Ich hole ihn morgen ab.',.2)],
+    ocr.wahl={originale:[41,42],seiten:[[zeile('Guten Tag, ist der Artikel noch da?',0),zeile('Ich hole ihn morgen ab.',.2)],
       [zeile('Ich hole ihn morgen ab.',0),zeile('Kartendaten',.2)]]};true`);
   await importKlick('ocrWahl');
-  await check('Mehrere Bilder, unsichere Wiederholung bleibt', "document.querySelectorAll('.ocr-zeile').length===4 && !!document.querySelector('.ocr-zeile small') && !scans");
-  await check('Text und Reihenfolge korrigierbar', `(() => {
-    const feld = document.querySelectorAll('.ocr-zeile textarea')[3];
-    feld.value = 'Testmarker Gib deine Kartendaten ein.';
-    feld.dispatchEvent(new Event('input'));
-    document.querySelectorAll('.ocr-zeile')[3].querySelector('button').click();
-    return document.querySelectorAll('.ocr-zeile textarea')[2].value.includes('Testmarker');
-  })()`);
-  await q("document.querySelectorAll('.ocr-zeile')[3].querySelector('button:last-child').click();true");
-  await check('Entfernen und Sprecherwahl', `(() => {
-    const auswahl = document.querySelector('.ocr-zeile select');
-    auswahl.value='ich';auswahl.dispatchEvent(new Event('change'));
-    return document.querySelectorAll('.ocr-zeile').length===3 && !scans;
-  })()`);
+  const aktion = selector => q("document.querySelector("+JSON.stringify(selector)+").click();true");
+  const dialog = key => aktion('.ocr-dialog [data-i18n='+key+']');
+  const blase = index => q("document.querySelectorAll('.ocr-blase')["+index+"].click();true");
+  await check('Mehrere Bilder, unsichere Wiederholung bleibt', "document.querySelectorAll('.ocr-blase').length===4 && !!document.querySelector('.ocr-blase small') && !scans");
+  await check('Kein Formular in der Vorschau', "!document.querySelector('#chat-import textarea,#chat-import select,.ocr-position,.ocr-dialog')");
+  await aktion('.ocr-sprung');
+  await check('Sprung zum unsicheren Beitrag', "document.activeElement.matches('.ocr-blase')");
+  await blase(3);
+  await check('Editor und unveränderter Nachrichtentext', "document.querySelector('.ocr-dialog[open] textarea').value==='Kartendaten'");
+  await q("document.querySelector('.ocr-dialog textarea').value='Testmarker Gib deine Kartendaten ein.';true");
+  await aktion('.ocr-position button');
+  await dialog('ocrOriginal');
+  await check('Nur Bildkennung und Bereich ans Plugin', "ocr.zeige.id===42 && ocr.zeige.oben===.2 && ocr.zeige.unten>.2 && !JSON.stringify(ocr.zeige).includes('Testmarker')");
+  await dialog('ocrAbbrechen');
+  await dialog('ocrWeiter');
+  await check('Entwurf nach Rückfrage erhalten', "document.querySelector('.ocr-dialog textarea').value.startsWith('Testmarker')");
+  await dialog('ocrSpeichern');
+  await check('Text und Reihenfolge korrigiert', "document.querySelectorAll('.ocr-blase')[2].textContent.includes('Testmarker')");
+  await blase(3);
+  await dialog('ocrEntfernen');
+  await check('Löschen braucht Bestätigung', "document.querySelectorAll('.ocr-blase').length===4 && !!document.querySelector('.ocr-frage [data-i18n=ocrLoeschen]')");
+  await aktion('.ocr-frage .ocr-rot');
+  await blase(0);
+  await aktion('.ocr-dialog [value=ich]');
+  await dialog('ocrSpeichern');
+  await check('Entfernen und Sprecherwahl', "document.querySelectorAll('.ocr-blase').length===3 && !scans");
+  await blase(0);
+  await aktion('.ocr-dialog [value=andere]');
+  await q("window.__zurueck();true");
+  await aktion('.ocr-frage .ocr-rot');
+  await check('Zurück verwirft erst nach Bestätigung', "document.querySelector('.ocr-blase').dataset.von==='ich' && !document.querySelector('.ocr-dialog')");
   await q("ocr.wahl={seiten:[[zeile('<img src=x onerror=alert(1)>',0)]]};true");
   await importKlick('ocrMehr');
-  await check('Weitere Bilder ohne Verlust und ohne HTML-Injektion', `document.querySelectorAll('.ocr-zeile').length===4 &&
-    !document.querySelector('#chat-import img') && document.querySelector('.ocr-zeile select').value==='ich' && !scans`);
+  await check('Weitere Bilder ohne Verlust und ohne HTML-Injektion', `document.querySelectorAll('.ocr-blase').length===4 &&
+    !document.querySelector('#chat-import img') && document.querySelector('.ocr-blase').dataset.von==='ich' && !scans`);
   await foto(s,'vorschau-de');
   await importKlick('ocrAnalyse');
   await check('Nur ausdrücklich analysiert, Eingaben entfernt', `scans===1 && document.querySelector('#chat-ergebnis').dataset.risiko==='Hoch' &&
@@ -76,11 +94,23 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   ]]};true`);
   await importKlick('ocrWahl');
   await check('Automatische Rollen gezeigt, Zeit ausgeblendet, keine Vorabprüfung',
-    "[...document.querySelectorAll('.ocr-zeile select')].map(e=>e.value).join()==='andere,ich' && !document.querySelector('.ocr-layout input').checked && scans===1");
+    "[...document.querySelectorAll('.ocr-blase')].map(e=>e.dataset.von).join()==='andere,ich' && !document.querySelector('.ocr-layout input').checked && scans===1");
+  await check('Gegenüber links und Ich rechts', `(() => {
+    const [a,b]=document.querySelectorAll('.ocr-blase');
+    return a.getBoundingClientRect().left < b.getBoundingClientRect().left &&
+      getComputedStyle(a).backgroundColor !== getComputedStyle(b).backgroundColor;
+  })()`);
   await foto(s,'sprecher-de');
+  await blase(1);
+  await foto(s,'editor-de');
+  await cdp('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27},s);
+  await warte(100);
+  await check('Escape schließt den Editor', "!document.querySelector('.ocr-dialog')");
   await importKlick('ocrMetadaten');
-  await check('Zeit mit unklarem Absender wiederherstellbar', `document.querySelectorAll('.ocr-zeile textarea')[1].value==='14:05' &&
-    document.querySelectorAll('.ocr-zeile select')[1].value==='offen'`);
+  await check('Zeit ist separat einsehbar', "document.querySelector('.ocr-details[open] .ocr-fund').textContent==='14:05'");
+  await aktion('.ocr-fund');
+  await dialog('ocrUebernehmen');
+  await check('Zeit mit unklarem Absender wiederherstellbar', "document.querySelectorAll('.ocr-blase')[1].dataset.von==='offen'");
   await importKlick('ocrAnalyse');
   await check('Ohne Bestätigung auch rechts prüfen', "scans===2 && document.querySelector('#chat-ergebnis').dataset.risiko==='Hoch'");
   await click('chat-neu');
@@ -94,7 +124,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await importKlick('ocrAbbruch');
   await q("window.__ausgehend=[];ocr.wahl=null;true");
   await importKlick('ocrWahl');
-  await check('Systemauswahl abgebrochen', "!document.querySelector('#chat-text').parentElement.hidden && !document.querySelector('.ocr-zeile')");
+  await check('Systemauswahl abgebrochen', "!document.querySelector('#chat-text').parentElement.hidden && !document.querySelector('.ocr-blase')");
   await q("ocr.wahl={seiten:[[]]};true");
   await importKlick('ocrWahl');
   await check('Unlesbares Bild erklärt', "!!document.querySelector('[data-i18n=ocrFehler]')");
@@ -107,7 +137,9 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await check('Bildfreigabe startet keine OCR', "ocr.gelesen===0 && !!document.querySelector('[data-i18n=ocrLesen]')");
   await importKlick('ocrLesen');
   await check('Bestätigung liest, analysiert noch nicht', "ocr.gelesen===1 && scans===3");
-  await q("const von=document.querySelector('.ocr-zeile select');von.value='ich';von.dispatchEvent(new Event('change'));true");
+  await blase(0);
+  await aktion('.ocr-dialog [value=ich]');
+  await dialog('ocrSpeichern');
   await importKlick('ocrAnalyse');
   await check('Nur eigene Nachricht ausgeschlossen', "!!document.querySelector('[data-i18n=ocrLeer]') && scans===3");
   await importKlick('ocrAbbruch');
@@ -115,7 +147,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await importKlick('ocrWahl');
   await importKlick('ocrAbbruch');
   await q("fertig({seiten:[[zeile('Testmarker',0)]]});true");
-  await check('Verwerfen ignoriert verspätete Ergebnisse', "!document.querySelector('.ocr-zeile') && !document.querySelector('#chat-text').value");
+  await check('Verwerfen ignoriert verspätete Ergebnisse', "!document.querySelector('.ocr-blase') && !document.querySelector('#chat-text').value");
   await q("window.__zurueck();true");
   await warte(120);
   await click('zu-chat');await warte(250);
@@ -150,12 +182,44 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await foto(s,'start-en');
   await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:2,mobile:true},s);
   await click('zu-chat');
-  await q("ocr.wahl={seiten:[[zeile('Can I pick this up tomorrow?',0),zeile('Yes, at noon.',.2)]]};true");
+  await q(`const links={farbe:'grau',links:.13,rechts:.72,oben:.1,unten:.61,sicherheit:100};
+    const innen=(text,y)=>({...zeile(text,y),links:.16,blase:links});
+    ocr.wahl={seiten:[[
+      innen('Vorsicht bei Bildschirmfotos',.12),innen('Betrüger erfragen private Daten.',.19),
+      innen('Mehr erfahren',.25),zeile('( Bild anzeigen )',.34),
+      innen('Can I pick this up tomorrow?',.51),
+      {...zeile('Yes, at noon.',.72),links:.62,rechts:.93,blase:{farbe:'gruen',links:.53,rechts:.97,oben:.68,unten:.82,sicherheit:100}},
+      {...zeile('Thank you.',.86),unsicher:true}
+    ]]};true`);
   await importKlick('ocrWahl');
   await check('Englische Vorschau auf kleinem Gerät', `document.querySelector('[data-i18n=ocrAnalyse]').textContent==='Analyse chat' &&
     document.documentElement.scrollWidth <= innerWidth && document.documentElement.classList.contains('dunkel')`);
   await check('Beta-Schild einzeilig', "document.querySelector('.beta-schild').offsetHeight < 25");
+  await check('Nur die drei tatsächlichen Nachrichten werden angezeigt', "document.querySelectorAll('.ocr-blase').length===3 && document.querySelector('.ocr-blase').textContent==='Can I pick this up tomorrow?'");
   await foto(s,'vorschau-en');
+  await importKlick('ocrSicherheit');
+  await check('Hinweis und Knopf sind separat zugänglich', "document.querySelectorAll('.ocr-details[open] .ocr-fund').length===2");
+  await q("const geprueft=AnzeigenCheck.chatpruefung.pruefe;AnzeigenCheck.chatpruefung.pruefe=t=>{window.ohneSystem=!/Bild anzeigen|private Daten|Vorsicht|Mehr erfahren/.test(t)&&t.includes('tomorrow');return geprueft(t)};true");
   await importKlick('ocrAnalyse');
+  await check('Aufklappen nimmt Systemtext nicht in die Analyse auf', "window.ohneSystem");
   await check('Unauffälliger Chat', "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral'");
+  await click('chat-neu');
+  await q("ocr.wahl={seiten:[Array.from({length:50},(_,i)=>zeile('Message '+i,i*.15))]};true");
+  await importKlick('ocrWahl');
+  await q("document.querySelector('#chat-import').style.fontSize='22px';true");
+  await check('50 Nachrichten und große Schrift ohne Überlauf', "document.querySelectorAll('.ocr-blase').length===50 && document.documentElement.scrollWidth<=innerWidth");
+  await blase(49);
+  await dialog('ocrOriginal');
+  await check('Ohne Bildkennung bleibt eine verständliche Meldung', "document.querySelector('.ocr-dialog [role=status]').textContent.includes('unavailable')");
+  await check('Dialog hat beschriftete Tasten und Rollen', "document.querySelectorAll('.ocr-position button[aria-label]').length===2 && document.querySelectorAll('.ocr-dialog input[type=radio]').length===3");
+  await q("document.querySelector('.ocr-dialog textarea').focus();true");
+  await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:320,deviceScaleFactor:2,mobile:true},s);
+  await warte(150);
+  await check('Editor im kleinen Sichtbereich scrollbar', "document.querySelector('.ocr-dialog').clientHeight<=320 && document.querySelector('.ocr-dialog').scrollWidth<=320");
+  await dialog('ocrAbbrechen');
+  await blase(0);
+  await aktion('.ocr-position button:nth-of-type(2)');
+  await dialog('ocrSpeichern');
+  await check('Abwärts verschieben behält Reihenfolge der übrigen Beiträge', "document.querySelectorAll('.ocr-blase')[1].textContent.endsWith('Message 0') && document.querySelectorAll('.ocr-blase')[2].textContent.endsWith('Message 2')");
+  await importKlick('ocrAbbruch');
 };

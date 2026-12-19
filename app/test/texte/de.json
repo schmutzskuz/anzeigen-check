@@ -63,7 +63,7 @@
     "message": "Screenshots auswählen"
   },
   "ocrMehr": {
-    "message": "Weitere Screenshots hinzufügen"
+    "message": "Weitere Bilder"
   },
   "ocrLesen": {
     "message": "Geteilte Screenshots lesen"
@@ -72,16 +72,13 @@
     "message": "Bis zu 12 Bilder in Gesprächsreihenfolge. Die Texterkennung läuft auf diesem Gerät."
   },
   "ocrPruefen": {
-    "message": "Prüfe Reihenfolge und Absender. Unklare und unbestätigte Beiträge werden mitgeprüft. Manuell als „Ich“ markierte Beiträge bleiben außen vor."
+    "message": "Zum Bearbeiten Nachricht antippen. Unklare Beiträge werden mitgeprüft. Selbst als „Ich“ markierte Beiträge werden ausgelassen."
   },
   "ocrLayout": {
-    "message": "Rechts grün ist von mir. Diese Beiträge auslassen."
+    "message": "Grün rechts bin ich. Eindeutige eigene Beiträge auslassen."
   },
   "ocrMetadaten": {
-    "message": "Profil, Zeiten und Hinweise wieder einblenden"
-  },
-  "ocrAutomatisch": {
-    "message": "Automatisch"
+    "message": "Profil, Zeiten und Hinweise"
   },
   "ocrAnalyse": {
     "message": "Chat analysieren"
@@ -129,10 +126,7 @@
     "message": "Nach unten"
   },
   "ocrEntfernen": {
-    "message": "Entfernen"
-  },
-  "ocrSchwach": {
-    "message": "Text unsicher"
+    "message": "Löschen"
   },
   "ocrDoppelt": {
     "message": "Mögliche Überlappung"
@@ -143,10 +137,49 @@
   "ocrWieder": {
     "message": "Alle Zeilen behalten"
   },
-  "ocrBild": {
-    "message": "Bild"
-  },
   "ocrHinweis": {
     "message": "Nur eigene Bilder verwenden. Bildtexte und Links vor der Analyse prüfen."
+  },
+  "ocrSicherheit": {
+    "message": "Kleinanzeigen-Sicherheitshinweis"
+  },
+  "ocrOriginal": {
+    "message": "Originalbild ansehen"
+  },
+  "ocrKeinBild": {
+    "message": "Die Bildvorschau ist nicht verfügbar."
+  },
+  "ocrBearbeiten": {
+    "message": "Nachricht bearbeiten"
+  },
+  "ocrRetten": {
+    "message": "Als Nachricht übernehmen?"
+  },
+  "ocrAusnahme": {
+    "message": "Von der Prüfung ausgenommen. Zum Übernehmen einen Text antippen."
+  },
+  "ocrUebernehmen": {
+    "message": "Übernehmen"
+  },
+  "ocrPflicht": {
+    "message": "Bitte einen Nachrichtentext eingeben."
+  },
+  "ocrSpeichern": {
+    "message": "Übernehmen"
+  },
+  "ocrWeiter": {
+    "message": "Weiter bearbeiten"
+  },
+  "ocrAbbrechen": {
+    "message": "Abbrechen"
+  },
+  "ocrLoeschen": {
+    "message": "Nachricht aus diesem Chat löschen?"
+  },
+  "ocrVerwerfen": {
+    "message": "Änderungen an dieser Nachricht verwerfen?"
+  },
+  "ocrBitte": {
+    "message": "Bitte prüfen"
   }
 }

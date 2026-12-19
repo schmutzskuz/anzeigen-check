@@ -25,6 +25,7 @@ public class ChatBilderPlugin extends Plugin {
     private static final int MAX = 12;
     private final PickMultipleVisualMedia auswahl = new PickMultipleVisualMedia(MAX);
     private final ExecutorService arbeit = Executors.newSingleThreadExecutor();
+    private final Originale originale = new Originale();
     private final AtomicInteger generation = new AtomicInteger();
     private final List<Uri> geteilt = new ArrayList<>();
     private boolean zuViele;
@@ -106,18 +107,45 @@ public class ChatBilderPlugin extends Plugin {
         if (bilder.size() > MAX) { call.resolve(new JSObject().put("zuViele", true)); return; }
         if (bilder.isEmpty() || stand != generation.get()) { call.resolve(); return; }
         arbeit.execute(() -> {
+            List<Integer> ids = new ArrayList<>();
             try {
-                JSObject ergebnis = BildLeser.lies(getContext(), bilder, () -> stand != generation.get());
+                JSObject ergebnis = BildLeser.lies(getContext(), bilder, originale, ids, () -> stand != generation.get());
                 if (stand == generation.get()) call.resolve(ergebnis);
-                else call.resolve();
+                else {
+                    ids.forEach(originale::entferne);
+                    call.resolve();
+                }
             } catch (Exception | LinkageError | OutOfMemoryError fehler) {
+                ids.forEach(originale::entferne);
                 call.reject("ocr");
             }
         });
     }
 
+    @PluginMethod public void original(PluginCall call) {
+        int id = call.getInt("id", 0);
+        double oben = call.getDouble("oben", 0.0), unten = call.getDouble("unten", 0.0);
+        getActivity().runOnUiThread(() -> {
+            try {
+                if (oben >= 0 && unten > oben && originale.zeige(getActivity(), id, oben, unten, call.getString("titel", "TagCheck"))) {
+                    call.resolve();
+                    return;
+                }
+            } catch (RuntimeException | OutOfMemoryError fehler) {
+                // Keine Bildinhalte oder Detailfehler an die WebView übergeben.
+            }
+            call.reject("bild");
+        });
+    }
+
+    @PluginMethod public void entfernen(PluginCall call) {
+        originale.entferne(call.getInt("id", 0));
+        call.resolve();
+    }
+
     @PluginMethod public synchronized void verwerfen(PluginCall call) {
         generation.incrementAndGet();
+        originale.leere();
         geteilt.clear();
         zuViele = false;
         call.resolve();
@@ -125,6 +153,7 @@ public class ChatBilderPlugin extends Plugin {
 
     @Override protected synchronized void handleOnDestroy() {
         generation.incrementAndGet();
+        originale.leere();
         geteilt.clear();
         arbeit.shutdownNow();
     }

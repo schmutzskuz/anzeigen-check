@@ -113,9 +113,80 @@ public final class ChatBildTest {
         if (blasen.zuordnung(20,106,320,126) != null) throw new AssertionError("Zu wenig Überdeckung");
     }
 
+    // Geometrie wie im Dunkeldesign, ausschließlich künstliche Inhalte.
+    static void hinweis(Path ort) throws IOException {
+        BufferedImage bild = new BufferedImage(1080, 800, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(0x0b0b0b));
+        g.fillRect(0,0,1080,800);
+        g.setColor(new Color(0x202020));
+        g.fillRoundRect(147,80,578,570,80,80);
+        g.fillRect(147,600,90,50);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font("SansSerif",Font.BOLD,34));
+        g.drawString("Vorsicht bei Bildschirmfotos",178,148);
+        g.setFont(new Font("SansSerif",Font.PLAIN,34));
+        String[] zeilen = {"Betrüger erfragen private Daten.", "Gib keine Angaben im Chat", "weiter. Mehr erfahren"};
+        for (int i=0; i<zeilen.length; i++) g.drawString(zeilen[i],178,222+i*42);
+        g.setColor(new Color(0xdaef9c));
+        g.setStroke(new BasicStroke(6));
+        g.drawRoundRect(180,405,510,78,78,78);
+        g.drawString("Bild anzeigen",317,456);
+        g.setColor(Color.WHITE);
+        g.drawString("Das passt gut.",178,610);
+        g.setColor(Color.GRAY);
+        g.fillOval(21,545,105,105);
+        g.setColor(Color.WHITE);
+        g.drawString("A",61,610);
+        g.dispose();
+        Blasen b = new Blasen(1080,800,(y,rgb) -> bild.getRGB(0,y,1080,1,rgb,0,1080));
+        b.avatare((l,o,r,u,f) -> {
+            if (r >= 147 || l > 61 || o > 580 || u < 610) throw new AssertionError("Avatargrenze");
+            Graphics2D maske = bild.createGraphics();
+            maske.setColor(new Color(f));
+            maske.fillRect(l,o,r-l,u-o);
+            maske.dispose();
+        });
+        if (bild.getRGB(71,590) != bild.getRGB(0,0)) throw new AssertionError("Avatar blieb sichtbar");
+        ImageIO.write(bild,"png",ort.resolve("hinweis.png").toFile());
+    }
+
+    // Optionale lokale Sichtprobe. Nur Rechtecke einlesen und Summen ausgeben.
+    static void stichprobe(Path datei) throws IOException {
+        ImageIO.setUseCache(false);
+        BufferedImage bild = ImageIO.read(datei.toFile());
+        int w = bild.getWidth(), h = bild.getHeight();
+        BildPlan plan = new BildPlan(w,h);
+        List<String> rechtecke = new BufferedReader(new InputStreamReader(System.in)).lines().toList();
+        int grau = 0, gruen = 0, offen = 0;
+        int[] avatare = {0};
+        for (int y=0; y<h; y+=plan.schritt) {
+            int oben = plan.oben(y), unten = plan.unten(y,h);
+            Blasen b = new Blasen(w,unten-oben,(reihe,rgb) -> bild.getRGB(0,oben+reihe,w,1,rgb,0,w));
+            final int start = y;
+            b.avatare((l,o,r,u,f) -> {
+                if (plan.enthaelt(start,oben+(o+u)/2)) avatare[0]++;
+            });
+            for (String zeile : rechtecke) {
+                if (zeile.isBlank()) continue;
+                String[] werte = zeile.trim().split(" ");
+                int x = Integer.parseInt(werte[0]), mitte = Integer.parseInt(werte[1]);
+                if (!plan.enthaelt(y,mitte)) continue;
+                Blasen.Blase fund = b.zuordnung(x,mitte-oben-12,x+100,mitte-oben+12);
+                if (fund == null || fund.sicherheit < 100) offen++;
+                else if (fund.farbe.equals("grau")) grau++;
+                else if (fund.farbe.equals("gruen")) gruen++;
+            }
+        }
+        System.out.printf("Grau %d, gruen %d, offen %d, Avatare %d%n",grau,gruen,offen,avatare[0]);
+    }
+
     public static void main(String[] args) throws IOException {
         Path ort = Path.of(args[0]);
+        if (args.length == 2 && args[1].equals("geometrie")) { stichprobe(ort); return; }
         if (args.length == 1) {
+            hinweis(ort);
             grenzen();
             rendern(ort, "komprimiert", 270, 18, false, 14);
             rendern(ort, "dunkel", 720, 6, false, 16);
@@ -126,7 +197,7 @@ public final class ChatBildTest {
             rendern(ort, "breit", 1440, 18, false, 15);
             for (String name : List.of("dunkel","hell","klein","lang","breit","komprimiert","verlauf")) untersuche(ort, name, false);
         } else {
-            for (String name : List.of("dunkel", "hell", "verlauf")) untersuche(ort, name, true);
+            for (String name : List.of("dunkel", "hell", "verlauf", "hinweis")) untersuche(ort, name, true);
         }
     }
 }

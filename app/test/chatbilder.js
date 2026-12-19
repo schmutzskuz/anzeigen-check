@@ -11,6 +11,77 @@
       Math.abs(a.rechts - b.rechts) < .016 && Math.min(a.unten, b.unten) > Math.max(a.oben, b.oben);
   }
 
+  // Ein Warnkasten kann samt umrandeter Schaltfläche in einer Blase stecken.
+  // Nur bekannte Abschnitte abtrennen. Links und beliebige Aussagen zu
+  // einem Bild dürfen nicht wegen eines einzelnen Wortes verschwinden.
+  function plattform(zeilen) {
+    const kopf = /^(?:vorsicht bei bildschirmfotos|beware of screenshots)[.!:]?$/i;
+    const hilfe = /(?:mehr erfahren|learn more)[.!]?$/i;
+    const knopf = /^[\s(\[|<«]*\b(?:bild anzeigen|show image)\b[\s)\]|>»]*$/i;
+    const gesamt = [];
+    for (const z of zeilen) {
+      // Sind Knopf und Text in einer OCR-Zeile verbunden, nur am sichtbaren
+      // Rahmen trennen. Beide Teile bleiben zum Prüfen zugänglich.
+      const m = z.text.match(/^(\s*[(\[|]\s*(?:bild anzeigen|show image)\s*[)\]|])\s+(.+)$/i);
+      const davor = gesamt.slice(-12).some(v => kopf.test(v.text.trim()) &&
+        z.oben - v.oben < .75 && (!z.blase || selbeBlase(z.blase,v.blase)));
+      if (m && davor) {
+        gesamt.push({...z, text:m[1], unsicher:true});
+        gesamt.push({...z, text:m[2], unsicher:true});
+      } else gesamt.push({...z});
+    }
+    const text = gesamt.map(z => z.text.trim().replace(/\s+/g,' '));
+    for (let i = 0; i < gesamt.length; i++) {
+      const start = gesamt[i];
+      if (start.system || start.blase?.farbe === 'gruen') continue;
+      const titel = kopf.test(text[i]);
+      const ausschnitt = /^(?:betr[uü]ger nutzen sie oft|scammers often use)/i.test(text[i]);
+      if (!titel && !ausschnitt) continue;
+      let block = titel ? '' : text[i], ende = -1, taste = -1;
+      for (let j = i + 1; j < Math.min(i + 13, gesamt.length); j++) {
+        const z = gesamt[j], vor = gesamt[j - 1];
+        const abstand = z.oben - vor.oben - vor.hoehe;
+        const button = knopf.test(text[j]);
+        if (abstand > (button ? .16 : .11) || z.oben - start.oben > .75 || z.links > .58) break;
+        const innen = start.blase && z.blase && z.blase.links >= start.blase.links &&
+          z.blase.rechts <= start.blase.rechts && z.oben < start.blase.unten;
+        if (z.blase && !selbeBlase(z.blase,start.blase) && !(button && innen)) break;
+        if (button) {
+          if (!start.blase || z.oben < start.blase.unten) taste = j;
+          break;
+        }
+        if (ende >= 0 || abstand > .065 || (start.blase && z.oben >= start.blase.unten)) break;
+        block += ' ' + text[j];
+        if (hilfe.test(text[j])) ende = j;
+      }
+      const hinweis = /(?:betr[uü]ger|scammers)/i.test(block) &&
+        /(?:privaten? daten|sicher bezahlen|personal data|secure payment)/i.test(block);
+      // Ein deutlich abgegrenzter Knopf mit passender Überschrift genügt
+      // auch bei fehlerhafter OCR im Mittelteil.
+      if ((hinweis && ende >= 0 && (titel || taste >= 0)) ||
+          (titel && taste >= 0 && /betr[uü]ger|scammers/i.test(block))) {
+        const bis = taste >= 0 ? taste : ende;
+        for (let j = i; j <= bis; j++) gesamt[j].system = j === taste ? 'taste' : 'warnung';
+      } else {
+        start.unsicher = true;
+        start.grenze = true;
+      }
+    }
+    for (let i = 0; i < gesamt.length; i++) {
+      const z = gesamt[i];
+      if (z.system || !knopf.test(text[i])) continue;
+      const vor = gesamt[i-1], nach = gesamt[i+1];
+      // Tesseract liest Umrandungen häufig als Klammern. Eine getrennte,
+      // zentrierte Taste kann dabei ganz ohne eigene Blasenzuordnung ankommen.
+      const b = nach?.blase;
+      const eingebettet = b?.farbe === 'grau' && z.oben > b.oben && z.oben + z.hoehe < b.unten &&
+        Math.abs(z.links + z.rechts - b.links - b.rechts) < .14 &&
+        nach.oben - z.oben - z.hoehe > .045 && /^[([]/.test(text[i]);
+      if (eingebettet && (!z.blase || vor?.system === 'warnung')) z.system = 'taste';
+    }
+    return gesamt;
+  }
+
   function oberflaeche(zeilen) {
     const aus = new Set();
     const texte = zeilen.map(z => z.text.trim().replace(/\s+/g, ' '));
@@ -50,32 +121,26 @@
           }
         }
       }
-      if (/^(?:vorsicht bei bildschirmfotos|beware of screenshots)/i.test(text)) {
-        // Ein Warnkasten kann IN einer Nachricht stecken. Den Folgebeitrag behalten.
-        let block = '';
-        for (let j = i; j < Math.min(i + 10, zeilen.length); j++) {
-          block += ' ' + texte[j];
-          if (zeilen[j].blase && !selbeBlase(z.blase, zeilen[j].blase)) break;
-          if (/(betrüger|scammers)/i.test(block) && /^(bild anzeigen|show image)$/i.test(texte[j])) {
-            for (let k = i; k <= j; k++) aus.add(k);
-            break;
-          }
-        }
-      }
+      if (z.system) aus.add(i);
+      if (!z.blase && i < erste && profil >= 0 && angaben.some(Boolean) && z.unsicher &&
+          text.length <= 5 && /[^\p{L}\d\s]/u.test(text)) aus.add(i);
     }
     return aus;
   }
 
   function nachrichten(zeilen, bild) {
     const liste = [];
-    const sortiert = zeilen.filter(z => typeof z.text === 'string' && z.text.trim() &&
+    const sortiert = plattform(zeilen.filter(z => typeof z.text === 'string' && z.text.trim() &&
       [z.links, z.rechts, z.oben, z.hoehe].every(Number.isFinite) && z.hoehe > 0)
-      .sort((a, b) => a.oben - b.oben || a.links - b.links);
+      .sort((a, b) => a.oben - b.oben || a.links - b.links));
     const meta = oberflaeche(sortiert);
     let letzte, beitrag, beitragsBlase;
     for (const [i, z] of sortiert.entries()) {
       const text = z.text.trim(), b = z.blase;
       const ausgeblendet = meta.has(i);
+      const unsicher = !!z.unsicher || !!z.grenze || (!b && text.length <= 4) ||
+        /\d\s*(?:€|EUR\b)|€\s*\d/i.test(text);
+      const system = z.system || (ausgeblendet ? 'meta' : '');
       const seite = b ? (b.links + b.rechts > 1 ? 'rechts' : 'links') :
         z.rechts < .7 && z.links < .18 ? 'links' : z.links > .3 && z.rechts > .82 ? 'rechts' : '';
       const rolle = !ausgeblendet && b?.sicherheit === 100 ?
@@ -83,19 +148,22 @@
           b.farbe === 'grau' && seite === 'links' ? 'andere' : 'offen') : 'offen';
       // Ein separat gelesenes Avatarzeichen kann zwischen zwei Zeilen
       // derselben Blase liegen. Es soll den Beitrag nicht zerteilen.
-      const fortsetzung = !ausgeblendet && selbeBlase(beitragsBlase, b);
+      const fortsetzung = !ausgeblendet && !z.grenze && !beitrag?.grenze && selbeBlase(beitragsBlase, b);
       const vor = fortsetzung ? beitrag : liste.at(-1);
       const abstand = letzte && z.oben - letzte.oben - letzte.hoehe;
       const hoehe = letzte && Math.min(z.hoehe, letzte.hoehe);
       const umbruch = vor && !b && !letzte.blase && abstand >= -.25 * hoehe && abstand < .62 * hoehe &&
         Math.abs(z.links - letzte.links) < .024 && vor.text !== text && !(vor.seite && seite && vor.seite !== seite);
-      if (vor && vor.meta === ausgeblendet && (fortsetzung || selbeBlase(letzte.blase, b) || umbruch)) {
+      if (vor && vor.system === system && !z.grenze && !vor.grenze &&
+          (fortsetzung || selbeBlase(letzte.blase, b) || umbruch || system === 'warnung')) {
         const link = /https?:\/\/\S+[/=?&._-]$/i.test(vor.text) && /^\S+$/.test(text);
         vor.text += (link ? '' : ' ') + text;
-        vor.unsicher ||= !!z.unsicher || link;
+        vor.unsicher ||= unsicher || link;
+        vor.unten = Math.max(vor.unten, z.oben + z.hoehe);
         if (vor.von !== rolle) vor.von = 'offen';
       } else {
-        liste.push({ bild, text, seite, von: rolle, unsicher: !!z.unsicher, meta: ausgeblendet, ausgeblendet });
+        liste.push({ bild, text, seite, von: rolle, unsicher, system, grenze: z.grenze,
+          oben:z.oben, unten:z.oben + z.hoehe, meta: ausgeblendet, ausgeblendet });
       }
       if (!ausgeblendet) {
         beitrag = fortsetzung ? vor : liste.at(-1);
@@ -107,7 +175,7 @@
   }
 
   function analysierbar(e, bestaetigt) {
-    return e.von !== 'ich' || (!e.manuell && !bestaetigt);
+    return !e.meta && (e.von !== 'ich' || (!e.manuell && (!bestaetigt || e.unsicher)));
   }
 
   // Nur eindeutige längere Folgen am Bildwechsel ausblenden. Die Originalzeilen
@@ -160,7 +228,9 @@
 
     function leere() {
       lauf++;
-      if (arbeitet || geteilt) nativ.verwerfen().catch(() => {});
+      schliesse();
+      sprung = 0;
+      if (arbeitet || geteilt || bild || meldung) nativ.verwerfen().catch(() => {});
       arbeitet = geteilt = false;
       bestaetigt = false;
       bild = 0;
@@ -173,7 +243,7 @@
     }
 
     function analyse() {
-      const sichtbar = liste.filter(e => !e.ausgeblendet && e.text.trim());
+      const sichtbar = liste.filter(e => !e.meta && !e.ausgeblendet && e.text.trim());
       // Die bestehende Zitatgrenze trennt Antworten vor und nach einem eigenen Beitrag.
       const text = sichtbar.map(e => analysierbar(e, bestaetigt) ? e.text.trim() : '>').join('\n');
       if (!sichtbar.some(e => analysierbar(e, bestaetigt)) || text.length > 48000) {
@@ -188,66 +258,215 @@
       starten.click();
     }
 
-    function zeile(e, nummer, sichtbar) {
-      const bereich = element('div');
-      bereich.className = 'ocr-zeile';
-      const kopf = element('div');
-      kopf.className = 'ocr-kopf';
-      const auswahl = element('select');
-      auswahl.setAttribute('aria-label', t('ocrVon') + ' ' + nummer);
-      for (const [wert, key] of [['offen', 'ocrOffen'], ['andere', 'ocrAndere'], ['ich', 'ocrIch']]) {
-        const option = element('option', key);
-        option.value = wert;
-        if (wert === 'offen' && e.seite) option.textContent += e.seite === 'links' ? ' · ←' : ' · →';
-        auswahl.append(option);
-      }
-      auswahl.value = e.von;
-      function kennzeichne() {
-        bereich.dataset.von = e.von;
-        info.textContent = [t('ocrBild') + ' ' + e.bild,
-          e.von === 'offen' ? t('ocrOffen') : !e.manuell && t('ocrAutomatisch'),
-          e.unsicher && t('ocrSchwach'), e.doppelt && t('ocrDoppelt')].filter(Boolean).join(' · ');
-      }
-      auswahl.onchange = () => {
-        e.von = auswahl.value;
-        e.manuell = e.geaendert = true;
-        kennzeichne();
+    function icon(name) {
+      const pfade = {
+        plus:'M12 5v14M5 12h14', hoch:'M12 20V4m-7 7 7-7 7 7', runter:'M12 4v16m-7-7 7 7 7-7',
+        bild:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M3 16l6-6 6 6 3-3 3 3M16 8h.1',
+        schild:'M12 2 3.5 6v5q0 7 8.5 11 8.5-4 8.5-11V6ZM12 8v4m0 4h.01',
+        weg:'M3 6h18M9 6V3h6v3m-10 0 1.5 15h11L19 6M10 10v7m4-7v7',
+        info:'M12 3a9 9 0 1 0 .01 0M12 8v5m0 3h.01'
       };
-      kopf.append(auswahl);
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns,'svg'), path = document.createElementNS(ns,'path');
+      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('aria-hidden','true');
+      svg.setAttribute('class','ocr-icon');
+      path.setAttribute('d',pfade[name]);
+      svg.append(path);
+      return svg;
+    }
+
+    function unsicher(e) {
+      return !e.geprueft && (e.unsicher || e.von === 'offen' || e.doppelt);
+    }
+
+    const rollen = { andere:'ocrAndere', offen:'ocrOffen', ich:'ocrIch' };
+    let dialog, abbrechen, sprung = 0;
+    function schliesse() {
+      if (!dialog) return;
+      window.visualViewport?.removeEventListener('resize', passeAn);
+      window.visualViewport?.removeEventListener('scroll', passeAn);
+      dialog.close();
+      dialog.remove();
+      dialog = abbrechen = null;
+    }
+    // Einige WebViews verkleinern bei offener Tastatur nur den sichtbaren
+    // Ausschnitt. Die Aktionsleiste muss auch dann erreichbar bleiben.
+    function passeAn() {
+      const sicht = window.visualViewport;
+      if (!dialog || !sicht || sicht.scale !== 1) return;
+      dialog.style.maxHeight = Math.floor(sicht.height * .93) + 'px';
+      dialog.style.bottom = Math.max(0, innerHeight - sicht.height - sicht.offsetTop) + 'px';
+    }
+    function zurueck() {
+      if (!dialog) return false;
+      abbrechen();
+      return true;
+    }
+
+    function bearbeiten(e, sichtbar) {
+      if (dialog) return;
+      const fenster = dialog = element('dialog');
+      fenster.className = 'ocr-dialog';
+      fenster.setAttribute('aria-labelledby','ocr-titel');
+      const titel = element('h2', e.meta ? 'ocrRetten' : 'ocrBearbeiten');
+      titel.id = 'ocr-titel';
       const feld = element('textarea');
       feld.value = e.text;
-      feld.rows = Math.min(7, Math.max(2, Math.ceil(e.text.length / 30)));
+      feld.rows = Math.max(3, Math.min(7, Math.ceil(e.text.length / 30)));
       feld.autocomplete = 'off';
       feld.spellcheck = false;
-      feld.setAttribute('autocorrect', 'off');
-      feld.setAttribute('autocapitalize', 'off');
-      feld.setAttribute('aria-label', t('ocrMitteilung') + ' ' + nummer);
-      feld.oninput = () => { e.text = feld.value; e.geaendert = true; };
-      for (const [delta, symbol, key] of [[-1, '↑', 'ocrOben'], [1, '↓', 'ocrUnten'], [0, '×', 'ocrEntfernen']]) {
-        const ziel = sichtbar[nummer - 1 + delta];
-        const b = knopf(null, () => {
-          const i = liste.indexOf(e);
-          if (!delta) liste.splice(i, 1);
-          else {
-            const j = liste.indexOf(ziel);
-            liste[i] = ziel;
-            liste[j] = e;
-            ziel.geaendert = e.geaendert = true;
-          }
-          if (!liste.length) return leere();
-          zeichne();
-          const felder = box.querySelectorAll('textarea');
-          (felder[Math.min(felder.length - 1, nummer - 1 + delta)] ?? box.querySelector('button'))?.focus();
-        }, 'ocr-aktion');
-        b.disabled = !ziel;
-        b.textContent = symbol;
-        b.setAttribute('aria-label', t(key) + ' · ' + nummer);
-        kopf.append(b);
+      feld.setAttribute('autocorrect','off');
+      feld.setAttribute('autocapitalize','off');
+      feld.setAttribute('aria-label',t('ocrMitteilung'));
+      const von = element('fieldset');
+      von.append(element('legend','ocrVon'));
+      for (const [wert,key] of Object.entries(rollen)) {
+        const label = element('label'), radio = element('input');
+        radio.type = 'radio';
+        radio.name = 'ocr-rolle';
+        radio.value = wert;
+        radio.checked = e.von === wert;
+        label.append(radio,element('span',key));
+        von.append(label);
       }
-      const info = element('small');
-      kennzeichne();
-      bereich.append(info, kopf, feld);
-      return bereich;
+      const rolle = () => von.querySelector(':checked').value;
+      const status = element('p');
+      status.setAttribute('role','status');
+      const original = knopf('ocrOriginal',async () => {
+        feld.blur();
+        try {
+          if (!e.id) throw Error();
+          await nativ.original({id:e.id, oben:e.oben, unten:e.unten, titel:t('ocrOriginal')});
+        } catch { status.textContent = t('ocrKeinBild'); }
+      },'ocr-link');
+      original.prepend(icon('bild'));
+      const start = sichtbar.indexOf(e);
+      let platz = start;
+      const position = element('span');
+      position.setAttribute('aria-live','polite');
+      const reihe = element('div');
+      reihe.className = 'ocr-position';
+      function verschieben(delta) {
+        const b = knopf(null, () => { platz += delta; aktualisiere(); },'zweit');
+        b.setAttribute('aria-label',t(delta < 0 ? 'ocrOben' : 'ocrUnten'));
+        b.append(icon(delta < 0 ? 'hoch' : 'runter'));
+        return b;
+      }
+      const hoch = verschieben(-1), runter = verschieben(1);
+      const loeschen = knopf('ocrEntfernen',() => frage('ocrLoeschen',() => {
+        liste.splice(liste.indexOf(e),1);
+        if (e.id && !liste.some(x => x.id === e.id)) nativ.entfernen({id:e.id}).catch(() => {});
+        if (!liste.length) return leere();
+        fertig(sichtbar[start+1] || sichtbar[start-1]);
+      }),'ocr-link ocr-rot');
+      loeschen.prepend(icon('weg'));
+      function aktualisiere() {
+        position.textContent = (platz+1) + ' / ' + sichtbar.length;
+        hoch.disabled = platz === 0;
+        runter.disabled = platz === sichtbar.length-1;
+      }
+      reihe.append(hoch,position,runter,loeschen);
+      reihe.hidden = e.meta;
+      aktualisiere();
+
+      function fertig(ziel) {
+        schliesse();
+        zeichne();
+        const knoepfe = box.querySelectorAll('.ocr-blase');
+        const index = liste.filter(x => !x.ausgeblendet && !x.meta).indexOf(ziel);
+        (knoepfe[index] || box.querySelector('button'))?.focus();
+      }
+      const rueckfrage = element('div');
+      rueckfrage.hidden = true;
+      rueckfrage.className = 'ocr-frage';
+      const aktionen = element('div');
+      aktionen.className = 'ocr-aktionen';
+      const teil = element('div');
+      function weiter() {
+        rueckfrage.replaceChildren();
+        rueckfrage.hidden = true;
+        teil.hidden = aktionen.hidden = false;
+        abbrechen = abbruch;
+        ab.focus();
+      }
+      function frage(key,ja) {
+        teil.hidden = aktionen.hidden = true;
+        rueckfrage.hidden = false;
+        const nein = knopf('ocrWeiter',weiter,'zweit breit');
+        rueckfrage.replaceChildren(element('p',key),nein,knopf(key === 'ocrLoeschen' ? 'ocrEntfernen' : 'ocrAbbruch',ja,'ocr-link ocr-rot'));
+        abbrechen = weiter;
+        nein.focus();
+      }
+      function abbruch() {
+        if (feld.value !== e.text || platz !== start || rolle() !== e.von) frage('ocrVerwerfen',schliesse);
+        else schliesse();
+      }
+      abbrechen = abbruch;
+      const ab = knopf('ocrAbbrechen',abbruch,'zweit');
+      const ok = knopf(e.meta ? 'ocrUebernehmen' : 'ocrSpeichern',() => {
+        const text = feld.value.trim();
+        if (!text || text.length + liste.reduce((s,x) => s + (x === e ? 0 : x.text.length),0) > 48000) {
+          status.textContent = t(text ? 'ocrVoll' : 'ocrPflicht');
+          feld.focus();
+          return;
+        }
+        // Eine reine Textänderung darf keine automatische Ich-Zuordnung bestätigen.
+        if (rolle() !== e.von || e.meta) e.manuell = true;
+        e.von = rolle();
+        e.text = text;
+        e.ausgeblendet = e.meta = false;
+        e.system = '';
+        e.geaendert = true;
+        e.geprueft = e.von !== 'offen';
+        e.unsicher = false;
+        if (platz !== start) {
+          liste.splice(liste.indexOf(e),1);
+          liste.splice(liste.indexOf(sichtbar[platz]) + (platz > start ? 1 : 0),0,e);
+        }
+        fertig(e);
+      },'haupt');
+      aktionen.append(ab,ok);
+      teil.append(von,feld,original,reihe,status);
+      fenster.append(titel,teil,aktionen,rueckfrage);
+      fenster.oncancel = ev => { ev.preventDefault(); zurueck(); };
+      document.body.append(fenster);
+      fenster.showModal();
+      window.visualViewport?.addEventListener('resize',passeAn);
+      window.visualViewport?.addEventListener('scroll',passeAn);
+      passeAn();
+      ab.focus({preventScroll:true});
+      fenster.scrollTop = 0;
+    }
+
+    function nachricht(e, sichtbar) {
+      const b = knopf(null,() => bearbeiten(e,sichtbar),'ocr-blase');
+      b.dataset.von = e.von;
+      b.setAttribute('aria-label',t(rollen[e.von]) + ' · ' + e.text +
+        (unsicher(e) ? ' · ' + t('ocrBitte') : '') + ' · ' + t('ocrBearbeiten'));
+      if (unsicher(e)) {
+        const info = element('small', e.doppelt ? 'ocrDoppelt' : 'ocrBitte');
+        info.prepend(icon('info'));
+        b.append(info);
+      }
+      b.append(document.createTextNode(e.text));
+      return b;
+    }
+
+    function hinweise(teil, sichtbar) {
+      const details = element('details');
+      details.className = 'ocr-details';
+      const sicherheit = teil.some(e => e.system === 'warnung' || e.system === 'taste');
+      const titel = element('summary', sicherheit ? 'ocrSicherheit' : 'ocrMetadaten');
+      if (sicherheit) titel.prepend(icon('schild'));
+      details.append(titel,element('small','ocrAusnahme'));
+      for (const e of teil) {
+        const b = knopf(null,() => bearbeiten(e,sichtbar),'ocr-fund');
+        b.textContent = e.text;
+        b.setAttribute('aria-label',t('ocrRetten') + ' · ' + e.text);
+        details.append(b);
+      }
+      return details;
     }
 
     function zeichne() {
@@ -260,13 +479,32 @@
       status.hidden = !arbeitet && !meldung;
       box.append(status);
       if (!arbeitet) {
+        const sichtbar = liste.filter(e => !e.ausgeblendet && !e.meta);
         if (geteilt) box.append(knopf('ocrLesen', () => lese(true), 'haupt'));
-        else box.append(knopf(liste.length ? 'ocrMehr' : 'ocrWahl', () => lese(false)));
+        else if (!liste.length) box.append(knopf('ocrWahl', () => lese(false)));
+        else {
+          const zeile = element('div');
+          zeile.className = 'ocr-leiste';
+          const mehr = knopf('ocrMehr', () => lese(false),'ocr-link');
+          mehr.prepend(icon('plus'));
+          const fragen = sichtbar.filter(unsicher);
+          if (fragen.length) {
+            const sprungziel = knopf(null, () => {
+              const ziel = fragen[sprung++ % fragen.length];
+              const b = box.querySelectorAll('.ocr-blase')[sichtbar.indexOf(ziel)];
+              b.focus({preventScroll:true});
+              b.scrollIntoView({block:'center'});
+            },'ocr-link ocr-sprung');
+            sprungziel.append(icon('info'), fragen.length + ' · ' + t('ocrBitte'));
+            zeile.append(sprungziel);
+          }
+          zeile.append(mehr);
+          box.append(zeile);
+        }
         const hinweis = element('p', liste.length ? 'ocrPruefen' : geteilt ? 'ocrHinweis' : 'ocrLokal');
         hinweis.className = 'hinweis';
         box.append(hinweis);
-        const sichtbar = liste.filter(e => !e.ausgeblendet);
-        if (sichtbar.some(e => !e.manuell && e.von === 'ich')) {
+        if (sichtbar.some(e => !e.manuell && e.von === 'ich' && !e.unsicher)) {
           const label = element('label');
           label.className = 'ocr-layout';
           const schalter = element('input');
@@ -276,19 +514,33 @@
           label.append(schalter, element('span', 'ocrLayout'));
           box.append(label);
         }
-        if (liste.some(e => e.meta && e.ausgeblendet)) {
-          box.append(knopf('ocrMetadaten', () => {
-            for (const e of liste) if (e.meta) e.ausgeblendet = false;
-            zeichne();
-          }, 'ocr-zeigen'));
-        }
         if (liste.some(e => e.doppelt && e.ausgeblendet)) {
           box.append(element('p', 'ocrReduziert'), knopf('ocrWieder', () => {
             for (const e of liste) if (e.doppelt) e.ausgeblendet = false;
             zeichne();
           }));
         }
-        sichtbar.forEach((e, i) => box.append(zeile(e, i + 1, sichtbar)));
+        if (liste.length) {
+          const verlauf = element('div');
+          verlauf.className = 'ocr-verlauf';
+          const meta = liste.filter(e => e.system === 'meta');
+          if (meta.length) verlauf.append(hinweise(meta,sichtbar));
+          let gruppe = [];
+          function anzeigen() {
+            if (gruppe.length) verlauf.append(hinweise(gruppe,sichtbar));
+            gruppe = [];
+          }
+          for (const e of liste) {
+            if (e.system === 'meta') continue;
+            if (e.meta) gruppe.push(e);
+            else if (!e.ausgeblendet) {
+              anzeigen();
+              verlauf.append(nachricht(e,sichtbar));
+            }
+          }
+          anzeigen();
+          box.append(verlauf);
+        }
         if (sichtbar.length) box.append(knopf('ocrAnalyse', analyse, 'haupt'));
       }
       if (arbeitet || geteilt || liste.length || meldung) box.append(knopf('ocrAbbruch', leere));
@@ -303,13 +555,20 @@
       zeichne();
       try {
         const wert = await (uebernahme ? nativ.uebernehmen() : nativ.waehlen());
-        if (nr !== lauf) return;
+        if (nr !== lauf) {
+          for (const id of wert?.originale || []) if (id) nativ.entfernen({id}).catch(() => {});
+          return;
+        }
         if (wert?.zuViele) meldung = 'ocrZuViele';
         else if (wert?.seiten?.length) {
-          const seiten = wert.seiten.map((daten, i) => nachrichten(daten, bild + i + 1));
+          const seiten = wert.seiten.map((daten,i) => nachrichten(daten,bild+i+1)
+            .map(e => ({...e,id:wert.originale?.[i]})));
           const alle = liste.concat(...seiten);
-          if (alle.length > 800 || alle.reduce((n, e) => n + e.text.length, 0) > 48000) meldung = 'ocrVoll';
-          else {
+          if (alle.length > 800 || alle.reduce((n, e) => n + e.text.length, 0) > 48000) {
+            meldung = 'ocrVoll';
+            for (const id of wert.originale || []) if (id) nativ.entfernen({id}).catch(() => {});
+          } else {
+            if (seiten.some(s => s.length)) bestaetigt = false;
             if (seiten.some(s => !s.length)) meldung = seiten.some(s => s.length) ? 'ocrTeil' : 'ocrFehler';
             for (const s of seiten) anfuegen(liste, s);
             bild += seiten.length;
@@ -333,7 +592,8 @@
       chat.feld.blur();
       arbeitet = false;
       geteilt = !daten.zuViele;
-      if (daten.zuViele) nativ.verwerfen().catch(() => {});
+      // Die native Brücke hat überzählige Bildadressen bereits verworfen.
+      // Frühere Vergleichsbilder der offenen Unterhaltung bleiben verfügbar.
       meldung = daten.zuViele ? 'ocrZuViele' : '';
       zeichne();
     }
@@ -347,7 +607,7 @@
     }, true);
     document.getElementById('chat-neu').addEventListener('click', leere);
     window.addEventListener('pagehide', leere);
-    return { start, leere };
+    return { start, leere, zurueck };
   }
   AC.chatbilder = { erzeuge, nachrichten, anfuegen, analysierbar };
 })();

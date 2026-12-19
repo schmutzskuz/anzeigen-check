@@ -47,4 +47,12 @@ for (const [name, anzahl] of Object.entries({dunkel:6, hell:6, klein:12, lang:30
     n++;
   }
 }
+const warnbild = fs.readFileSync(path.join(ordner,'hinweis.gelesen'),'utf8').trim().split(/\r?\n/);
+const ergebnis = ctx.AnzeigenCheck.chatbilder.nachrichten(warnbild.map(zeile),1);
+assert.deepEqual(Array.from(ergebnis, e => e.system), ['warnung','taste','']);
+assert.equal(ergebnis[2].text, 'Das passt gut.');
+assert.equal(ergebnis[2].von, 'andere');
+assert.equal(ergebnis.filter(e => ctx.AnzeigenCheck.chatbilder.analysierbar(e,false)).length,1);
+console.log('Hinweis · Windows-OCR · Knopf, Warnung und Folgetext getrennt');
+n++;
 console.log(n + ' / ' + n + ' bestanden');
