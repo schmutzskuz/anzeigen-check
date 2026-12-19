@@ -27,20 +27,19 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="start.css?v=1.11.0">
-  <link rel="stylesheet" href="produkt.css?v=1.11.0">
-  <script defer src="start.js?v=1.11.0"></script>
+  <link rel="stylesheet" href="start.css?v=1.12.0">
+  <link rel="stylesheet" href="produkt.css?v=1.12.0">
+  <script defer src="start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
   <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
   <header class="kopf">
-    <a class="marke" href="./"><img src="assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
+    <a class="marke" href="./"><img src="assets/tagcheck-horizontal.svg" alt="TagCheck" width="146" height="31"></a>
     <nav class="menue-zeile" aria-label="Seitenbereiche">
       <a href="#so-gehts">So funktioniert’s</a>
       <a href="#pruefungen">Was geprüft wird</a>
       <a href="#datenschutz">Datenschutz</a>
       <a href="#faq">Fragen</a>
-      <!-- tester:menue --><a href="#tester">Tester werden</a><!-- /tester:menue -->
       <a class="sprache" href="en/" hreflang="en" lang="en">English</a>
       <a class="laden" href="#installieren">Installieren</a>
     </nav>
@@ -54,7 +53,6 @@
           <a href="#pruefungen">Was geprüft wird</a>
           <a href="#datenschutz">Datenschutz</a>
           <a href="#faq">Fragen</a>
-          <!-- tester:menue --><a href="#tester">Tester werden</a><!-- /tester:menue -->
         </nav>
       </details>
     </div>
@@ -62,14 +60,21 @@
   <main id="inhalt">
     <section class="einfuehrung">
       <div class="angebot">
+        <div class="auftakt" data-aktion data-release-start="2026-12-19" hidden>
+          <strong>✦ NEU: TAGCHECK 2.0 <span>Android</span></strong>
+        </div>
         <h1>Wie seriös ist<br>diese Anzeige?</h1>
         <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
+        <div class="auftakt" data-aktion hidden>
+          <a href="#tagcheck-20">Alle Neuerungen entdecken <span aria-hidden="true">→</span></a>
+        </div>
+        <a class="dauerlink" data-standard href="#tagcheck-20">Was ist neu? <span aria-hidden="true">→</span></a>
         <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
-        <!-- android --><a class="knopf hell" href="#tester">Android-App</a><!-- /android -->
+        <!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer">Android-App</a><!-- /android -->
       </div>
-        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
+        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
         <small>Kostenlos · Ohne Konto · Kein Tracking　<a href="#so-gehts">So funktioniert’s</a></small>
       </div>
       <figure class="vorschau">
@@ -121,6 +126,67 @@
         </figcaption>
       </figure>
     </section>
+    <section class="abschnitt neuheiten" id="tagcheck-20" aria-labelledby="neuheiten-titel">
+      <p class="stufe-name gruen-dunkel">Android <!-- version:app -->2.0.0<!-- /version:app --></p>
+      <h2 id="neuheiten-titel">Neu in TagCheck 2.0</h2>
+      <div class="app-einblicke">
+        <article>
+          <div>
+            <h3>Chat-Betrugsscan <span class="chat-beta">Beta</span></h3>
+            <p>Füge Text ein oder wähle bis zu zwölf Screenshots. Prüfe erkannte Nachrichten und Absender vor der Analyse. Der Chat bleibt auf deinem Gerät.</p>
+          </div>
+          <a href="assets/app-chat.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-chat.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Chat prüfen mit Screenshot-Auswahl und Texteingabe">
+          </a>
+        </article>
+        <article>
+          <div>
+            <h3>Neues Design und Logo</h3>
+            <p>Am grünen Preisschild erkennst du TagCheck. Auf der Startseite wählst du direkt zwischen Anzeige, Chat und Link.</p>
+          </div>
+          <a href="assets/app-start.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-start.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Startseite der Android-App mit grünem Preisschild">
+          </a>
+        </article>
+        <article>
+          <div>
+            <h3>Ergebnis teilen</h3>
+            <p>Hol dir eine zweite Meinung. Teile eine kurze Zusammenfassung der Anzeigenprüfung über eine App deiner Wahl.</p>
+          </div>
+          <a href="assets/app-teilen-ergebnis.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-teilen-ergebnis.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Empfehlungen unter einer Anzeigenprüfung mit der Schaltfläche Ergebnis teilen">
+          </a>
+        </article>
+        <article>
+          <div>
+            <h3>Prüfverlauf</h3>
+            <p>Finde eine geprüfte Anzeige wieder. Auf Wunsch speichert die App bis zu 50 Prüfungen für 30 Tage auf deinem Gerät.</p>
+          </div>
+          <a href="assets/app-verlauf.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-verlauf.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Verlauf mit drei Anzeigen und ihren Bewertungen">
+          </a>
+        </article>
+        <article>
+          <div>
+            <h3>Feedback &amp; Ideen</h3>
+            <p>Dir fehlt eine Funktion? Schick uns direkt aus der App einen Vorschlag oder melde ein technisches Problem.</p>
+          </div>
+          <a href="assets/app-feedback.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-feedback.webp" width="720" height="1280" loading="lazy" decoding="async" alt="Feedbackformular mit Kategorie und Nachricht">
+          </a>
+        </article>
+        <article>
+          <div>
+            <h3>Links prüfen</h3>
+            <p>Auch die Linkprüfung hat ein neues Gesicht. Sie warnt vor nachgemachten Adressen, ohne den Link zu öffnen.</p>
+          </div>
+          <a href="assets/app-link.webp" target="_blank" rel="noopener noreferrer">
+            <img src="assets/app-link.webp" width="720" height="1360" loading="lazy" decoding="async" alt="Linkprüfung mit Warnung vor einer nachgemachten Adresse">
+          </a>
+        </article>
+      </div>
+    </section>
+
     <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
       <span id="ampel"></span>
       <span class="anker" id="so-titel"></span>
@@ -311,9 +377,10 @@
             <h3>Bleibt bei dir</h3>
             <ul class="linien">
               <li>Fotos der Anzeige</li>
-              <li>Titel und Beschreibung – außer du gibst eine Rückmeldung</li>
+              <li>Titel und Beschreibung, außer bei einer Rückmeldung zur Anzeige</li>
               <li>Name des Verkäufers</li>
               <li>Deine Anmeldung bei Kleinanzeigen</li>
+              <li>Der freiwillige Android-Verlauf</li>
             </ul>
           </div>
           <div>
@@ -324,50 +391,13 @@
               <li>Der Verkäufer nur als Prüfsumme, nie mit Namen</li>
               <li>Aus dem Preisvergleich nur der mittlere Preis</li>
               <li>Nur wenn du „Passt“ oder „Falsch bewertet“ wählst: die Anzeigedaten zur Prüfung, ohne Verkäufername und Fotos</li>
+              <li>In der Android-App bei „Feedback &amp; Ideen“ nur die gewählte Kategorie und deine Nachricht, für höchstens 180 Tage</li>
             </ul>
           </div>
         </div>
         <p class="nachsatz">Kein Konto, keine Werbung, keine Cookies. Gespeicherte Prüfsummen werden nach 365 Tagen gelöscht, und mit „Anonyme Hashes teilen“ in den Einstellungen schaltest du das Speichern ganz ab. Alle Einzelheiten stehen in der <a href="datenschutz.html#de" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a>. Der <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">Quellcode</a> ist öffentlich – wer mag, kann nachsehen, was TagCheck tut.</p>
       </div>
     </section>
-    <!-- tester:abschnitt --><section id="tester" class="abschnitt">
-      <div class="tester-flaeche">
-        <div class="tester-links">
-          <div>
-            <p class="stufe-name gruen-dunkel">Play-Store-Test läuft</p>
-            <h2>Android-Tester gesucht</h2>
-            <p class="einleitung-klein">Bevor TagCheck öffentlich in den Play Store darf, läuft die App 14 Tage im geschlossenen Test. So bist du dabei:</p>
-          </div>
-          <ol class="nummern gross-nr">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Adresse eintragen</b><span>Die E-Mail-Adresse deines Google-Kontos, mit dem du den Play Store nutzt.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Freischaltung abwarten</b><span>Du wirst in die Testliste eingetragen, meist innerhalb eines Tages. Sobald du freigeschaltet bist, bekommst du eine E-Mail mit allen Schritten.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Im Play Store laden</b><span>Über den Knopf „Testversion im Play Store laden“ die App installieren. Updates kommen dann ganz normal über den Play Store.</span></div></li>
-          </ol>
-        </div>
-        <div class="tester-rechts">
-          <p class="tester-meldung ok" id="tester-danke" role="status" hidden>Danke, du bist eingetragen! Sobald der Test für dich freigeschaltet ist, bekommst du eine E-Mail mit allen Schritten.</p>
-          <p class="tester-meldung fehler" id="tester-fehler" role="alert" hidden>Diese Adresse sieht nicht richtig aus. Bitte gib die Adresse deines Google-Kontos ein, zum Beispiel name@gmail.com.</p>
-          <p class="tester-meldung fehler" id="tester-einwilligung" role="alert" hidden>Bitte setze den Haken bei der Einwilligung, sonst kann die Adresse nicht eingetragen werden.</p>
-          <p class="tester-meldung fehler" id="tester-zuviele" role="alert" hidden>Gerade sind zu viele Anmeldungen eingegangen. Bitte versuche es in einer Stunde noch einmal.</p>
-          <p class="tester-meldung fehler" id="tester-technisch" role="alert" hidden>Das hat gerade nicht geklappt. Bitte versuche es später noch einmal oder schreib an <a href="mailto:info@tagcheck.info">info@tagcheck.info</a>.</p>
-          <form class="tester-form" method="post" action="https://api.tagcheck.info/api.php?action=testerAnmeldung" autocomplete="on">
-            <input type="hidden" name="sprache" value="de">
-            <input type="hidden" name="ziel" value="start">
-            <label for="tester-adresse">1 · E-Mail-Adresse deines Google-Kontos</label>
-            <input id="tester-adresse" name="email" type="email" required maxlength="254" autocomplete="email" inputmode="email" placeholder="name@gmail.com">
-            <div class="tester-falle" hidden aria-hidden="true" style="display:none"><label for="tester-homepage">Bitte leer lassen</label><input id="tester-homepage" name="homepage" type="text" tabindex="-1" autocomplete="off"></div>
-            <label class="haken"><input type="checkbox" name="einwilligung" value="1" required><span>Ich bin einverstanden, dass meine Adresse für den Test an Google (Play Console) weitergegeben und nach dem Test gelöscht wird. (<a href="datenschutz.html#de" target="_blank" rel="noopener noreferrer">Datenschutzerklärung</a>)</span></label>
-            <button class="knopf dunkel" type="submit">Als Tester eintragen</button>
-          </form>
-          <div class="freigeschaltet">
-            <b>3 · Schon freigeschaltet?</b>
-            <span>Dann hast du eine E-Mail mit der Anleitung bekommen. Schau zur Not auch im Spam-Ordner nach.</span>
-            <!-- playtest --><a class="knopf play" href="https://play.google.com/apps/testing/info.tagcheck.app" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.5v17a1 1 0 0 0 1.5.86l14.5-8.5a1 1 0 0 0 0-1.72L5.5 2.64A1 1 0 0 0 4 3.5z"/></svg>Testversion im Play Store laden</a><!-- /playtest -->
-            <small>Klappt erst nach der Freischaltung. Vorher zeigt Google „Seite nicht gefunden“ – dann einfach auf die E-Mail warten.</small>
-          </div>
-        </div>
-      </div>
-    </section><!-- /tester:abschnitt -->
     <section id="faq" class="abschnitt schmal">
       <span id="fragen" class="anker"></span>
       <h2>Häufige Fragen</h2>
@@ -386,13 +416,13 @@
         <div class="karte gross">
           <h3 class="mit-symbol">Android-App</h3>
           <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span><!-- android:schritt -->Während des Tests über den Play-Store-Test weiter oben, danach direkt im Play Store.<!-- /android:schritt --></span></div></li>
+            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span><!-- android:schritt -->Oben auf „Android-App“ tippen und der Anleitung folgen.<!-- /android:schritt --></span></div></li>
             <li><span class="nr" aria-hidden="true">2</span><div><b>Anzeige teilen</b><span>In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li>
             <li><span class="nr" aria-hidden="true">3</span><div><b>TagCheck wählen</b><span>In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li>
           </ol>
         </div>
       </div>
-        <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a><!-- tester:hinweis --> · <a href="#tester">Android-App im Play Store testen</a><!-- /tester:hinweis --></p>
+        <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a></p>
         <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
         <p><a href="#neu">Aktuelle Änderungen im Überblick</a></p>
       </details>
@@ -414,11 +444,11 @@
       </details>
       <details>
         <summary>Funktioniert TagCheck auf dem Handy?</summary>
-        <p>Auf Android ja: Mit der TagCheck-App<!-- beta:wort --> (Beta)<!-- /beta:wort --> schickst du eine Anzeige aus der Kleinanzeigen-App über „Teilen → TagCheck“ zur Prüfung. <a href="app.html" target="_blank" rel="noopener noreferrer">So installierst du sie</a>. Für das iPhone gibt es TagCheck noch nicht.</p>
+        <p>Auf Android ja: Mit der TagCheck-App<!-- beta:wort --><!-- /beta:wort --> schickst du eine Anzeige aus der Kleinanzeigen-App über „Teilen → TagCheck“ zur Prüfung. <a href="app.html" target="_blank" rel="noopener noreferrer">So installierst du sie</a>. Für das iPhone gibt es TagCheck noch nicht.</p>
       </details>
       <details>
         <summary>Google Play Protect blockiert die Android-App. Ist das gefährlich?</summary>
-        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk" target="_blank" rel="noopener noreferrer">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html" target="_blank" rel="noopener noreferrer">Anleitung</a>).</p>
+        <p>Wenn du die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a>) direkt installierst, musst du „Installation aus unbekannten Quellen erlauben“ und siehst eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html" target="_blank" rel="noopener noreferrer">Anleitung</a>).</p>
       </details>
       <details>
         <summary>Ist TagCheck von Kleinanzeigen?</summary>
@@ -431,13 +461,13 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">Was ist neu?<small>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">Was ist neu?<small>Android <!-- version:app -->2.0.0<!-- /version:app --></small></span></summary>
         <!-- neu:punkte --><ul>
-          <li>Die Suche unterscheidet die Modelle ROG Ally, Ally X, Xbox Ally und Xbox Ally X auch bei unterschiedlichen Schreibweisen besser.</li>
-          <li>Bei diesen Modellen berücksichtigt der Preisvergleich Prozessor und Zubehör genauer. Ist die Größe der internen SSD bekannt, zählen nur Angebote mit derselben bestätigten Größe. Speicherkarten zählen dabei nicht mit.</li>
-          <li>TagCheck spricht jetzt von ähnlichen Fotos. Eine Ähnlichkeit allein belegt keine Kopie.</li>
-          <li>Du siehst jetzt genauer, ob passende Angebote fehlen oder der Preisvergleich gerade nicht verfügbar ist.</li>
-          <li>Für die Entwicklung von TagCheck sind wir von Claude Code auf OpenAI Codex umgestiegen.</li>
+          <li>Die Android-App hat ein neues Logo und ein überarbeitetes Design.</li>
+          <li>Mit der Chatprüfung (Beta) kannst du Nachrichten einfügen oder Text aus Screenshots auf dem Gerät erkennen lassen.</li>
+          <li>Teile eine Zusammenfassung des Ergebnisses. Auf Wunsch merkt sich die App bis zu 50 Prüfungen für 30 Tage.</li>
+          <li>Über „Feedback &amp; Ideen“ kannst du Vorschläge und technische Probleme melden.</li>
+          <li>Die App erkennt mehr Schreibweisen für PayPal-Zahlungen ohne Käuferschutz. Wir haben englische Texte verbessert und Fehler behoben.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html" target="_blank" rel="noopener noreferrer">Alle Änderungen ansehen</a></p>
       </details>

@@ -1,4 +1,22 @@
 (() => {
+  // Berliner Kalendertage zählen, auch über die Zeitumstellung hinweg.
+  const standard = document.querySelector('[data-standard]');
+  const start = document.querySelector('[data-release-start]');
+  const kalender = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit',
+  });
+  function vorstellung() {
+    const datum = start.dataset.releaseStart;
+    const tage = (Date.parse(kalender.format(Date.now())) - Date.parse(datum)) / 86400000;
+    const aktiv = tage >= 0 && tage < 28;
+    standard.hidden = aktiv;
+    for (const teil of document.querySelectorAll('[data-aktion]')) teil.hidden = !aktiv;
+  }
+  vorstellung();
+  window.addEventListener('pageshow', vorstellung);
+  document.addEventListener('visibilitychange', vorstellung);
+  if (start.dataset.releaseStart) setInterval(vorstellung, 60000);
+
   // Nach dem Sprung darf das ausgeklappte Menü die oberen Downloads nicht überdecken.
   const menue = document.querySelector('.menue-klapp');
   menue.addEventListener('click', ereignis => {
