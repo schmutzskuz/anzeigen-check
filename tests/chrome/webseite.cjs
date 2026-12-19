@@ -149,6 +149,17 @@ const server = http.createServer(async (req, res) => {
       await cdp('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', windowsVirtualKeyCode:13 }, s);
       await cdp('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', windowsVirtualKeyCode:13 }, s);
       pruefe('Tastatur zum Abschnitt', await lies('location.hash'), '#tagcheck-20');
+      await lies("window.scrollTo({top: 850, behavior: 'instant'})");
+      await new Promise(ok => setTimeout(ok, 150));
+      pruefe('Nach oben verfügbar', await lies("!document.querySelector('.nach-oben').disabled"), true);
+      await lies("document.querySelector('.nach-oben').click()");
+      await new Promise(ok => setTimeout(ok, 150));
+      pruefe('Nach oben mit Fokus auf der Marke', await lies("scrollY === 0 && document.activeElement.matches('.marke') && document.querySelector('.nach-oben').disabled"), true);
+      pruefe('FAQ und Datenschutz zu freiwilligen Nachrichten', await lies(`(() => {
+        const frage = document.querySelector('#faq details');
+        frage.querySelector('summary').click();
+        return frage.open && /Feedback & (Ideen|ideas)/.test(document.querySelector('#datenschutz').innerText);
+      })()`), true);
       await lies("Date.now = echt; banner.dataset.releaseStart = startwert; window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.clearDeviceMetricsOverride', {}, s);
       await cdp('Emulation.setEmulatedMedia', { features: [] }, s);

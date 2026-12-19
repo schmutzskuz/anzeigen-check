@@ -81,13 +81,126 @@ App, Panel, Popup und Einstellungen verwenden Systemschrift, neutrale Hintergrü
 3. Täglichen Lauf von `backend/cron/cleanup.php` in Plesk sicherstellen und überwachen. Die Bereinigung beginnt nach 179 Tagen als Puffer für den täglichen Lauf. Nach 180 Tagen sind Einträge auch vom Abruf ausgeschlossen. Je UTC-Tag höchstens fünf Nachrichten pro IP zusätzlich zum bestehenden Anfragelimit. Die gesalzenen Sperrwerte werden beim täglichen Lauf nach Tageswechsel entfernt. Ausfälle des Zeitplans würden die physische Löschung verzögern.
 4. Vor Freigabe der Clients Serverversion, Erreichbarkeit, Datenschutztexte und Angaben zur Datenerhebung in den Stores prüfen. Im Zeitfenster zwischen GitHub-Release und Backend-Deployment kann der alte Server noch keine Ideen annehmen. Bei Fehlern bleibt der Text im geöffneten Formular.
 
-## M2.7 – Vollständige Qualitätssicherung und Android-Praxistests · geplant
+## M2.7 – Qualitätssicherung · lokal geprüft, Praxistests offen
 
-**Verbindlich vor der Veröffentlichung** alle bis dahin neu eingegangenen und offenen Nutzermeldungen nach Freigabe untersuchen, einschließlich #61 (weiter offen) und #66 (reproduzierter Foto-Fehlalarm). Ursachen nachvollziehen und reproduzieren, kritische Fehler vor Veröffentlichung korrigieren und Regressionstests ergänzen. Ungeklärte Fälle dokumentieren. Geklärte Meldungen nur nach ausdrücklicher Freigabe abschließen. Falls bereits verfügbar, zusätzlich allgemeines Feedback separat auswerten. Vor dem Release auf Nachzügler prüfen. Keine Änderung der Fotoerkennung ohne belastbaren Nachweis gegen Fehlalarme und übersehene echte Kopien.
+**Stand 19.12.2026.** Ausgangspunkt waren die sechs lokalen Commits von `062429b` bis `5ffcdd2`. Ein Testkandidat für M2.8 ist vertretbar. Die Veröffentlichung bleibt bis zu den unten genannten Prüfungen gesperrt. Kein bestätigter kritischer Programmfehler aus dieser Prüfung verbleibt. Das ist keine Freigabe für Signierung, Migration oder Veröffentlichung.
 
-Gemeinsamen Build, automatisierte Prüfungen einschließlich Chrome-Gesamttest und Praxistests auf den Zielplattformen durchführen. Besonders die Android-Übergabe in beide Richtungen, Abbruch des Teilen-Dialogs, gesperrte Zwischenablage, Datenschutz, beide Sprachen, Hell- und Dunkelmodus sowie die bisherigen Anzeigen-, Link- und Fotoprüfungen prüfen.
+### Anzeigenrückmeldungen
 
-Den Verlauf auf einem Android-Gerät mit Neustart, Rückkehr aus dem Hintergrund, Ablauf der Speicherfrist, Offline-Ansicht und Löschdialogen prüfen. Vor Veröffentlichung Datenschutzangaben, Hilfetexte und Store-Beschreibungen abgleichen.
+Über die Lesefunktion von `tools/meldungen.mjs` alle 73 gespeicherten Meldungen (#1–73) ohne Online-Nachschlagen gesichtet und soweit möglich nachgerechnet. 37 erledigt, 28 verworfen und acht offen. Seit #67 kamen sechs hinzu (vier „passt“, eine „zu streng“, eine „zu mild“). Das ist der aktuelle Bestand, keine Historie überschriebener Rückmeldungen. Keine Servernotizen oder Status geändert. Die API zählt die erlaubten Abrufe automatisch. Keine erneute Datenbanksuche nach Fotos und kein produktiver Ideen-Test.
+
+| Nr. | Rückmeldung und ursprünglicher Score | Untersuchung und lokale Maßnahme | Empfehlung nach Freigabe |
+| --- | --- | --- | --- |
+| #61 | Zu mild, 100 | Weiter 100. Historische Wiederverwendung von Kofferfotos mit neun vorhandenen Hashes nicht belegbar. Erst bei neuen Vergleichsdaten untersuchen. | Offen |
+| #66 | Zu streng, 65 | Weiter 65. Früher reproduzierter Fehlalarm bei verschiedenen Fotos, Distanz 4 und 14 horizontalen Wechseln. Auch die aktuelle Grenze 6 lässt ihn durch. Einfaches Verschärfen verlor echte Kopien. Keine neue belastbare Trennung. | Offen |
+| #68 | Passt, 50 | Textgleichheit, PayPal Freunde und Herstellerfoto plausibel. Das Werkzeug ergab fälschlich 0, weil der Titelmedian (395 €, 8 Treffer) statt des Fotomedians (219 €, 22 Treffer) verwendet wurde. Gespeicherten Median und Anzahl validieren und vorrangig nachrechnen. Die Live-Preisregel bleibt gleich. | Erledigt |
+| #69 | Zu streng, 35 | 49 € gegenüber 90 € aus neun Treffern. Ob alle dieselbe Speicherkonfiguration hatten, bleibt offen. Textbaustein und Freunde-Zahlung allein erklären die Grenze 35. Kein Beleg für eine fehlerhafte Preisregel. | Offen |
+| #70 | Passt, 100 | Weiter 100. Etabliertes Konto, eigene Fotos, Abholung und sichere Zahlung erklären die Bewertung. | Erledigt |
+| #71 | Passt, 35 | Weiter 35 durch Textbaustein und Freunde-Zahlung. Der zusätzliche Kontohinweis ist ohne damalige Verkäuferliste nicht unabhängig belegbar. Das Werkzeug kennzeichnet diese Lücke jetzt. | Erledigt |
+| #72 | Zu mild, 95 | Verschleierte PayPal-Schreibweise und „als Freund“ trotz Ablehnung des Käuferschutzes übersehen. Kyrillische Doppelgänger nur im Zahlungswort, „als Freund“ nur im Zahlungskontext erkennen. Bestehende 20 Punkte und Deckel 69 greifen. | Erledigt nach Auslieferung |
+| #73 | Passt, 69 | Weiter 69. Vorhandener Warnhinweis und Deckel für Freunde-Zahlung greifen korrekt. | Erledigt |
+
+Die Nachberechnungen stammen vom Abruf vor der Korrektur. Für #68 und #72 sind 50 bzw. 69 im anonymen Regressionstest belegt, ohne erneuten Abruf nach der Änderung. Gegenproben umfassen harmlose Formulierungen und Verneinung. Keine neue Punktevergabe, keine Änderung an Fotovergleich, Schwellen oder Chatregeln. Kein zusätzlicher allgemeiner Verbesserungsvorschlag in den offenen Fällen.
+
+#62 betraf die bereits korrigierte Gerätesuche. #69 belegt kein Wiederauftreten. #63 und #67 sind Vergleichsfälle zu #70, #64 und #65 zu #68. Ältere Foto-Fälle bleiben unterschiedlich. Bei #59 und #30 überschreiten die Distanzen 9 bzw. 10 die heutige Obergrenze 8. Bei #54 und #56 bleibt der Abzug bestehen. Die früheren Niedrigpreisfälle #11 und #19 verlieren den Abzug. Keine neue pauschale Ausnahme ableiten.
+
+<details>
+<summary>65 abgeschlossene Vergleichsfälle mit bisherigem Status</summary>
+
+Jeweils höchstens zwei damalige Regel-IDs zur Orientierung. Der zweite Wert ist die lokale Rekonstruktion aus gespeicherten Angaben. Abweichungen können durch spätere Regeln oder fehlende Daten entstehen. Insbesondere lässt sich eine frühere Suche nicht wiederholen. Keine neue Einzelkorrektur empfohlen, alle folgenden Status beibehalten.
+
+| Nr. | Urteil | Regelauszug | Damals → nachgerechnet | Beibehalten |
+| --- | --- | --- | --- | --- |
+| #1 | passt | ein-foto, viele-anzeigen-privat | 100 → 100 | verworfen |
+| #2 | zu mild | ein-foto, viele-anzeigen-privat | 100 → 100 | verworfen |
+| #3 | sonstiges | foto-fremder-verkaeufer, freunde-familie | 35 → 69 (teilweise) | verworfen |
+| #4 | passt | viele-eigene-fotos, abholung-sicher-bezahlen | 100 → 100 | verworfen |
+| #5 | passt | viele-eigene-fotos, abholung-sicher-bezahlen | 100 → 100 | verworfen |
+| #6 | zu streng | preis-auffaellig, deckel-preis-extrem | 35 → 55 | erledigt |
+| #7 | passt | allgemeiner-name, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #8 | passt | preis-gesenkt, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #9 | passt | viele-eigene-fotos, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #10 | zu mild | konto-neu, viele-anzeigen-privat | 87 → 87 | verworfen |
+| #11 | zu streng | foto-fremder-verkaeufer | 65 → 100 | erledigt |
+| #12 | passt | viele-anzeigen-privat | 95 → 95 | verworfen |
+| #13 | zu streng | textbaustein, ein-foto | 100 → 100 | verworfen |
+| #14 | zu streng | textbaustein, viele-anzeigen-privat | 100 → 100 | verworfen |
+| #15 | zu mild | foto-original, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #16 | passt | ein-foto, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #17 | zu mild | ein-foto, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #18 | passt | etablierter-verkaeufer | 100 → 100 | verworfen |
+| #19 | zu streng | foto-fremder-verkaeufer, viele-anzeigen-privat | 60 → 100 | erledigt |
+| #20 | passt | foto-fremder-verkaeufer, allgemeiner-name | 60 → 65 | verworfen |
+| #21 | passt | textbaustein, konto-neu | 87 → 87 | verworfen |
+| #22 | sonstiges | foto-original, etablierter-verkaeufer | 100 → 100 | erledigt |
+| #23 | passt | konto-sehr-neu, preis-auffaellig | 35 → 35 | verworfen |
+| #24 | zu streng | foto-original, keine-abzeichen | 67 → 87 | erledigt |
+| #25 | passt | viele-anzeigen-privat, preis-gesenkt | 100 → 100 | verworfen |
+| #26 | passt | textbaustein, ein-foto | 80 → 80 | verworfen |
+| #27 | passt | textbaustein, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #28 | passt | viele-anzeigen-privat, herstellerfoto | 100 → 100 | verworfen |
+| #29 | passt | viele-anzeigen-privat, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #30 | sonstiges | foto-fremder-verkaeufer | 65 → 100 | erledigt |
+| #31 | passt | preis-auffaellig, foto-fremder-verkaeufer | 0 → 0 | erledigt |
+| #32 | passt | textbaustein, foto-original | 65 → 80 (teilweise) | erledigt |
+| #33 | passt | viele-eigene-fotos | 100 → 100 | erledigt |
+| #34 | passt | konto-sehr-neu, keine-abzeichen | 60 → 60 | erledigt |
+| #35 | passt | viele-eigene-fotos, abholung-sicher-bezahlen | 100 → 100 | erledigt |
+| #36 | zu streng | preis-auffaellig, viele-anzeigen-privat | 45 → 95 | erledigt |
+| #37 | zu mild | ohne Gründe | 100 → 90 | erledigt |
+| #38 | passt | etablierter-verkaeufer | 100 → 100 | erledigt |
+| #39 | passt | ein-foto, etablierter-verkaeufer | 100 → 100 | erledigt |
+| #40 | zu mild | freunde-familie, vorkasse | 65 → 10 | erledigt |
+| #41 | sonstiges | viele-eigene-fotos, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #42 | passt | ohne Gründe | 100 → 100 | erledigt |
+| #43 | passt | viele-eigene-fotos | 100 → 100 | erledigt |
+| #44 | sonstiges | freunde-familie, foto-original | 50 → 65 | erledigt |
+| #45 | zu streng | preis-auffaellig, gehacktes-konto | 35 → 35 | erledigt |
+| #46 | passt | viele-eigene-fotos, etablierter-verkaeufer | 100 → 100 | erledigt |
+| #47 | passt | preis-auffaellig, foto-fremder-verkaeufer | 10 → 35 | erledigt |
+| #48 | passt | konto-sehr-neu, preis-auffaellig | 35 → 35 (teilweise) | erledigt |
+| #49 | sonstiges | konto-neu, schreibweise | 87 → 87 | verworfen |
+| #50 | passt | text-fremder-verkaeufer, freunde-familie | 50 → 50 | erledigt |
+| #51 | zu mild | keine-abzeichen, viele-eigene-fotos | 100 → 100 | verworfen |
+| #52 | passt | textbaustein, freunde-familie | 35 → 35 | erledigt |
+| #53 | passt | textbaustein, freunde-familie | 35 → 35 | erledigt |
+| #54 | zu streng | foto-fremder-verkaeufer | 65 → 65 | erledigt |
+| #55 | zu streng | viele-anzeigen-privat, etablierter-verkaeufer | 100 → 100 | verworfen |
+| #56 | zu streng | foto-fremder-verkaeufer | 65 → 65 | erledigt |
+| #57 | passt | viele-anzeigen-privat, viele-eigene-fotos | 100 → 100 | erledigt |
+| #58 | passt | preis-auffaellig, freunde-familie | 10 → 10 | erledigt |
+| #59 | zu streng | foto-fremder-verkaeufer | 65 → 100 | erledigt |
+| #60 | passt | viele-eigene-fotos, etablierter-verkaeufer | 100 → 100 | erledigt |
+| #62 | zu mild | viele-eigene-fotos, etablierter-verkaeufer | 100 → 100 | erledigt |
+| #63 | passt | viele-anzeigen-privat, viele-eigene-fotos | 100 → 100 | erledigt |
+| #64 | passt | text-fremder-verkaeufer, freunde-familie | 50 → 50 | erledigt |
+| #65 | passt | text-fremder-verkaeufer, freunde-familie | 50 → 50 | erledigt |
+| #67 | passt | ein-foto, etablierter-verkaeufer | 100 → 100 | erledigt |
+
+</details>
+
+### Tatsächliche Prüfungen
+
+- `node tests/alle.mjs` mit 2.522 Einzelprüfungen in 46 Suiten, keine Fehler oder übersprungenen Suiten. Dazu `node tests/chrome.mjs` mit 129/129. Zusammen **2.651**. In der Suite enthalten sind u. a. 188 App-, 107 Webseiten-, 134 Feedback-API- und 97 Werkzeugprüfungen. Zusätzliche Browserläufe separat zählen.
+- Chrome und Edge mit simulierten Anzeigen und Netzwerkantworten. Automatisches Panel, Nachladen, Ein-/Ausklappen, Statusicons, Foto-, Preis-, Text- und Verkäuferprüfung, Rückmeldungen, Kopieren, Einstellungen, Chat, Ideen, Sprachen und Farbschemata geprüft. Edge zusätzlich 129 im Gesamttest sowie 161 für Rückmeldung, Store und Webseite. Der Edge-Gesamtlauf begann vor der letzten Zahlungsanpassung. Keine unerwarteten Übertragungen in den geprüften Abläufen. Keine Live-Anzeigen.
+- Firefox Desktop 162 im isolierten Profil, `node tests/firefox.cjs` nach Build mit `TAGCHECK_FIREFOX` auf einer vorhandenen Testversion. 9/9 mit dem entpackten Store-Paket und einer lokal beantworteten Testseite. Automatische Anzeige, verschleierte Zahlung, Logo, Teilen-Schaltfläche, Auf-/Zuklappen, Bewertungsformular ohne Senden, Neubewertung und Öffnen der Einstellungen. Kein Systemzugriff für die Automatisierung. Popup, tatsächliches Kopieren, Bildrechte, vollständiger Abgleich und Einstellungsinhalte in Firefox noch praktisch prüfen. Firefox Android stand nicht zur Verfügung.
+- Wiederholter gemeinsamer Build ohne Abweichung bei 330 SHA-256-Vergleichen. ZIPs für Chrome und Firefox je 61 Dateien, 2.0.0, neue Module enthalten, nur bisheriges `storage` und beide Kleinanzeigen-Hosts. Alte lose Dateien aus früheren Builds sind nicht in den ZIPs.
+- Android isoliert und offline als Debug-APK gebaut und Debug-Signatur geprüft. Alle 53 Webdateien stimmen mit dem Build überein. Paket `info.tagcheck.app`, Version 1.7.1/13 → 2.0.0 Beta/14, SDK 24–36, Berechtigungen unverändert. Keine Release-Signierung. In Chrome mit simulierten nativen Schnittstellen Startseite, Anzeige, Chat, Link, Teilen, Verlauf samt Löschen, beide Rückmeldungen, DE/EN, hell/dunkel und Übernahme lokaler Einstellungen beim Versionswechsel getestet. Update-Ziele aus Cache und Server sind jetzt auf die exakt passende APK beschränkt, sonst führt der Link zur Release-Übersicht.
+- Homepage lokal DE/EN mit Logo, Ansichten, Animation und reduzierter Bewegung, Anleitung, Ampel, Downloads, Testerformular ohne Versand, Feedback, FAQ, Datenschutz, zeitgesteuerter Ankündigung und Fokus beim Sprung nach oben geprüft. Mozilla und GitHub erreichbar, Chrome-Store-Eintrag auffindbar, Play-Test führt zur Anmeldung. Ko-fi lieferte automatisiert HTTP 403. Vor Freigabe manuell prüfen. Mail-Links nur strukturell geprüft. Künftiger 2.0-Download erst nach Veröffentlichung öffentlich prüfbar.
+
+### Datenschutz und Migration
+
+- Chat und freiwilliger Verlauf bleiben lokal. Keine automatische Übernahme in Feedback oder geteilte Kurzfassungen. Allgemeine Nachrichten enthalten nur Kategorie und bewusst eingegebenen Freitext, der persönliche Angaben enthalten kann. Keine neuen Netzwerkziele oder Rechte festgestellt. Eingabegrenzen, HTML-Injektionen, sichere Links, Zugriffsschutz und lokale Löschung geprüft. Datenschutz DE/EN, generierte Seiten sowie Store- und Play-Hinweise lokal aktualisiert. Vor Einreichung Chrome-Datenerklärung, Mozilla-Datenkategorien und Einwilligung für freiwillige Texte sowie Play-Datensicherheit abgleichen. Auch bei deaktivierter Speicherung werden Vergleichsdaten übertragen.
+- Nur lokal mit MySQL und synthetischen Daten auf dem bisherigen Repository-Schema geprüft. `backend/migrations/1.12.0-ideen.sql` erstmals und wiederholt ausgeführt. Vorhandene Datensätze, Bewertungsrückmeldungen und neue Ideen blieben erhalten. Die vier Kategorien, Validierung, Tageslimit, allgemeine Drosselung, geschützter Verwaltungsabruf mit getrennten Nummern, Bereinigung und Ausschluss ab 180 Tagen wurden geprüft. Der tatsächliche Produktionsstand und Cronbetrieb sind unbestätigt.
+- Fehlerfall reproduziert. `IF NOT EXISTS` repariert einen fehlenden eindeutigen Tagesindex nicht. Der Healthcheck meldet jetzt auch diesen Fehler. Er ersetzt keine vollständige Schemakontrolle. Bei abweichender Struktur stoppen und separat klären.
+
+### Vor M2.8 und Veröffentlichung
+
+1. Kein passendes virtuelles Android-Gerät und kein freigegebenes Testgerät verfügbar. Auf einer freigegebenen Testinstallation den echten Wechsel 1.7.1 → 2.0.0 mit passender Signatur, Einstellungen, Icons, Berechtigungen, TalkBack, native Übergabe in beide Richtungen, Abbruch, Zwischenablage, Hintergrund, Neustart, Offline-Verlauf, Ablauf und Löschen prüfen. Keine Debug-APK über eine Release-App installieren. Fehlende Firefox-Tests auf Desktop und Android nachholen.
+2. Neue Meldungen nach Freigabe nachziehen. Store-Angaben, Links, Ankündigungszeitraum, Versionscode und Release-Datum bestätigen. Automatisierte Gesamtläufe vor Push wiederholen.
+3. **Nur mit gesonderter Freigabe vor dem Deployment** Ziel und Ist-Schema in Plesk abgleichen, konsistente Datenbanksicherung samt bisherigem Backend- und Cron-Stand sichern, Wiederherstellung isoliert verifizieren. Nur die obige Migration ausführen. Spalten, Primärschlüssel, Zeitindex und eindeutigen Einzelindex auf dem vollständigen `daily_slot` prüfen. Bestandszahlen vergleichen und täglichen Löschlauf sicherstellen. Bei Fehler keine Freigabe der Clients.
+4. Signierte APK und AAB erst nach Auftrag erzeugen, Zertifikate, Version, Update und Prüfsummen kontrollieren. GitHub-Release mit APK vor dem separat freizugebenden Push und Plesk-Deployment. Danach Backend 1.12.0, Healthcheck, Download, Datenschutz, beide Sprachseiten und Bereinigung prüfen. Erst dann manuell in den Stores einreichen.
+5. Bei Störung Veröffentlichung anhalten. Vorherigen kompatiblen Backendstand wiederherstellen und die zusätzliche Tabelle samt eingegangenen Nachrichten erhalten. Bei altem Cron die fristgerechte Löschung für Ideen gesondert sicherstellen. Keine Tabelle auf Verdacht entfernen. Eine Datenrücksicherung nur kontrolliert nach Freigabe mit Abgleich neuer Eingänge durchführen.
 
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 

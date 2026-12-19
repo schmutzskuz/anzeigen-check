@@ -12,7 +12,11 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   Die Startseite leitet das Ankündigungsfenster aus dem späteren Veröffentlichungsdatum ab.
 - Eigene Schnittstelle für allgemeine Nachrichten, geschützter Lesezugriff und automatische Löschung.
   Vor dem Deployment die separate Migration für general_feedback freigeben und ausführen.
-- Bewertungsregeln, Abrufgrenzen und die bisherige Anzeigenrückmeldung bleiben fachlich unverändert.
+- Die vorhandene Zahlungswarnung berücksichtigt weitere Schreibweisen der Freunde-Zahlung (#72).
+  Risikopunkte, Fotoerkennung, Abrufgrenzen und Daten der Anzeigenrückmeldung bleiben gleich.
+- Die lokale Nachberechnung berücksichtigt den gespeicherten Foto-Preisvergleich (#68) und
+  kennzeichnet nicht rekonstruierbare Kontowarnungen (#71). Der Healthcheck prüft den
+  eindeutigen Index für das Tageslimit. Die App prüft Downloadziele auch aus dem Cache.
 
 ### Für Nutzer
 - Prüfe einzelne Chatnachrichten als Käufer oder Verkäufer auf typische Betrugsmuster. Der Text bleibt auf deinem Gerät. TagCheck liest keine Chats mit.
@@ -20,6 +24,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - App: Teile eine kurze Zusammenfassung der Prüfung und aktiviere auf Wunsch einen lokalen Verlauf für bis zu 50 Anzeigen aus den letzten 30 Tagen.
 - Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
 - Über „Feedback & Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.
+- TagCheck erkennt in Anzeigen auch manche verfremdeten Schreibweisen von PayPal-Zahlungen ohne Käuferschutz.
 - Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
 
 ### For users
@@ -28,6 +33,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - App: Share a short summary of a check and optionally keep up to 50 listings from the last 30 days on your device.
 - Extension: Copy the result from the panel or popup. Listings are still checked automatically.
 - Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
+- TagCheck can now spot some disguised spellings of PayPal payments without buyer protection in listings.
 - English wording is clearer. A discreet link lets you support TagCheck if you wish.
 
 ## Backend 1.11.0 – 19.12.2026

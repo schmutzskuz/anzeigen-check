@@ -282,9 +282,10 @@ Formular) möglich.
 
 Die Android-App „TagCheck“ prüft eine Anzeige, die du ihr aus der Kleinanzeigen-App über
 **Teilen → TagCheck** schickst oder deren Link bzw. Nummer du einfügst. Sie nutzt dieselben Regeln
-und überträgt an den Server **dasselbe wie die Erweiterung**: nur Prüfsummen und die oben genannten
-wenigen Angaben, keine Fotos, Texte oder Verkäufernamen. Es gibt kein Konto, keine Werbung, kein
-Tracking und keine Analyse- oder Absturzdienste.
+und überträgt beim regulären Abgleich dieselben Prüfsummen und wenigen Angaben wie die
+Erweiterung. Nur wenn du ausdrücklich eine Bewertung meldest, geht eine Momentaufnahme mit.
+Bei „Feedback & Ideen“ sendest du stattdessen deine eigene Nachricht und die Kategorie.
+Es gibt kein Konto, keine Werbung, kein Tracking und keine Analyse- oder Absturzdienste.
 
 Unterschiede zur Erweiterung:
 
@@ -298,12 +299,13 @@ Unterschiede zur Erweiterung:
 - Der Server ist fest eingestellt (`api.tagcheck.info`). Die App weist sich dort mit der Kennung
   `android-app://info.tagcheck.app` aus.
 - Lokal im App-Speicher des Handys liegt dasselbe wie im Browser (siehe „Was in deinem Browser
-  passiert“), dazu der Vermerk, dass du die Einführung gesehen hast. Die Seite der geprüften Anzeige
+  passiert“), dazu der Vermerk zur Einführung und bei Aktivierung dein lokaler Anzeigenverlauf. Die Seite der geprüften Anzeige
   selbst wird nicht gespeichert. Die App ist von der
   Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
   die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
 - Die App braucht nur die Berechtigung **Internet**.
-- Beim Start und beim Zurückkehren in die App fragt sie höchstens einmal pro Stunde die Datei
+- Bei Installation über Google Play übernimmt der Store die Updates. Bei anderen Installationen
+  fragt die App beim Start und beim Zurückkehren bei erfolgreichem Abruf höchstens einmal pro Stunde die Datei
   `https://tagcheck.info/app-version.json` ab, um dir eine neuere Version anzuzeigen. Dabei wird nichts übertragen; es fallen nur die üblichen
   Zugriffsprotokolle des Webservers an. Der Link „Herunterladen“ öffnet erst beim Antippen GitHub.
 - Links (Anzeige öffnen, Vergleichsangebote, Fotos rückwärts suchen, Datenschutz, Ko-fi) öffnen sich
@@ -313,10 +315,10 @@ Unterschiede zur Erweiterung:
 ## Rechtsgrundlage
 
 Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Das berechtigte Interesse
-liegt darin, Käufer vor Betrug zu warnen und den Dienst vor Missbrauch zu schützen. Gespeichert
-werden nur Prüfsummen und wenige Angaben, die für diesen Zweck nötig sind; Personen lassen sich
-daraus nicht ohne Weiteres erkennen. Rückmeldungen übermittelst du ausdrücklich selbst; das
-berechtigte Interesse liegt darin, Fehleinschätzungen zu erkennen und die Erkennung zu verbessern.
+liegt darin, Käufer und Verkäufer vor Betrug zu warnen und den Dienst vor Missbrauch zu schützen.
+Für den regulären Abgleich werden nur Prüfsummen und die oben genannten Angaben verwendet.
+Rückmeldungen übermittelst du ausdrücklich selbst. Sie helfen, Fehleinschätzungen und technische
+Probleme zu untersuchen und Verbesserungsvorschläge auszuwerten.
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
 Haken im Formular erteilst und jederzeit widerrufen kannst.
 

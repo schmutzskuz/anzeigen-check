@@ -264,9 +264,9 @@ form).
 
 The Android app “TagCheck” checks an ad that you send to it from the Kleinanzeigen app via
 **Share → TagCheck**, or whose link or number you paste. It uses the same rules and sends **the
-same data to the server as the extension**: only checksums and the few details listed above, no
-photos, texts or seller names. There is no account, no advertising, no tracking and no analytics or
-crash reporting service.
+same checksums and limited details as the extension** for regular comparisons. A snapshot is sent
+only when you explicitly report an assessment. With “Feedback & ideas”, you send your own message
+and category instead. There is no account, advertising, tracking, analytics or crash reporting service.
 
 Differences from the extension:
 
@@ -280,23 +280,23 @@ Differences from the extension:
 - The server is fixed (`api.tagcheck.info`). The app identifies itself there with the ID
   `android-app://info.tagcheck.app`.
 - The app stores the same data locally on the phone as the extension does in the browser (see
-  “What happens in your browser”). It also notes that you have seen the introduction. The page
+  “What happens in your browser”). It also records that you have seen the introduction and stores local history if enabled. The page
   of the checked ad itself is not stored. The app is
   excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
   uninstalling the app deletes all its data.
 - The app only needs the **Internet** permission.
-- On start and when you return to the app, it requests the file
-  `https://tagcheck.info/app-version.json` at most once per hour to tell you about a newer version. Nothing is transmitted; only the usual web server access
+- Google Play handles updates for Play installations. Other installations check
+  `https://tagcheck.info/app-version.json` on start or return, caching a successful check for an hour to tell you about a newer version. Nothing is transmitted; only the usual web server access
   logs arise. The “Download” link only opens GitHub when you tap it.
 - Links (open ad, comparison offers, reverse image search, privacy policy, Ko-fi) only open in the
   browser or the Kleinanzeigen app when you tap them; their privacy policies then apply.
 
 ## Legal basis
 
-Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buyers about fraud and
-to protect the service from abuse. Only checksums and a few details needed for this purpose are
-stored; individuals cannot readily be identified from them. You explicitly send feedback yourself;
-the legitimate interest is to detect wrong assessments and to improve the detection.
+Processing is based on Art. 6(1)(f) GDPR. The legitimate interest is to warn buyers and sellers
+about fraud and to protect the service from abuse. Regular comparisons use only checksums and the
+limited details described above. You explicitly send feedback to help review assessments,
+investigate technical problems and evaluate suggestions.
 The tester sign-up is based on your **consent** (Art. 6(1)(a) GDPR), which you give with the checkbox
 in the form and can withdraw at any time.
 

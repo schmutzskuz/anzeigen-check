@@ -1,0 +1,133 @@
+// Optional nach node build.mjs. Nur Testprofil, keine Verbindung zu echten Anzeigen oder Servern.
+'use strict';
+const H = require('./hilfe.cjs');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const assert = require('node:assert/strict');
+const firefox = process.env.TAGCHECK_FIREFOX;
+if (!firefox || !fs.existsSync(firefox)) H.ueberspringe('TAGCHECK_FIREFOX auf eine vorhandene Firefox-Datei setzen');
+const profil = H.tempOrdner('firefox');
+const paket = path.join(H.WURZEL, 'dist', 'store', 'firefox');
+const manifest = JSON.parse(fs.readFileSync(path.join(paket, 'manifest.json'), 'utf8'));
+const id = manifest.browser_specific_settings.gecko.id;
+const prefs = {
+  'network.proxy.type': 1, 'network.proxy.http': '127.0.0.1', 'network.proxy.http_port': 1,
+  'network.proxy.ssl': '127.0.0.1', 'network.proxy.ssl_port': 1, 'network.proxy.failover_direct': false,
+  'network.trr.mode': 5, 'network.dns.disablePrefetch': true, 'network.prefetch-next': false,
+  'network.captive-portal-service.enabled': false, 'network.connectivity-service.enabled': false,
+  'app.normandy.enabled': false, 'datareporting.healthreport.uploadEnabled': false,
+  'browser.shell.checkDefaultBrowser': false, 'browser.startup.page': 0,
+};
+fs.writeFileSync(path.join(profil, 'user.js'), Object.entries(prefs)
+  .map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n'));
+const prozess = spawn(firefox, ['-headless', '-no-remote', '-profile', profil, '--remote-debugging-port', '0', 'about:blank'],
+  { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+const warte = ms => new Promise(ok => setTimeout(ok, ms));
+const offen = new Map();
+let ws, nr = 0, n = 0;
+function befehl(method, params = {}) {
+  return new Promise((ok, nein) => {
+    const id = ++nr;
+    const timer = setTimeout(() => nein(Error('Zeitüberschreitung ' + method)), 18000);
+    offen.set(id, m => {
+      clearTimeout(timer);
+      if (m.error) nein(Error(method + ': ' + m.error + ' ' + m.message.slice(0, 170)));
+      else ok(m.result);
+    });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+}
+function pruefe(name, wert) {
+  assert.equal(wert, true, name);
+  console.log('ok', name);
+  n++;
+}
+
+async function start() {
+  const anzeige = 'https://www.kleinanzeigen.de/s-anzeige/test/1234567890-227-1916';
+  // Synthetische Anzeige mit kyrillischen Zeichen im Zahlungsbegriff (#72).
+  const html = `<!doctype html><title>Test</title><p id="viewad-ad-id-box">1234567890</p>
+    <h1 id="viewad-title">Test Konsole</h1><p id="viewad-price">100 €</p>
+    <p id="viewad-description-text">Nur per \u0420\u0430y\u0420\u0430l als Freund</p>`;
+  let netzfehler;
+  const basis = await new Promise((ok, nein) => {
+    const timer = setTimeout(() => nein(Error('Firefox-Start fehlgeschlagen')), 20000);
+    prozess.stderr.on('data', daten => {
+      const adresse = daten.toString().match(/ws:\/\/(?:127\.0\.0\.1|localhost):\d+/);
+      if (adresse) { clearTimeout(timer); ok(adresse[0]); }
+    });
+  });
+  ws = new WebSocket(basis + '/session');
+  await once(ws, 'open');
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.method === 'network.beforeRequestSent' && m.params.isBlocked) {
+      const { request, url } = m.params.request;
+      if (url === anzeige) {
+        befehl('network.provideResponse', { request, statusCode: 200,
+          headers: [{ name: 'Content-Type', value: { type: 'string', value: 'text/html; charset=utf-8' } }],
+          body: { type: 'string', value: html }
+        }).catch(e => { netzfehler = e; });
+      } else befehl('network.failRequest', { request }).catch(e => { netzfehler = e; });
+    }
+    if (m.id) { offen.get(m.id)?.(m); offen.delete(m.id); }
+  };
+  const sitzung = await befehl('session.new', { capabilities: {} });
+  console.log('Firefox', sitzung.capabilities.browserVersion);
+  const [{ context }] = (await befehl('browsingContext.getTree')).contexts;
+  const lade = url => befehl('browsingContext.navigate', { context, url, wait: 'complete' });
+  async function lies(expression) {
+    const r = await befehl('script.evaluate', { expression, target: { context }, awaitPromise: true });
+    if (r.type === 'exception') throw Error('Skriptfehler im Test: ' + r.exceptionDetails.text.slice(0, 120));
+    return r.result.value;
+  }
+  async function bis(test) {
+    for (let i = 0; i < 50; i++) {
+      if (await test()) return true;
+      await warte(150);
+    }
+    return false;
+  }
+  await befehl('session.subscribe', { events: ['network.beforeRequestSent'] });
+  await befehl('network.addIntercept', { phases: ['beforeRequestSent'], urlPatterns: [{ type: 'pattern', protocol: 'https' }, { type: 'pattern', protocol: 'http' }] });
+  const addon = await befehl('webExtension.install', { extensionData: { type: 'path', path: paket } });
+  pruefe('Store-Paket temporär geladen', addon.extension === id);
+  await lade(anzeige);
+  pruefe('Automatisches Panel', await bis(() => lies("!!document.querySelector('#ac-panel .ac-zahl')")));
+  pruefe('Zahlungshinweis und Score', await lies("document.querySelector('#ac-panel .ac-zahl').textContent === '69'"));
+  pruefe('Statuslogo und Teilen', await bis(() => lies(`document.querySelector('#ac-panel .ac-marke img')?.naturalWidth === 48
+    && !!document.querySelector('.teilaktion button')`)));
+  pruefe('Ein- und Ausklappen', await lies(`(() => {
+    const taste = document.querySelector('#ac-panel .ac-einklappen');
+    taste.click();
+    const zu = taste.getAttribute('aria-expanded') === 'false';
+    taste.click();
+    return zu && taste.getAttribute('aria-expanded') === 'true';
+  })()`));
+  const formular = "document.querySelector('#ac-panel .ac-melde-knoepfe [aria-expanded]').click()";
+  await lies(formular);
+  pruefe('Bewertungsformular geöffnet', await bis(() => lies("!!document.querySelector('#ac-panel .ac-melde-text')")));
+  await lies(formular);
+  pruefe('Ohne Absendung geschlossen', await bis(() => lies("!document.querySelector('#ac-panel .ac-melde-text')")));
+  await lies("document.querySelector('#viewad-description-text').textContent = 'Nur Abholung'");
+  pruefe('Automatische Neubewertung', await bis(() => lies("Number(document.querySelector('#ac-panel .ac-zahl').textContent) > 69")));
+  await lies("document.querySelector('.ac-optionen').click()");
+  pruefe('Einstellungsseite geöffnet', await bis(async () => {
+    const seiten = (await befehl('browsingContext.getTree')).contexts;
+    return seiten.some(c => c.url.startsWith('moz-extension://') && c.url.endsWith('/options/options.html'));
+  }));
+  if (netzfehler) throw netzfehler;
+  console.log(`${n} / ${n} bestanden`);
+}
+start().catch(e => {
+  console.error('FEHLER', e.message);
+  process.exitCode = 1;
+}).finally(async () => {
+  if (ws?.readyState === 1) {
+    await befehl('browser.close').catch(() => {});
+    ws.close();
+  }
+  if (prozess.exitCode === null) prozess.kill();
+});

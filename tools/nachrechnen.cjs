@@ -157,11 +157,15 @@ function nachrechnen(meldung) {
   const preis = snapshot.preis;
   const gemeldet = Array.isArray(meldung.reasons) ? meldung.reasons : [];
   const ausSnapshot = trefferAus(snapshot.treffer, gemeldet, AC.rules.PUNKTE, meldung.adId, AC.bildHash);
+  // Bei einer Foto-Preisgruppe fehlen die Einzelpreise. Keine Gegenanzeigen erfinden.
+  const fotoPreisAusMeldung = Number.isInteger(preis?.fotoMedian) && preis.fotoMedian > 0 && preis.fotoMedian <= 2_000_000_000
+    && Number.isInteger(preis.fotoAnzahl) && preis.fotoAnzahl >= AC.rules.GRENZEN.fotoPreisMin && preis.fotoAnzahl <= 100_000
+    ? { median: preis.fotoMedian, anzahl: preis.fotoAnzahl } : null;
   const suchPreis = preis && Number.isInteger(preis.median) && preis.anzahl > 0
     ? { median: preis.median, anzahl: preis.anzahl, kategorie: preis.kategorie ?? null, vonAnderen: preis.vonAnderen === true }
     : null;
   const mitTrefferListe = ausSnapshot && (ausSnapshot.imageMatches.length || ausSnapshot.textMatches.length || ausSnapshot.satzTreffer.length);
-  const treffer = suchPreis || mitTrefferListe
+  const treffer = fotoPreisAusMeldung || suchPreis || mitTrefferListe
     ? {
       imageMatches: ausSnapshot?.imageMatches ?? [], textMatches: ausSnapshot?.textMatches ?? [],
       satzTreffer: ausSnapshot?.satzTreffer ?? [], priceMedian: null, priceCount: 0, suchPreis,
@@ -170,7 +174,7 @@ function nachrechnen(meldung) {
   const jetzt = new Date(meldung.updatedAt ?? meldung.createdAt ?? Date.now());
   const ad = anzeigeAus(meldung.adId, snapshot);
   const ergebnis = AC.rules.bewerte(ad, {
-    jetzt, treffer, produktbild: snapshot.anzeige?.produktbild ?? null,
+    jetzt, treffer, fotoPreisAusMeldung, produktbild: snapshot.anzeige?.produktbild ?? null,
   });
   const gruende = [...ergebnis.gruende].map((g) => ({ id: g.id, punkte: g.punkte }));
   const abgedeckt = ausSnapshot?.arten ?? new Set();
@@ -185,7 +189,9 @@ function nachrechnen(meldung) {
       weggefallen: gemeldet.filter((g) => !jetztSet.has(schluessel(g))),
       neu: gruende.filter((g) => !vorherSet.has(schluessel(g))),
     },
-    nichtNachrechenbar: gemeldet.filter((g) => NICHT_NACHRECHENBAR.has(g.id) && !abgedeckt.has(g.id)).map((g) => g.id),
+    // Die zweite Variante von „gehacktes Konto“ braucht die damalige Verkäuferliste.
+    nichtNachrechenbar: gemeldet.filter((g) => (NICHT_NACHRECHENBAR.has(g.id) && !abgedeckt.has(g.id))
+      || (g.id === 'gehacktes-konto' && !jetztSet.has(schluessel(g)))).map((g) => g.id),
     mitTreffer: Boolean(ausSnapshot),
     ohneTreffer: !ausSnapshot && gemeldet.some((g) => FOTO_ARTEN.includes(g.id) || TEXT_ARTEN.includes(g.id)),
     trefferWeg: ausSnapshot ? trefferWegfall(snapshot.treffer, ad, gruende, AC) : [],

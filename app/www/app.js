@@ -25,7 +25,12 @@
   const UPDATE_ABSTAND_MS = 60 * 60 * 1000;
   // Rückfall, falls app-version.json keine erlaubte Adresse nennt: Übersicht der Releases
   const DOWNLOAD_URL = 'https://github.com/schmutzskuz/anzeigen-check/releases/latest';
-  const DOWNLOAD_ERLAUBT = /^https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\//;
+  // Ausschließlich die passende APK im eigenen Release zulassen, auch aus dem lokalen Cache.
+  function downloadZiel(stand) {
+    const version = stand.versionName;
+    const erwartet = `https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v${version}/tagcheck-${version}.apk`;
+    return stand.download === erwartet ? erwartet : DOWNLOAD_URL;
+  }
   const KONTAKT = 'mailto:info@tagcheck.info';
 
   const $ = (id) => document.getElementById(id);
@@ -843,7 +848,7 @@
         if (!d || !/^\d+\.\d+\.\d+$/.test(d.versionName ?? '') || !Number.isInteger(d.versionCode)) throw new Error(`Versionsdatei ungültig (HTTP ${antwort.status})`);
         stand = {
           zeit: Date.now(), versionName: d.versionName, versionCode: d.versionCode,
-          download: typeof d.download === 'string' && DOWNLOAD_ERLAUBT.test(d.download) ? d.download : DOWNLOAD_URL,
+          download: downloadZiel(d),
         };
         await AC.speicher.set({ updatePruefung: stand }).catch(() => {});
       } catch (fehler) {
@@ -851,10 +856,11 @@
         if (!stand?.versionName) return;
       }
     }
+    if (typeof stand.versionName !== 'string' || !/^\d+\.\d+\.\d+$/.test(stand.versionName) || !Number.isInteger(stand.versionCode)) return;
     const neuer = Number.isInteger(eigenerCode) ? stand.versionCode > eigenerCode : istNeuer(stand.versionName, eigeneVersion);
     if (!neuer || !istNeuer(stand.versionName, eigeneVersion)) return;
     updateVersion = stand.versionName;
-    $('update-link').setAttribute('href', stand.download);
+    $('update-link').setAttribute('href', downloadZiel(stand));
     $('update-text').textContent = t('updateVerfuegbar', stand.versionName);
     $('update-hinweis').hidden = false;
   }

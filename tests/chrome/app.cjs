@@ -77,7 +77,7 @@ const ERSATZ = `(() => {
     if (window.__teilenGesperrt) throw new Error('Testfehler');
     window.__ausgehend.push(daten);
   };
-  const app = { getInfo: async () => ({ version: '0.1.0', build: '2' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
+  const app = { getInfo: async () => window.testInfo ?? ({ version: '0.1.0', build: '2' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
   const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
   let echt;
   Object.defineProperty(window, 'capacitorExports', { configurable: true, get: () => echt, set: (wert) => {
@@ -243,6 +243,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await zurueckInApp();
     await warte(800);
     pruefe('Update: veralteter Stand wird beim Zurückkehren neu abgerufen', updateAbrufe() === 2 && await werte(s, "!document.getElementById('update-hinweis').hidden"), updateAbrufe());
+    await werte(s, "AnzeigenCheck.speicher.set({updatePruefung: {zeit: Date.now(), versionName: '9.9.0', versionCode: 99, download: 'https://example.invalid/alt.apk'}})");
+    await zurueckInApp();
+    await warte(400);
+    pruefe('Update: auch beim Lesen aus dem Speicher nur das eigene Release', await werte(s,
+      "document.getElementById('update-link').href === 'https://github.com/schmutzskuz/anzeigen-check/releases/latest'"));
     // Installation aus dem Play Store (com.android.vending): kein Hinweis, kein Abruf der Versionsdatei;
     // andere Installer (Browser/Dateimanager) und "unbekannt" bleiben wie bisher
     await werte(s, "window.__installer = 'com.android.vending'; document.getElementById('update-hinweis').hidden = false; AnzeigenCheck.speicher.set({ updatePruefung: { zeit: Date.now() - 2 * 3600 * 1000, versionName: '9.9.0', versionCode: 99, download: 'https://github.com/schmutzskuz/anzeigen-check/releases/latest' } }).then(() => 'ok')");
@@ -763,6 +768,26 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await bestaetige();
     pruefe('Verlauf: Deaktivieren löscht alle Einträge sofort', await werte(s,
       "AnzeigenCheck.speicher.get(null).then(w => !w.anzeigenVerlauf && !w.verlaufAktiv && !document.querySelector('#verlauf-aktiv').checked)"));
+    // Profil aus 1.7.1 nachbilden. Weder Android-Installation noch echter Netzwerkabruf.
+    const aktuell = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'website/app-version.json'), 'utf8'));
+    await werte(s, `AnzeigenCheck.speicher.set({ neuGesehen:'1.7.1', einfuehrungGesehen:true, teilen:false,
+      darstellung:'dunkel', sprache:'en', updatePruefung:{... ${JSON.stringify(aktuell)}, zeit:Date.now()} })`);
+    const info = async (version, build) => {
+      const { identifier } = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+        source: `window.testInfo = ${JSON.stringify({ version, build: String(build) })}`,
+      }, s);
+      await cdp('Page.reload', {}, s);
+      await warte(1400);
+      await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier }, s);
+    };
+    await info('1.7.1', 13);
+    pruefe('Simulierter APK-Stand 1.7.1 erhält genauen Download aus dem Build', await werte(s,
+      `!document.getElementById('update-hinweis').hidden && document.getElementById('update-link').href === ${JSON.stringify(aktuell.download)}`));
+    await werte(s, "AnzeigenCheck.speicher.set({neuGesehen:'1.7.1'})");
+    await info(aktuell.versionName, aktuell.versionCode);
+    pruefe('Simulierter Versionswechsel: Neuigkeiten, kein veralteter Hinweis und Verlauf aus', await werte(s,
+      `AnzeigenCheck.speicher.get(null).then(w => w.sprache === 'en' && w.darstellung === 'dunkel' && w.teilen === false &&
+        !w.verlaufAktiv && !w.anzeigenVerlauf && document.getElementById('update-hinweis').hidden && !document.getElementById('neu-fenster').hidden)`));
     pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
   } catch (fehler) {
     console.log('ABBRUCH', fehler.stack);

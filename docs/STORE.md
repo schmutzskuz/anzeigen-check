@@ -38,10 +38,12 @@ TagCheck warnt vor Betrug auf Kleinanzeigen. Öffne eine Anzeige auf kleinanzeig
 
 Was TagCheck prüft:
 • Preis: vergleicht automatisch mit ähnlichen Angeboten und warnt, wenn der Preis deutlich unter dem Marktpreis liegt – bei Neuware strenger, bei Defektem oder „für Bastler“ gar nicht.
-• Fotos: findet gleiche Fotos bei anderen Verkäufern (geklaute Bilder) und erkennt reine Herstellerfotos.
+• Fotos: weist auf ähnliche Bilder bei anderen Verkäufern und mögliche Herstellerfotos hin. Eine Ähnlichkeit beweist keine Kopie.
 • Text: Kontaktdaten im Text, Vorkasse, „Freunde und Familie“, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen, Textbausteine, die auch andere Verkäufer nutzen, und eine zurückgehaltene Abholadresse mit Versand als Alternative.
 • Verkäufer: sehr junge Konten, fehlende Bewertungen, allgemeine Namen wie „Privat“, möglicherweise gehackte Konten und neue Konten mit mehreren teuren Geräten.
 • Entlastend: lange online, gesenkter Preis, viele eigene Fotos, etablierte Verkäufer, Abholung mit „Sicher bezahlen“.
+
+Du kannst im Erweiterungsmenü einzelne Chatnachrichten beim Kaufen oder Verkaufen anhand fester Regeln prüfen. TagCheck liest keine Chats mit und speichert oder überträgt den eingegebenen Text nicht. Eine Kurzfassung des Ergebnisses kannst du kopieren. „Feedback & Ideen“ sendet nur nach deinem Klick die Kategorie und deine Nachricht an TagCheck, unabhängig von einer Anzeige. Speicherung für höchstens 180 Tage.
 
 Unter jedem Foto: Rückwärts-Bildersuche bei Google Lens, TinEye und Bing mit einem Klick.
 
@@ -57,10 +59,12 @@ TagCheck warns about scams on Kleinanzeigen. Open a listing on kleinanzeigen.de 
 
 What TagCheck checks:
 • Price: automatically compares with similar offers and warns if the price is well below the market price – stricter for new items, not at all for broken items or "for tinkerers".
-• Photos: finds identical photos used by other sellers (stolen images) and recognises plain manufacturer shots.
+• Photos: flags similar photos in other sellers’ listings and possible manufacturer shots. Similarity alone does not prove a copy.
 • Text: contact details in the text, payment in advance, "friends and family", time pressure, sob stories, machine translation, text passages also used by other sellers, and a withheld pickup address with shipping as an alternative.
 • Seller: very new accounts, missing ratings, generic names such as "Privat", possibly hacked accounts and new accounts with several expensive devices.
 • In favour: online for a long time, reduced price, many own photos, established sellers, pickup with "Sicher bezahlen" (secure payment).
+
+Paste an individual message into the extension menu to check it for common scam patterns when buying or selling. TagCheck does not monitor chats, store the message or send it to a server. You can copy a short summary. “Feedback & ideas” sends only the category and message you submit to TagCheck, independently of any listing. Messages are kept for up to 180 days.
 
 Below every photo: reverse image search on Google Lens, TinEye and Bing with one click.
 
@@ -97,7 +101,7 @@ The extension's single purpose is to check listings on kleinanzeigen.de. It need
 
 **Hostberechtigung https://img.kleinanzeigen.de/***
 ```
-Loads the photos of the opened listing and the preview photos of similar listings from Kleinanzeigen's image server to calculate perceptual hashes in the browser. This detects photos stolen from other listings. The photos themselves are never transmitted.
+Loads the photos of the opened listing and the preview photos of similar listings from Kleinanzeigen's image server to calculate perceptual hashes in the browser. This can identify similar photos across listings. The photos themselves are never transmitted.
 ```
 
 **Remote-Code:** Nein. Die Erweiterung lädt und führt keinen fremden Code aus; der Server
@@ -107,7 +111,7 @@ liefert nur Daten (JSON).
 
 **Einzelzweck (Single purpose):**
 ```
-TagCheck checks a classified ad opened on kleinanzeigen.de for typical signs of fraud (price far below the market, photos used by other sellers, suspicious text, risky seller profiles) and shows the result as a traffic light with reasons in a panel on that page.
+TagCheck helps users spot signs of fraud on Kleinanzeigen. It checks the listing the user opens, explains the score on that page and can check individual messages pasted into the popup locally.
 ```
 
 **Welche Nutzerdaten werden erhoben?** Ankreuzen:
@@ -117,8 +121,11 @@ TagCheck checks a classified ad opened on kleinanzeigen.de for typical signs of 
 - **Webprotokoll** – die Nummer der geöffneten Kleinanzeigen-Anzeige wird für den Abgleich
   übertragen.
 
-Nicht ankreuzen: personenbezogene Daten, Gesundheit, Finanzen, Authentifizierung, persönliche
-Kommunikation, Standort (die PLZ-Ziffern gehören zur Anzeige, nicht zum Nutzer), Nutzeraktivität.
+**Vor Einreichung von 2.0 prüfen** – Beide freiwilligen Freitextwege in den Angaben zur Datennutzung
+berücksichtigen. Bei einer Anzeigenrückmeldung gehen auch die Momentaufnahme und gegebenenfalls
+ein Kommentar an TagCheck. Bei „Feedback & Ideen“ sind es ausschließlich Kategorie und Nachricht.
+Die Einordnung dieser Nachrichten im aktuellen Portal insbesondere unter persönlicher Kommunikation
+prüfen. Die lokale Chatprüfung sendet keine Chattexte. Die PLZ-Ziffern beziehen sich auf die Anzeige.
 
 **Bestätigungen** – alle drei ankreuzen:
 - Ich verkaufe oder übertrage keine Nutzerdaten an Dritte, außer in den zulässigen Fällen.
@@ -131,7 +138,7 @@ Kommunikation, Standort (die PLZ-Ziffern gehören zur Anzeige, nicht zum Nutzer)
 
 Falls ein Freitext zur Datennutzung verlangt wird:
 ```
-Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" at the top of a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums, numbers of listings with identical photos or texts; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
+Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" at the top of a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums, numbers of listings with identical photos or texts; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. The separate Feedback & ideas form sends only the category and message submitted by the user, retained for up to 180 days. A daily salted limit prevents spam. Pasted chat text is processed locally and never attached to feedback. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
 ```
 
 ## Datenerhebung bei Firefox (AMO)
@@ -145,7 +152,13 @@ Firefox fragt die Datenerhebung nicht im Formular ab, sondern liest sie aus dem 
   Anzeigen mit gleichem Foto oder Text)
 
 Beide stehen unter `required`, weil die Store-Fassung den Server fest eingebaut hat. Firefox zeigt
-sie bei der Installation an. Mindestversion ist deshalb Firefox 140.
+sie bei der Installation an. Mindestversionen sind Firefox 140 und Firefox für Android 142.
+
+Vor dem Upload die Einordnung der freiwilligen Freitexte nach den
+[Mozilla-Vorgaben](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)
+klären. Die beiden bisherigen Einträge beschreiben Anzeigeninhalte und Browseraktivität.
+Sie sind keine Bestätigung der Einstufung der neuen Nachrichten. Falls eine zusätzliche
+Einwilligung nötig ist, vor der Einreichung separat freigeben, umsetzen und testen.
 
 Wird bei AMO eine Anmerkung für die Prüfer abgefragt:
 ```

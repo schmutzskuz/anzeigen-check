@@ -235,8 +235,24 @@ UMGEBUNG.starte().then(async (pfade) => {
   const migration = require('node:fs').readFileSync(HILFE.WURZEL + '/backend/migrations/1.12.0-ideen.sql', 'utf8');
   ok('Migration und Neuinstallation identisch', require('node:fs').readFileSync(HILFE.WURZEL + '/backend/schema.sql', 'utf8')
     .replaceAll('\r', '').includes(migration.replaceAll('\r', '').trim()));
+  // Stand vor 1.12.0 mit vorhandenen Anzeigen und den bisherigen Meldungen.
+  sql("INSERT INTO ads (platform,ad_id,seller_hash) VALUES ('kleinanzeigen','3999999999',REPEAT('b',64));"
+    + "INSERT INTO ad_images (ad_ref,position,dhash) VALUES (LAST_INSERT_ID(),0,17)");
+  const bestand = () => sql('SELECT * FROM ads ORDER BY id; SELECT * FROM ad_images ORDER BY id; SELECT * FROM feedback ORDER BY id');
+  const bestandVorMigration = bestand();
+  ok('Fehlende Ideen-Tabelle für das Deployment erkennbar', (await req('action=health', { origin: null })).s === 500);
   sql(migration);
   sql(migration);
+  ok('Migration wiederholbar, Anzeigen, Fotos und Meldungen unverändert', bestand() === bestandVorMigration);
+  ok('Nach Migration einsatzbereit', (await req('action=health', { origin: null })).s === 200);
+  sql('ALTER TABLE general_feedback DROP INDEX uq_daily_slot');
+  sql(migration);
+  ok('Unvollständige Bestandstabelle ohne Spam-Schutz stoppt die Freigabe',
+    (await req('action=health', { origin: null })).s === 500);
+  sql('ALTER TABLE general_feedback ADD UNIQUE KEY uq_daily_slot (daily_slot)');
+  ok('Alte Bewertungsrückmeldung nach Migration weiterhin aktualisierbar',
+    (await sende(meldung({ adId: '3700000001', verdict: 'passt' }))).s === 200 &&
+    sql("SELECT verdict FROM feedback WHERE ad_id='3700000001'") === 'passt' && sql('SELECT COUNT(*) FROM feedback') === anzahl);
   const idee = (inhalt, origin = O, type) => req('action=idee', { method: 'POST', origin, type, body: JSON.stringify(inhalt) });
   const beispiel = { kategorie: 'idee', nachricht: 'Mehr <b>Kontrast</b>!' };
   for (const extra of [{ kategorie: 'spam' }, { nachricht: '   ' }, { nachricht: '\u200b' }, { nachricht: [] },
@@ -253,6 +269,8 @@ UMGEBUNG.starte().then(async (pfade) => {
     ok('Idee: ' + kategorie, ergebnis.s === 200 && ergebnis.j?.data?.gespeichert === true, ergebnis.t);
   }
   ok('Idee: 1000 Zeichen aus Android', (await idee({ ...beispiel, nachricht: 'ü'.repeat(1000) }, 'android-app://info.tagcheck.app')).s === 200);
+  sql(migration);
+  ok('Wiederholung erhält vorhandene Ideen', sql('SELECT COUNT(*) FROM general_feedback') === '5');
   ok('Tageslimit unabhängig von Bewertungsmeldungen', (await idee(beispiel)).s === 429 && sql('SELECT COUNT(*) FROM feedback') === anzahl);
   const leseIdeen = (origin, schluessel, nach = '0') => req('action=ideen&nach=' + nach, { origin, kopf: { 'X-TagCheck-Schluessel': schluessel } });
   ok('Ideen geschützt', (await leseIdeen(null, 'falsch')).s === 403 && (await leseIdeen(O, UMGEBUNG.FEEDBACK_KEY)).s === 403);

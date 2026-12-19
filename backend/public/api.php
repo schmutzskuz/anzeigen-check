@@ -168,7 +168,16 @@ try {
             $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
             $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
             $pdo->query('SELECT status, note FROM feedback LIMIT 1');
-            $pdo->query('SELECT category, message, created_utc, daily_slot FROM general_feedback LIMIT 1');
+            $pdo->query('SELECT id, category, message, created_utc, daily_slot FROM general_feedback LIMIT 0');
+            // IF NOT EXISTS repariert keine alte Tabelle. Ohne eindeutige Tagesplätze
+            // würde das Limit für allgemeines Feedback auch bei gültigen Spalten ausfallen.
+            $tagesindex = $pdo->query("SELECT 1 FROM information_schema.STATISTICS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'general_feedback' AND NON_UNIQUE = 0
+                GROUP BY INDEX_NAME HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'daily_slot'
+                    AND MAX(SUB_PART) IS NULL LIMIT 1");
+            if (!$tagesindex->fetchColumn()) {
+                fehler(500, 'Datenbankfehler – Index für allgemeines Feedback fehlt');
+            }
             $pdo->query('SELECT 1 FROM testers LIMIT 1');
         }
     } catch (PDOException $e) {

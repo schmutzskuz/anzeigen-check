@@ -55,12 +55,14 @@ So geht's: In der Kleinanzeigen-App die Anzeige öffnen, auf „Teilen“ tippen
 
 Was TagCheck prüft:
 • Preis: Vergleich mit ähnlichen Angeboten – Warnung, wenn der Preis deutlich unter dem Marktpreis liegt (bei Neuware strenger, bei Defektem oder „für Bastler“ nicht).
-• Fotos: gleiche Fotos bei anderen Verkäufern (geklaute Bilder) und reine Herstellerfotos.
+• Fotos: ähnliche Fotos bei anderen Verkäufern und mögliche Herstellerbilder. Eine Ähnlichkeit beweist keine Kopie.
 • Text: Kontaktdaten im Text, Vorkasse, „Freunde und Familie“, Zeitdruck, Mitleidsgeschichten, maschinelle Übersetzungen, Textbausteine, die auch andere Verkäufer nutzen, zurückgehaltene Abholadresse mit Versand als Alternative.
 • Verkäufer: sehr junge Konten, fehlende Bewertungen, allgemeine Namen wie „Privat“, möglicherweise gehackte Konten, neue Konten mit mehreren teuren Geräten.
 • Entlastend: lange online, gesenkter Preis, viele eigene Fotos, etablierte Verkäufer, Abholung mit „Sicher bezahlen“.
 
 Zu jedem Grund gibt es, wenn möglich, einen Link zur Anzeige, die denselben Text oder dasselbe Foto nutzt, und unter den Fotos die Rückwärts-Bildersuche (Google Lens, TinEye, Bing). Bei Gelb und Rot sagt dir „Was jetzt?“ in wenigen Sätzen, wie du dich schützt.
+
+Prüfe einzelne Chatnachrichten beim Kaufen oder Verkaufen anhand fester Regeln auf deinem Gerät. TagCheck liest keine Chats mit und speichert den Text nicht. Du kannst eine Kurzfassung des Ergebnisses teilen. Der freiwillige Verlauf speichert bis zu 50 Anzeigenprüfungen für 30 Tage auf deinem Gerät. Unter „Feedback & Ideen“ kannst du unabhängig von einer Anzeige eine Kategorie und eine eigene Nachricht schicken. Sie wird höchstens 180 Tage gespeichert.
 
 Link aus dem Chat prüfen: Schreibt dir jemand „Zahlung erhalten – hier bestätigen“ mit einem Link? Teile die Nachricht an TagCheck oder füge sie ein. TagCheck zeigt sofort, ob die Adresse wirklich zu Kleinanzeigen gehört, nur so aussieht oder ein Kurzlink mit unbekanntem Ziel ist – ohne den Link zu öffnen und ohne etwas zu senden.
 
@@ -82,12 +84,14 @@ How it works: open the listing in the Kleinanzeigen app, tap “Share” and cho
 
 What TagCheck checks:
 • Price: compares with similar offers and warns if the price is well below the market price (stricter for new items, not for broken items or “for tinkerers”).
-• Photos: identical photos used by other sellers (stolen images) and plain manufacturer shots.
+• Photos: similar photos used by other sellers and possible manufacturer shots. Similarity alone does not prove a copy.
 • Text: contact details in the text, payment in advance, “friends and family”, time pressure, sob stories, machine translation, text passages also used by other sellers, a withheld pickup address with shipping as an alternative.
 • Seller: very new accounts, missing ratings, generic names such as “Privat”, possibly hacked accounts, new accounts with several expensive devices.
 • In favour: online for a long time, reduced price, many own photos, established sellers, pickup with “Sicher bezahlen” (secure payment).
 
 Where possible, each reason links to the listing that uses the same text or photo, and below the photos there is a reverse image search (Google Lens, TinEye, Bing). For yellow and red, “What now?” tells you in a few sentences how to protect yourself.
+
+Check individual messages for common scam patterns on your device when buying or selling. TagCheck never monitors chats or stores the text. Share a short summary or enable optional on-device history for up to 50 listings over 30 days. “Feedback & ideas” lets you submit a category and a message without checking a listing. Messages are kept for up to 180 days.
 
 Check a link from the chat: someone writes “Payment received – confirm here” and sends a link? Share the message with TagCheck or paste it. TagCheck instantly shows whether the address really belongs to Kleinanzeigen, only looks like it, or is a short link with an unknown destination – without opening the link and without sending anything.
 
@@ -150,25 +154,36 @@ Kalender, Gesundheit, Finanzen, Browserverlauf, Absturzprotokolle, Diagnosedaten
    - Was: Prüfsummen (Hashes) zu Fotos, Titel, Beschreibung und einzelnen Sätzen einer geprüften Anzeige,
      dazu Anzeigennummer, Preis, Kategorie, die ersten zwei Ziffern der Postleitzahl und ein Hash des
      Verkäufers. Ohne Klartext von Fotos, Texten oder Verkäufernamen.
-   - Erhoben: ja (nur wenn „Anonyme Hashes teilen“ an ist, Voreinstellung). Mit der Einstellung aus
-     verwendet der Server die Angaben nur für den Vergleich und speichert nichts.
+   - Auch bei ausgeschaltetem „Anonyme Hashes teilen“ findet die Übertragung zum Vergleich statt.
+     Nur die Speicherung für künftige Vergleiche ist abschaltbar. Den Abgleich und die Speicheroption
+     bei der Deklaration getrennt betrachten.
    - Weitergegeben: **nein**.
    - Verarbeitung: nicht nur kurzzeitig im Speicher (wird gespeichert).
-   - **Optional**: ja, Nutzer können es abschalten (Einstellungen → „Anonyme Hashes teilen“).
+   - Vor der Einreichung prüfen, ob der reguläre Serververgleich als erforderlich anzugeben ist.
+     Das Abschalten der Speicherung unterbindet die Übertragung nicht.
    - Zweck: **App-Funktionen** und **Betrugsprävention, Sicherheit und Einhaltung von Vorschriften**.
 2. **App-Aktivität → Sonstige von Nutzern erstellte Inhalte** (*Other user-generated content*)
    - Was: nur wenn der Nutzer selbst „Passt“ oder „Falsch bewertet“ wählt: Auswahl, optionaler Kommentar
      (bis 300 Zeichen), Momentaufnahme der geprüften Anzeige (Titel, Beschreibung, Preis, Kategorie,
      Foto-Prüfsummen, Angaben zum Konto des Verkäufers ohne Namen) und die **Nummern der Gegen-Anzeigen**
      zu gleichen Fotos, Texten und Sätzen (öffentliche Anzeigennummern, keine Personenangaben).
+   - Separat „Feedback & Ideen“ mit Kategorie und bis zu 1.000 Zeichen Freitext, ohne Zuordnung zur
+     Anzeige und ohne automatische Beigaben. Zweck ist die Auswertung von Vorschlägen und Problemen.
+     Löschung innerhalb von 180 Tagen ab Eingang. Die Anzeigenrückmeldung läuft ab der letzten Änderung.
    - Erhoben: ja. Weitergegeben: **nein**. **Optional**: ja (nur auf Knopfdruck).
    - Zweck: **App-Funktionen** (Fehleinschätzungen finden und die Regeln verbessern).
 3. **Geräte- oder andere IDs** (*Device or other IDs*)
    - Was: ein Hash aus der IP-Adresse und einem geheimen Zusatzwert (nie die IP-Adresse selbst), nur für
-     das Anfragelimit, Marktpreis-Meldungen und Rückmeldungen. Wer vorsichtig sein will, setzt diesen
+     das Anfragelimit, Marktpreis-Meldungen und Rückmeldungen. Für Ideen zusätzlich
+     ein tagesgebundener Sperrwert bis zur nächsten Bereinigung nach Tageswechsel. Wer vorsichtig sein will, setzt diesen
      Haken, weil Google IP-Daten unter Umständen als Kennung wertet.
    - Erhoben: ja. Weitergegeben: **nein**. **Nicht optional** (technisch nötig).
    - Zweck: **Betrugsprävention, Sicherheit und Einhaltung von Vorschriften**.
+
+Vor dem Upload mit dem [aktuellen Datensicherheitsformular](https://support.google.com/googleplay/android-developer/answer/10787469)
+abgleichen. Lokale Chatprüfung, freiwilliger Verlauf und selbst ausgelöste Weitergabe einer
+Kurzfassung an eine gewählte App sind getrennte Vorgänge. Chattexte und Verlauf werden weder an
+TagCheck übertragen noch automatisch der Zusammenfassung beigefügt.
 
 Nicht anzugeben, weil nur auf dem Handy: Einstellungen, Zwischenspeicher der Prüfergebnisse (IndexedDB,
 nicht in der Android-Datensicherung). Die E-Mail-Adresse für den Play-Store-Test wird über die Webseite

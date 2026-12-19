@@ -78,6 +78,47 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
   const foto = (distanz, art = 'foto-fremder-verkaeufer', adId = '3500000001') => ({ fotos: [{ adId, distanz, art }], texte: [] });
   const fotoGrund = [{ id: 'foto-fremder-verkaeufer', punkte: 35 }];
   const hat = (r, id) => r.gruende.some((g) => g.id === id);
+  // #68: Der Foto-Median hatte Vorrang vor der Titelsuche. Gespeichert sind nur Summen.
+  const fotoPreis = (fotoMedian, fotoAnzahl, median = 50000) => {
+    const test = basis(20000, { fotos: [], texte: [] }, []);
+    test.snapshot.preis = { median, anzahl: 9, fotoMedian, fotoAnzahl };
+    return nachrechnen(test);
+  };
+  pruefe('Foto-Median unterdrückt unpassenden Titelalarm und Folgeabzug',
+    fotoPreis(20000, 22).gruende.map(g => g.id), []);
+  pruefe('Foto-Median auch ohne Titelvergleich', hat(fotoPreis(50000, 3, null), 'preis-auffaellig'), true);
+  for (const [cent, anzahl] of [[20000, 2], [null, 8], [0, 3], [20000, 3.5], [20000, '3']]) {
+    pruefe('Ungültiger Foto-Vergleich verdrängt Titelsuche nicht', hat(fotoPreis(cent, anzahl), 'preis-auffaellig'), true);
+  }
+  const gruppe = basis(20000, {
+    fotos: [1, 2, 3].map(n => ({ adId: String(3500000000 + n), art: 'herstellerfoto', distanz: 0 })),
+    texte: [{ adId: '3500000005', art: 'text-fremder-verkaeufer' }],
+  }, []);
+  Object.assign(gruppe.snapshot.anzeige, { beschreibung: 'Zahlung per PayPal Freunde', zustand: 'neu', bilderAnzahl: 4 });
+  gruppe.snapshot.preis = { median: 36000, anzahl: 8, fotoMedian: 20000, fotoAnzahl: 22 };
+  pruefe('Foto-Preisgruppe: nur Fremdtext, Zahlungsart und Herstellerfoto', nachrechnen(gruppe).vertrauen, 50);
+  gruppe.reasons = [{ id: 'gehacktes-konto', punkte: 20 }];
+  pruefe('Fehlende Verkäuferliste bei Kontowarnung kenntlich machen', nachrechnen(gruppe).nichtNachrechenbar, ['gehacktes-konto']);
+  gruppe.snapshot.preis.fotoMedian = 48000;
+  pruefe('Kontowarnung aus dem Preis bleibt nachrechenbar', nachrechnen(gruppe).nichtNachrechenbar, []);
+  // #72: rein synthetische Zahlungsvarianten. Keine Verkäufer- oder Anzeigendaten.
+  const zahlung = beschreibung => {
+    const test = basis(15000, null, []);
+    Object.assign(test.snapshot.anzeige, { beschreibung, bilderAnzahl: 8, abzeichen: [] });
+    return nachrechnen(test);
+  };
+  for (const text of ['Versand per РауРаl als Freund.', 'Bitte per PayPal als Freund bezahlen.',
+    'Zahlung via PаyРаl als Freunde', 'Mit РауРаl Freunde', 'per PAYPAL als Freund!']) {
+    const ergebnis = zahlung(text);
+    pruefe('Zahlung ohne Käuferschutz erkannt und gedeckelt', [ergebnis.vertrauen,
+      ergebnis.gruende.filter(g => g.id === 'freunde-familie').map(g => g.punkte)], [69, [20]]);
+  }
+  for (const text of ['Bitte nicht per РауРаl als Freund.', 'PayPal als Freund ist nicht möglich.',
+    'Kein PayPal als Freund', 'PayPal als Freund ausgeschlossen', 'Versand per PayPal mit Käuferschutz.',
+    'Ein Freund bezahlt per PayPal.', 'Bei PayPal als Freund hinzufügen.', 'Versand per PayPal als Freundschaftsdienst.',
+    'Versand per РауРаl', 'Spaß für Freunde und Familie']) {
+    pruefe('Keine Anforderung der Freunde-Zahlung', hat(zahlung(text), 'freunde-familie'), false);
+  }
   const teuer = nachrechnen(basis(849000, foto(null), fotoGrund));
   pruefe('Treffer: teurer Artikel, Abstand unbekannt → Foto zählt', [hat(teuer, 'foto-fremder-verkaeufer'), teuer.trefferWeg], [true, []]);
   pruefe('Treffer: 85 €, Abstand 8 → Foto zählt', hat(nachrechnen(basis(8500, foto(8), fotoGrund)), 'foto-fremder-verkaeufer'), true);

@@ -212,7 +212,10 @@
   const FREUNDE_FAMILIE = [
     /(?<!für\s(?:die\s|deine\s|eure\s|ihre\s|alle\s|alle\sihre\s)?)freunde\s*(?:und|&|\+|u\.)\s*familie/gi,
     /friends?\s*(?:and|&|\+|n)\s*family/gi,
-    /pay\s?pal[\s-]*freunde/gi,
+    // Nur im Zahlungsbegriff auch kyrillische Doppelgänger von p, a und y erkennen.
+    // „als Freund“ nur mit Zahlungsbezug, damit das Hinzufügen eines Kontakts nicht zählt.
+    /[p\u0440][a\u0430][y\u0443]\s?[p\u0440][a\u0430]l[\s-]*freunde/giu,
+    /(?<=(?:\bper|\bmit|\bvia|(?<!\p{L})über|\bzahlung|\bbezahlen)\s)[p\u0440][a\u0430][y\u0443]\s?[p\u0440][a\u0430]l\s+als\s+freunde?(?![\p{L}\d])/giu,
     /(?<![\p{L}\d])f\s?(?:&|\+|u\.)\s?f(?![\p{L}\d])/giu,
     /\bper\s+freunde\b/gi,
   ];
@@ -524,7 +527,7 @@
   /**
    * @param {boolean|null} [optionen.produktbild] Das einzige Foto ist ein Produktbild (einfarbiger Rand)
    */
-  function bewerte(ad, { jetzt = new Date(), treffer = null, produktbild = null } = {}) {
+  function bewerte(ad, { jetzt = new Date(), treffer = null, produktbild = null, fotoPreisAusMeldung = null } = {}) {
     const gruende = [];
     // anzeigen: Gegen-Anzeigen eines Foto-, Text- oder Satz-Treffers (für Links und Rückmeldungen)
     const regel = (id, punkte, text, anzeigen) => gruende.push(anzeigen?.length ? { id, punkte, text, anzeigen } : { id, punkte, text });
@@ -591,7 +594,7 @@
         t('vieleAnzeigenPrivat'));
     }
 
-    const preisBasis = treffer ? bewerteTreffer(ad, treffer, regel) : null;
+    const preisBasis = treffer ? bewerteTreffer(ad, treffer, regel, fotoPreisAusMeldung) : null;
     const liste = treffer?.verkaeuferListe ? bewerteVerkaeufer(ad, treffer.verkaeuferListe, jetzt, regel) : null;
     const ploetzlich = liste?.ploetzlich === true;
 
@@ -954,7 +957,7 @@
    * Regeln, die Vergleichsdaten aus Datenbank oder Suche brauchen.
    * @returns {{art:'foto'|'suche'|'datenbank', median:number, anzahl:number}|null} Basis des Preisvergleichs
    */
-  function bewerteTreffer(ad, trefferRoh, regel) {
+  function bewerteTreffer(ad, trefferRoh, regel, fotoPreisAusMeldung) {
     // Günstige Artikel: strengere Foto-Grenze (Abstand unbekannt = Treffer bleibt). Treffer, die das
     // Backend als "simple" markiert (gleich nur wegen einfacher Bildstruktur, Abstand über 6), zählen nie.
     const billig = ad.preisCent > 0 && ad.preisCent < GRENZEN.billigFotoUnterCent;
@@ -995,7 +998,8 @@
     // Preisvergleich: Anzeigen mit gleichem Foto haben Vorrang (gleiches Produkt, auch bei
     // Editionen), sonst Suche und Datenbank über den Titel; zählt höchstens einmal
     let preisBasis = null;
-    const fotoGruppe = fotoPreise(ad, treffer);
+    // Nur die lokale Nachberechnung hat statt der Einzelpreise den damaligen Foto-Median.
+    const fotoGruppe = fotoPreisAusMeldung ?? fotoPreise(ad, treffer);
     // Defekte Ware, für Bastler oder als Ersatzteil ist zu Recht billig: kein Preisalarm
     const preisPruefbar = ad.preisCent > 0 && ad.preisTyp !== 'zu_verschenken' && !istDefekt(ad);
     if (preisPruefbar && fotoGruppe?.anzahl >= GRENZEN.fotoPreisMin) {
