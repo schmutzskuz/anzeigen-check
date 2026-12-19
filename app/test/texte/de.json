@@ -1,4 +1,40 @@
 {
+  "ocrDiagnose": {
+    "message": "Lokale Diagnose"
+  },
+  "ocrBilder": {
+    "message": "Importierte Bilder"
+  },
+  "ocrBeitraege": {
+    "message": "Nachrichten"
+  },
+  "ocrSystemteile": {
+    "message": "System- und Metadatenblöcke"
+  },
+  "ocrUnklar": {
+    "message": "Unklare Absender"
+  },
+  "ocrLesefehler": {
+    "message": "Unsichere OCR-Texte"
+  },
+  "ocrGeprueft": {
+    "message": "Zur Analyse ausgewählt"
+  },
+  "ocrAntwortbezug": {
+    "message": "Antwort auf Schutzvorschlag"
+  },
+  "ocrBerechnet": {
+    "message": "Zahlungshinweis berechnet"
+  },
+  "ocrGerendert": {
+    "message": "Zahlungshinweis sichtbar"
+  },
+  "ocrJa": {
+    "message": "Ja"
+  },
+  "ocrNein": {
+    "message": "Nein"
+  },
   "ocrSchonDa": {
     "message": "Dieses Bild ist bereits im Chat enthalten."
   },

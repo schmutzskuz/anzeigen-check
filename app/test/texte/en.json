@@ -1,4 +1,40 @@
 {
+  "ocrDiagnose": {
+    "message": "Local diagnostics"
+  },
+  "ocrBilder": {
+    "message": "Imported images"
+  },
+  "ocrBeitraege": {
+    "message": "Messages"
+  },
+  "ocrSystemteile": {
+    "message": "System and metadata blocks"
+  },
+  "ocrUnklar": {
+    "message": "Unknown senders"
+  },
+  "ocrLesefehler": {
+    "message": "Uncertain OCR texts"
+  },
+  "ocrGeprueft": {
+    "message": "Selected for analysis"
+  },
+  "ocrAntwortbezug": {
+    "message": "Reply to protection proposal"
+  },
+  "ocrBerechnet": {
+    "message": "Payment note calculated"
+  },
+  "ocrGerendert": {
+    "message": "Payment note visible"
+  },
+  "ocrJa": {
+    "message": "Yes"
+  },
+  "ocrNein": {
+    "message": "No"
+  },
   "ocrSchonDa": {
     "message": "This image is already in the chat."
   },

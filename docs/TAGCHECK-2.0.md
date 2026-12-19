@@ -423,6 +423,39 @@ Der gemeinsame Build und der isolierte Android-Debug-Build waren erfolgreich. Im
 
 `dist/tagcheck-test-2.0.0-m27g-debug.apk` aktualisiert „TagCheck Test“ (`info.tagcheck.app.test`, 2.0.0) von Code 20 auf 21. Die Codes 19, 20 und 21 tragen dasselbe geprüfte Debug-Zertifikat. SHA-256 `47B1057835F91622F60C269FB643E29B654A950E6AA6084AC2C6E344B478D47D`. Auf dem Smartphone „Aktualisieren“ wählen, nicht deinstallieren. Datenerhalt und die vier Bilder im Flugmodus erneut prüfen. Insbesondere Absender, Beträge, Links und abgetrennte Systemzeilen mit dem Original vergleichen. Die lokale Prüfung ersetzt keinen Test der gebündelten Tesseract-Erkennung auf Android. Keine Installation oder Veröffentlichung durchgeführt.
 
+## M2.7h – Paketvergleich und lokale Diagnose der Chatprüfung · 19.12.2026
+
+### Was die Screenshots belegen
+
+Die zuletzt gebaute M2.7g-Test-APK von 17:19 Uhr enthält Code 21, den gemeinsamen Chatkern, die aktuelle Testansicht und die deutschen und englischen Texte aus dem Entwicklungsstand. Die sichtbare Oberfläche von 17:32 Uhr weicht davon ab. „21 Absender unklar“ zählt Beiträge. Unterhalb der ersten 200 Pixel sind die Vorschauen von 16:30, 17:10 und 17:32 Uhr pixelgleich. Auch das Ergebnis von 17:32 Uhr stimmt dort mit dem von 17:10 Uhr überein. Das allgemeine Beta-Schild im Testkopf unterscheidet die Builds nicht.
+
+Für den Vergleich wurden die Webdateien direkt aus den vier lokalen APKs geladen. Die vier freigegebenen Originalbilder lieferten mit deutscher Windows-OCR 127 Zeilen. Die Java-Geometrie ordnete Blasen und Karten zu. Chrome übernahm diese Daten über eine simulierte Android-Brücke. In allen vier Durchläufen blieben die vier entscheidenden Aussagen erhalten. Ohne manuelle Korrektur und ohne Bestätigung der eigenen Seite ergab sich folgender Vergleich.
+
+| Test-Code | Sichtbare Beiträge | Davon automatische Datumszeilen | Zahlungshinweis | Sichtbarer Titel |
+| --- | ---: | ---: | --- | --- |
+| 19 | 38 | 1 | fehlt | Keine typischen Warnsignale erkannt |
+| 20 | 12 | 0 | im Detail | Keine eindeutigen Warnsignale erkannt |
+| 21 und 22 | 12 | 0 | im Detail und Titel | Zahlungsweise klären |
+
+Nur Code 19 reproduzierte in diesem Vergleich den alten Wortlaut und die falsche Systemzeile zusammen. Diese Fassung kannte den Klärungshinweis noch nicht. Die abgetrennte Datumszeile mit „+»“ verfehlte den damaligen Abgleich mit der benachbarten Karte. Seit M2.7g werden auch verschobene und geteilte Zeilen räumlich zusammengeführt. Fünf Varianten einschließlich Umbruch blieben bei Code 21 und 22 aus den persönlichen Beiträgen heraus. Die Antwort zur fehlenden Einrichtung blieb erhalten. Es gibt keinen Beleg für einen veralteten lokalen Build oder eine fehlerhafte Ausblendung durch die neutrale Stufe in Code 21. Der installierte Paketstand und die Ursache für den abweichenden Stand auf dem Smartphone sind ungeklärt.
+
+### Übergaben und Diagnose
+
+- Android liest das Bild mit Tesseract und liefert Position, Blasen- und Kartenmerkmale sowie Unsicherheit bei Zeilenkonfidenz unter 70. Die Test-App fasst Nachrichten zusammen und prüft Überschneidungen an Bildgrenzen. Metadaten und ausgeblendete Beiträge entfallen vor der Analyse. Unklare Absender bleiben prüfbar. Ausgelassene eigene Beiträge markieren eine Grenze im Text.
+- Der Rollenbezug verbindet den Vorschlag der Kauffunktion mit der direkten Antwort der Gegenseite, auch über Bildgrenzen. Bei absichtlich als unsicher markierter Antwort entfiel der Bezug im Gegenversuch und damit der Hinweis. Der Titel lautete dann „Keine eindeutigen Warnsignale erkannt“. Diese Simulation belegt keinen solchen Lesefehler auf Android. Die Preisablehnung und die Absage des Käufers an eine Überweisung begründen keine zusätzliche Warnung. Keine Änderungen an OCR, Zuordnung oder Risikoregeln.
+- Nur die Test-App zeigt unter „Chat prüfen · Beta“ die aufklappbare „Lokale Diagnose“. „App“ kommt aus der nativen Paketinformation, „Web“ aus der geladenen Testoberfläche. Ein Strich steht für eine fehlende Paketangabe. Der Test-Build vergleicht vor dem Verpacken die generierten Chatdateien und Sprachen mit ihren Quellen.
+- Die Diagnose enthält nur Zähler und Ja/Nein-Angaben. System- und Metadatenblöcke schließen Zeiten und Leisten ein. Nach der Bildanalyse zeigt sie den Antwortbezug und den Hinweis aus dem bereits berechneten Ergebnis der gemeinsamen Ansicht. Beim Öffnen prüft sie separat den angezeigten Detailtext und seine Höhe. Kein zweiter Scan, keine Chattexte in der Diagnose, keine Speicherung und kein Versand. Eine neue Prüfung setzt die Werte zurück.
+
+### Prüfung und Geräteversuch
+
+`tests/node/chatbilder.cjs` und die regulären Szenarien in `tests/chrome/chatbilder.cjs` verwenden vorbereitete Zeilen. Mit `TAGCHECK_TEST_WWW` auf dem entpackten Verzeichnis `assets/public` reicht `node tests/android/chatbilder.cjs` zusätzlich zwei künstliche PNGs über Windows-OCR und Java-Geometrie bis in die verpackte Oberfläche weiter. Geprüft werden unter anderem vier Rollen in Reihenfolge, die isolierte Systemzeile, die neutrale Stufe, sichtbarer Titel und Detailtext sowie ein absichtlich ausgeblendeter Hinweis. Der Popup-Test prüft die gemeinsame Ansicht unabhängig vom Bildimport. Die Originalbilder und Gesprächsinhalte bleiben außerhalb des Projekts.
+
+Gemeinsamer Build und isolierter Debug-Build erfolgreich. 47/47 schnelle Suiten mit 2.932 Einzelprüfungen, 133/133 im Chrome-Gesamttest, 46/46 zur Bildplanung, 19/19 Bildtests, 111/111 in der Testoberfläche einschließlich lokaler Linkprüfung und Datenschutz sowie 64/64 APK-Prüfungen. Keine übersprungenen Tests in diesen Läufen. Die 58 Webdateien und fünf Java-Quellen stimmen mit der isolierten Testkopie überein. Sichtkontrolle der Diagnose in Deutsch und Englisch, hell und dunkel. Die reguläre App enthält weder die Diagnose noch den Screenshot-Import.
+
+`dist/tagcheck-test-2.0.0-m27h-debug.apk` aktualisiert „TagCheck Test“ (`info.tagcheck.app.test`, 2.0.0) von Code 21 auf 22 mit demselben Debug-Zertifikat. SHA-256 `7BCDA38D255A9606C642A900ADA8E3F020729E5B86BB79B0EFD7A3020657B07E`.
+
+Kein autorisiertes Gerät verfügbar. Installation, Datenerhalt, Android-Bildauswahl, Tesseract samt Konfidenzen, native Übergabe und WebView sind praktisch offen. Auf dem Smartphone „Aktualisieren“ wählen, vorhandene Testdaten prüfen und „App 22 · Web 22“ kontrollieren. Die vier Originale im Flugmodus in derselben Reihenfolge importieren. Nach der Analyse die Diagnose erneut öffnen. Erwartet werden zwölf persönliche Nachrichten, je sechs pro Seite, und dreimal „Ja“ bei Antwortbezug, Berechnung und Sichtbarkeit. Bei Abweichungen reichen zunächst die Diagnosewerte ohne Chatinhalt.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.

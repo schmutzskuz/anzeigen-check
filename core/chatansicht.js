@@ -63,6 +63,7 @@
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
       teilen.append(AC.teilen.aktion(() => AC.teilen.chat(ergebnis), nativTeilen));
       ausgabe.focus();
+      return ergebnis;
     }
     starten.addEventListener('click', () => analysiere(feld.value));
     feld.addEventListener('input', () => ausgabe.replaceChildren());

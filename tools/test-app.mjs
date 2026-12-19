@@ -41,10 +41,21 @@ const assets = modul + 'src/main/assets/';
 const web = assets + 'public/';
 const name = 'TagCheck Test';
 const id = 'info.tagcheck.app.test';
+const testCode = 22;
 const version = json('app/version.json');
 assert.equal(version.versionName, '2.0.0');
 assert.equal(version.versionCode, 14);
 assert(lesen('app/www/fassung.js').includes(JSON.stringify(version.versionName)));
+// Eine unveränderte Versionsnummer beweist keinen aktuellen Webstand.
+for (const datei of ['chatansicht.js', 'chatpruefung.js', 'chat.css', 'linkpruefung.js', 'teilen.js', 'i18n.js']) {
+  const kopie = lesen('app/www/core/' + datei);
+  assert.equal(kopie.slice(kopie.indexOf('\n') + 1), lesen('core/' + datei), datei + ' veraltet – node build.mjs ausführen');
+}
+for (const sprache of ['de', 'en']) {
+  const datei = '_locales/' + sprache + '/messages.json';
+  assert.deepEqual(json('app/www/' + datei), { ...json('core/' + datei), ...json('app/texte/' + sprache + '.json') },
+    datei + ' veraltet – node build.mjs ausführen');
+}
 const dateien = execFileSync('git', ['ls-files', '-z', 'app/android'], { cwd: wurzel, encoding: 'utf8' });
 for (const datei of dateien.split('\0').filter(Boolean)) {
   if (/keystore|\.jks|google-services|local\.properties|assets\/|\.pem|\.local\.|\.env/i.test(datei)) continue;
@@ -71,7 +82,7 @@ const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    b
 schreibe(modul + 'build.gradle', gradle + `
 android.applicationVariants.all { variante ->
     if (variante.buildType.name == 'debug') {
-        variante.outputs.all { versionCodeOverride = 21 }
+        variante.outputs.all { versionCodeOverride = ${testCode} }
     }
 }
 dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }
@@ -119,7 +130,7 @@ app = ersetze(app, '  function leereAuswahl() {', `  const importChat = AC.chatb
   function leereAuswahl() {`);
 app = ersetze(app, '  function leereChat() {', '  function leereChat() {\n    importChat.leere();');
 app = ersetze(app, '    chat.zuruecksetzen(text);', '    importChat.leere();\n    chat.zuruecksetzen(text);\n    importChat.vorschau();');
-app = ersetze(app, '    pruefeUpdate();', '    pruefeUpdate();\n    importChat.start();');
+app = ersetze(app, '    pruefeUpdate();', `    pruefeUpdate();\n    importChat.start(appBuild, ${testCode});`);
 app = ersetze(app, '  function zurueck() {', '  function zurueck() {\n    if (importChat.zurueck()) return true;');
 schreibe(web + 'app.js', app);
 console.log(test);

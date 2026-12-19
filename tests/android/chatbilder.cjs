@@ -61,6 +61,17 @@ n++;
 // Vergleich lokaler OCR-Varianten. Nur Summen ausgeben, keine Gesprächsinhalte.
 // Zwischen vollständigen Textzeilen, Beträgen mit Währung und Ziffern unterscheiden.
 const lade = datei => fs.readFileSync(path.join(ordner,datei),'utf8').trim().split(/\r?\n/);
+const zahlung = ['vorschlag','antwort'].map(name=>lade(name+'.gelesen').map(zeile));
+const bilder = ctx.AnzeigenCheck.chatbilder;
+const chat = [];
+zahlung.forEach((seite,i)=>bilder.anfuegen(chat,bilder.nachrichten(seite,i+1)));
+const beitraege = chat.filter(e=>!e.meta && !e.ausgeblendet);
+assert.equal(chat.filter(e=>e.meta).length,1,'Abgetrennte Systemzeile');
+assert.deepEqual(beitraege.map(e=>e.von),['andere','ich','andere','ich']);
+assert.match(beitraege[2].text,/nicht eingerichtet/i);
+assert.equal(bilder.kontext(beitraege,false)[2].antwort,true);
+console.log('Zahlung · Windows-OCR · vier Beiträge über zwei Bilder mit Antwortbezug');
+n++;
 for (const name of ['karten','kartenhell']) {
   const fall = ctx.AnzeigenCheck.chatbilder.nachrichten(lade(name+'.gelesen').map(zeile),1);
   assert.deepEqual(Array.from(fall,e=>e.system),['','ocrBewertung','ocrZahlung','ocrAblehnung','']);
@@ -102,3 +113,9 @@ assert.ok(summen.get('Kacheln').zeilen >= summen.get('Original').zeilen,'Kein R�
 assert.ok(summen.get('Kacheln').betraege >= 8,'Mindestens acht von neun Beträgen mit Eurozeichen');
 n++;
 console.log(n + ' / ' + n + ' bestanden');
+// Nur die künstlichen, hier erzeugten Bilddaten an die Testbrücke übergeben.
+if (process.env.TAGCHECK_TEST_WWW) {
+  execFileSync(process.execPath,['tests/chrome/app.cjs','--chatbilder'],{
+    cwd:H.WURZEL, stdio:'inherit', env:{...process.env,TAGCHECK_ZAHLFALL:JSON.stringify(zahlung)}
+  });
+}

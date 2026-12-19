@@ -505,6 +505,41 @@
       return b;
     }
 
+    // Ausschließlich in der Test-App. Keine Texte, Bildkennungen oder Adressen
+    // aufbewahren. Beim Öffnen die tatsächlich gerenderte Ansicht prüfen.
+    const diagnose = element('details');
+    diagnose.id = 'ocr-diagnose';
+    const kopf = element('summary'), werte = element('dl');
+    diagnose.append(kopf, werte);
+    wurzel.before(diagnose);
+    let bilanz;
+    function zaehle(sichtbar) {
+      return {
+        ocrBilder: bild,
+        ocrBeitraege: sichtbar.length,
+        ocrSystemteile: liste.filter(e => e.meta).length,
+        ocrUnklar: sichtbar.filter(e => e.von === 'offen').length,
+        ocrLesefehler: sichtbar.filter(e => e.textUnsicher).length,
+        ocrGeprueft: sichtbar.filter(e => analysierbar(e,bestaetigt)).length
+      };
+    }
+    function zeigeDiagnose() {
+      werte.replaceChildren();
+      if (!diagnose.open) return;
+      const daten = bilanz || zaehle(liste.filter(e => !e.meta && !e.ausgeblendet && e.text.trim()));
+      function zeige(key, wert) {
+        const dd = element('dd');
+        dd.textContent = typeof wert === 'boolean' ? t(wert ? 'ocrJa' : 'ocrNein') : String(wert);
+        werte.append(element('dt',key), dd);
+      }
+      for (const [key, wert] of Object.entries(daten)) zeige(key,wert);
+      if (bilanz) {
+        const hinweis = wurzel.querySelector('#chat-ergebnis [data-i18n=chatZahlungOffen]');
+        zeige('ocrGerendert', !!hinweis && hinweis.offsetHeight > 0 && hinweis.innerText === t('chatZahlungOffen'));
+      }
+    }
+    diagnose.addEventListener('toggle', zeigeDiagnose);
+
     function linkAnzeige(ziel, text, bild, von, nummer) {
       const { funde, unsicher } = linkPruefung(text,bild);
       if (!funde.length && !unsicher) return;
@@ -550,6 +585,9 @@
     chat.feld.addEventListener('input',vorschau);
 
     function leere() {
+      bilanz = null;
+      diagnose.open = false;
+      werte.replaceChildren();
       adressen.replaceChildren();
       lauf++;
       schliesse();
@@ -577,9 +615,12 @@
         return;
       }
       const rollen = kontext(sichtbar,bestaetigt);
+      const zahlen = zaehle(sichtbar);
       leere();
       box.hidden = true;
-      chat.analysiere(text,rollen);
+      const ergebnis = chat.analysiere(text,rollen);
+      bilanz = { ...zahlen, ocrAntwortbezug: rollen.some(r => r.antwort),
+        ocrBerechnet: !!ergebnis?.hinweise?.includes('ZahlungOffen') };
     }
 
     function icon(name) {
@@ -814,6 +855,7 @@
     }
 
     function zeichne() {
+      zeigeDiagnose();
       box.replaceChildren();
       manuell.hidden = !!liste.length || arbeitet || geteilt;
       if (liste.length || geteilt) auswahl.hidden = true;
@@ -873,7 +915,7 @@
           const schalter = element('input');
           schalter.type = 'checkbox';
           schalter.checked = bestaetigt;
-          schalter.onchange = () => { bestaetigt = schalter.checked; };
+          schalter.onchange = () => { bestaetigt = schalter.checked; zeigeDiagnose(); };
           label.append(schalter, element('span', 'ocrLayout'));
           box.append(label);
         }
@@ -969,6 +1011,8 @@
       // Eine neue Android-Freigabe beginnt einen eigenen Import. Nur
       // „Weitere Bilder“ ergänzt die aktuelle Unterhaltung.
       schliesse();
+      bilanz = null;
+      diagnose.open = false;
       for (const id of new Set(liste.map(e=>e.id))) if (id) nativ.entfernen({id}).catch(() => {});
       liste.length = 0;
       bild = 0;
@@ -985,7 +1029,8 @@
       meldung = daten.zuViele ? 'ocrZuViele' : '';
       zeichne();
     }
-    function start() {
+    function start(appBuild, webBuild) {
+      kopf.append('App ', appBuild ?? '–', ' · Web ', webBuild, ' · ', element('span','ocrDiagnose'));
       zeichne();
       nativ.addListener('bilder', angebot);
       angebot();

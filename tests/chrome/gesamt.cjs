@@ -287,6 +287,11 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await werte(popS, "document.querySelector('#chat-neu').click(); document.querySelector('#chat-text').value = 'Testnachricht'; document.querySelector('#chat-bereich').open = false; 'ok'");
   await warte(150);
   pruefe('Popup: Zuklappen entfernt Eingabe und Ergebnis', await werte(popS, "!document.querySelector('#chat-text').value && !document.querySelector('#chat-ergebnis').textContent"));
+  await werte(popS, "document.querySelector('#chat-bereich').open = true; document.querySelector('#chat-text').value = 'Die Kauffunktion ist nicht eingerichtet.'; document.querySelector('#chat-start').click(); 'ok'");
+  pruefe('Popup: Klärung und Beta trotz neutraler Stufe sichtbar', await werte(popS,
+    "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && document.querySelector('#chat-ergebnis strong').offsetHeight>0 && document.querySelector('#chat-bereich .chat-beta').offsetWidth>0"));
+  await werte(popS, "document.querySelector('#chat-bereich').open = false; 'ok'");
+  await warte(150);
 
   // Datenbank meldet: diese Anzeige war zuerst da
   const server2 = require('http').createServer((q, a) => {

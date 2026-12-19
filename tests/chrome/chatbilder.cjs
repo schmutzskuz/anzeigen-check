@@ -1,6 +1,6 @@
-// Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
+// Synthetische Inhalte, optional mit Windows-OCR aus dem Bildtest. Android-Brücke simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'21' };
+window.testInfo = { version:'2.0.0', build:'22' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -261,7 +261,47 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await importKlick('ocrAnalyse');
   await check('Bestätigter eigener Vorschlag erklärt Antwort ohne Warnung',
     "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && !!document.querySelector('[data-i18n=chatZahlungOffen]')");
+  const diagnose = async () => {
+    await aktion('#ocr-diagnose summary');
+    await warte(80);
+  };
+  await check('Beta und Zahlungshinweis im sichtbaren Ergebnis',
+    "document.querySelector('#ansicht-chat h1').innerText==='Chat prüfen · Beta' && document.querySelector('#chat-ergebnis strong').offsetHeight>0 && document.querySelector('#chat-ergebnis').innerText.includes('Barzahlung bei Abholung')");
   await foto(s,'zahlung-de');
+  await diagnose();
+  await q("window.zahl=key=>document.querySelector('#ocr-diagnose [data-i18n='+key+'] + dd')?.innerText;true");
+  await check('Lokale Diagnose mit beiden Buildständen, ohne Chattext',
+    "document.querySelector('#ocr-diagnose summary').innerText==='App 22 · Web 22 · Lokale Diagnose' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
+  await check('Duplikat und bestätigten Eigenbeitrag getrennt gezählt',
+    "zahl('ocrBilder')==='1' && zahl('ocrBeitraege')==='2' && zahl('ocrGeprueft')==='1'");
+  await check('Antwortbezug, Berechnung und Anzeige bestätigt',
+    "zahl('ocrAntwortbezug')==='Ja' && zahl('ocrBerechnet')==='Ja' && zahl('ocrGerendert')==='Ja'");
+  await foto(s,'diagnose-de');
+  await diagnose();
+  await q("document.querySelector('#chat-ergebnis [data-i18n=chatZahlungOffen]').style.display='none';true");
+  await diagnose();
+  await check('Verdeckten Hinweis trotz Berechnung erkennen', "zahl('ocrBerechnet')==='Ja' && zahl('ocrGerendert')==='Nein'");
+  await click('chat-neu');
+  await check('Diagnose zurückgesetzt', "!document.querySelector('#ocr-diagnose').open && !document.querySelector('#ocr-diagnose dd')");
+  if (process.env.TAGCHECK_ZAHLFALL) {
+    const seiten = JSON.parse(process.env.TAGCHECK_ZAHLFALL);
+    await q("ocr.wahl={originale:[251,252],seiten:"+JSON.stringify(seiten)+"};true");
+    await importKlick('ocrWahl');
+    await check('Zwei PNGs mit Windows-OCR, vier Sprecherrollen ohne Systemzeile',
+      "[...document.querySelectorAll('.ocr-blase')].map(b=>b.dataset.von).join()==='andere,ich,andere,ich' && beitrag(2).innerText.includes('nicht eingerichtet') && !/Automatische/.test(document.querySelector('#chat-import').innerText)");
+    await importKlick('ocrAnalyse');
+    await diagnose();
+    await check('Bildübergreifend berechnet und sichtbar ohne höhere Risikostufe',
+      "zahl('ocrBilder')==='2' && zahl('ocrSystemteile')==='1' && zahl('ocrAntwortbezug')==='Ja' && zahl('ocrBerechnet')==='Ja' && zahl('ocrGerendert')==='Ja' && document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && document.querySelector('#chat-ergebnis').innerText.includes('Barzahlung bei Abholung')");
+    await click('chat-neu');
+  }
+  await q(`ocr.wahl={seiten:[[eingang('Geht die Kauffunktion?',.4,true)],
+    [zeile('Mi. 02.06.2027 +» Automatische Nachricht',.35),{...eingang('Ist nicht eingerichtet.',.72),unsicher:true}]]};true`);
+  await importKlick('ocrWahl');
+  await importKlick('ocrAnalyse');
+  await diagnose();
+  await check('Unsichere Antwort ohne erzwungenen Bezug oder Hinweis',
+    "zahl('ocrLesefehler')==='1' && zahl('ocrAntwortbezug')==='Nein' && zahl('ocrBerechnet')==='Nein' && zahl('ocrGerendert')==='Nein'");
   await click('chat-neu');
   await q("ocr.wahl={originale:[243],seiten:[[eingang('Vorheriger Dialog',.35)]]};true");
   await importKlick('ocrWahl');
@@ -331,6 +371,14 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await importKlick('ocrAnalyse');
   await check('Aufklappen nimmt Systemtext nicht in die Analyse auf', "window.ohneSystem");
   await check('Unauffälliger Chat', "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral'");
+  await click('chat-neu');
+  await q("ocr.wahl={seiten:[[innen('Sicher bezahlen ist nicht eingerichtet.',.51)]]};true");
+  await importKlick('ocrWahl');
+  await importKlick('ocrAnalyse');
+  await diagnose();
+  await check('Englische Diagnose und sichtbarer Hinweis auf kleinem Gerät',
+    "document.querySelector('#ocr-diagnose summary').innerText.includes('Local diagnostics') && document.querySelector('#ocr-diagnose [data-i18n=ocrGerendert] + dd').innerText==='Yes' && document.querySelector('#chat-ergebnis').innerText.includes('Clarify payment') && document.documentElement.scrollWidth <= innerWidth");
+  await foto(s,'diagnose-en');
   await click('chat-neu');
   await q("ocr.wahl={seiten:[[innen('https://dhl.fake.invalid',.12),zeile('bit.ly/x',.80),zeile('https://kleinanzeigen.de',.96)]]};true");
   await importKlick('ocrWahl');

@@ -1,4 +1,8 @@
 /* Im vorhandenen Chat-Bereich, mit den Farbvariablen beider App-Schemata. */
+#ocr-diagnose { color: var(--leise); font-size: .88em; margin: -8px 0 8px; }
+#ocr-diagnose summary { cursor: pointer; padding: 10px 0; }
+#ocr-diagnose dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin: 0 0 12px; }
+#ocr-diagnose dd { margin: 0; text-align: right; font-weight: 600; }
 #chat-import { margin-bottom: 12px; }
 .ocr-titel { font-weight: 600; margin-bottom: 8px; }
 #chat-import > button:first-of-type { margin-top: 0; }

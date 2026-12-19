@@ -227,6 +227,29 @@ public final class ChatBildTest {
     }
 
     // Geometrie wie im Dunkeldesign, ausschließlich künstliche Inhalte.
+    static void zahlung(Path ort, boolean antwort) throws IOException {
+        BufferedImage bild = new BufferedImage(1080, 980, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(new Color(0x0b0b0b));
+        g.fillRect(0,0,1080,980);
+        g.setFont(new Font("SansSerif",Font.PLAIN,34));
+        g.setColor(new Color(0x202020));
+        g.fillRoundRect(147,260,578,110,60,60);
+        g.setColor(Color.WHITE);
+        if (antwort) {
+            // Der Rest der Systemkarte liegt außerhalb des Bildes.
+            g.drawString("Mi. 02.06.2027 · Automatische Nachricht",375,145);
+        }
+        g.drawString(antwort ? "Ist nicht eingerichtet." : "Kein PayPal.",182,328);
+        g.setColor(new Color(0xb9e545));
+        g.fillRoundRect(480,530,578,110,60,60);
+        g.setColor(Color.BLACK);
+        g.drawString(antwort ? "Ich überweise nicht." : "Geht die Kauffunktion?",516,598);
+        g.dispose();
+        ImageIO.write(bild,"png",ort.resolve(antwort ? "antwort.png" : "vorschlag.png").toFile());
+    }
+
     static void karten(Path ort, boolean hell) throws IOException {
         BufferedImage bild = new BufferedImage(1080, 1700, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = bild.createGraphics();
@@ -342,6 +365,8 @@ public final class ChatBildTest {
             hinweis(ort);
             karten(ort,false);
             karten(ort,true);
+            zahlung(ort,false);
+            zahlung(ort,true);
             preise(ort,"preis",270,false);
             preise(ort,"tag",270,true);
             preise(ort,"mittel",360,false);
@@ -357,7 +382,7 @@ public final class ChatBildTest {
             for (String name : List.of("dunkel","hell","klein","lang","breit","komprimiert","verlauf")) untersuche(ort, name, false);
         } else {
             for (String name : List.of("preis", "tag", "mittel")) preisteile(ort,name);
-            for (String name : List.of("dunkel", "hell", "verlauf", "hinweis", "karten", "kartenhell")) untersuche(ort, name, true);
+            for (String name : List.of("dunkel", "hell", "verlauf", "hinweis", "karten", "kartenhell", "vorschlag", "antwort")) untersuche(ort, name, true);
         }
     }
 }

@@ -310,6 +310,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Start: Beta nur an der Chat-Aktion', await werte(s, "document.querySelectorAll('.start-aktion .chat-beta').length===1 && document.querySelector('#zu-chat strong').textContent==='Chat prüfen · Beta'"));
     await klick('zu-chat');
     pruefe('Chat: Beta im Titel', await werte(s, "document.querySelector('#ansicht-chat h1').innerText==='Chat prüfen · Beta'"));
+    pruefe('Reguläre App ohne Bildimport und Testdiagnose', await werte(s, "!document.querySelector('#ocr-diagnose,#chat-import')"));
     await klick('chat-start');
     pruefe('Chat: Leereingabe statt Bewertung', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Nachricht') && !document.querySelector('#chat-neu').offsetWidth"));
     await werte(s, "document.querySelector('#chat-text').value = 'Testmarker <img src=x onerror=alert(1)> https://www.kleinanzeigen.de/s-anzeige/9999999999 Gib deine Kartendaten ein.'; 'ok'");
