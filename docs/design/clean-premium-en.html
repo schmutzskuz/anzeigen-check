@@ -40,7 +40,6 @@
 .bilder .app { --kopf: #8c6418; }
 .bilder .beispiel1 { --kopf: #3b7a5a; }
 .bilder .beispiel3 { --kopf: #b0564c; }
-.bilder .mobiltelefon { width: min(224px, 64vw, 48svh); }
 .inserat { position: absolute; inset: 0; padding: 10cqw 5cqw 0; font-size: 4.9cqw; line-height: 1.38; }
 .inserat .kopfleiste { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4cqw; color: #355526; font-size: 5.3cqw; }
 .konsole { width: 100%; border-radius: 2cqw; }
@@ -159,9 +158,7 @@
 .beispiele:has(#fall3:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel3 {
   opacity: 1; visibility: visible; pointer-events: auto;
 }
-.bilder { min-height: 0; margin: 18px auto 10px; }
-.bilder .mobiltelefon { width: min(200px, 48vw, 51svh); }
-.bilder .erw { max-width: min(100%, 70svh); }
+.bilder { min-height: 0; margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .muster, .fall label, .fall label span { transition: background-color .48s, border-color .48s, box-shadow .48s, color .48s; }
   .beispiele .produkt .bilder > a, .wert span { transition: opacity .46s ease-in-out, visibility .46s; }
@@ -234,21 +231,50 @@
 .themen a:focus-visible, .produkt a:focus-visible { outline: 3px solid #28694e; outline-offset: 3px; }
 .inhalte, .medien { display: grid; min-width: 0; }
 .inhalte > *, .medien > * { grid-area: 1/1; min-width: 0; }
-.medien { align-items: center; }
+/* Beide Themen teilen sich dieselbe Gerätezeile. Die Bildlegende belegt nur die zweite Zeile. */
+.medien {
+  --telefon: min(178px, 36svh, 46vw);
+  --browser: min(100%, 486px, 90svh);
+  grid-template-rows: auto auto;
+}
+.medien .produkt { display: grid; grid-row: 1/3; grid-template-rows: subgrid; }
+.medien .produkt small { margin-top: 10px; }
+.medien .mobiltelefon { width: var(--telefon); }
+.medien :is(.webfenster, .erw) { width: var(--browser); max-width: none; margin: 0; }
+.medien :is(.fenster, .erw) { aspect-ratio: 100 / 73; background: white; }
+@media (max-width: 900px) {
+  .medien { --telefon: min(156px, 32svh, 46vw); }
+  .medien :is(.hilfebild, .bilder) { align-items: start; }
+}
 @media (min-width: 901px) {
   .medien { grid-area: 1/1; }
   .regler { grid-area: 1/2; }
 }
-.bedienung [inert], .bedienung [inert] * { visibility: hidden !important; transition: none !important; pointer-events: none; }
+/* inert sperrt die Bedienung sofort, während der bisherige Inhalt noch ausblendet. */
+.interaktiv :is(.inhalte, .medien) > [inert] { opacity: 0; pointer-events: none; }
+.interaktiv .themen { position: relative; }
+.interaktiv .themen a[role] { border-color: transparent; }
+.interaktiv .themen::after {
+  content: ""; position: absolute; bottom: -1px; left: 0; width: 1px; height: 3px;
+  background: #28694e; transform-origin: left;
+  transform: translateX(var(--anfang)) scaleX(var(--laenge));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .interaktiv :is(.inhalte, .medien) > *, .interaktiv .hilfebild > * { transition: opacity .4s ease-in-out; }
+  /* Die Kontur bleibt beim Mischen beider Bilder deckend. Text weicht früher, damit Zeilen lesbar bleiben. */
+  .interaktiv .medien { isolation: isolate; }
+  .interaktiv .medien > * { mix-blend-mode: plus-lighter; }
+  .interaktiv .inhalte > [inert] { transition-timing-function: cubic-bezier(.15, .55, .28, 1); }
+  .interaktiv .themen::after { transition: transform .4s cubic-bezier(.4, 0, .2, 1); }
+  .interaktiv .themen a { transition: color .4s; }
+  .interaktiv :is(.inhalte, .medien) > [inert] * { transition: none !important; }
+}
 .muster:not(:has(#ampel:target)) .bedienung:not(.interaktiv) :is(#stufen,.medien),
 .muster:has(#ampel:target) .bedienung:not(.interaktiv) #ablauf { display: none; }
 .bedienung .wahlhilfe { margin: 0 0 8px; }
 .bedienung .fall label { padding-block: 8px; }
 .bedienung .fall h3 { margin: 14px 0 4px; }
 .bedienung .fall p { line-height: 1.48; }
-.bedienung .bilder { margin: 0 auto 12px; }
-.bedienung .bilder .mobiltelefon { width: min(185px, 46vw, 40svh); }
-.bedienung .bilder .erw { max-width: min(100%, 495px, 93svh); }
 .muster .grenze { text-align: center; margin: 22px 0 14px; padding: 0 var(--rand); }
 .muster .auswertung { margin-top: 0; }
 .auswertung .einleitung-klein { font-size: 15px; margin: 0 0 18px; max-width: 82ch; }
@@ -275,15 +301,13 @@
 .wiedergabe button { font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
 .wiedergabe .halt { min-width: 6em; text-align: left; }
 .hilfebild { place-items: center; min-width: 0; isolation: isolate; }
-.hilfebild .mobiltelefon { width: min(174px, 32svh, 48vw); }
-.hilfebild .webfenster { max-width: min(100%, 478px, 89svh); }
-.bedienung:has(#hilfe-web:checked) .mobiltelefon, .bedienung:has(#hilfe-app:checked) .webfenster,
+.bedienung:has(#hilfe-web:checked) .hilfebild .mobiltelefon, .bedienung:has(#hilfe-app:checked) .hilfebild .webfenster,
 .hilfebild :is(.schlussbild, .teilen, .laden-app) { opacity: 0; }
-.hilfebild:is([data-schritt="3"],[data-schritt="4"]) .teilen, .hilfebild[data-schritt="5"] .laden-app,
-.hilfebild[data-schritt="6"] .original, .hilfebild:is([data-schritt="3"],[data-schritt="4"]) .ausschnitt { opacity: 1; }
+.hilfebild > :is([data-schritt="3"],[data-schritt="4"]) .teilen, .hilfebild > [data-schritt="5"] .laden-app,
+.hilfebild > [data-schritt="6"] .original, .hilfebild > :is([data-schritt="3"],[data-schritt="4"]) .ausschnitt { opacity: 1; }
 .hilfebild .kopfleiste span { padding: 1cqw 2cqw; border-radius: 2cqw; }
-.hilfebild[data-schritt="2"] .kopfleiste span { background: #235d41; color: white; }
-.hilfebild[data-schritt="2"] .adresszeile img, .hilfebild[data-schritt="4"] .ausschnitt { outline: .35cqw solid #35775a; outline-offset: .3cqw; }
+.hilfebild > [data-schritt="2"] .kopfleiste span { background: #235d41; color: white; }
+.hilfebild > [data-schritt="2"] .adresszeile img, .hilfebild > [data-schritt="4"] .ausschnitt { outline: .35cqw solid #35775a; outline-offset: .3cqw; }
 .teilen, .laden-app { position: absolute; inset: 0; font-size: 5.4cqw; }
 .teilen { display: flex; align-items: end; background: #10141d66; font-family: Roboto, Arial, sans-serif; color: #202127; }
 .auszug { width: 100%; background: #f3f5fc; border-radius: 7cqw 7cqw 0 0; padding: 3cqw 4cqw 10cqw; transform: translateY(100%); }
@@ -296,35 +320,28 @@
 .ziele { display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 4cqw; border-top: 1px solid #d5d9e3; }
 .ziele span { display: grid; justify-items: center; gap: 1.6cqw; padding-block: 2cqw; font-size: 3.35cqw; }
 .ziele :is(img, svg) { width: 13cqw; height: 13cqw; border-radius: 50%; }
-.hilfebild:is([data-schritt="3"],[data-schritt="4"]) .auszug { transform: translateY(0); }
-.hilfebild[data-schritt="4"] .ziele img { outline: 1cqw solid #35775a; outline-offset: 1cqw; transform: scale(.93); }
+.hilfebild > :is([data-schritt="3"],[data-schritt="4"]) .auszug { transform: translateY(0); }
+.hilfebild > [data-schritt="4"] .ziele img { outline: 1cqw solid #35775a; outline-offset: 1cqw; transform: scale(.93); }
 .laden-app { background: #f6f5f2; }
 .laden-app b { display: block; background: var(--text); color: white; padding: 11cqw 7cqw 5cqw; }
 .laden-app p { padding: 6cqw; background: white; margin: 5cqw; }
 @media (prefers-reduced-motion: no-preference) {
-  .hilfebild > * { transition: opacity .18s ease; }
-  .bedienung:has(#hilfe-web:checked) .hilfebild .webfenster,
-  .bedienung:has(#hilfe-app:checked) .hilfebild .mobiltelefon { transition: opacity .24s ease .18s; }
   .bedienung:has(#hilfe-web:checked) .hilfebild .webfenster :is(.schlussbild, .adresszeile img),
   .bedienung:has(#hilfe-app:checked) .hilfebild .mobiltelefon :is(.schlussbild, .teilen, .laden-app, .kopfleiste span) {
     transition: opacity .38s ease, background-color .3s, color .3s, outline-color .3s;
   }
   .bedienung:has(#hilfe-app:checked) .auszug { transition: transform .36s cubic-bezier(.32,0,.2,1); }
   .bedienung:has(#hilfe-app:checked) .ziele img { transition: transform .22s; }
-  .hilfebild[data-schritt="5"] .laden-app { transition-delay: .26s; }
-  .interaktiv li.aktuell { transition: opacity .32s ease; }
+  .hilfebild > [data-schritt="5"] .laden-app { transition-delay: .26s; }
+  .interaktiv li { transition: opacity .25s ease-out, visibility .25s; }
+  .interaktiv li.aktuell { transition: opacity .4s ease; }
 }
 @media (max-width: 900px) {
   .beispiele.bedienung { grid-template-columns: 100%; gap: 12px; }
-  .medien, .interaktiv .hilfebild { align-items: start; }
-  .hilfebild .webfenster { margin-block: 0; }
-  .bedienung .bilder .mobiltelefon { width: min(156px, 32svh, 46vw); }
-  .bedienung .bilder { align-items: start; margin-bottom: 4px; }
   .muster .grenze { margin-top: 12px; }
   .wiedergabe { justify-content: space-between; }
   .plattform { margin: 16px 0 20px; }
   .steuerung { margin-top: 4px; }
-  .hilfebild .mobiltelefon { width: min(156px, 32svh, 46vw); }
 }
 @media (max-width: 560px) {
   .angebot .start { grid-template-columns: 1fr 1fr; }
@@ -352,12 +369,7 @@
   .bedienung .fall label { display: grid; grid-template-columns: auto auto; gap: 0 5px; line-height: 1.3; }
   .bedienung .fall label span { grid-column: 1/-1; text-align: center; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .beispiele:has(#hilfe-web:checked) .bilder > a.app,
-  .beispiele:has(#hilfe-app:checked) .bilder > a.erw { transition-duration: .16s; }
-  .beispiele:has(#hilfe-web:checked) .bilder > a.erw,
-  .beispiele:has(#hilfe-app:checked) .bilder > a.app { transition-delay: .16s; transition-duration: .30s; }
-}
+
   </style>
 </head>
 <body id="oben">
@@ -845,9 +857,12 @@
       timer = setTimeout(() => zeigeSchritt(schritt + 1), rest);
     } else if (!spielt) stopp();
 
-    buehne.dataset.schritt = schritt + 1;
+    // Das ausblendende Gerät behält sein letztes Bild.
+    buehne.querySelector(web ? '.webfenster' : '.mobiltelefon').dataset.schritt = schritt + 1;
     for (const punkt of hilfe.querySelectorAll('li')) {
-      punkt.classList.toggle('aktuell', punkt === liste.children[schritt]);
+      const aktiv = punkt === liste.children[schritt];
+      punkt.classList.toggle('aktuell', aktiv);
+      punkt.inert = !aktiv;
     }
     const stand = ausgabe.dataset.muster.replace('{i}', schritt + 1).replace('{n}', anzahl);
     if (ausgabe.value !== stand) ausgabe.value = stand;
@@ -882,17 +897,39 @@
     aktualisieren();
   });
   // Die Sprungziele funktionieren auch ohne Skript. Mit Skript steuern die Tabs den gemeinsamen Platz.
+  const leiste = hilfe.querySelector('.themen');
+  function markierung() {
+    const aktiv = leiste.querySelector('[aria-selected="true"]');
+    leiste.style.setProperty('--anfang', aktiv.offsetLeft + 'px');
+    leiste.style.setProperty('--laenge', aktiv.offsetWidth);
+  }
+
+  // Beim Überblenden darf nur das gewählte Originalbild als Link erreichbar sein.
+  function bildwahl() {
+    const geraet = wahl.querySelector('#hilfe-web').checked ? '.erw' : '.app';
+    const stufe = hilfe.querySelector('[name="stufe"]:checked').id.slice(-1);
+    for (const bild of hilfe.querySelectorAll('.bilder a')) {
+      bild.inert = !bild.matches(geraet + '.beispiel' + stufe);
+    }
+  }
+  hilfe.addEventListener('change', bildwahl);
+  bildwahl();
+
   function waehleThema(index) {
+    if ([inhalte[1 - index], medien[1 - index]].some(bereich => bereich.contains(document.activeElement))) {
+      tabs[index].focus({ preventScroll: true });
+    }
     hilfe.classList.toggle('ampel-aktiv', index === 1);
     tabs.forEach((tab, i) => {
       tab.setAttribute('aria-selected', String(i === index));
       tab.tabIndex = i === index ? 0 : -1;
       inhalte[i].inert = medien[i].inert = i !== index;
     });
+    markierung();
     aktualisieren();
   }
 
-  hilfe.querySelector('.themen').setAttribute('role', 'tablist');
+  leiste.setAttribute('role', 'tablist');
   tabs.forEach((tab, i) => {
     tab.setAttribute('role', 'tab');
     tab.setAttribute('aria-controls', inhalte[i].id);
@@ -917,6 +954,8 @@
     .forEach(link => link.addEventListener('click', () => sprung(link.hash)));
   window.addEventListener('hashchange', () => sprung(location.hash));
   waehleThema(location.hash === '#ampel' ? 1 : 0);
+  const groesse = new ResizeObserver(markierung);
+  for (const element of [leiste, ...tabs]) groesse.observe(element);
 
   new IntersectionObserver((eintraege) => {
     imBild = eintraege.at(-1).intersectionRatio >= .45;
