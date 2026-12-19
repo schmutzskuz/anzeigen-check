@@ -1,0 +1,17 @@
+/* Eigenständiger Bereich ohne Bezug zur geöffneten Anzeige. */
+#ideen { margin-top: 16px; color: var(--text); }
+#ideen summary { color: var(--akzent); font-weight: 600; cursor: pointer; padding: 10px 0; }
+#ideen form { padding: 0 2px 6px; }
+#ideen label { display: block; font-weight: 600; margin-top: 10px; }
+#ideen select, #ideen textarea, #ideen button {
+  display: block; width: 100%; margin-top: 6px; min-height: 42px; padding: 9px;
+  color: var(--text); background: var(--hinter); font: inherit; border: 1px solid var(--rand); border-radius: 9px;
+}
+#ideen textarea { resize: vertical; }
+#ideen p { margin: 8px 0; }
+#ideen p:empty { margin: 0; }
+#ideen-hinweis { color: var(--leise); font-size: .92em; }
+#ideen button { cursor: pointer; font-weight: 600; color: var(--akzent); }
+#ideen button.haupt { background: var(--knopf, #147649); color: white; border: 0; }
+#ideen button:disabled { opacity: .7; cursor: wait; }
+#ideen :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }

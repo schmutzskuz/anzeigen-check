@@ -1,4 +1,52 @@
 {
+  "ideenTitel": {
+    "message": "Feedback & ideas"
+  },
+  "ideenArt": {
+    "message": "Category"
+  },
+  "ideenIdee": {
+    "message": "Improvement idea"
+  },
+  "ideenDesign": {
+    "message": "Design suggestion"
+  },
+  "ideenTechnik": {
+    "message": "Technical problem"
+  },
+  "ideenSonstiges": {
+    "message": "Other"
+  },
+  "ideenText": {
+    "message": "Message (up to 1,000 characters)"
+  },
+  "ideenHinweis": {
+    "message": "Only the category and message go to TagCheck. Please leave out personal details, listings and chat messages. Stored for up to 180 days."
+  },
+  "ideenSenden": {
+    "message": "Send feedback"
+  },
+  "ideenAbbrechen": {
+    "message": "Cancel"
+  },
+  "ideenUngueltig": {
+    "message": "Please enter a message of up to 1,000 characters."
+  },
+  "ideenDanke": {
+    "message": "Thank you! Your feedback has been received."
+  },
+  "ideenWarten": {
+    "message": "Sending…"
+  },
+  "ideenFehler": {
+    "message": "Delivery could not be confirmed. Please try again later."
+  },
+  "ideenLimit": {
+    "message": "Too many messages. Please try again later."
+  },
+  "ideenAus": {
+    "message": "The server is disabled in settings."
+  },
   "teilenTeilen": {
     "message": "Share result"
   },

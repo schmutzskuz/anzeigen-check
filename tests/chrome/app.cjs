@@ -27,12 +27,15 @@ const ID = '3582865528';
 const BILDER = ['gruen-128.png', 'gelb-128.png', 'rot-128.png', 'neutral-128.png', 'icon-128.png'].map((d) => fs.readFileSync(`${WWW}/icons/${d}`).toString('base64'));
 
 const anfragen = [];
+let ideenStatus = 429;
 function antworte(o) {
   const url = o.url;
   anfragen.push({ url, method: o.method, headers: o.headers, data: o.data });
   const html = (daten, ziel = url, status = 200) => ({ status, headers: { 'Content-Type': 'text/html; charset=utf-8' }, data: daten, url: ziel });
   if (url.startsWith('https://api.tagcheck.info/api.php?action=')) {
     const aktion = url.split('action=')[1];
+    if (aktion === 'idee') return { status: ideenStatus, headers: { 'Content-Type': 'application/json' },
+      data: { ok: ideenStatus === 200, data: { gespeichert: true } }, url };
     const daten = { check: { imageMatches: o.data?.imageHashes?.length ? [{ adId: '3500000001', sameSeller: false, distance: 4, sellerRef: 1, photos: [o.data.imageHashes[0]] }] : [], textMatches: [{ adId: '3500000002', sameSeller: false, distance: 3 }], priceMedian: null, priceCount: 0, variantPrices: [] }, market: { market: null }, sentences: { sentenceMatches: [] }, checkImages: { imageMatches: [] }, feedback: { gespeichert: true } }[aktion];
     return { status: 200, headers: { 'Content-Type': 'application/json' }, data: { ok: true, data: daten }, url };
   }
@@ -262,6 +265,23 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Start: Versionszeile', await werte(s, "document.getElementById('version').textContent") === 'TagCheck-App Version 0.1.0');
     pruefe('Start: Teilen-Listener angemeldet', await werte(s, 'typeof window.__teile') === 'function');
     await foto(s, '1-start');
+    const ideen = () => anfragen.filter(a => a.url.endsWith('action=idee'));
+    pruefe('Ideen: freiwillig und vier Kategorien', await werte(s, `!document.querySelector('#ideen').open &&
+      [...document.querySelectorAll('#ideen-art option')].map(o => o.value).join() === 'idee,design,technik,sonstiges' &&
+      document.querySelector('#ideen-text').maxLength === 1000`));
+    await werte(s, "document.querySelector('#ideen summary').click(); document.querySelector('#ideen .haupt').click()");
+    pruefe('Ideen: leer bleibt lokal', !ideen().length && await werte(s, "document.activeElement.id === 'ideen-text'"));
+    await werte(s, "document.querySelector('#ideen-art').value = 'design'; document.querySelector('#ideen-text').value = ' Farbe\\nKontrast '; document.querySelector('#ideen .haupt').click()");
+    await warte(600);
+    pruefe('Ideen: bei Tageslimit Eingabe behalten', await werte(s, "document.querySelector('#ideen [role=status]').dataset.i18n === 'ideenLimit' && document.querySelector('#ideen-text').value.includes('Farbe')"));
+    await foto(s, 'ideen');
+    ideenStatus = 200;
+    await werte(s, "document.querySelector('#ideen .haupt').click()");
+    await warte(600);
+    pruefe('Ideen: nur Kategorie und eigener Text', ideen().length === 2 && ideen().every(a => a.method === 'POST' &&
+      JSON.stringify(a.data) === JSON.stringify({ kategorie: 'design', nachricht: 'Farbe\nKontrast' })), ideen());
+    pruefe('Ideen: Dank und geleerte Eingabe', await werte(s, "document.querySelector('#ideen [role=status]').dataset.i18n === 'ideenDanke' && !document.querySelector('#ideen-text').value"));
+    await werte(s, "document.querySelector('#ideen summary').click(); window.scrollTo(0,0)");
 
     // Ungültige Eingabe
     await werte(s, "document.getElementById('link').value = 'irgendwas ohne Adresse'; document.querySelector('#eingabe button').click(); 'ok'");
@@ -415,10 +435,16 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const knopf = (auswahl) => werte(s, `document.querySelector('#ac-panel .ac-melde-zeile ${auswahl}, #ac-panel .ac-melden ${auswahl}').click(); 'ok'`);
     let mz = await melden();
     pruefe('Melden: Frage, zwei Knöpfe und Hinweis', mz && mz.knoepfe.join('|') === 'Passt|Falsch bewertet' && mz.text === 'Stimmt die Einschätzung?' && mz.hinweis === 'Die Anzeigedaten werden zur Prüfung mitgesendet.', mz);
-    const lage = await werte(s, "(() => { const f = (x) => document.querySelector('#ac-panel ' + x); f('.ac-melde-passt').scrollIntoView({block:'center'}); const r = f('.ac-melde-passt').getBoundingClientRect(); return { imInhalt: !!f('.ac-melde-zeile') && !document.querySelector('#ergebnis-kopf .ac-melde-zeile') && r.top >= document.querySelector('.kopfleiste').getBoundingClientRect().bottom, groesse: [r.width, r.height], radius: getComputedStyle(f('.ac-melde-passt')).borderRadius, hinter: getComputedStyle(f('.ac-melde-passt')).backgroundColor, passt: getComputedStyle(f('.ac-melde-passt')).color, falsch: getComputedStyle(f('.ac-melde-falsch')).color, svg: !!f('.ac-melde-passt svg') && f('.ac-melde-passt').textContent === '', unten: f('.ac-melde-falsch').getBoundingClientRect().bottom, hoehe: document.querySelector('#fussleiste').getBoundingClientRect().top }; })()");
+    const lage = await werte(s, "(() => { const f = (x) => document.querySelector('#ac-panel ' + x); window.scrollTo(0, 0); const r = f('.ac-melde-passt').getBoundingClientRect(); return { imInhalt: !!f('.ac-inhalt > .ac-melde-zeile:first-child') && !document.querySelector('#ergebnis-kopf .ac-melde-zeile') && r.top >= document.querySelector('.kopfleiste').getBoundingClientRect().bottom, groesse: [r.width, r.height], radius: getComputedStyle(f('.ac-melde-passt')).borderRadius, hinter: getComputedStyle(f('.ac-melde-passt')).backgroundColor, passt: getComputedStyle(f('.ac-melde-passt')).color, falsch: getComputedStyle(f('.ac-melde-falsch')).color, svg: !!f('.ac-melde-passt svg') && f('.ac-melde-passt').textContent === '', unten: f('.ac-melde-falsch').getBoundingClientRect().bottom, hoehe: document.querySelector('#fussleiste').getBoundingClientRect().top }; })()");
     pruefe('Melden: Zeile im Inhalt, weiße Symbolknöpfe 44 × 44', lage.imInhalt && lage.groesse.join() === '44,44' && lage.radius === '10px' && lage.hinter === 'rgb(255, 255, 255)' && lage.svg, lage);
     pruefe('Melden: Haken grün, X rot', lage.passt === 'rgb(47, 122, 82)' && lage.falsch === 'rgb(165, 72, 63)', lage);
-    pruefe('Melden: beim Scrollen oberhalb der Fußleiste sichtbar', lage.unten < lage.hoehe, lage);
+    pruefe('Melden: ohne Scrollen direkt unter dem Score sichtbar', lage.unten < lage.hoehe, lage);
+    pruefe('Melden: Update bleibt sichtbar, aber unter den Ergebnissen', await werte(s, `(() => {
+      const hinweis = document.querySelector('#update-hinweis');
+      const frage = document.querySelector('#ac-panel .ac-melde-zeile');
+      return hinweis.offsetHeight > 0 && hinweis.previousElementSibling.id === 'ergebnis' &&
+        frage.getBoundingClientRect().top - document.querySelector('#ergebnis-kopf').getBoundingClientRect().bottom < 40;
+    })()`));
     await foto(s, 'melden-zeile');
     // Aufgeklappter Abschnitt bleibt beim Neuzeichnen offen
     await werte(s, "document.querySelector('#ac-panel .ac-suche summary').click(); 'ok'");
@@ -442,6 +468,13 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.querySelector('#ac-panel .ac-melden input[value=zu_streng]').click(); const k = document.querySelector('#ac-panel .ac-melde-text'); k.focus(); k.value = 'Der Verkäufer ist seit Jahren bekannt <b>!</b>'; k.dispatchEvent(new Event('input')); 'ok'");
     pruefe('Melden: Zeichenzähler', await werte(s, "document.querySelector('#ac-panel .ac-melde-zaehler').textContent === document.querySelector('#ac-panel .ac-melde-text').value.length + '/300'"));
     await foto(s, 'melden-formular');
+    await werte(s, "k.setSelectionRange(3,8); document.querySelector('#darstellung').dispatchEvent(new Event('change')); 'ok'");
+    await warte(900);
+    pruefe('Melden: Neuzeichnen erhält Fokus, Auswahl, Text und Grund', await werte(s, `(() => {
+      const neu = document.querySelector('#ac-panel .ac-melde-text');
+      return neu !== k && neu === document.activeElement && neu.value === k.value && neu.selectionStart === 3 &&
+        neu.selectionEnd === 8 && document.querySelector('#ac-panel .ac-melden input:checked')?.value === 'zu_streng';
+    })()`));
     await werte(s, "[...document.querySelectorAll('#ac-panel .ac-melden button')].find((b) => b.textContent === 'Senden').click(); 'ok'");
     await warte(1200);
     const gemeldet = anfragen.filter((a) => a.url.endsWith('action=feedback'));
@@ -513,7 +546,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
       "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => !w.anzeigenVerlauf && !document.querySelector('#verlauf-aktiv').checked)"));
     pruefe('Einstellungen: Darstellung „Wie System“', await werte(s, "document.getElementById('darstellung').value === 'system' && [...document.getElementById('darstellung').options].map((o) => o.textContent).join('|') === 'Wie System|Hell|Dunkel'"));
     const neuListe = await werte(s, "({ titel: document.querySelector('#neu-liste summary').textContent.trim(), versionen: [...document.querySelectorAll('#neu-eintraege .neu-version')].map((p) => p.textContent), punkte: document.querySelectorAll('#neu-eintraege li').length, version: AnzeigenCheck.appFassung.version })");
-    pruefe('Einstellungen: „Was ist neu“ mit den letzten Versionen', neuListe.titel === 'Was ist neu' && neuListe.versionen.length >= 2 && neuListe.versionen.length <= 8 && neuListe.versionen[0].startsWith(`Version ${neuListe.version} · `) && /\d{4}$/.test(neuListe.versionen[0]) && neuListe.punkte >= neuListe.versionen.length, neuListe);
+    pruefe('Einstellungen: „Was ist neu“ mit den letzten Versionen', neuListe.titel === 'Was ist neu' && neuListe.versionen.length >= 2 && neuListe.versionen.length <= 8 && neuListe.versionen[0].startsWith(`Version ${neuListe.version} · `) && /(?:\d{4}|unveröffentlicht)$/.test(neuListe.versionen[0]) && neuListe.punkte >= neuListe.versionen.length, neuListe);
     await werte(s, "document.getElementById('neu-liste').open = true; 'ok'");
     await foto(s, '4-einstellungen');
     await werte(s, "document.getElementById('neu-liste').open = false; const d = document.getElementById('darstellung'); d.value = 'dunkel'; d.dispatchEvent(new Event('change')); 'ok'");
@@ -675,6 +708,15 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true }, s);
     await cdp('Page.reload', {}, s);
     await warte(1500);
+    await werte(s, "document.querySelector('#ideen summary').click(); document.querySelector('#ideen-text').focus()");
+    await warte(300);
+    pruefe('Ideen auf Englisch im Dunkelmodus bei 320 px', await werte(s, `document.documentElement.classList.contains('dunkel') &&
+      document.querySelector('#ideen summary').innerText.includes('Feedback & ideas') &&
+      document.querySelector('#ideen .haupt').innerText === 'Send feedback' &&
+      document.querySelector('#ideen-art').options[2].text === 'Technical problem' &&
+      document.documentElement.scrollWidth <= innerWidth`));
+    await foto(s, 'ideen-en');
+    await werte(s, "document.querySelector('#ideen .zweit').click(); window.scrollTo(0,0)");
     await oeffneVerlauf();
     pruefe('Verlauf: nach Neustart dunkel auf 320 px, Titel als Text', await werte(s,
       "document.documentElement.classList.contains('dunkel') && document.querySelector('#verlauf-liste').innerText.includes('<img') && !document.querySelector('#verlauf-liste img') && document.documentElement.scrollWidth <= innerWidth"));

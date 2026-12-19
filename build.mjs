@@ -191,7 +191,7 @@ function neuigkeitenFuer(produkt, sprache) {
     const eigen = produkt === 'App' ? /^App:\s*/ : /^(?:Erweiterung|Extension):\s*/;
     const passend = punkte.filter((p) => !fremd.test(p)).map((p) => nurText(p.replace(eigen, '')));
     if (!passend.length) continue;
-    liste.push({ version, datum: datum.trim(), punkte: passend });
+    liste.push({ version, datum: datum === 'unveröffentlicht' && sprache === 'en' ? 'unreleased' : datum.trim(), punkte: passend });
     if (liste.length >= NEU_HOECHSTENS) break;
   }
   return liste;
@@ -230,9 +230,13 @@ function schreibeAppVersionDatei() {
 }
 
 const APP_VERSION = leseVersion();
-const anzahlKern = kopiereKern();
-
 const manifest = JSON.parse(readFileSync(join(QUELLE, 'manifest.json'), 'utf8'));
+const kurz = nummer => /^(\d+\.\d+)\.\d+$/.exec(nummer)?.[1];
+const gemeinsam = kurz(manifest.version);
+if (!gemeinsam || gemeinsam !== kurz(APP_VERSION.versionName)) {
+  abbrechen('App und Erweiterung brauchen dieselbe Haupt- und Nebenversion.');
+}
+const anzahlKern = kopiereKern();
 const serviceWorker = manifest.background?.service_worker;
 if (!serviceWorker) abbrechen('extension/manifest.json enthält kein background.service_worker.');
 const skripte = hintergrundSkripte(serviceWorker);
@@ -553,7 +557,7 @@ function neuigkeiten(sprache) {
       .map((t) => (sprache === 'de' ? t : t.replace(/^Erweiterung/, 'Extension')));
     const [tag, monat, jahr] = datum.trim().split('.');
     const datumText = jahr ? new Date(Date.UTC(+jahr, +monat - 1, +tag)).toLocaleDateString(sprache === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
-    eintraege.push({ titel: teile.join(', ') || (sprache === 'de' ? 'Webseite' : 'Website'), datum: datumText, punkte });
+    eintraege.push({ titel: teile.join(', ') || (sprache === 'de' ? 'Webseite' : 'Website'), datum: datum === 'unveröffentlicht' ? (sprache === 'de' ? 'Noch nicht veröffentlicht' : 'Not yet released') : datumText, punkte });
   }
   if (!eintraege.length) abbrechen('CHANGELOG.md: kein Abschnitt "### Für Nutzer" gefunden.');
   return eintraege;
@@ -795,11 +799,24 @@ function entferneTesterBalken(datei) {
  *   <template> wird nie angezeigt, der Inhalt bleibt aber in der Datei und kommt beim Einschalten zurück.
  * - <!-- neu:punkte --> … : die „Für Nutzer“- bzw. „For users“-Punkte der neuesten Erweiterungs- und App-Version
  */
+// Das Datum gehört zum ursprünglichen Release. Spätere Patches starten die vier Wochen nicht neu.
+function startDatum20() {
+  const kopf = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
+    .split(/\r?\n/).find(zeile => /^## Erweiterung 2\.0\.0, App 2\.0\.0\b/.test(zeile));
+  if (!kopf || kopf.endsWith(' – unveröffentlicht')) return '';
+  const [, tag, monat, jahr] = / – (\d{2})\.(\d{2})\.(\d{4})$/.exec(kopf) ?? [];
+  const iso = [jahr, monat, tag].join('-');
+  if (!jahr || !Number.isFinite(Date.parse(iso)) || !new Date(iso).toISOString().startsWith(iso)) {
+    abbrechen('Ungültiges Veröffentlichungsdatum für TagCheck 2.0.0 im Changelog.');
+  }
+  return iso;
+}
+
 function schreibeStartseite(datei, sprache) {
   const de = sprache === 'de';
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
-  const fehlt = ['android', 'android:schritt', 'tester:abschnitt', 'tester:hinweis', 'tester:menue', 'neu:punkte'].filter((m) => !text.includes(`<!-- ${m} -->`));
+  const fehlt = ['android', 'android:schritt', 'tester:abschnitt', 'tester:hinweis', 'tester:menue', 'neu:punkte', 'version:gemeinsam'].filter((m) => !text.includes(`<!-- ${m} -->`));
   if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
   const ziel = APP_VERSION.testerBanner ? '#tester' : (APP_VERSION.playStoreUrl || 'app.html');
   const knopf = `<a class="knopf hell" href="${html(ziel)}"${ziel.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${de ? 'Android-App' : 'Android app'}</a>`;
@@ -816,6 +833,9 @@ function schreibeStartseite(datei, sprache) {
       ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
       : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
   const neu = text
+    .replace(/<!-- version:gemeinsam -->.*?<!-- \/version:gemeinsam -->/g,
+      `<!-- version:gemeinsam -->${gemeinsam}<!-- /version:gemeinsam -->`)
+    .replace(/data-release-start="[^"]*"/, `data-release-start="${startDatum20()}"`)
     .replace(/<!-- android:schritt -->[\s\S]*?<!-- \/android:schritt -->/, () => `<!-- android:schritt -->${schritt}<!-- /android:schritt -->`)
     .replace(/<!-- android -->[\s\S]*?<!-- \/android -->/g, () => `<!-- android -->${knopf}<!-- /android -->`)
     .replace(/<!-- tester:(\w+) -->([\s\S]*?)<!-- \/tester:\1 -->/g, (_, art, inhalt) => {

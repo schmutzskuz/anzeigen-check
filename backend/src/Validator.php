@@ -448,6 +448,25 @@ final class Validator
         return $wert;
     }
 
+    /** Unabhängig von Anzeigen. Auch automatisch angehängte Felder ablehnen. */
+    public static function idee(mixed $eingabe): array
+    {
+        $daten = self::objekt($eingabe);
+        if (array_diff(array_keys($daten), ['kategorie', 'nachricht'])) {
+            throw new ValidierungsFehler('Unbekanntes Feld');
+        }
+        $kategorie = self::auswahl($daten['kategorie'] ?? null, ['idee', 'design', 'technik', 'sonstiges'], 'kategorie');
+        $roh = $daten['nachricht'] ?? null;
+        if (!is_string($roh) || mb_strlen($roh, 'UTF-8') > 1000) {
+            throw new ValidierungsFehler('Nachricht fehlt oder ist zu lang');
+        }
+        $nachricht = self::text($roh, 1000, 'nachricht', true);
+        if (!preg_match('/[\p{L}\p{N}\p{S}]/u', $nachricht)) {
+            throw new ValidierungsFehler('Leere Nachricht');
+        }
+        return compact('kategorie', 'nachricht');
+    }
+
     private static function objekt(mixed $eingabe): array
     {
         if (!is_array($eingabe) || array_is_list($eingabe)) {

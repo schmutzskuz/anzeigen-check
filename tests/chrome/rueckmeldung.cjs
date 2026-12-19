@@ -124,7 +124,7 @@ const server = require('http').createServer((q, a) => {
   let m = await melden();
   pruefe('Frage und zwei Knöpfe (Haken/X) im Inhalt, Hinweis erst im Formular', m && m.knoepfe.join('|') === 'Passt|Falsch bewertet' && m.text === 'Stimmt die Einschätzung?' && m.imInhalt, m);
   const lage = await werte(tab, "(() => { const p = (x) => document.querySelector('#ac-panel ' + x); const f = (x) => getComputedStyle(p(x)); const k = (x) => p(x).getBoundingClientRect(); return { reihe: [...p('.ac-inhalt').children].slice(0, 2).map((c) => [...c.classList].filter((k) => k !== 'ac-abschnitt' && k !== 'ac-karte')[0]), kopf: f('.ac-kopf').backgroundColor, passt: f('.ac-melde-passt').backgroundColor, haken: f('.ac-melde-passt').color, kreuz: f('.ac-melde-falsch').color, groesse: [k('.ac-melde-passt').width, k('.ac-melde-passt').height], svg: !!p('.ac-melde-passt svg') && !!p('.ac-melde-falsch svg'), eineReihe: k('.ac-melde-passt').top === k('.ac-melde-falsch').top, breit: p('.ac-inhalt').scrollWidth - p('.ac-inhalt').clientWidth }; })()");
-  pruefe('Kopf in Stufenfarbe, Inhalt beginnt mit den Gründen', ['rgb(255, 240, 237)', 'rgb(255, 245, 217)', 'rgb(233, 246, 238)'].includes(lage.kopf) && lage.reihe[0] === 'ac-gruende-abschnitt', lage);
+  pruefe('Kopf in Stufenfarbe, Rückmeldung direkt vor den Gründen', ['rgb(255, 240, 237)', 'rgb(255, 245, 217)', 'rgb(233, 246, 238)'].includes(lage.kopf) && lage.reihe.join() === 'ac-melde-zeile,ac-gruende-abschnitt', lage);
   pruefe('weiße Knöpfe 34 × 34 mit Haken/X als SVG, in einer Reihe', lage.passt === 'rgb(255, 255, 255)' && lage.haken === 'rgb(47, 122, 82)' && lage.kreuz === 'rgb(165, 72, 63)' && lage.groesse.join() === '34,34' && lage.svg && lage.eineReihe && lage.breit === 0, lage);
   pruefe('Abschnitte starten zugeklappt (alter gespeicherter Zustand zählt nicht)', (await offeneAbschnitte()) === 'false,false,false', await offeneAbschnitte());
   await foto('1-zeile');
@@ -153,6 +153,16 @@ const server = require('http').createServer((q, a) => {
   await klick('.ac-melden input[value=zu_mild]', 100);
   await werte(tab, "(() => { const k = document.querySelector('#ac-panel .ac-melde-text'); k.focus(); k.value = 'Preis wirkt zu niedrig.'; k.dispatchEvent(new Event('input')); })()");
   await foto('2-formular');
+  await werte(tab, "window.vorher = document.querySelector('.ac-melde-text'); vorher.setSelectionRange(2, 6); 'ok'");
+  await werte(swS, "chrome.storage.local.set({ darstellung: 'dunkel' })");
+  await warte(800);
+  pruefe('Neuzeichnen erhält offenes Formular, Grund, Eingabe und Auswahl', await werte(tab, `(() => {
+    const k = document.querySelector('#ac-panel .ac-melde-text');
+    return k && k.value === 'Preis wirkt zu niedrig.' && document.querySelector('.ac-melden input:checked')?.value === 'zu_mild' &&
+      document.activeElement === k && k.selectionStart === 2 && k.selectionEnd === 6;
+  })()`));
+  await werte(swS, "chrome.storage.local.set({ darstellung: 'hell' })");
+  await warte(700);
   fehlerAntwort = true;
   await klick('.ac-melden .ac-suchen', 1500);
   m = await melden();

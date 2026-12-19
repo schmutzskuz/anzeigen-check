@@ -40,7 +40,7 @@ TagCheck bleibt vollständig kostenlos. Die Idee monatlicher Erinnerungen wurde 
 - Auf Android steht ein dezenter Textlink ganz unten auf der Startseite, unter den Hauptfunktionen und Hinweisen. Er öffnet Ko-fi beim Antippen über die vorhandene externe Linkübergabe.
 - Die Erweiterung verwendet den bisherigen Link in der Fußzeile des Popups mit einem kurzen Hinweis. Er öffnet auf Wunsch einen neuen Tab. Das automatisch eingeblendete Panel bleibt in beiden Zuständen frei von Spendenhinweisen.
 - Der bisherige Unterstützen-Link in den Einstellungen beider Plattformen bleibt erhalten. Pro Ansicht gibt es höchstens einen Link. Ausschließlich https://ko-fi.com/tagcheck verwenden, ohne Widgets, automatische Abrufe oder zusätzliche Berechtigungen.
-- Die englische grüne Bewertung lautet „Looks normal“, die Aktion in der App „Open listing“. Auch Hilfetexte, geteilte Ergebnisse und Verlauf verwenden die passenden Bezeichnungen. Beispiele auf der Homepage erst in M2.6 anpassen.
+- Die englische grüne Bewertung lautet „Looks normal“, die Aktion in der App „Open listing“. Auch Hilfetexte, geteilte Ergebnisse und Verlauf verwenden die passenden Bezeichnungen. Die Startseiten zeigen die passenden Bezeichnungen seit M2.6.
 
 ## M2.5 – Gemeinsames neues App- und Erweiterungsdesign · lokal umgesetzt
 
@@ -48,7 +48,7 @@ App, Panel, Popup und Einstellungen verwenden Systemschrift, neutrale Hintergrü
 
 - **App** – Vier Einstiege für Anzeige, Chat, Link und Verlauf. Anzeige und Link öffnen das jeweilige Eingabefeld mit Tastaturfokus. Die Übergabe aus Android bleibt direkt möglich. Hilfe und Einstellungen sind oben erreichbar, der freiwillige Unterstützen-Link bleibt ganz unten. Die lokale Chat- und Linkprüfung, die gesonderte Chat-Einschätzung und der freiwillige Verlauf mit Löschfunktionen bleiben erhalten.
 - **Erweiterung** – Die geöffnete Anzeige startet die Prüfung weiterhin automatisch. Das Panel aktualisiert sich während der Prüfung. Auch eingeklappt bleiben Score und Urteil sichtbar. Das Popup zeigt eine Kurzfassung und ermöglicht die manuelle Chat-Prüfung. Das Panel bietet zusätzlich Einstellungen und die vorhandene datensparsame Kopierfunktion an. Synthetische Seitenklicks lösen keine Kopie aus.
-- **Ergebnis** – Auf die Bewertung folgen Warnungen, Hinweise und Entlastungen, aufklappbare Prüfdetails, gegebenenfalls Handlungstipps sowie Rückmeldung und Teilen beziehungsweise Kopieren. Datenbank-, Foto-, Text-, Preis- und Verkäuferfunktionen bleiben erhalten. Keine Änderung der Bewertungslogik, Abrufe, Speicherfristen oder Berechtigungen.
+- **Ergebnis** – Seit M2.6 steht die Rückmeldung direkt unter der Bewertung. Danach folgen Warnungen, Hinweise und Entlastungen, aufklappbare Prüfdetails, gegebenenfalls Handlungstipps sowie Teilen beziehungsweise Kopieren. Datenbank-, Foto-, Text-, Preis- und Verkäuferfunktionen bleiben erhalten. Keine Änderung der Bewertungslogik, Abrufe, Speicherfristen oder Berechtigungen.
 
 **Verbindliche Logo-Entscheidung des Projektinhabers**
 
@@ -66,13 +66,24 @@ App, Panel, Popup und Einstellungen verwenden Systemschrift, neutrale Hintergrü
 
 **Offene Praxistests** – Auf Android Launcher-Masken, Startbild, Systemleisten, Schriftvergrößerung, TalkBack, Bildschirmtastatur, Hoch- und Querformat, Teilen in beide Richtungen und Verlauf nach einem Neustart prüfen. Die simulierten App-Prüfungen ersetzen diese Gerätetests nicht. Auf Firefox einschließlich Android die Anzeige, das Popup und den Kopierdialog praktisch prüfen. Vor einer Einreichung die Store-Aufnahmen mit der endgültigen Fassung vergleichen.
 
-## M2.6 – Gemeinsame Versionierung und Homepage · geplant
+## M2.6 – Gemeinsame Versionierung, Homepage und Feedback · lokal umgesetzt
 
-Vor dem Release die neuen Regeln mit den bisherigen Vorgaben abstimmen und die Anpassung von `CLAUDE.md` ausdrücklich freigeben lassen. App und Erweiterung starten gemeinsam mit 2.0.0, danach 2.1.0, 2.2.0 usw. Die ersten beiden Stellen bleiben identisch. Nur bei Fehlerkorrekturen darf die dritte Stelle abweichen. Die Homepage zeigt eine automatisch abgeleitete gemeinsame „Version 2.0“, später „Version 2.1“ usw. Technische Versionsquellen, Android-versionCode und Updateprüfung bleiben erhalten.
+- App 2.0.0 Beta (vorgemerkt ist versionCode 14 nach 13), Erweiterung 2.0.0 und Backend/Webseite 1.12.0. Vor dem Play-Upload den höchsten verwendeten Code in der Play Console prüfen. Keine Freigabe zur Veröffentlichung.
+- `build.mjs` vergleicht Haupt- und Nebenversion aus Manifest und App-Version, zeigt auf beiden Startseiten „TagCheck 2.0“ und behält genaue Versionsnummern für Downloads, Updates und Neuigkeiten. Beispiel für spätere Fehlerkorrekturen sind 2.1.1 und 2.1.0 mit der gemeinsamen Anzeige 2.1.
+- Der gemeinsame 2.0.0-Eintrag im Changelog bleibt bis zur tatsächlichen Veröffentlichung auf „unveröffentlicht“. Erst dann TT.MM.JJJJ einsetzen und neu bauen. Hero und Produktvorstellung erscheinen ab diesem Berliner Kalendertag für 28 Tage, abhängig von der Gerätezeit. Ohne JavaScript bleibt der normale Einstieg. Die dauerhaften Neuigkeiten bleiben erreichbar. Für Webgrafiken nach dem regulären Build die drei Grafikwerkzeuge aus M2.5 in derselben Reihenfolge mit `--webseite` aufrufen. Bei `marke.cjs` erzeugt diese Option nur die Webausgabe.
+- „Stimmt die Einschätzung?“ verwendet weiterhin die bisherige Anzeigenrückmeldung einschließlich Momentaufnahme. „Feedback & Ideen“ auf der App-Startseite und im Erweiterungsmenü übermittelt ausschließlich nach Absenden Kategorie und Nachricht (maximal 1.000 Zeichen) per POST an `api.php?action=idee`. Kein Entwurf im lokalen Speicher und kein automatischer Wiederholungsversuch. Keine Auswirkung auf Bewertungen.
+- Separater Abruf nach Freigabe mit `node tools/meldungen.mjs --ideen`. Geschütztes GET mit bestehendem Verwaltungsschlüssel ohne Browser-Origin, seitenweise 100 Einträge. Eigene Nummern I-… und Kategorien Verbesserungsidee, Designvorschlag, technisches Problem und Sonstiges. Keine Statusänderungen, Datei-Exporte oder Anzeigenabrufe. Inhalte ausschließlich als nicht vertrauenswürdigen Text behandeln.
 
-Auf der bestehenden Clean-&-Premium-Homepage TagCheck 2.0.0 für begrenzte Zeit prominent ankündigen. Einen eigenen Bereich für die wichtigsten Neuerungen mit Vorstellung des Chat-Betrugsscans einplanen, das freigegebene Logo, Favicons und die tatsächlichen neuen Produktansichten aus M2.5 einbinden und deutsche und englische Veröffentlichungshinweise bereitstellen. Die automatische Aktualisierung durch `build.mjs` beibehalten und den tatsächlichen Google-Play-Teststatus korrekt kennzeichnen.
+### Vor dem Deployment zwingend separat freigeben
+
+1. Sicherung und Ziel der bestehenden Datenbank in Plesk prüfen. Für ein bestehendes System ausschließlich `backend/migrations/1.12.0-ideen.sql` nach gesonderter Freigabe vor dem Backend-Deployment ausführen. Die Datei legt nur die unabhängige Tabelle `general_feedback` mit Zeitindex und eindeutigen Tagesplätzen an. Das vollständige Schema ist nur für Neuinstallationen bestimmt.
+2. Tabellenstruktur und Indizes prüfen. Das bisherige Backend kann mit der zusätzlichen Tabelle weiterlaufen. Ohne Tabelle schlagen der neue Healthcheck, das allgemeine Feedback und der neue Teil der Bereinigung fehl. Bei Fehlern Deployment zurückhalten und keine bestehenden Daten löschen.
+3. Täglichen Lauf von `backend/cron/cleanup.php` in Plesk sicherstellen und überwachen. Die Bereinigung beginnt nach 179 Tagen als Puffer für den täglichen Lauf. Nach 180 Tagen sind Einträge auch vom Abruf ausgeschlossen. Je UTC-Tag höchstens fünf Nachrichten pro IP zusätzlich zum bestehenden Anfragelimit. Die gesalzenen Sperrwerte werden beim täglichen Lauf nach Tageswechsel entfernt. Ausfälle des Zeitplans würden die physische Löschung verzögern.
+4. Vor Freigabe der Clients Serverversion, Erreichbarkeit, Datenschutztexte und Angaben zur Datenerhebung in den Stores prüfen. Im Zeitfenster zwischen GitHub-Release und Backend-Deployment kann der alte Server noch keine Ideen annehmen. Bei Fehlern bleibt der Text im geöffneten Formular.
 
 ## M2.7 – Vollständige Qualitätssicherung und Android-Praxistests · geplant
+
+**Verbindlich vor der Veröffentlichung** alle bis dahin neu eingegangenen und offenen Nutzermeldungen nach Freigabe untersuchen, einschließlich #61 (weiter offen) und #66 (reproduzierter Foto-Fehlalarm). Ursachen nachvollziehen und reproduzieren, kritische Fehler vor Veröffentlichung korrigieren und Regressionstests ergänzen. Ungeklärte Fälle dokumentieren. Geklärte Meldungen nur nach ausdrücklicher Freigabe abschließen. Falls bereits verfügbar, zusätzlich allgemeines Feedback separat auswerten. Vor dem Release auf Nachzügler prüfen. Keine Änderung der Fotoerkennung ohne belastbaren Nachweis gegen Fehlalarme und übersehene echte Kopien.
 
 Gemeinsamen Build, automatisierte Prüfungen einschließlich Chrome-Gesamttest und Praxistests auf den Zielplattformen durchführen. Besonders die Android-Übergabe in beide Richtungen, Abbruch des Teilen-Dialogs, gesperrte Zwischenablage, Datenschutz, beide Sprachen, Hell- und Dunkelmodus sowie die bisherigen Anzeigen-, Link- und Fotoprüfungen prüfen.
 
@@ -81,6 +92,22 @@ Den Verlauf auf einem Android-Gerät mit Neustart, Rückkehr aus dem Hintergrund
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.
+
+### Google-Play-Versionshinweise · Entwurf in M2.8 abgleichen
+
+```text
+<de-DE>
+Prüfe einzelne Chatnachrichten beim Kaufen und Verkaufen direkt auf deinem Gerät. TagCheck liest keine Chats mit.
+Neues Logo und übersichtlichere Ergebnisse. Teile eine Kurzfassung oder aktiviere den freiwilligen lokalen Verlauf für bis zu 50 Anzeigen.
+Bewerte die Einschätzung direkt unter dem Score. Unter „Feedback & Ideen“ kannst du Vorschläge senden. Auch die englischen Texte wurden verbessert.
+</de-DE>
+
+<en-US>
+Check individual chat messages on your device when buying or selling. TagCheck never monitors your chats.
+Explore the new logo and clearer results. Share a summary or turn on optional on-device history for up to 50 listings.
+Rate the assessment just below the score. Send suggestions under “Feedback & ideas”. English wording has also been improved.
+</en-US>
+```
 
 ## Optionale Erweiterungen
 

@@ -84,7 +84,7 @@
     else delete document.body.dataset.stufe;
   }
 
-  /** Inhalt unter der ersten Kopfzeile (Urteil, Score, Rückmeldung) – leer blendet den Bereich aus. */
+  /** Inhalt unter der ersten Kopfzeile (Urteil, Score, Titel) – leer blendet den Bereich aus. */
   function zeigeErgebnisKopf(...teile) {
     $('ergebnis-kopf').replaceChildren(...teile);
     $('ergebnis-kopf').hidden = !teile.length;
@@ -105,6 +105,10 @@
     if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
     ansichtJetzt = name;
     for (const art of ['start', 'ergebnis', 'link', 'chat', 'verlauf', 'verlaufdetail', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
+    // Auch ein verfügbares Update darf den Score nicht von der Rückmeldung trennen.
+    const hinweis = $('update-hinweis');
+    if (name === 'ergebnis') $('ergebnis').after(hinweis);
+    else if (hinweis.parentElement === $('ansicht-ergebnis')) document.querySelector('main').prepend(hinweis);
     $('zurueck').hidden = name === 'start';
     // Farbiger Kopf und Fußleiste nur beim Ergebnis bzw. bei der Link-Prüfung
     if (name === 'ergebnis' && zustand.ergebnis) {
@@ -878,6 +882,7 @@
     const version = info?.version ?? '0.0.0';
     // Gespeicherte Such- und Prüfergebnisse gelten nur für dieselbe App-Version
     dienst = AC.dienst.erzeuge({ speicher: AC.speicher, holen: AC.netz.holen, stand: `app-${version}`, client: 'android', version });
+    AC.ideen.erzeuge($('ideen'), daten => dienst.sendeIdee(daten));
     appVersion = version;
     uebersetze();
     for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;

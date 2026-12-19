@@ -159,7 +159,7 @@
         } : null)).filter(Boolean),
       };
     }
-    if (aktion === 'feedback') return { gespeichert: d.gespeichert === true };
+    if (aktion === 'feedback' || aktion === 'idee') return { gespeichert: d.gespeichert === true };
     if (aktion === 'market') {
       const m = objekt(d.market);
       const median = ganzzahl(m.median, 1, MAX_PREIS);
@@ -397,6 +397,7 @@
         throw new Meldung('fehlerServerNichtErreichbar');
       }
       const json = antwort.daten;
+      if (aktion === 'idee' && antwort.status === 429) return { limit: true };
       if (!antwort.ok || json?.ok !== true) {
         const text = serverText(json?.error);
         throw text ? new Meldung(null, [], text) : new Meldung('fehlerServerHttp', antwort.status);
@@ -990,7 +991,22 @@
       return bis ? { bis: uhrzeit(bis) } : null;
     };
 
-    return { bearbeite, pruefeEinmal, saetzeEinmal, sucheEinmal, verkaeuferEinmal, pruefeProduktbild, holeAnzeige, sperre };
+    // Kein Anzeigenauftrag, kein Cache und keine automatische Wiederholung.
+    async function sendeIdee(daten) {
+      try {
+        const { kategorie, nachricht } = daten;
+        if (!['idee', 'design', 'technik', 'sonstiges'].includes(kategorie) ||
+            typeof nachricht !== 'string' || !nachricht.trim() || nachricht.length > 1000) return { ok: false };
+        const server = await backendAdresse();
+        if (!server) return { ok: false, aus: true };
+        const antwort = await frageBackend(server, 'idee', { kategorie, nachricht: nachricht.trim() });
+        return { ok: antwort.gespeichert === true, limit: antwort.limit === true };
+      } catch {
+        return { ok: false };
+      }
+    }
+
+    return { sendeIdee, bearbeite, pruefeEinmal, saetzeEinmal, sucheEinmal, verkaeuferEinmal, pruefeProduktbild, holeAnzeige, sperre };
   }
 
   AC.dienst = { erzeuge, bereinigeAntwort, Meldung, istSperrseite, SPERRE_DAUER_MS, SEITEN_JE_MINUTE, MAX_BILDER };

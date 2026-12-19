@@ -1,4 +1,52 @@
 {
+  "ideenTitel": {
+    "message": "Feedback & Ideen"
+  },
+  "ideenArt": {
+    "message": "Kategorie"
+  },
+  "ideenIdee": {
+    "message": "Verbesserungsidee"
+  },
+  "ideenDesign": {
+    "message": "Designvorschlag"
+  },
+  "ideenTechnik": {
+    "message": "Technisches Problem"
+  },
+  "ideenSonstiges": {
+    "message": "Sonstiges"
+  },
+  "ideenText": {
+    "message": "Nachricht (max. 1.000 Zeichen)"
+  },
+  "ideenHinweis": {
+    "message": "Nur Kategorie und Nachricht gehen an TagCheck. Bitte keine persönlichen Daten, Anzeigen oder Chattexte einfügen. Speicherung bis zu 180 Tage."
+  },
+  "ideenSenden": {
+    "message": "Feedback senden"
+  },
+  "ideenAbbrechen": {
+    "message": "Abbrechen"
+  },
+  "ideenUngueltig": {
+    "message": "Bitte gib eine Nachricht mit bis zu 1.000 Zeichen ein."
+  },
+  "ideenDanke": {
+    "message": "Danke! Dein Feedback ist angekommen."
+  },
+  "ideenWarten": {
+    "message": "Wird gesendet …"
+  },
+  "ideenFehler": {
+    "message": "Senden nicht bestätigt. Bitte versuche es später erneut."
+  },
+  "ideenLimit": {
+    "message": "Zu viele Nachrichten. Bitte versuche es später erneut."
+  },
+  "ideenAus": {
+    "message": "Der Server ist in den Einstellungen deaktiviert."
+  },
   "teilenTeilen": {
     "message": "Ergebnis teilen"
   },

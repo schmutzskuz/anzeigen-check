@@ -1,6 +1,6 @@
 # Datenschutzerklärung – TagCheck
 
-Stand: 29.11.2026
+Stand: 19.12.2026
 
 TagCheck ist eine Browser-Erweiterung und eine Android-App, die eine Anzeige auf kleinanzeigen.de
 auf typische Betrugsmerkmale prüfen. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
@@ -186,6 +186,31 @@ Davon unabhängig kann der Webserver, auf dem das Programm läuft, übliche Zugr
 Fehlerprotokolle führen, die IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browserkennung
 enthalten. Sie dienen dem sicheren Betrieb.
 
+## Feedback & Ideen
+
+Nur mit „Feedback senden“ überträgst du die gewählte Kategorie und deine Nachricht
+(bis zu 1.000 Zeichen) an den TagCheck-Server, damit Vorschläge und Fehlerhinweise
+ausgewertet werden können. Eine Anmeldung oder E-Mail-Adresse ist nicht erforderlich.
+Keine Anzeige, Bewertung, Verkäuferangabe, kein Foto und kein Chat werden angehängt.
+Bitte gib solche Inhalte und personenbezogene Daten auch nicht in den Text ein.
+
+Gespeichert werden die Nachricht, Kategorie, eine eigene Nummer und der Eingangszeitpunkt.
+Der Zugriff zur Auswertung ist geschützt. Der Server löscht diese Nachrichten automatisch
+nach spätestens 180 Tagen. Gegen Spam sind fünf Nachrichten je IP-Adresse und UTC-Tag
+möglich. Ein dafür gebildeter Hash mit Tagesdatum, laufendem Platz und geheimem Zusatz
+wird beim nächsten täglichen Aufräumen nach Tageswechsel entfernt. Für das allgemeine
+Anfragelimit gilt der Abschnitt „IP-Adresse“.
+
+## Chatprüfung, Teilen und Verlauf
+
+Ein von dir eingefügter Chattext wird auf deinem Gerät analysiert und von TagCheck
+weder gespeichert noch hochgeladen. Beim Teilen oder Kopieren bestimmst du, wohin die
+Kurzfassung gelangt. Sie enthält keine Chattexte, Bilder oder Anzeigennummern.
+Wenn du in der Android-App den Verlauf einschaltest, bleiben bis zu 50 Prüfungen
+mit Anzeigennummer, Kurztitel, Zeitpunkt, Score, Ampel und Kurzgründen lokal auf dem
+Gerät für bis zu 30 Tage. Ist die App geschlossen, entfernt sie abgelaufene Einträge
+beim nächsten Start. Der Verlauf wird nicht an den Server geschickt.
+
 ## Rückmeldungen („Passt“ / „Falsch bewertet“)
 
 Oben in jedem Ergebnis, direkt unter dem Score, kannst du mit **„Passt“** oder **„Falsch bewertet“** eine Rückmeldung geben,
@@ -337,6 +362,7 @@ Alle Fristen im Überblick stehen unter „Speicherdauer“.
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
 | Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
 | Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen gelöscht |
+| Feedback & Ideen | höchstens 180 Tage ab Eingang |
 | Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Änderung |
 | Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach dem Ende des Play-Store-Tests, spätestens nach 90 Tagen |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |

@@ -89,6 +89,70 @@ const server = http.createServer(async (req, res) => {
     await cdp('Page.navigate', { url: basis + seite }, s);
     await geladen(seite);
     pruefe(seite + ' Bilder', await lies('[...document.images].filter(b => b.loading !== "lazy").every(b => b.naturalWidth > 0)'), true);
+    if (!ohne) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false }, s);
+      await new Promise(ok => setTimeout(ok, 250));
+      pruefe('Automatische Hero-Präsentation mit Pause und Fortsetzen', await lies(`(() => {
+        const film = document.querySelector('.vorschau');
+        const taste = film.querySelector('button');
+        const laeuft = () => film.style.getPropertyValue('--lauf');
+        const start = laeuft();
+        taste.click();
+        const pause = laeuft();
+        taste.click();
+        return [start, pause, laeuft()];
+      })()`), ['running', 'paused', 'running']);
+      await lies("window.echt = Date.now; window.banner = document.querySelector('[data-release-start]'); window.startwert = banner.dataset.releaseStart; 'ok'");
+      for (const [datum, jetzt, aktiv] of [
+        ['', '2030-03-20T08:00Z', false], ['2030-03-20', '2030-03-19T22:59Z', false],
+        ['2030-03-20', '2030-03-19T23:00Z', true], ['2030-03-20', '2030-04-16T21:59Z', true],
+        ['2030-03-20', '2030-04-16T22:00Z', false],
+      ]) {
+        pruefe('Berlin ' + datum + ' / ' + jetzt, await lies(`(() => {
+          banner.dataset.releaseStart = '${datum}';
+          Date.now = () => Date.parse('${jetzt}');
+          window.dispatchEvent(new Event('pageshow'));
+          return [!banner.hidden, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
+            document.querySelectorAll('#installieren a.knopf').length];
+        })()`), [aktiv, aktiv, aktiv, 3]);
+      }
+      await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
+      await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
+      for (const width of [320, 390, 768, 1366]) {
+        await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
+        await lies("document.querySelector('#tagcheck-20 img').loading = 'eager'; document.querySelector('#tagcheck-20 img').decode()");
+        pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
+          [...document.querySelectorAll('.auftakt, .auftakt h1, .neuheiten, #installieren a, .neuheiten img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+        if (width === 390 || width === 1366) {
+          const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
+            clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);
+          fs.writeFileSync(path.join(S, 'web-' + sprache + width + '.png'), Buffer.from(data, 'base64'));
+        }
+      }
+      pruefe('Reduzierte Bewegung mit manuellem Gerätewechsel', await lies(`(() => {
+        const film = document.querySelector('.vorschau');
+        film.querySelector('button').click();
+        return film.classList.contains('desktopwahl') && film.style.getPropertyValue('--lauf') === 'paused';
+      })()`), true);
+      await new Promise(ok => setTimeout(ok, 300));
+      const bild = await cdp('Page.captureScreenshot', { format:'png' }, s);
+      fs.writeFileSync(path.join(S, 'web-browser-' + sprache + '.png'), Buffer.from(bild.data, 'base64'));
+      pruefe('Manuelle Anleitung, Browser und rotes Beispiel', await lies(`(() => {
+        document.querySelector('#hilfe-web').click();
+        document.querySelector('.bedienung .weiter').click();
+        const stand = document.querySelector('.hilfebild .webfenster').dataset.schritt;
+        document.querySelector('.themen a:last-child').click();
+        document.querySelector('#fall3').click();
+        return [stand, !document.querySelector('#stufen').inert, !document.querySelector('.bilder .erw.beispiel3').inert];
+      })()`), ['2', true, true]);
+      await lies("document.querySelector('.auftakt a').focus()");
+      await cdp('Input.dispatchKeyEvent', { type:'keyDown', key:'Enter', windowsVirtualKeyCode:13 }, s);
+      await cdp('Input.dispatchKeyEvent', { type:'keyUp', key:'Enter', windowsVirtualKeyCode:13 }, s);
+      pruefe('Tastatur zum Abschnitt', await lies('location.hash'), '#tagcheck-20');
+      await lies("Date.now = echt; banner.dataset.releaseStart = startwert; window.dispatchEvent(new Event('pageshow')); 'ok'");
+      await cdp('Emulation.clearDeviceMetricsOverride', {}, s);
+      await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
+    } else pruefe('Ohne Skript regulärer Einstieg', await lies("!!document.querySelector('[data-standard]').offsetWidth && !document.querySelector('[data-aktion]').offsetWidth"), true);
     if (!require('../../app/version.json').testerBanner) continue;
     pruefe('API', await lies('document.forms[0].action'), 'https://api.tagcheck.info/api.php?action=testerAnmeldung');
     pruefe('Pflichtfelder', await lies('!document.forms[0].email.checkValidity() && !document.forms[0].einwilligung.checkValidity()'), true);

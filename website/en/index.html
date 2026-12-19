@@ -27,14 +27,14 @@
   <meta property="og:locale:alternate" content="de_DE">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="../start.css?v=1.11.0">
-  <link rel="stylesheet" href="../produkt.css?v=1.11.0">
-  <script defer src="../start.js?v=1.11.0"></script>
+  <link rel="stylesheet" href="../start.css?v=1.12.0">
+  <link rel="stylesheet" href="../produkt.css?v=1.12.0">
+  <script defer src="../start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
   <a class="sprung" href="#inhalt">Skip to content</a>
   <header class="kopf">
-    <a class="marke" href="./"><img src="../assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
+    <a class="marke" href="./"><img src="../assets/tagcheck-horizontal.svg" alt="TagCheck" width="146" height="31"></a>
     <nav class="menue-zeile" aria-label="Page sections">
       <a href="#so-gehts">How it works</a>
       <a href="#pruefungen">What gets checked</a>
@@ -62,14 +62,22 @@
   <main id="inhalt">
     <section class="einfuehrung">
       <div class="angebot">
-        <h1>Can I trust<br>this listing?</h1>
-        <p>TagCheck checks listings on Kleinanzeigen and explains potential signs of fraud. Open a listing in your browser or share it with TagCheck on Android.</p>
+        <div data-standard>
+          <h1>Can I trust<br>this listing?</h1>
+          <p>TagCheck checks listings on Kleinanzeigen and explains potential signs of fraud. Open a listing in your browser or share it with TagCheck on Android.</p>
+        </div>
+        <div class="auftakt" data-aktion data-release-start="" hidden>
+          <strong>New · TagCheck 2.0</strong>
+          <h1>Spot warning signs<br>in chats, too.</h1>
+          <p>Check listings and suspicious messages on your device. Explore the new design and share your results.</p>
+          <a href="#tagcheck-20">Discover what’s new <span aria-hidden="true">→</span></a>
+        </div>
         <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">For Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
         <!-- android --><a class="knopf hell" href="#tester">Android app</a><!-- /android -->
       </div>
-        <div class="versionen"><span>Extension <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
+        <div class="versionen"><span>TagCheck <!-- version:gemeinsam -->2.0<!-- /version:gemeinsam --> · Android<!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
         <small>Free · No account · No tracking　<a href="#so-gehts">How it works</a></small>
       </div>
       <figure class="vorschau">
@@ -93,7 +101,7 @@
           <div class="fenster">
             <span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
             <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../assets/icon.svg" alt="">⋮</span>
-            <div class="seitenkopf"><img src="../assets/produkt/2-gelb.png" alt=""></div>
+            <div class="seitenkopf">Kleinanzeigen</div>
             <div class="webinhalt">
               <div class="merkmal"><img class="ware" src="../assets/produkt/clean-premium-smartphone.png" alt="Light green smartphone"><span class="fokus fotoblick"></span></div>
               <div>
@@ -107,7 +115,7 @@
               </div>
               <div class="wechsel">
                 <div class="konto merkmal"><b>Private seller</b><p>Active since 2025</p><p>Good ratings</p></div>
-                <div class="ausschnitt schlussbild"><img src="../assets/produkt/2-gelb.png" alt="German TagCheck browser panel. Caution, 65 out of 100. A similar photo appears in another seller’s listing. Compare the sellers and locations."></div>
+                <div class="ausschnitt schlussbild"><img src="../assets/produkt/panel-gelb.png" alt="German TagCheck browser panel. Caution, 65 out of 100. A similar photo appears in another seller’s listing. Compare the sellers and locations."></div>
               </div>
             </div>
           </div>
@@ -121,6 +129,28 @@
         </figcaption>
       </figure>
     </section>
+    <section class="abschnitt neuheiten" id="tagcheck-20" data-aktion hidden aria-labelledby="neuheiten-titel">
+      <div>
+        <h2 id="neuheiten-titel">What’s new in TagCheck 2.0?</h2>
+        <h3>Something off about a message?</h3>
+        <p>Whether you’re buying or selling, paste a message to check it. The scam check applies a set of rules on your device. TagCheck never monitors your chats and can’t detect every scam.</p>
+        <dl>
+          <dt>New design and logo</dt>
+          <dd>Look for the green price tag in the app and extension. You can now rate the assessment just below the score.</dd>
+          <dt>Share results</dt>
+          <dd>Share a short summary on Android or copy it in your browser.</dd>
+          <dt>Optional history on Android</dt>
+          <dd>If you opt in, the app keeps up to 50 listings on your device for 30 days.</dd>
+          <dt>Clearer English</dt>
+          <dd>Revised translations make the results easier to understand in English.</dd>
+          <dt>Feedback &amp; ideas</dt>
+          <dd>Send a suggestion from the app or the extension menu, even without a listing.</dd>
+        </dl>
+      </div>
+      <img src="../assets/app-chat-en.webp" width="720" height="1360" loading="lazy"
+        alt="Chat check in the Android app warning against sharing card details">
+    </section>
+
     <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
       <span id="ampel"></span>
       <span class="anker" id="so-titel"></span>
@@ -172,7 +202,7 @@
               <p class="wahlhilfe">Example trust score
                 <span class="wert" aria-live="polite">
                   <span class="gruen">100/100</span><span class="gelb">65/100</span>
-                  <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
+                  <span class="rot-app">5/100</span><span class="rot-browser">35/100</span>
                 </span>
               </p>
               <fieldset class="auswahl">
@@ -311,9 +341,10 @@
             <h3>Stays with you</h3>
             <ul class="linien">
               <li>Photos of the listing</li>
-              <li>Title and description – unless you give feedback</li>
+              <li>Title and description, unless you give feedback on a listing</li>
               <li>The seller’s name</li>
               <li>Your Kleinanzeigen login</li>
+              <li>Messages checked for scams and optional Android history</li>
             </ul>
           </div>
           <div>
@@ -324,6 +355,7 @@
               <li>The seller only as a checksum, never by name</li>
               <li>From the price comparison, only the median price</li>
               <li>Only if you choose “Looks right” or “Wrong assessment”: the listing data for review, without seller name and photos</li>
+              <li>For “Feedback &amp; ideas”, just the category you select and your message, for up to 180 days</li>
             </ul>
           </div>
         </div>
@@ -418,7 +450,7 @@
       </details>
       <details>
         <summary>Google Play Protect blocks the Android app. Is that dangerous?</summary>
-        <p>No. Installed from Google Play there is no such warning – not as a tester either. Only if you install the file (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk" target="_blank" rel="noopener noreferrer">APK</a>) yourself do you need to allow installation from unknown sources, and Play Protect may show “App blocked to protect your device – Play Protect doesn’t know any other apps from this developer yet”. This appears for all apps from new developers that don’t come from the Play Store and does not mean that anything harmful was found: TagCheck only needs the “Internet” permission, and the source code is <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">public on GitHub</a>. Tap “More details” and then “Install anyway” (<a href="app.html" target="_blank" rel="noopener noreferrer">guide</a>).</p>
+        <p>No. Installed from Google Play there is no such warning – not as a tester either. Only if you install the file (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a>) yourself do you need to allow installation from unknown sources, and Play Protect may show “App blocked to protect your device – Play Protect doesn’t know any other apps from this developer yet”. This appears for all apps from new developers that don’t come from the Play Store and does not mean that anything harmful was found: TagCheck only needs the “Internet” permission, and the source code is <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">public on GitHub</a>. Tap “More details” and then “Install anyway” (<a href="app.html" target="_blank" rel="noopener noreferrer">guide</a>).</p>
       </details>
       <details>
         <summary>Is TagCheck made by Kleinanzeigen?</summary>
@@ -431,13 +463,14 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">What’s new?<small>Extension <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">What’s new?<small>TagCheck <!-- version:gemeinsam -->2.0<!-- /version:gemeinsam --></small></span></summary>
         <!-- neu:punkte --><ul>
-          <li>Search now distinguishes the ROG Ally, Ally X, Xbox Ally and Xbox Ally X more reliably, even when sellers spell the names differently.</li>
-          <li>For these models, price comparisons take better account of the processor and accessories. When the internal SSD capacity is known, only listings with the same confirmed capacity count. Memory cards are excluded.</li>
-          <li>TagCheck now describes photos as similar. Similarity alone does not prove that a photo was copied.</li>
-          <li>You can now see whether there are too few matching listings or the price comparison is temporarily unavailable.</li>
-          <li>We switched from Claude Code to OpenAI Codex to develop TagCheck.</li>
+          <li>Check individual chat messages for common scam patterns whether you are buying or selling. The text stays on your device. TagCheck does not monitor chats.</li>
+          <li>Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.</li>
+          <li>App: Share a short summary of a check and optionally keep up to 50 listings from the last 30 days on your device.</li>
+          <li>Extension: Copy the result from the panel or popup. Listings are still checked automatically.</li>
+          <li>Use “Feedback &amp; ideas” to suggest improvements or report technical problems without a listing.</li>
+          <li>English wording is clearer. A discreet link lets you support TagCheck if you wish.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html" target="_blank" rel="noopener noreferrer">See all changes</a></p>
       </details>

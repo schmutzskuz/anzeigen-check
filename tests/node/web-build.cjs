@@ -8,7 +8,7 @@ const ordner = HILFE.tempOrdner('web-build');
 const ziel = datei => path.join(ordner, datei);
 const lesen = datei => fs.readFileSync(ziel(datei), 'utf8');
 const schreiben = (datei, wert) => fs.writeFileSync(ziel(datei), wert);
-const build = () => execFileSync(process.execPath, ['build.mjs'], { cwd: ordner, windowsHide: true });
+const build = () => execFileSync(process.execPath, ['build.mjs'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
 const html = ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html'];
 for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'CHANGELOG.md',
   'app/version.json', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
@@ -21,7 +21,7 @@ const manifest = JSON.parse(lesen('extension/manifest.json'));
 const naechste = version => version.replace(/\d+$/, n => Number(n) + 1);
 const cache = naechste(HILFE.backendVersion());
 manifest.version = naechste(manifest.version);
-app.versionName = naechste(app.versionName);
+app.versionName = naechste(naechste(manifest.version));
 app.versionCode++;
 app.testerBanner = app.beta = false;
 app.playStoreUrl = app.playTestUrl = '';
@@ -51,7 +51,7 @@ for (const sprache of ['', 'en/']) {
   pruefe(!sichtbar.includes('href="#tester"') && !sichtbar.includes('id="tester"'), 'Testbereich abgeschaltet');
   pruefe(!sichtbar.includes('Beta') && sichtbar.includes('<!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
   pruefe(sichtbar.includes('tagcheck-' + app.versionName + '.apk'), 'APK');
-  pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Versionszeile');
+  pruefe(sichtbar.includes('<!-- version:gemeinsam -->' + manifest.version.replace(/\.\d+$/, '') + '<!-- /version:gemeinsam -->'), 'Gemeinsame Version trotz verschiedener Patches');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');
   pruefe(sichtbar.includes(punkt) && lesen('website/' + sprache + 'neu.html').includes(punkt), 'Neuigkeiten');
 }
@@ -68,4 +68,11 @@ const stand = () => html.map(datei => lesen('website/' + datei));
 const vorher = stand();
 build();
 pruefe(stand().every((text, i) => text === vorher[i]), 'Wiederholter Build');
+schreiben('CHANGELOG.md', lesen('CHANGELOG.md').replace(/^(## Erweiterung 2\.0\.0, App 2\.0\.0.* – ).*$/m, (_, titel) => titel + '03.04.2030'));
+build();
+pruefe(['index.html', 'en/index.html'].every(name => lesen('website/' + name).includes('data-release-start="2030-04-03"')), 'Datum des Originals statt eines Patches');
+manifest.version = '99.8.7';
+schreiben('extension/manifest.json', JSON.stringify(manifest));
+assert.throws(build, /Haupt- und Nebenversion/);
+n++;
 console.log(`${n} / ${n} bestanden`);

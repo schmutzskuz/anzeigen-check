@@ -440,7 +440,13 @@ Vor einem Push die betroffenen Versionen gemäß
 
 - Änderungen an `core/` betreffen Erweiterung und App.
 - Fehlerbehebungen erhöhen die dritte Versionsstelle.
-- Neue Funktionen oder Regeln erhöhen die zweite Stelle.
+- Ab 2.0.0 haben App und Erweiterung stets dieselbe erste und zweite
+  Versionsstelle. Neue Funktionen oder Regeln erhöhen die zweite
+  Stelle gemeinsam (z. B. 2.1.0). Die dritte darf bei Korrekturen je
+  Plattform abweichen. Die Startseite zeigt nur die gemeinsame
+  Haupt- und Nebenversion, Downloads und Updates die volle Version.
+- Bis zur Freigabe steht im Changelog „unveröffentlicht“ statt
+  eines Datums. Erst zum Release das tatsächliche Datum einsetzen.
 - Bei App-Releases den `versionCode` erhöhen.
 - Cache-Versionsregel der Webseite bei jedem Push beachten.
 - Änderungen mit Datum und deutscher Beschreibung in

@@ -242,6 +242,9 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
 
     if (!process.argv.includes('--webseite')) return;
 
+    for (const name of ['screenshot-2-gruen.png', 'screenshot-3-gelb.png', 'screenshot-4-rot.png']) {
+      fs.copyFileSync(path.join(ZIEL, name), path.join(WEBSEITE, 'produkt', name));
+    }
     // Webseite (app.html, DE/EN): die drei Seiten der Einführung und die Link-Prüfung als WebP, 720 × 1360
     console.log(`Webseite nach ${WEBSEITE}:`);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 680, deviceScaleFactor: 2, mobile: true }, s);
@@ -267,6 +270,12 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       await werte(`document.getElementById('chatlink').value = '${nachricht}https://kleinanzeigen-sicher-bezahlen.example/zahlung'; document.querySelector('#linkform button').click(); 'ok'`);
       await warte(400);
       await webFoto(`app-link${endung}.webp`);
+      await werte("AnzeigenCheck.speicher.set({ darstellung: 'dunkel' }).then(() => 'ok')");
+      await lade(`http://127.0.0.1:${PORT}/index.html`);
+      await werte("document.querySelector('#zu-chat').click(); document.querySelector('#chat-text').value = 'Bitte bestätige deine Kreditkartendaten, um das Geld zu erhalten.'; document.querySelector('#chat-start').click(); document.querySelector('#chat-ergebnis').blur(); 'ok'");
+      await warte(400);
+      if (!await werte("document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch'")) throw new Error('Chat-Ergebnis fehlt');
+      await webFoto(`app-chat${endung}.webp`);
     }
   } catch (fehler) {
     console.error('Fehler:', fehler.message);

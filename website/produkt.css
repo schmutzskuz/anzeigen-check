@@ -18,7 +18,7 @@ body { background: var(--papier); line-height: 1.6; }
 }
 .kopf { padding-block: 24px; position: relative; z-index: 3; }
 .marke { font-size: 21px; letter-spacing: -.045em; }
-.marke img { width: 36px; height: 36px; }
+.marke img { width: 146px; height: auto; }
 .kopf .menue-zeile { align-items: center; gap: clamp(18px, 2.45vw, 36px); font-size: 14px; }
 .sprache { color: var(--grau); }
 .kopf .laden { border: 1px solid #aeb5b6; border-radius: 7px; padding: 9px 16px; }
@@ -67,8 +67,8 @@ h1 { font-size: clamp(44px, 4.65vw, 62px); line-height: 1.07; letter-spacing: -.
 .artikel strong { font-size: 21px; margin-block: 2px; }
 .artikel span { font-size: 13px; color: var(--grau-hell); }
 .pruefung { min-width: 0; position: relative; }
-.ausschnitt { position: relative; aspect-ratio: 340/503; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
-.ausschnitt img { width: 376.4706%; position: absolute; left: -267.35294%; top: -3.181%; }
+.ausschnitt { position: relative; aspect-ratio: auto; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
+.ausschnitt img { width: 100%; display: block; }
 .fortschritt { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 15px; color: var(--grau); visibility: hidden; }
 figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--grau-hell); margin-top: 10px; }
 figcaption label::before { content: ""; display: inline-block; margin-right: 7px; border: 5px solid transparent; border-right: 0; border-left: 8px solid currentColor; }
@@ -200,7 +200,7 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 @media (max-width: 560px) {
   h1 { font-size: clamp(36px,10.5vw,46px); }
   .marke { font-size: 19px; gap: 7px; }
-  .marke img { width: 32px; height: 32px; }
+  .marke img { width: 126px; }
   .kopf { gap: 4px; }
   .menue-handy .sprache, .menue-klapp summary { font-size: 14px; padding-inline: 8px; }
   .angebot p { margin: 18px 0 22px; font-size: 16px; }
@@ -256,11 +256,8 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .display::before { width: 4%; aspect-ratio: 1; border-radius: 50%; top: 1.2%; }
 .display::after { height: .6%; width: 29%; bottom: 1.1%; border-radius: 5px; }
 .original { display: block; position: relative; background: white; padding-bottom: 5%; pointer-events: none; }
-.original::before { content: ""; display: block; padding-top: 8.5%; background: var(--kopf, #b0564c); }
+.original::before { content: ""; display: block; padding-top: 8.5%; background: #f7f9f8; }
 .original img, .bilder .app img { width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; }
-.bilder .app { --kopf: #8c6418; }
-.bilder .beispiel1 { --kopf: #3b7a5a; }
-.bilder .beispiel3 { --kopf: #b0564c; }
 .inserat { position: absolute; inset: 0; padding: 10cqw 5cqw 0; font-size: 4.9cqw; line-height: 1.38; }
 .inserat .kopfleiste { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4cqw; color: #355526; font-size: 5.3cqw; }
 .konsole { width: 100%; border-radius: 2cqw; }
@@ -286,7 +283,7 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .adresszeile span { flex: 1; font-size: 1.8cqw; background: #e9edef; border-radius: 2cqw; padding: .6cqw 2cqw; }
 .adresszeile img, .bilder .erw .adresszeile img { width: 2.8cqw; }
 .seitenkopf { height: 7.3cqw; overflow: clip; border-bottom: .45cqw solid #b8e547; }
-.seitenkopf img { width: 103%; margin-left: -9%; clip-path: inset(0 44% 0 0); }
+.seitenkopf { display: flex; align-items: center; padding-inline: 3cqw; font-size: 3cqw; font-weight: 700; color: #33563d; }
 .webinhalt { display: grid; grid-template-columns: 36% 26% 32%; gap: 3%; padding: 2.5%; align-items: start; color: var(--text); line-height: 1.4; }
 .webinhalt .ware { width: 100%; border-radius: .7cqw; }
 .webinhalt b, .webinhalt strong { display: block; font-size: 2.45cqw; letter-spacing: -.025em; }
@@ -636,4 +633,21 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 @media (max-width: 359px) {
   .bedienung .fall label { display: grid; grid-template-columns: auto auto; gap: 0 5px; line-height: 1.3; }
   .bedienung .fall label span { grid-column: 1/-1; text-align: center; }
+}
+
+/* Freigegebener Zeitraum der 2.0-Vorstellung. Ohne Skript bleibt der normale Einstieg sichtbar. */
+[data-aktion][hidden], [data-standard][hidden] { display: none; }
+.auftakt strong { display: block; color: #176745; text-transform: uppercase; font-size: 13px; letter-spacing: .12em; margin-bottom: 14px; }
+.auftakt h1 { font-size: clamp(36px, 4vw, 56px); text-wrap: balance; }
+.angebot .auftakt p { margin: 18px 0 8px; }
+.auftakt a { display: inline-block; padding-block: 8px; margin-bottom: 14px; font-weight: 600; color: #176745; }
+.neuheiten { display: grid; grid-template-columns: minmax(0, 1fr) 32%; align-items: center; gap: 7%; border-top: 1px solid var(--linie); }
+.neuheiten h3 { font-size: clamp(20px, 2vw, 26px); margin-block: 26px 8px; }
+.neuheiten p, .neuheiten dd { color: var(--grau); margin: 0; max-width: 62ch; }
+.neuheiten dt { font-weight: 650; margin-top: 16px; }
+.neuheiten img { width: min(100%, 310px); height: auto; justify-self: center; border-radius: 30px; box-shadow: 0 16px 38px #19293a20; }
+@media (max-width: 760px) {
+  .neuheiten { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .neuheiten img { width: min(90%, 258px); }
+  .auftakt h1 { font-size: clamp(30px, 8.6vw, 42px); }
 }

@@ -230,10 +230,52 @@ UMGEBUNG.starte().then(async (pfade) => {
   r = await req('action=check', { method: 'POST', body: JSON.stringify({ platform: 'kleinanzeigen', adId: '3700000001', sellerHash: '1'.repeat(64), titleHash: null, descHash: null, priceCents: 30000, category: null, plz2: null, imageHashes: ['00ff00ff00ff00ff'], share: false }) });
   ok('check kennt keine Meldungen', r.s === 200 && !/feedback|verdict|meldung/i.test(r.t), r.t);
 
+  // Allgemeines Feedback auf derselben isolierten Instanz, mit gesonderter Migration.
+  sql('DELETE FROM rate_limit; DROP TABLE general_feedback');
+  const migration = require('node:fs').readFileSync(HILFE.WURZEL + '/backend/migrations/1.12.0-ideen.sql', 'utf8');
+  ok('Migration und Neuinstallation identisch', require('node:fs').readFileSync(HILFE.WURZEL + '/backend/schema.sql', 'utf8')
+    .replaceAll('\r', '').includes(migration.replaceAll('\r', '').trim()));
+  sql(migration);
+  sql(migration);
+  const idee = (inhalt, origin = O, type) => req('action=idee', { method: 'POST', origin, type, body: JSON.stringify(inhalt) });
+  const beispiel = { kategorie: 'idee', nachricht: 'Mehr <b>Kontrast</b>!' };
+  for (const extra of [{ kategorie: 'spam' }, { nachricht: '   ' }, { nachricht: '\u200b' }, { nachricht: [] },
+    { nachricht: 'x'.repeat(1001) }, { nachricht: '<b></b>' }, { adId: '3000000001' }, { score: 0 },
+    { chat: 'Test' }, { snapshot: {} }, { email: '' }, { bilder: [] }]) {
+    ok('Idee: ungültige oder fremde Felder', (await idee({ ...beispiel, ...extra })).s === 400);
+  }
+  ok('Idee ohne Origin abgelehnt', (await idee(beispiel, null)).s === 403);
+  ok('Idee von fremder Webseite abgelehnt', (await idee(beispiel, 'https://example.invalid')).s === 403);
+  ok('Idee nur JSON', (await idee(beispiel, O, 'text/plain')).s === 415);
+  ok('Idee: Größenlimit', (await idee({ ...beispiel, nachricht: 'a'.repeat(8200) })).s === 413);
+  for (const kategorie of ['idee', 'design', 'technik', 'sonstiges']) {
+    const ergebnis = await idee({ ...beispiel, kategorie });
+    ok('Idee: ' + kategorie, ergebnis.s === 200 && ergebnis.j?.data?.gespeichert === true, ergebnis.t);
+  }
+  ok('Idee: 1000 Zeichen aus Android', (await idee({ ...beispiel, nachricht: 'ü'.repeat(1000) }, 'android-app://info.tagcheck.app')).s === 200);
+  ok('Tageslimit unabhängig von Bewertungsmeldungen', (await idee(beispiel)).s === 429 && sql('SELECT COUNT(*) FROM feedback') === anzahl);
+  const leseIdeen = (origin, schluessel, nach = '0') => req('action=ideen&nach=' + nach, { origin, kopf: { 'X-TagCheck-Schluessel': schluessel } });
+  ok('Ideen geschützt', (await leseIdeen(null, 'falsch')).s === 403 && (await leseIdeen(O, UMGEBUNG.FEEDBACK_KEY)).s === 403);
+  ok('Ungültige Nummer', (await leseIdeen(null, UMGEBUNG.FEEDBACK_KEY, '-1')).s === 400);
+  const ergebnis = await leseIdeen(null, UMGEBUNG.FEEDBACK_KEY);
+  const eintraege = ergebnis.j.data.ideen;
+  ok('Fünf Einträge ohne HTML oder technische Daten', eintraege.length === 5 && !ergebnis.t.includes('<')
+    && eintraege.every(x => Object.keys(x).sort().join() === 'id,kategorie,nachricht,zeit'));
+  ok('Eindeutige Seiten', (await leseIdeen(null, UMGEBUNG.FEEDBACK_KEY, eintraege[2].id)).j.data.ideen.length === 2);
+  const { ladeIdeen } = await import('../../tools/meldungen.mjs');
+  const ausgabe = await ladeIdeen({ server: 'http://127.0.0.1:' + UMGEBUNG.PORT_WEB, schluessel: UMGEBUNG.FEEDBACK_KEY });
+  ok('Verwaltung liest nur Ideen mit eigenem Nummernkreis', ausgabe.length === 5 && ausgabe[0].startsWith('I-')
+    && ausgabe[1].includes('Designvorschlag') && ausgabe[2].includes('Technisches Problem'));
+  sql('UPDATE general_feedback SET created_utc = UTC_TIMESTAMP() - INTERVAL 180 DAY WHERE category = "design"');
+  sql('UPDATE general_feedback SET created_utc = UTC_TIMESTAMP() - INTERVAL 178 DAY WHERE category = "technik"');
+  ok('Abgelaufene Nachrichten auch bei Cron-Ausfall nicht lesbar', (await leseIdeen(null, UMGEBUNG.FEEDBACK_KEY)).j.data.ideen.length === 4);
+
   // ---------- Aufräumen nach 180 Tagen ----------
   sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP - INTERVAL 181 DAY WHERE ad_id = '3700000002'");
   sql("UPDATE feedback SET updated_at = CURRENT_TIMESTAMP - INTERVAL 179 DAY WHERE ad_id = '3700000003'");
   const aus = execFileSync(UMGEBUNG.PHP(), [pfade.cleanup]).toString();
+  ok('Ideen fristgerecht gelöscht, alte Tagesplätze entfernt', sql("SELECT COUNT(*) FROM general_feedback") === '4'
+    && sql("SELECT COUNT(*) FROM general_feedback WHERE category = 'technik' AND daily_slot IS NULL") === '1');
   ok('Cronjob löscht nach 180 Tagen', /Rückmeldungen/.test(aus) && sql("SELECT COUNT(*) FROM feedback WHERE ad_id IN ('3700000002', '3700000003')") === '1'
     && sql("SELECT COUNT(*) FROM feedback WHERE ad_id = '3700000003'") === '1', [aus, sql("SELECT ad_id, updated_at FROM feedback WHERE ad_id IN ('3700000002', '3700000003')")]);
 }).catch((fehler) => {

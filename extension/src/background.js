@@ -83,6 +83,11 @@ if (typeof importScripts === 'function') {
 
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
     if (!absenderErlaubt(absender) || !nachricht || typeof nachricht !== 'object') return false;
+    if (nachricht.typ === 'ac:idee') {
+      if (absender.url !== api.runtime.getURL('popup/popup.html')) return false;
+      dienst.sendeIdee(nachricht.daten).then(antworte);
+      return true;
+    }
     const auftrag = dienst.bearbeite(nachricht);
     if (auftrag) {
       auftrag.then(antworte);

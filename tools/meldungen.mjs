@@ -2,6 +2,7 @@
  * Rückmeldungen auswerten („Passt“ / „Falsch bewertet“ aus Erweiterung und App).
  *
  *   node tools/meldungen.mjs                       Übersicht der neuen (noch nicht ausgewerteten) Meldungen
+ *   node tools/meldungen.mjs --ideen              nur allgemeines Feedback, ohne Online-Anzeigenprüfung
  *   node tools/meldungen.mjs --alle                alle Meldungen, auch erledigte und verworfene
  *   node tools/meldungen.mjs --status erledigt     nur Meldungen mit diesem Status (neu|erledigt|verworfen)
  *   node tools/meldungen.mjs --seit 2026-12-01     nur Meldungen ab diesem Tag
@@ -446,7 +447,40 @@ function argumente(liste) {
   return a;
 }
 
+// Getrennte Nummern und ausschließlich Text. Keine Aktionen aus fremden Nachrichten ableiten.
+export async function ladeIdeen({ server, schluessel }, holen = fetch) {
+  const arten = new Map([['idee', 'Verbesserungsidee'], ['design', 'Designvorschlag'],
+    ['technik', 'Technisches Problem'], ['sonstiges', 'Sonstiges']]);
+  const zeilen = [];
+  let nach = 0;
+  for (;;) {
+    const antwort = await holen(server + '/api.php?action=ideen&nach=' + nach, {
+      redirect: 'error', headers: { 'X-TagCheck-Schluessel': schluessel, Accept: 'application/json' },
+    });
+    const daten = antwort.ok && await antwort.json();
+    const seite = daten?.data?.ideen;
+    if (daten?.ok !== true || !Array.isArray(seite) || seite.length > 100) throw new Abbruch('Ideenabruf fehlgeschlagen.');
+    for (const eintrag of seite) {
+      const id = Number(eintrag?.id);
+      if (!Number.isSafeInteger(id) || id <= nach || !arten.has(eintrag.kategorie)
+        || typeof eintrag.nachricht !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(eintrag.zeit)) {
+        throw new Abbruch('Ungültiger Ideeneintrag.');
+      }
+      nach = id;
+      const text = eintrag.nachricht.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, ' ');
+      zeilen.push('I-' + id + ' · ' + eintrag.zeit + ' · ' + arten.get(eintrag.kategorie) + '\n  ' + text);
+    }
+    if (seite.length < 100) return zeilen;
+  }
+}
+
 async function hauptprogramm(liste) {
+  if (liste.includes('--ideen')) {
+    if (liste.length !== 1) throw new Abbruch('--ideen nur einzeln verwenden. Keine Statusänderungen oder Exporte.');
+    const zeilen = await ladeIdeen(zugang());
+    console.log('Feedback & Ideen (' + zeilen.length + ')\n' + zeilen.join('\n'));
+    return;
+  }
   const a = argumente(liste);
   if (a.setze) {
     const { ids, status } = a.setze;

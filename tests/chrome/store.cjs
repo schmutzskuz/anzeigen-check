@@ -71,6 +71,30 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
     fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
 
+    // Die echte Nachrichtenkette bis zum HTTP-Aufruf prüfen, der Browser ist zusätzlich offline.
+    await werte(swS, `globalThis.ideenTest = [];
+      globalThis.fetch = async (url, o) => {
+        ideenTest.push([url, o.method, o.credentials, JSON.parse(o.body)]);
+        return Response.json({ok:true, data:{gespeichert:true}});
+      }; 'ok'`);
+    await werte(p, `document.querySelector('#chat-bereich').open = false;
+      document.querySelector('#ideen summary').click();
+      document.querySelector('#ideen-text').value = 'Entwurf';
+      document.querySelector('#ideen .zweit').click(); 'ok'`);
+    pruefe('Popup: Abbrechen verwirft ohne Übertragung', await werte(swS, '!ideenTest.length') && await werte(p, "!document.querySelector('#ideen-text').value && !document.querySelector('#ideen').open"));
+    await werte(p, `document.querySelector('#ideen summary').click();
+      document.querySelector('#ideen-art').value = 'technik';
+      document.querySelector('#ideen-text').value = 'Beispiel';
+      document.querySelector('#ideen-text').focus(); 'ok'`);
+    await warte(200);
+    const ideenBild = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
+    fs.writeFileSync(path.join(S, 'store-ideen.png'), Buffer.from(ideenBild.data, 'base64'));
+    await werte(p, "document.querySelector('#ideen .haupt').click()");
+    await warte(400);
+    pruefe('Popup: keine Chat- oder Anzeigendaten im Feedback', await werte(swS, `JSON.stringify(ideenTest) === JSON.stringify([
+      ['https://api.tagcheck.info/api.php?action=idee','POST','omit',{kategorie:'technik',nachricht:'Beispiel'}]])`) &&
+      await werte(p, "document.querySelector('#ideen [role=status]').dataset.i18n === 'ideenDanke' && document.documentElement.scrollWidth <= 320"));
+
     // Beim Neuladen die Antwort des aktiven Tabs und die Zwischenablage simulieren.
     // Weder eine echte Seite noch die Zwischenablage des Nutzers wird benötigt.
     await cdp('Page.enable', {}, p);

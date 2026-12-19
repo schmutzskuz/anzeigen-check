@@ -173,13 +173,17 @@ for (const seite of ['app.html', 'en/app.html']) {
 const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
 pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
 
+for (const [ziel, quelle] of [['icon.svg','extension/icons/icon.svg'],['icon-32.png','extension/icons/icon-32.png'],['tagcheck-horizontal.svg','docs/design/tagcheck-horizontal.svg'],['produkt/2-gelb.png','docs/store/2-gelb.png'],['produkt/screenshot-4-rot.png','docs/playstore/screenshot-4-rot.png']]) {
+  pruefe('Aktuelles Original ' + ziel, fs.readFileSync(path.join(WEB, 'assets', ziel)).equals(fs.readFileSync(path.join(HILFE.WURZEL, quelle))), true);
+}
 // Versionen und Neuigkeiten im Einstieg und in der aufklappbaren Übersicht
-for (const [seite, wort] of [['index.html', 'Erweiterung'], ['en/index.html', 'Extension']]) {
+for (const seite of ['index.html', 'en/index.html']) {
   const html = inhalt[seite];
   const zeile = html.match(/<div class="versionen"><span>([\s\S]*?)<\/div>/)?.[1] ?? '';
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
-  const soll = [['erweiterung', manifest.version], ['app', version.versionName]];
-  pruefe(`${seite}: Versionszeile „${wort} X · App Y · …“ mit Link auf neu.html`, [nummern(zeile), zeile.startsWith(`${wort} `), zeile.includes('href="neu.html"')], [soll, true, true]);
+  const soll = [['gemeinsam', manifest.version.split('.').slice(0, 2).join('.')]];
+  pruefe(`${seite}: gemeinsame Versionszeile mit Link auf neu.html`, [nummern(zeile), zeile.startsWith('TagCheck '), zeile.includes('href="neu.html"')], [soll, true, true]);
+  pruefe(`${seite}: Marke, Chat und echtes Panel`, ['tagcheck-horizontal.svg','app-chat','panel-gelb.png'].every(name => html.includes(name)), true);
   const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
   pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, soll, true]);
 }

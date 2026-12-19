@@ -6,6 +6,30 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 2.0.0, App 2.0.0 (Beta), Backend 1.12.0 – unveröffentlicht
+
+- Gemeinsame Haupt- und Nebenversion, neuer Markenauftritt und zweisprachige Produktpräsentation.
+  Die Startseite leitet das Ankündigungsfenster aus dem späteren Veröffentlichungsdatum ab.
+- Eigene Schnittstelle für allgemeine Nachrichten, geschützter Lesezugriff und automatische Löschung.
+  Vor dem Deployment die separate Migration für general_feedback freigeben und ausführen.
+- Bewertungsregeln, Abrufgrenzen und die bisherige Anzeigenrückmeldung bleiben fachlich unverändert.
+
+### Für Nutzer
+- Prüfe einzelne Chatnachrichten als Käufer oder Verkäufer auf typische Betrugsmuster. Der Text bleibt auf deinem Gerät. TagCheck liest keine Chats mit.
+- Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
+- App: Teile eine kurze Zusammenfassung der Prüfung und aktiviere auf Wunsch einen lokalen Verlauf für bis zu 50 Anzeigen aus den letzten 30 Tagen.
+- Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
+- Über „Feedback & Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.
+- Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
+
+### For users
+- Check individual chat messages for common scam patterns whether you are buying or selling. The text stays on your device. TagCheck does not monitor chats.
+- Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
+- App: Share a short summary of a check and optionally keep up to 50 listings from the last 30 days on your device.
+- Extension: Copy the result from the panel or popup. Listings are still checked automatically.
+- Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
+- English wording is clearer. A discreet link lets you support TagCheck if you wish.
+
 ## Backend 1.11.0 – 19.12.2026
 
 - Deutsche und englische Startseite im freigegebenen Design umgesetzt. Direkte Store-Links,

@@ -11,8 +11,9 @@ const inhalt = manifest.content_scripts[0];
 const beispiele = [
   ['gruen', 'E-Bike mit Zubehör', 'Was für das Angebot spricht', 'Auch bei einem hohen Score lohnt sich der Blick auf die einzelnen Gründe.',
     { verkaeufer: { gewerblich: true, impressum: true } }],
-  ['gelb', 'Kamera mit Objektiv', 'Riskante Zahlung erkennen', 'TagCheck macht auf Zahlungsarten ohne Käuferschutz aufmerksam.',
-    { beschreibung: 'Zahlung nur per PayPal Freunde und Familie.' }],
+  ['gelb', 'Smartphone 128 GB', 'Ähnliche Fotos vergleichen', 'Ein anderer Verkäufer hat ein ähnliches Foto verwendet. Vergleiche beide Angebote.',
+    { beschreibung: 'Sehr gut erhaltenes Smartphone in Hellgrün mit 128 GB Speicher. Abholung oder Versand möglich.',
+      bilder: ['a','b','c'], abzeichen: ['beispiel'], verkaeufer: { aktivSeit: '2025-12-17' } }],
   ['rot', 'Spielkonsole mit Controller', 'Mehrere Warnsignale auf einen Blick', 'Lies die Gründe und erfahre, wie du dich vor einem Betrugsversuch schützen kannst.',
     { beschreibung: 'Zahlung nur per PayPal Freunde und Familie.', bilder: ['a','b','c'], abzeichen: ['beispiel'], verkaeufer: { aktivSeit: '2025-12-17' } }],
 ];
@@ -58,19 +59,29 @@ zeichne(async (werte, sende) => {
       z.titel = titel;
       z.daten = { titel, ...daten };
       z.abgleich = { status: 'fertig', treffer: { imageMatches: [], textMatches: [], priceCount: 0 } };
-      if (farbe === 'rot') z.abgleich.treffer.imageMatches.push({ adId: '3500000001', sameSeller: false, distance: 2, sellerRef: 1 });
+      if (farbe !== 'gruen') z.abgleich.treffer.imageMatches.push({ adId: '3500000001', sameSeller: false, distance: 2, sellerRef: 1 });
       z.ergebnis = AC.rules.bewerte(z.daten, { treffer: z.abgleich.treffer, jetzt: new Date(2026, 11, 19) });
       const ansicht = AC.ansicht.erzeuge({ eigeneBilder: () => ${JSON.stringify(lokal('icons') + '/')},
         aktionen: { melde() {} }, eingeklappt: { lies: () => false } });
       document.querySelector('#ac-panel')?.remove();
       const p = ansicht.panel(z);
       document.body.append(p);
-      if (farbe === 'rot') { p.style.maxHeight = '750px'; p.style.transform = 'translateY(-50%)'; }
+      if (farbe !== 'gruen') { p.style.maxHeight = '750px'; p.style.transform = 'translateY(-50%)'; }
       const innen = p.querySelector('.ac-inhalt');
       return { stufe: z.ergebnis.ampel, ueberlauf: innen.scrollHeight - innen.clientHeight };
     })()`);
     if (status.stufe !== beispiel[0] || status.ueberlauf > 1) throw Error(JSON.stringify(status));
-    await foto(`${i + 1}-${status.stufe}.png`);
+    const datei = `${i + 1}-${status.stufe}.png`;
+    await foto(datei);
+    if (process.argv.includes('--webseite')) {
+      const ziel = path.join(wurzel, 'website/assets/produkt');
+      fs.copyFileSync(path.join(wurzel, 'docs/store', datei), path.join(ziel, datei));
+      if (status.stufe === 'gelb') {
+        const { x, y, width, height } = await werte("document.querySelector('#ac-panel').getBoundingClientRect().toJSON()");
+        const { data } = await sende('Page.captureScreenshot', { format: 'png', clip: { x, y, width, height, scale: 2 } });
+        fs.writeFileSync(path.join(ziel, 'panel-gelb.png'), Buffer.from(data, 'base64'));
+      }
+    }
   }
   // Echtes Popup im selben Format. Nur die Erweiterungs-APIs und die lokale Sprachdatei ersetzen.
   await sende('Page.addScriptToEvaluateOnNewDocument', { source: `

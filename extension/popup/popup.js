@@ -58,6 +58,7 @@
     darstellung.wendeAn(gespeichert.darstellung);
     await i18n.laden();
     i18n.uebersetzeSeite();
+    globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }));
     const chat = globalThis.AnzeigenCheck.chatansicht.erzeuge(element('chat'));
     element('chat-bereich').addEventListener('toggle', (ereignis) => {
       if (ereignis.target.open) chat.feld.focus();

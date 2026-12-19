@@ -583,15 +583,14 @@
       return h('aside', { id: PANEL_ID, class: `ac-app ac-${ergebnis.ampel}${schema()}`, 'aria-label': t('appName'), lang: AC.i18n.sprache },
         kopf,
         h('div', { class: 'ac-inhalt' },
+          meldeZeile, meldeHinweis, meldeRest,
           h('section', { class: 'ac-abschnitt ac-karte ac-gruende-abschnitt' },
             h('h3', {}, t('abschnittGruende')),
             gruendeListe(ergebnis),
             ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
           zeilen.length ? h('div', { class: 'ac-karte ac-zeilen' }, ...zeilen) : null,
           tippsAbschnitt(ergebnis, ' ac-karte'),
-          meldeZeile, meldeRest,
-          h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
-          meldeHinweis));
+          h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis'))));
     }
 
     /**
@@ -616,6 +615,7 @@
         scoreText: t('vertrauensScore', ergebnis.vertrauen),
         titel: zustand.titel,
       }, [
+        meldeZeile, meldeRest,
         neuAbschnitt(),
         h('section', { class: 'ac-abschnitt ac-karte ac-gruende-abschnitt' },
           // Überschrift nur für Screenreader; sichtbar spricht die Karte für sich
@@ -624,7 +624,6 @@
           ergebnis.fehlend.length ? h('p', { class: 'ac-fehlend' }, t('fehlendText', ergebnis.fehlend.join(', '))) : null),
         zeilen.length ? h('div', { class: 'ac-karte ac-zeilen' }, ...zeilen) : null,
         tippsAbschnitt(ergebnis, ' ac-karte'),
-        meldeZeile, meldeRest,
         AC.teilen.aktion(() => AC.teilen.anzeige(ergebnis), null, true),
         h('p', { class: 'ac-hinweis' }, t('hinweisKeinBeweis')),
       ]);

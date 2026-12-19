@@ -27,14 +27,14 @@
   <meta property="og:locale:alternate" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="start.css?v=1.11.0">
-  <link rel="stylesheet" href="produkt.css?v=1.11.0">
-  <script defer src="start.js?v=1.11.0"></script>
+  <link rel="stylesheet" href="start.css?v=1.12.0">
+  <link rel="stylesheet" href="produkt.css?v=1.12.0">
+  <script defer src="start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
   <a class="sprung" href="#inhalt">Zum Inhalt springen</a>
   <header class="kopf">
-    <a class="marke" href="./"><img src="assets/icon.svg" alt="" width="30" height="30">TagCheck</a>
+    <a class="marke" href="./"><img src="assets/tagcheck-horizontal.svg" alt="TagCheck" width="146" height="31"></a>
     <nav class="menue-zeile" aria-label="Seitenbereiche">
       <a href="#so-gehts">So funktioniert’s</a>
       <a href="#pruefungen">Was geprüft wird</a>
@@ -62,14 +62,22 @@
   <main id="inhalt">
     <section class="einfuehrung">
       <div class="angebot">
-        <h1>Wie seriös ist<br>diese Anzeige?</h1>
-        <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
+        <div data-standard>
+          <h1>Wie seriös ist<br>diese Anzeige?</h1>
+          <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
+        </div>
+        <div class="auftakt" data-aktion data-release-start="" hidden>
+          <strong>Neu · TagCheck 2.0</strong>
+          <h1>Auch im Chat<br>Risiken erkennen.</h1>
+          <p>Prüfe Kleinanzeigen und verdächtige Nachrichten auf deinem Gerät. Entdecke das neue Design und teile dein Prüfergebnis.</p>
+          <a href="#tagcheck-20">Neuerungen entdecken <span aria-hidden="true">→</span></a>
+        </div>
         <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
         <!-- android --><a class="knopf hell" href="#tester">Android-App</a><!-- /android -->
       </div>
-        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
+        <div class="versionen"><span>TagCheck <!-- version:gemeinsam -->2.0<!-- /version:gemeinsam --> · Android<!-- beta:wort --> (Beta)<!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
         <small>Kostenlos · Ohne Konto · Kein Tracking　<a href="#so-gehts">So funktioniert’s</a></small>
       </div>
       <figure class="vorschau">
@@ -93,7 +101,7 @@
           <div class="fenster">
             <span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
             <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span>
-            <div class="seitenkopf"><img src="assets/produkt/2-gelb.png" alt=""></div>
+            <div class="seitenkopf">Kleinanzeigen</div>
             <div class="webinhalt">
               <div class="merkmal"><img class="ware" src="assets/produkt/clean-premium-smartphone.png" alt="Hellgrünes Smartphone"><span class="fokus fotoblick"></span></div>
               <div>
@@ -107,7 +115,7 @@
               </div>
               <div class="wechsel">
                 <div class="konto merkmal"><b>Privater Anbieter</b><p>Aktiv seit 2025</p><p>Gute Bewertungen</p></div>
-                <div class="ausschnitt schlussbild"><img src="assets/produkt/2-gelb.png" alt="TagCheck im Browser. Vorsicht, 65 von 100. Ein Foto ähnelt dem eines anderen Verkäufers. Verkäufer und Ort vergleichen."></div>
+                <div class="ausschnitt schlussbild"><img src="assets/produkt/panel-gelb.png" alt="TagCheck im Browser. Vorsicht, 65 von 100. Ein Foto ähnelt dem eines anderen Verkäufers. Verkäufer und Ort vergleichen."></div>
               </div>
             </div>
           </div>
@@ -121,6 +129,28 @@
         </figcaption>
       </figure>
     </section>
+    <section class="abschnitt neuheiten" id="tagcheck-20" data-aktion hidden aria-labelledby="neuheiten-titel">
+      <div>
+        <h2 id="neuheiten-titel">Was bringt TagCheck 2.0?</h2>
+        <h3>Eine Nachricht macht dich stutzig?</h3>
+        <p>Ob du kaufst oder verkaufst, du kannst einzelne Nachrichten einfügen und prüfen. Der Chat-Betrugsscan prüft den Text lokal anhand fester Regeln. TagCheck liest keine Chats mit und kann nicht jeden Betrugsversuch erkennen.</p>
+        <dl>
+          <dt>Neues Design, neues Logo</dt>
+          <dd>Das grüne Preisschild kennzeichnet App und Erweiterung. Direkt unter dem Score kannst du die Einschätzung bewerten.</dd>
+          <dt>Ergebnisse teilen</dt>
+          <dd>Teile eine kurze Zusammenfassung auf Android oder kopiere sie im Browser.</dd>
+          <dt>Freiwilliger Verlauf auf Android</dt>
+          <dd>Auf Wunsch merkt sich die App bis zu 50 Anzeigen für 30 Tage auf deinem Gerät.</dd>
+          <dt>Bessere englische Texte</dt>
+          <dd>Überarbeitete Übersetzungen erklären die Ergebnisse auch auf Englisch verständlicher.</dd>
+          <dt>Feedback &amp; Ideen</dt>
+          <dd>Schicke uns einen Vorschlag direkt aus der App oder dem Erweiterungsmenü, auch ohne Anzeige.</dd>
+        </dl>
+      </div>
+      <img src="assets/app-chat.webp" width="720" height="1360" loading="lazy"
+        alt="Chat-Prüfung in der Android-App mit Warnung vor der Weitergabe von Kartendaten">
+    </section>
+
     <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
       <span id="ampel"></span>
       <span class="anker" id="so-titel"></span>
@@ -172,7 +202,7 @@
               <p class="wahlhilfe">Vertrauens-Score im Beispiel
                 <span class="wert" aria-live="polite">
                   <span class="gruen">100/100</span><span class="gelb">65/100</span>
-                  <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
+                  <span class="rot-app">5/100</span><span class="rot-browser">35/100</span>
                 </span>
               </p>
               <fieldset class="auswahl">
@@ -311,9 +341,10 @@
             <h3>Bleibt bei dir</h3>
             <ul class="linien">
               <li>Fotos der Anzeige</li>
-              <li>Titel und Beschreibung – außer du gibst eine Rückmeldung</li>
+              <li>Titel und Beschreibung, außer bei einer Rückmeldung zur Anzeige</li>
               <li>Name des Verkäufers</li>
               <li>Deine Anmeldung bei Kleinanzeigen</li>
+              <li>Nachrichten aus der Chat-Prüfung und der freiwillige Android-Verlauf</li>
             </ul>
           </div>
           <div>
@@ -324,6 +355,7 @@
               <li>Der Verkäufer nur als Prüfsumme, nie mit Namen</li>
               <li>Aus dem Preisvergleich nur der mittlere Preis</li>
               <li>Nur wenn du „Passt“ oder „Falsch bewertet“ wählst: die Anzeigedaten zur Prüfung, ohne Verkäufername und Fotos</li>
+              <li>Bei „Feedback &amp; Ideen“ nur die gewählte Kategorie und deine Nachricht, für höchstens 180 Tage</li>
             </ul>
           </div>
         </div>
@@ -418,7 +450,7 @@
       </details>
       <details>
         <summary>Google Play Protect blockiert die Android-App. Ist das gefährlich?</summary>
-        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.7.1/tagcheck-1.7.1.apk" target="_blank" rel="noopener noreferrer">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html" target="_blank" rel="noopener noreferrer">Anleitung</a>).</p>
+        <p>Nein. Aus dem Play Store installiert gibt es diese Warnung nicht – auch nicht als Tester. Nur wer die Datei (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a>) selbst installiert, muss „Installation aus unbekannten Quellen erlauben“ und sieht eventuell „App wurde zum Schutz deines Geräts blockiert – Play Protect kennt von diesem Entwickler noch keine anderen Apps“. Das erscheint bei allen Apps neuer Entwickler, die nicht aus dem Play Store kommen, und bedeutet nicht, dass etwas Schädliches gefunden wurde: TagCheck braucht nur die Berechtigung „Internet“, und der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Weitere Details“ und „Trotzdem installieren“ geht es weiter (<a href="app.html" target="_blank" rel="noopener noreferrer">Anleitung</a>).</p>
       </details>
       <details>
         <summary>Ist TagCheck von Kleinanzeigen?</summary>
@@ -431,13 +463,14 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">Was ist neu?<small>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · App <!-- version:app -->1.7.1<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">Was ist neu?<small>TagCheck <!-- version:gemeinsam -->2.0<!-- /version:gemeinsam --></small></span></summary>
         <!-- neu:punkte --><ul>
-          <li>Die Suche unterscheidet die Modelle ROG Ally, Ally X, Xbox Ally und Xbox Ally X auch bei unterschiedlichen Schreibweisen besser.</li>
-          <li>Bei diesen Modellen berücksichtigt der Preisvergleich Prozessor und Zubehör genauer. Ist die Größe der internen SSD bekannt, zählen nur Angebote mit derselben bestätigten Größe. Speicherkarten zählen dabei nicht mit.</li>
-          <li>TagCheck spricht jetzt von ähnlichen Fotos. Eine Ähnlichkeit allein belegt keine Kopie.</li>
-          <li>Du siehst jetzt genauer, ob passende Angebote fehlen oder der Preisvergleich gerade nicht verfügbar ist.</li>
-          <li>Für die Entwicklung von TagCheck sind wir von Claude Code auf OpenAI Codex umgestiegen.</li>
+          <li>Prüfe einzelne Chatnachrichten als Käufer oder Verkäufer auf typische Betrugsmuster. Der Text bleibt auf deinem Gerät. TagCheck liest keine Chats mit.</li>
+          <li>Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.</li>
+          <li>App: Teile eine kurze Zusammenfassung der Prüfung und aktiviere auf Wunsch einen lokalen Verlauf für bis zu 50 Anzeigen aus den letzten 30 Tagen.</li>
+          <li>Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.</li>
+          <li>Über „Feedback &amp; Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.</li>
+          <li>Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html" target="_blank" rel="noopener noreferrer">Alle Änderungen ansehen</a></p>
       </details>

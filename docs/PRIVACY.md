@@ -1,6 +1,6 @@
 # Privacy policy – TagCheck
 
-Last updated: 29 November 2026
+Last updated: 19 December 2026
 
 TagCheck is a browser extension and an Android app that check an ad on kleinanzeigen.de for typical
 signs of fraud. This policy describes which data is processed. TagCheck is a private project and
@@ -177,6 +177,28 @@ Independently of this, the web server running the software may keep the usual ac
 logs containing the IP address, time, requested address and browser identification. They serve
 secure operation.
 
+## Feedback & ideas
+
+Only when you choose “Send feedback” are the category and message (up to 1,000 characters)
+sent to the TagCheck server to review suggestions and problem reports. No account or email
+address is required. No listing, score, seller details, photos or chat messages are attached.
+Please leave these and personal information out of your message.
+
+The server stores the message, category, a separate number and time of receipt. Access for
+review is restricted. Messages are automatically deleted within 180 days. To prevent spam,
+the server accepts up to five messages per IP address per UTC day. A hash derived from the IP,
+day, slot and a secret value is removed during the next daily cleanup after the day ends.
+The usual request limit described under “IP address” also applies.
+
+## Chat checks, sharing and history
+
+TagCheck checks the message you enter on your device without storing or uploading it.
+You choose where to share or copy the summary. It contains no chat text, images or listing IDs.
+If you enable history in the Android app, up to 50 checks with listing ID, short title, time,
+score, risk level and brief reasons stay on your device for up to 30 days.
+If the app is closed, it removes expired entries the next time it starts.
+History is not sent to the server.
+
 ## Feedback (“Looks right” / “Wrong assessment”)
 
 At the top of every result, right below the score, you can give feedback with **“Looks right”** or **“Wrong assessment”**; for
@@ -317,6 +339,7 @@ All periods are listed under “Retention”.
 | Ad data and photo hashes | 365 days after the last check with sharing switched on |
 | Sentence checksums | 365 days after the sentence was last transmitted |
 | Market price reports (with IP hash) | count for 24 hours, deleted after 2 days |
+| Feedback & ideas | up to 180 days after receipt |
 | Feedback with snapshot (with IP hash) | 180 days after the last change |
 | Tester address (email, time, language) | after the Play Store test ends, at the latest after 90 days |
 | IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |

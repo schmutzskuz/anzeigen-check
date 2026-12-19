@@ -900,7 +900,12 @@ Backend in Plesk einrichten (Subdomain, Datenbank, `schema.sql` importieren, `co
   überspringen statt abbrechen, keine Inhalte aus `docs/samples/` in Tests kopieren.
 - Vor jedem Push die Version erhöhen: Erweiterung in `manifest.json`, Backend in der
   Health-Antwort, App in `app/version.json` (`versionName`, `versionCode` + 1), jeweils
-  nur wenn sich dieser Teil geändert hat; Änderungen in `core/` betreffen Erweiterung und App. Schema: dritte Stelle bei
-  Fehlerbehebungen (0.11.0 → 0.11.1), zweite Stelle bei neuen Funktionen oder Regeln
-  (0.11.1 → 0.12.0). Dazu einen Eintrag in `CHANGELOG.md` mit Datum und kurzer Beschreibung auf
-  Deutsch.
+  sofern der Teil betroffen ist. Änderungen in `core/` betreffen Erweiterung und App.
+  Ab 2.0.0 müssen Haupt- und Nebenversion beider Clients übereinstimmen.
+  Neue Funktionen oder Regeln erhöhen die zweite Stelle gemeinsam (z. B. 2.1.0).
+  Nur die dritte Stelle darf für Fehlerkorrekturen plattformabhängig abweichen.
+  Die Startseite zeigt die gemeinsame Kurzversion (2.1), Updates und Downloads
+  behalten vollständige Versionen. Backend und Cache werden separat versioniert.
+  `CHANGELOG.md` mit kurzer deutscher Beschreibung und zunächst „unveröffentlicht“
+  vorbereiten. Zum Release das echte Datum (TT.MM.JJJJ) einsetzen. Das Datum des
+  gemeinsamen Eintrags 2.0.0 steuert die 28 Kalendertage der Hervorhebung.

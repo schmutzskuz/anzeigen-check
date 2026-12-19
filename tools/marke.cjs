@@ -52,6 +52,23 @@ zeichne(async werte => {
     })()`);
     schreiben(name, Buffer.from(daten, 'base64'));
   }
+  if (process.argv.includes('--webseite')) {
+    const ziel = 'website/assets/';
+    const horizontal = fs.readFileSync(path.join(wurzel, 'docs/design/tagcheck-horizontal.svg'), 'utf8').trim();
+    schreiben(ziel + 'tagcheck-horizontal.svg', horizontal + '\n');
+    schreiben(ziel + 'icon.svg', symbol(farben.icon, false) + '\n');
+    await png(ziel + 'icon-32.png', symbol(farben.icon, true), 32);
+    await png(ziel + 'apple-touch-icon.png', svg('0 0 1000 1000',
+      '<rect width="100%" height="100%" fill="white"/><g transform="translate(-223 -17)">' + zeichen + '</g>'), 180);
+    await png(ziel + 'og.png', svg('0 0 1200 630', `<rect width="100%" height="100%" fill="#f7faf6"/>
+      <g transform="translate(158 106)">${horizontal.slice(horizontal.indexOf('>') + 1, -6)}</g>
+      <g font-family="Arial, sans-serif" text-anchor="middle">
+        <text x="600" y="406" font-size="54" font-weight="bold" fill="#192620">Betrugswarnung für Kleinanzeigen</text>
+        <text x="600" y="480" font-size="37" fill="#276146">Kostenlos · Ohne Konto · Kein Tracking</text>
+      </g>`), 1200, 630);
+    fs.copyFileSync(path.join(wurzel, res, 'mipmap-xxxhdpi/ic_launcher_round.png'), path.join(wurzel, ziel, 'produkt/ic_launcher_round.png'));
+    return;
+  }
   schreiben('docs/design/tagcheck.svg', logo + '\n');
   schreiben('docs/design/tagcheck-horizontal.svg', svg('0 0 885 188',
     '<g transform="translate(-59 -18) scale(.22)">' + zeichen + '</g><g transform="translate(209 40)">' + wort + '</g>') + '\n');

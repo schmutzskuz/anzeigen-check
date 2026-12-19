@@ -136,6 +136,7 @@ main { padding: 4px 16px calc(24px + env(safe-area-inset-bottom)); max-width: 64
   box-shadow: var(--schatten);
   font-size: 14px;
 }
+#ansicht-ergebnis .update-hinweis { margin-top: 12px; }
 .update-hinweis a { color: var(--akzent); font-weight: 600; }
 
 .ansicht > * + * { margin-top: 16px; }
@@ -453,7 +454,7 @@ body[data-stufe="grau"] { --stufe: #edf0f3; --stufe-text: #485564; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 0 2px;
+  padding: 0 2px 2px;
   border-top: 0;
 }
 #ac-panel.ac-app .ac-melde-zeile .ac-melde-knoepfe { flex: none; }
@@ -525,8 +526,8 @@ body[data-stufe="grau"] { --stufe: #edf0f3; --stufe-text: #485564; }
 #ac-panel.ac-app .ac-zeilen .ac-klapp-inhalt { margin-top: 0; padding-bottom: 12px; }
 
 #ac-panel.ac-app .ac-hinweis { margin-top: 12px; padding: 0 2px; }
-#ac-panel.ac-app .ac-melde-hinweis { margin-top: 4px; padding: 0 2px; color: var(--ac-grau); }
-#ac-panel.ac-app .ac-melden { margin-top: 0; }
+#ac-panel.ac-app .ac-melde-hinweis { margin-top: 2px; padding: 0 2px; color: var(--ac-grau); }
+#ac-panel.ac-app .ac-melden { margin-top: 6px; }
 #ac-panel.ac-app .ac-melden + .ac-karte { margin-top: 10px; }
 
 /* ---------- Fußleiste: nur „Zur Anzeige“ ---------- */
