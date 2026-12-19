@@ -153,10 +153,19 @@ for (const seite of ['index.html', 'en/index.html']) {
   const englisch = seite.startsWith('en/');
   pruefe(seite + ': getrennte produktive Versionen', nummern(zeile), [['erweiterung', '1.6.1'], app]);
   pruefe(seite + ': Marke und bisheriges Browser-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">25/100')], [true, true, false, true]);
-  pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes(englisch ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!'), html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, true, false]);
+  pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, false]);
   const aktion = html.match(/<section class="auftakt"[^>]+data-aktion[^>]+hidden>([\s\S]*?)<\/section>/)?.[1] || '';
+  const titel = englisch ? 'TagCheck 2.0 for Android is here!' : 'TagCheck 2.0 für Android ist da!';
+  const download = englisch ? 'Download TagCheck 2.0' : 'TagCheck 2.0 herunterladen';
+  const ausblick = englisch ? 'New versions for Chrome, Edge and Firefox will follow at a later date.'
+    : 'Die neuen Versionen für Chrome, Edge und Firefox folgen zu einem späteren Zeitpunkt.';
+  pruefe(seite + ': Android-Titel ohne Emoji, Download und spätere Browser-Versionen', [
+    aktion.includes('<h2 id="release-titel">' + titel + '</h2>'), aktion.includes('🎉'),
+    aktion.match(/<a [^>]+href="([^"]+)"[^>]*>([^<]+)/)?.slice(1).map(t => t.trim()),
+    aktion.includes(ausblick)
+  ], [true, false, [APK, download], true]);
   pruefe(seite + ': Android-APK, Chat-Beta, Status und Sprungziel in derselben Aktion', [
-    aktion.includes('Android <!-- version:app -->' + version.versionName),
+    aktion.includes((englisch ? 'Android app' : 'Android-App') + ' · Version <!-- version:app -->' + version.versionName),
     aktion.includes('href="' + APK + '"'), aktion.includes('href="#tagcheck-20"'),
     /Screenshot-Erkennung <span class="chat-beta">Beta|screenshot recognition <span class="chat-beta">Beta/.test(aktion),
     aktion.includes(englisch ? 'request for production access' : 'Antrag auf Produktionszugang'),

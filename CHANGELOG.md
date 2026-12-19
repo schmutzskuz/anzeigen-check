@@ -8,6 +8,9 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 20.12.2026
 
+- Der Hinweis auf beiden Startseiten nennt TagCheck 2.0 ausdrücklich als Android-App.
+  Die neuen Versionen für Chrome, Edge und Firefox folgen später.
+
 - Die Ampelbeispiele nutzen je einen festen Smartphone- und Browserrahmen.
   Nur der Bildinhalt wechselt. Die Originalaufnahmen bleiben unverändert.
 - Android 2.0 mit direktem APK-Download und dem Stand des Antrags auf
