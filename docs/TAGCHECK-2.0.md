@@ -456,6 +456,30 @@ Gemeinsamer Build und isolierter Debug-Build erfolgreich. 47/47 schnelle Suiten 
 
 Kein autorisiertes Gerät verfügbar. Installation, Datenerhalt, Android-Bildauswahl, Tesseract samt Konfidenzen, native Übergabe und WebView sind praktisch offen. Auf dem Smartphone „Aktualisieren“ wählen, vorhandene Testdaten prüfen und „App 22 · Web 22“ kontrollieren. Die vier Originale im Flugmodus in derselben Reihenfolge importieren. Nach der Analyse die Diagnose erneut öffnen. Erwartet werden zwölf persönliche Nachrichten, je sechs pro Seite, und dreimal „Ja“ bei Antwortbezug, Berechnung und Sichtbarkeit. Bei Abweichungen reichen zunächst die Diagnosewerte ohne Chatinhalt.
 
+## M2.7i – Android-Paket und geladene Chatoberfläche unterscheiden · 19.12.2026
+
+### Befund zu Code 22
+
+Die Datei `dist/tagcheck-test-2.0.0-m27h-debug.apk` wurde am 19.12.2026 um 17:42:19 Uhr gebaut und um 17:47:50 Uhr nach `dist` kopiert. Sie hat 36.683.595 Byte und den oben dokumentierten SHA-256-Wert. Paket `info.tagcheck.app.test`, versionName 2.0.0, versionCode 22 und Debug-Signatur wurden erneut geprüft. SHA-256 des Signaturzertifikats für 22 und 23 ist `d04ccbe67934158f5d394dfca068f0aeeda30cf6951727eb5d21104de518d6e3`.
+
+`build.mjs` verteilt den gemeinsamen Kern und die Sprachdateien nach `app/www`. `tools/test-app.mjs` erstellt eine neue temporäre Gradle-Kopie, ergänzt dort die Testfunktionen und schreibt die Webdateien nach `app/src/main/assets/public` im Android-Projekt. Die regulären Android-Assets dienen nur als Quelle für die Pluginliste und zwei Cordova-Dateien. Der Debug-Build verpackt die Dateien unter `assets/public`. In der alten temporären Kopie waren beim späteren Vergleich nur noch 51 Dateien vorhanden. Alle 58 Dateien im fertigen APK stimmten bytegenau mit einer frisch erzeugten Vergleichskopie aus `7c1e933` überein. Kein Hinweis auf fehlende oder überschriebene Webdateien im APK.
+
+`index.html` enthält die Beta-Kennzeichnung und lädt `chatbilder.js` vor `app.js`. Die dynamisch erzeugte Diagnose stand in der entpackten Oberfläche bei simulierter Paketinformation bereits vor der Bildauswahl. Auf dem Smartphone-Screenshot von 17:51 Uhr fehlen zugleich die Diagnose, beide fachbezogenen Beta-Kennzeichnungen und der Lesehinweis. Die Ansicht entspricht einer früheren Oberfläche. Aus dem Screenshot lässt sich weder der installierte Code noch ein Cache- oder Installationsfehler beweisen. Die Versionsanzeige in 22 hing selbst vom geladenen Chat-Skript ab. Sie konnte fehlende oder gemischte Komponenten nicht melden.
+
+### Separate Testfassung
+
+- Das native Test-Plugin bindet `teststand.js` direkt aus den APK-Assets über Capacitor ein. Zusätzlich lädt das Test-HTML dasselbe Skript als Rückfall. Die Anzeige wird nur einmal eingerichtet. Sie erscheint auch in einer älteren Chatansicht ohne Diagnosefeld, wenn die native Einbindung funktioniert.
+- „App“ stammt aus `App.getInfo().build` des Android-Paketmanagers. „Web“ stammt aus dem ausgeführten Startskript. HTML und Chat-Skript tragen zusätzlich eigene Kennungen aus demselben Test-Build. Fehlende Angaben erscheinen als „?“. Abweichende Werte erzeugen eine ausdrückliche Warnung. Die aufklappbare Diagnose meldet ihre Initialisierung separat.
+- Startpfad, Skripte, Stile und Sprachdateien erhalten die Testkennung als URL-Parameter. Der lokale Ursprung und die Testdatenbank bleiben gleich. Kein Leeren von Cache, Verlauf oder Einstellungen. Die Änderungen betreffen nur die Testfassung. OCR, Sprecherzuordnung und Bewertung bleiben unverändert.
+
+### Nachweise und nächster Geräteversuch
+
+Zwei isolierte Offline-Debug-Builds lieferten dieselbe Datei `dist/tagcheck-test-2.0.0-m27i-debug.apk`, 36.685.471 Byte, Code 23, SHA-256 `CB66952F2285254EAC156F3013C106CB11FA5B514119BB65AB2E7F70C1F7E4D8`. Alle 59 Webdateien stimmten mit den Build-Assets überein. 102/102 APK-Prüfungen einschließlich Berechtigungen und Signatur, 47/47 schnelle Suiten mit 2.936 Einzelprüfungen, 46/46 Bildplanprüfungen, 19/19 Bildtests und 119/119 Prüfungen der Testoberfläche. Keine Überspringungen in den Läufen. Der separate Erweiterungs-Gesamttest war für diese Änderung der Test-App nicht erforderlich.
+
+Mit `TAGCHECK_TEST_WWW` auf dem entpackten Webordner aus 23 und `TAGCHECK_TEST_ALT` auf dem aus 22 prüft `node tests/android/chatbilder.cjs` auch den Wechsel unter demselben Ursprung. Die simulierte Brücke deckt abweichende und fehlende Paketangaben, die ältere Oberfläche, den Erhalt von Einstellungen und Verlauf sowie den Einstieg vor der ersten Bildwahl ab. Sichtprüfung auf Deutsch und Englisch, hell und dunkel. Bei den vier Originalbildern ergab Windows-OCR mit Java-Geometrie und den Webdateien aus 23 zwölf Beiträge, keine persönliche Systemzeile und „Zahlungsweise klären“.
+
+Kein autorisiertes Android-Gerät erreichbar. Vor dem Update möglichst den bisherigen Code und danach den neuen Code am bereits autorisierten Rechner in PowerShell im SDK-Ordner `platform-tools` prüfen. `.\adb.exe shell dumpsys package info.tagcheck.app.test | Select-String 'versionCode=|lastUpdateTime='` liest nur Paketinformationen. „TagCheck Test“ aktualisieren, vorhandene Testdaten kontrollieren und den Chat direkt öffnen. Erwartet werden „App 23 · Web 23“ und „Lokale Diagnose aktiv“. Android-Installation, native Skripteinbindung, WebView, tatsächlicher Datenerhalt und Tesseract bleiben praktisch zu bestätigen.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.

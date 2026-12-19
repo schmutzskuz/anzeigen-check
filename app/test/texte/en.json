@@ -1,4 +1,16 @@
 {
+  "testStandAktiv": {
+    "message": "Local diagnostics active"
+  },
+  "testStandInaktiv": {
+    "message": "Local diagnostics inactive"
+  },
+  "testStandAbweichung": {
+    "message": "Versions do not match"
+  },
+  "testStandUnbekannt": {
+    "message": "Version information incomplete"
+  },
   "ocrDiagnose": {
     "message": "Local diagnostics"
   },

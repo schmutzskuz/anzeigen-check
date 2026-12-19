@@ -57,6 +57,8 @@ function antworte(o) {
   return html('unbekannt', url, 404);
 }
 
+// Für den isolierten Update-Test nur das Verzeichnis wechseln. Der Ursprung bleibt gleich.
+let webOrdner = WWW;
 const TYPEN = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const server = http.createServer((req, res) => {
   if (req.url === '/proxy' && req.method === 'POST') {
@@ -64,8 +66,8 @@ const server = http.createServer((req, res) => {
     req.on('end', () => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(antworte(JSON.parse(body)))); });
     return;
   }
-  const datei = path.join(WWW, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
-  if (!datei.startsWith(path.normalize(WWW)) || !fs.existsSync(datei)) { res.writeHead(404); res.end(); return; }
+  const datei = path.join(webOrdner, decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html');
+  if (!datei.startsWith(path.normalize(webOrdner) + path.sep) || !fs.existsSync(datei)) { res.writeHead(404); res.end(); return; }
   res.writeHead(200, { 'Content-Type': TYPEN[path.extname(datei)] || 'application/octet-stream' });
   res.end(fs.readFileSync(datei));
 }).listen(PORT, '127.0.0.1');
@@ -128,7 +130,10 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(1500);
 
     if (testfassung) {
-      await require('./chatbilder.cjs').pruefung({ s, cdp, werte, foto, pruefe, warte, anfragen, ID });
+      const vorgaenger = process.env.TAGCHECK_TEST_ALT;
+      const wechsel = vorgaenger ? alt => { webOrdner = alt ? path.resolve(vorgaenger) : WWW; } : null;
+      await require('./chatbilder.cjs').pruefung({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, wechsel,
+        standSkript:fs.readFileSync(path.join(WWW,'teststand.js'),'utf8') });
       pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
       return;
     }
@@ -310,7 +315,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Start: Beta nur an der Chat-Aktion', await werte(s, "document.querySelectorAll('.start-aktion .chat-beta').length===1 && document.querySelector('#zu-chat strong').textContent==='Chat prüfen · Beta'"));
     await klick('zu-chat');
     pruefe('Chat: Beta im Titel', await werte(s, "document.querySelector('#ansicht-chat h1').innerText==='Chat prüfen · Beta'"));
-    pruefe('Reguläre App ohne Bildimport und Testdiagnose', await werte(s, "!document.querySelector('#ocr-diagnose,#chat-import')"));
+    pruefe('Reguläre App ohne Bildimport und Testdiagnose', await werte(s, "!document.querySelector('#ocr-diagnose,#chat-import,#teststand,[data-test-web],script[src*=teststand]') && !AnzeigenCheck.testWeb"));
     await klick('chat-start');
     pruefe('Chat: Leereingabe statt Bewertung', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Nachricht') && !document.querySelector('#chat-neu').offsetWidth"));
     await werte(s, "document.querySelector('#chat-text').value = 'Testmarker <img src=x onerror=alert(1)> https://www.kleinanzeigen.de/s-anzeige/9999999999 Gib deine Kartendaten ein.'; 'ok'");

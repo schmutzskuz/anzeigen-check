@@ -368,6 +368,9 @@ test('Übersetzungen', Object.keys(de).sort().join() === Object.keys(en).sort().
 for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/\b(ocr[A-Z]\w+)(?='|:)/g), m => m[1]))) {
   test('Text ' + key, de[key]?.message && en[key]?.message);
 }
+for (const [,key] of lesen('app/test/teststand.js').matchAll(/\bt\.(testStand\w+)/g)) {
+  test('Teststand ' + key, de[key]?.message && en[key]?.message);
+}
 test('Kein Galerie- oder Speicherrecht', !lesen('app/test/AndroidManifest.xml').includes('uses-permission'));
 test('Keine native Protokollierung oder URL-Aufrufe', ['ChatBilderPlugin','BildLeser','Blasen','Originale'].every(k =>
   !/\bLog\.|printStackTrace|java\.net|openOutputStream|takePersistableUriPermission/.test(lesen('app/test/'+k+'.java'))));

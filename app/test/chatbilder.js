@@ -1029,11 +1029,12 @@
       meldung = daten.zuViele ? 'ocrZuViele' : '';
       zeichne();
     }
-    function start(appBuild, webBuild) {
-      kopf.append('App ', appBuild ?? '–', ' · Web ', webBuild, ' · ', element('span','ocrDiagnose'));
+    function start() {
+      kopf.append(element('span','ocrDiagnose'));
       zeichne();
       nativ.addListener('bilder', angebot);
       angebot();
+      diagnose.dataset.aktiv = 'ja';
     }
     starten.addEventListener('click', () => {
       adressen.replaceChildren();

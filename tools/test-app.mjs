@@ -41,7 +41,7 @@ const assets = modul + 'src/main/assets/';
 const web = assets + 'public/';
 const name = 'TagCheck Test';
 const id = 'info.tagcheck.app.test';
-const testCode = 22;
+const testCode = 23;
 const version = json('app/version.json');
 assert.equal(version.versionName, '2.0.0');
 assert.equal(version.versionCode, 14);
@@ -73,6 +73,8 @@ for (const f of ['cordova.js', 'cordova_plugins.js']) kopie(web + f);
 const config = json('app/capacitor.config.json');
 assert.equal(config.appId + '.test', id);
 config.android.webContentsDebuggingEnabled = false;
+// Gleicher Ursprung und Speicher. Der Startpfad kennzeichnet den Paketwechsel.
+config.server = { ...config.server, appStartPath: '/?test=' + testCode };
 schreibe(assets + 'capacitor.config.json', JSON.stringify({ ...config, appId: id, appName: name }));
 const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    buildTypes {
         debug {
@@ -107,11 +109,17 @@ geprueft('LICENSE-ocr.txt', 'cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb0
 kopie('app/test/QUELLEN.txt', debug + 'assets/QUELLEN.txt');
 
 for (const f of ['core', 'icons', 'app.css', 'verlauf.js', 'fassung.js', 'capacitor.js', 'netz.js']) kopie('app/www/' + f, web + f);
-for (const f of ['schutz.js', 'chatbilder.js', 'chatbilder.css']) kopie('app/test/' + f, web + f);
+for (const f of ['schutz.js', 'chatbilder.css']) kopie('app/test/' + f, web + f);
+schreibe(web + 'chatbilder.js', lesen('app/test/chatbilder.js') + '\nAnzeigenCheck.chatbilder.stand = ' + testCode + ';\n');
+const standTexte = {};
 for (const sprache of ['de', 'en']) {
   const datei = '_locales/' + sprache + '/messages.json';
-  schreibe(web + datei, JSON.stringify({ ...json('app/www/' + datei), ...json('app/test/texte/' + sprache + '.json') }));
+  const texte = json('app/test/texte/' + sprache + '.json');
+  standTexte[sprache] = Object.fromEntries(Object.entries(texte).filter(([key]) => key.startsWith('testStand'))
+    .map(([key, wert]) => [key, wert.message]));
+  schreibe(web + datei, JSON.stringify({ ...json('app/www/' + datei), ...texte }));
 }
+schreibe(web + 'teststand.js', ';(' + lesen('app/test/teststand.js') + ')(' + JSON.stringify(standTexte) + ');\n');
 schreibe(web + 'speicher.js', ersetze(lesen('app/www/speicher.js'), "DB_NAME = 'tagcheck'", "DB_NAME = 'tagcheck-test'"));
 schreibe(web + 'einstellungen.js', ersetze(lesen('app/www/einstellungen.js'), 'https://api.tagcheck.info', 'https://test.invalid'));
 let html = lesen('app/www/index.html').replaceAll('>TagCheck<', '>TagCheck Test<');
@@ -121,6 +129,9 @@ for (const vor of ['<div class="karte start-menue">', '<div id="ergebnis"></div>
 html = ersetze(html, '</head>', '  <link rel="stylesheet" href="chatbilder.css">\n</head>');
 html = ersetze(html, '<script src="app.js"></script>',
   '<script src="schutz.js"></script>\n  <script src="chatbilder.js"></script>\n  <script src="app.js"></script>');
+html = ersetze(html, '<html lang="en">', '<html lang="en" data-test-web="' + testCode + '">');
+html = ersetze(html, '</body>', '  <script src="teststand.js"></script>\n</body>');
+html = html.replace(/(src|href)="([\w./-]+\.(?:css|js))"/g, '$1="$2?test=' + testCode + '"');
 schreibe(web + 'index.html', html);
 let app = ersetze(lesen('app/www/app.js'), "if (updateLaeuft || !appVersion) return;", "if (AC.einstellungen.SERVER === 'https://test.invalid' || updateLaeuft || !appVersion) return;");
 app = ersetze(app, "$('server').textContent = AC.einstellungen.SERVER;", "$('server').textContent = t('testLokal');");
@@ -130,7 +141,9 @@ app = ersetze(app, '  function leereAuswahl() {', `  const importChat = AC.chatb
   function leereAuswahl() {`);
 app = ersetze(app, '  function leereChat() {', '  function leereChat() {\n    importChat.leere();');
 app = ersetze(app, '    chat.zuruecksetzen(text);', '    importChat.leere();\n    chat.zuruecksetzen(text);\n    importChat.vorschau();');
-app = ersetze(app, '    pruefeUpdate();', `    pruefeUpdate();\n    importChat.start(appBuild, ${testCode});`);
+app = ersetze(app, '    pruefeUpdate();', '    pruefeUpdate();\n    importChat.start();');
+app = ersetze(app, '    if (!text) chat.feld.focus();', '    if (!text) chat.feld.focus({ preventScroll: true });');
+app = ersetze(app, '_locales/${ziel}/messages.json', '_locales/${ziel}/messages.json?test=' + testCode);
 app = ersetze(app, '  function zurueck() {', '  function zurueck() {\n    if (importChat.zurueck()) return true;');
-schreibe(web + 'app.js', app);
+schreibe(web + 'app.js', 'AnzeigenCheck.testWeb = ' + testCode + ';\n' + app);
 console.log(test);

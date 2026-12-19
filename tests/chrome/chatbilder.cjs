@@ -1,6 +1,6 @@
 // Synthetische Inhalte, optional mit Windows-OCR aus dem Bildtest. Android-Brücke simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'22' };
+window.testInfo = { version:'2.0.0', build:'23' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -12,7 +12,7 @@ window.ocr = {
   verwerfen: async () => { ocr.anzahl=0; }
 };`;
 
-exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) => {
+exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, wechsel, standSkript }) => {
   const q = exp => werte(s,exp);
   const click = id => q("document.getElementById('"+id+"').click();true");
   pruefe('Testname und Beta 2.0.0',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.0' && AnzeigenCheck.appFassung.beta"));
@@ -40,6 +40,12 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   const importKlick = key => q("document.querySelector('#chat-import [data-i18n="+key+"]').click();true");
   const check = async (name, exp) => pruefe(name, await q(exp));
   await click('zu-chat');
+  const stand = "document.querySelector('#ocr-diagnose summary')";
+  const direkt = `(e=>e.getBoundingClientRect().top>=document.querySelector('.kopfleiste').getBoundingClientRect().bottom &&
+    e.getBoundingClientRect().bottom<=innerHeight && e.offsetWidth>0)(${stand})`;
+  await check('Diagnose schon vor der ersten Bildwahl sichtbar',
+    `${direkt} && ${stand}.innerText.includes('App 23 · Web 23') && ${stand}.innerText.includes('Lokale Diagnose aktiv') && !${stand}.querySelector('.stand-fehler')`);
+  await foto(s,'stand-de');
   await q(`window.scans=0; const scan=AnzeigenCheck.chatpruefung.pruefe;
     AnzeigenCheck.chatpruefung.pruefe=(t,k)=>{scans++;return scan(t,k)};
     ocr.wahl={originale:[41,42],seiten:[[zeile('Guten Tag, ist der Artikel noch da?',0),zeile('Ich hole ihn morgen ab.',.2)],
@@ -271,7 +277,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await diagnose();
   await q("window.zahl=key=>document.querySelector('#ocr-diagnose [data-i18n='+key+'] + dd')?.innerText;true");
   await check('Lokale Diagnose mit beiden Buildständen, ohne Chattext',
-    "document.querySelector('#ocr-diagnose summary').innerText==='App 22 · Web 22 · Lokale Diagnose' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
+    "document.querySelector('#ocr-diagnose summary strong').innerText==='App 23 · Web 23' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
   await check('Duplikat und bestätigten Eigenbeitrag getrennt gezählt',
     "zahl('ocrBilder')==='1' && zahl('ocrBeitraege')==='2' && zahl('ocrGeprueft')==='1'");
   await check('Antwortbezug, Berechnung und Anzeige bestätigt',
@@ -348,6 +354,8 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await foto(s,'start-en');
   await cdp('Emulation.setDeviceMetricsOverride',{width:320,height:640,deviceScaleFactor:2,mobile:true},s);
   await click('zu-chat');
+  await check('Aktiver Stand auf Englisch, dunkel und schmal', `${direkt} && ${stand}.innerText.includes('Local diagnostics active') && document.documentElement.scrollWidth<=innerWidth`);
+  await foto(s,'stand-en');
   await q(`const links={farbe:'grau',links:.13,rechts:.72,oben:.1,unten:.61,sicherheit:100};
     const innen=(text,y)=>({...zeile(text,y),links:.16,blase:links});
     ocr.wahl={seiten:[[
@@ -404,4 +412,42 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await dialog('ocrSpeichern');
   await check('Abwärts verschieben behält Reihenfolge der übrigen Beiträge', "document.querySelectorAll('.ocr-blase')[1].textContent.endsWith('Message 0') && document.querySelectorAll('.ocr-blase')[2].textContent.endsWith('Message 2')");
   await importKlick('ocrAbbruch');
+
+  // Native Einspeisung vor den Seitenskripten nachbilden, auch bei älterem HTML.
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: standSkript }, s);
+  const neuLaden = async build => {
+    const {identifier} = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+      source: 'window.testInfo.build=' + JSON.stringify(build) + ';'
+    },s);
+    await cdp('Page.reload',{ignoreCache:true},s);
+    await warte(1200);
+    await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier},s);
+    await click('zu-chat');
+    await warte(100);
+  };
+  await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:740,deviceScaleFactor:2,mobile:true},s);
+  await neuLaden('24');
+  await check('Abweichender nativer Stand mit Warnung',
+    `${direkt} && ${stand}.innerText.includes('App 24 · Web 23') && ${stand}.innerText.includes('Versions do not match')`);
+  await foto(s,'stand-abweichung');
+  await neuLaden(null);
+  await check('Keine erfundene Paketversion', `${stand}.innerText.includes('App ? · Web 23') && ${stand}.innerText.includes('Version information incomplete')`);
+  if (wechsel) {
+    wechsel(true);
+    await neuLaden('23');
+    await check('Ältere Oberfläche ohne Buildkennung wird erkannt',
+      `${stand}.innerText.includes('App 23 · Web ?') && ${stand}.innerText.includes('Local diagnostics inactive')`);
+    // Noch ältere Chatseiten enthalten nicht einmal den aufklappbaren Bereich.
+    await q("window.__zurueck(); document.querySelector('#ocr-diagnose').remove();true");
+    await click('zu-chat');
+    await check('Versionsanzeige auch ohne Diagnoseelement im alten HTML',
+      "document.querySelector('#teststand').textContent.includes('App 23 · Web ? Local diagnostics inactive Version information incomplete') && document.querySelector('#teststand').offsetHeight>0");
+    await q("AnzeigenCheck.speicher.set({verlaufAktiv:true,sprache:'de',darstellung:'hell'})");
+    wechsel(false);
+    await neuLaden('23');
+    await check('Einstellungen und Verlauf beim Wechsel der Webdateien erhalten',
+      "AnzeigenCheck.speicher.get(null).then(d=>d.verlaufAktiv && d.sprache==='de' && d.darstellung==='hell' && !!d.anzeigenVerlauf?.length)");
+    await check('Stand nach Wechsel einmalig und direkt sichtbar',
+      `${direkt} && ${stand}.innerText.includes('Lokale Diagnose aktiv') && document.querySelectorAll('#ocr-diagnose summary strong').length===1 && !${stand}.querySelector('.stand-fehler')`);
+  }
 };

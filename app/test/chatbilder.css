@@ -1,7 +1,14 @@
 /* Im vorhandenen Chat-Bereich, mit den Farbvariablen beider App-Schemata. */
-#ocr-diagnose { color: var(--leise); font-size: .88em; margin: -8px 0 8px; }
-#ocr-diagnose summary { cursor: pointer; padding: 10px 0; }
-#ocr-diagnose dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin: 0 0 12px; }
+#ocr-diagnose, #teststand {
+  color: var(--text); background: var(--hinter); margin: 0 0 14px;
+  border: 1px solid var(--rand); border-radius: 10px; font-size: .92em;
+}
+#ocr-diagnose summary, #teststand { padding: 10px 14px; }
+#ocr-diagnose summary { cursor: pointer; }
+#ocr-diagnose strong, #teststand strong { font-size: 1.08em; }
+#ocr-diagnose .stand-text, #teststand .stand-text { display: block; color: var(--akzent); }
+#ocr-diagnose .stand-fehler, #teststand .stand-fehler { display: block; color: var(--rot); font-weight: 600; }
+#ocr-diagnose dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin: 0 14px 12px; }
 #ocr-diagnose dd { margin: 0; text-align: right; font-weight: 600; }
 #chat-import { margin-bottom: 12px; }
 .ocr-titel { font-weight: 600; margin-bottom: 8px; }

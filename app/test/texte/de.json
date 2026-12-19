@@ -1,4 +1,16 @@
 {
+  "testStandAktiv": {
+    "message": "Lokale Diagnose aktiv"
+  },
+  "testStandInaktiv": {
+    "message": "Lokale Diagnose nicht aktiv"
+  },
+  "testStandAbweichung": {
+    "message": "Versionen stimmen nicht überein"
+  },
+  "testStandUnbekannt": {
+    "message": "Versionsstand unvollständig"
+  },
   "ocrDiagnose": {
     "message": "Lokale Diagnose"
   },
