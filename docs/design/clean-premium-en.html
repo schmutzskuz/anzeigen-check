@@ -110,8 +110,8 @@
 .wert span { grid-area: 1/1; text-align: right; opacity: 0; visibility: hidden; }
 .beispiele:has(#fall1:checked) .wert .gruen,
 .beispiele:has(#fall2:checked) .wert .gelb,
-.beispiele:has(#fall3:checked):has(#geraet-app:checked) .wert .rot-app,
-.beispiele:has(#fall3:checked):has(#geraet-browser:checked) .wert .rot-browser { opacity: 1; visibility: visible; }
+.beispiele:has(#fall3:checked):has(#hilfe-app:checked) .wert .rot-app,
+.beispiele:has(#fall3:checked):has(#hilfe-web:checked) .wert .rot-browser { opacity: 1; visibility: visible; }
 @keyframes telefon { 0%, 44%, 100% { opacity: 1; } 50%, 94% { opacity: 0; } }
 @keyframes rechner { 0%, 44%, 100% { opacity: 0; } 50%, 94% { opacity: 1; } }
 @keyframes appTitel { 0%, 44%, 100% { opacity: 1; } 47%, 97% { opacity: 0; } }
@@ -151,12 +151,12 @@
 .beispiele .produkt .bilder > a {
   display: block; grid-area: 1/1; opacity: 0; visibility: hidden; pointer-events: none; animation: none;
 }
-.beispiele:has(#fall1:checked) .produkt:has(#geraet-app:checked) .bilder > .app.beispiel1,
-.beispiele:has(#fall1:checked) .produkt:has(#geraet-browser:checked) .bilder > .erw.beispiel1,
-.beispiele:has(#fall2:checked) .produkt:has(#geraet-app:checked) .bilder > .app.beispiel2,
-.beispiele:has(#fall2:checked) .produkt:has(#geraet-browser:checked) .bilder > .erw.beispiel2,
-.beispiele:has(#fall3:checked) .produkt:has(#geraet-app:checked) .bilder > .app.beispiel3,
-.beispiele:has(#fall3:checked) .produkt:has(#geraet-browser:checked) .bilder > .erw.beispiel3 {
+.beispiele:has(#fall1:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel1,
+.beispiele:has(#fall1:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel1,
+.beispiele:has(#fall2:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel2,
+.beispiele:has(#fall2:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel2,
+.beispiele:has(#fall3:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel3,
+.beispiele:has(#fall3:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel3 {
   opacity: 1; visibility: visible; pointer-events: auto;
 }
 .bilder { min-height: 0; margin: 18px auto 10px; }
@@ -209,6 +209,7 @@
 
 
 
+
 /* Direkte Installationswege und eine gemeinsame Anleitung für beide Geräte. */
 .einfuehrung { grid-template-columns: 43% 53%; }
 .angebot .start { display: grid; grid-template-columns: 1.48fr 1fr 1.07fr; gap: 8px; }
@@ -219,14 +220,38 @@
 .start a:focus-visible, .bedienung button:focus-visible, .plattform input:focus-visible + label {
   outline: 3px solid #277052; outline-offset: 3px;
 }
-.bedienung { border-top: 1px solid var(--linie); }
-.bedienung.interaktiv { display: grid; grid-template-columns: 46% 46%; justify-content: space-between; padding-block: clamp(30px, 3vw, 46px); align-items: center; }
+.muster { position: relative; border-top: 1px solid var(--linie); }
+#ampel { position: absolute; top: 0; }
+.abschnitt.muster { padding-block: clamp(32px, 4vw, 56px); }
+.muster:not(:has(.ampel-aktiv, #ampel:target)), .muster:has(.interaktiv:not(.ampel-aktiv)) { background: #f0f2ef; }
 .bedienung .regler { min-width: 0; }
-.bedienung h2 { font-size: clamp(26px, 2.45vw, 34px); }
+.bedienung h2 { font-size: clamp(25px, 2.45vw, 34px); }
+.themen { display: flex; gap: clamp(16px, 2vw, 28px); border-bottom: 1px solid #19293a35; margin-top: 12px; }
+.themen a { display: flex; align-items: center; min-height: 48px; color: var(--grau); font-size: 15px; font-weight: 580; line-height: 1.3; text-decoration: none; padding-block: 8px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.themen a:hover { color: #20583c; }
+.themen [aria-selected="true"], .muster:has(#ampel:target) .themen a:not([role]):last-child,
+.muster:not(:has(#ampel:target)) .themen a:not([role]):first-child { color: var(--text); border-color: #28694e; }
+.themen a:focus-visible, .produkt a:focus-visible { outline: 3px solid #28694e; outline-offset: 3px; }
+.inhalte, .medien { display: grid; min-width: 0; }
+.inhalte > *, .medien > * { grid-area: 1/1; min-width: 0; }
+.medien { align-items: center; }
 @media (min-width: 901px) {
-  .hilfebild { grid-area: 1/1; }
-  .bedienung .regler { grid-area: 1/2; }
+  .medien { grid-area: 1/1; }
+  .regler { grid-area: 1/2; }
 }
+.bedienung [inert], .bedienung [inert] * { visibility: hidden !important; transition: none !important; pointer-events: none; }
+.muster:not(:has(#ampel:target)) .bedienung:not(.interaktiv) :is(#stufen,.medien),
+.muster:has(#ampel:target) .bedienung:not(.interaktiv) #ablauf { display: none; }
+.bedienung .wahlhilfe { margin: 0 0 8px; }
+.bedienung .fall label { padding-block: 8px; }
+.bedienung .fall h3 { margin: 14px 0 4px; }
+.bedienung .fall p { line-height: 1.48; }
+.bedienung .bilder { margin: 0 auto 12px; }
+.bedienung .bilder .mobiltelefon { width: min(185px, 46vw, 40svh); }
+.bedienung .bilder .erw { max-width: min(100%, 495px, 93svh); }
+.muster .grenze { text-align: center; margin: 22px 0 14px; padding: 0 var(--rand); }
+.muster .auswertung { margin-top: 0; }
+.auswertung .einleitung-klein { font-size: 15px; margin: 0 0 18px; max-width: 82ch; }
 .plattform { display: inline-flex; margin: 16px 0 20px; border: 0; min-width: 0; padding: 4px; background: #e9ebe6; border-radius: 8px; }
 .plattform label { display: grid; place-items: center; min-height: 44px; padding: 0 14px; cursor: pointer; font-size: 14px; font-weight: 560; border-radius: 5px; }
 .plattform input:checked + label { background: white; box-shadow: 0 1px 4px #17263621; }
@@ -239,11 +264,16 @@
 .interaktiv li { visibility: hidden; opacity: 0; max-width: 40ch; }
 .interaktiv li.aktuell { visibility: visible; opacity: 1; }
 .interaktiv li b { display: block; font-size: 19px; line-height: 1.3; letter-spacing: -.025em; margin-bottom: 6px; }
-.steuerung { display: flex; align-items: center; gap: 16px; font-size: 14px; margin-top: 12px; }
-.steuerung .halt { min-width: 5.7em; text-align: left; }
-.steuerung span { color: var(--grau); font-variant-numeric: tabular-nums; }
-.steuerung button { min-height: 44px; cursor: pointer; background: transparent; padding: 0; border: 0; color: var(--text); font: inherit; font-weight: 560; text-decoration: underline; text-underline-offset: 4px; }
-.steuerung button:hover { color: #236043; }
+.steuerung { margin-top: 14px; font-size: 14px; }
+.schrittwahl, .wiedergabe { display: flex; align-items: center; gap: 12px; }
+.schrittwahl { justify-content: space-between; border-block: 1px solid #19293a24; }
+.schrittwahl output { color: var(--grau); font-variant-numeric: tabular-nums; }
+.steuerung button { min-height: 44px; cursor: pointer; background: transparent; padding: 0; border: 0; color: var(--text); font: inherit; font-weight: 580; }
+.steuerung button:hover:not(:disabled) { color: #236043; text-decoration: underline; }
+.steuerung button:disabled { opacity: .43; cursor: default; }
+.wiedergabe { gap: 22px; margin-top: 4px; }
+.wiedergabe button { font-size: 13px; text-decoration: underline; text-underline-offset: 4px; }
+.wiedergabe .halt { min-width: 6em; text-align: left; }
 .hilfebild { place-items: center; min-width: 0; isolation: isolate; }
 .hilfebild .mobiltelefon { width: min(174px, 32svh, 48vw); }
 .hilfebild .webfenster { max-width: min(100%, 478px, 89svh); }
@@ -285,7 +315,13 @@
   .interaktiv li.aktuell { transition: opacity .32s ease; }
 }
 @media (max-width: 900px) {
-  .bedienung.interaktiv { grid-template-columns: 100%; gap: 16px; }
+  .beispiele.bedienung { grid-template-columns: 100%; gap: 12px; }
+  .medien, .interaktiv .hilfebild { align-items: start; }
+  .hilfebild .webfenster { margin-block: 0; }
+  .bedienung .bilder .mobiltelefon { width: min(156px, 32svh, 46vw); }
+  .bedienung .bilder { align-items: start; margin-bottom: 4px; }
+  .muster .grenze { margin-top: 12px; }
+  .wiedergabe { justify-content: space-between; }
   .plattform { margin: 16px 0 20px; }
   .steuerung { margin-top: 4px; }
   .hilfebild .mobiltelefon { width: min(156px, 32svh, 46vw); }
@@ -297,10 +333,31 @@
   .angebot small { font-size: 12px; }
   .plattform { display: flex; }
   .plattform label { flex: auto; font-size: 13px; padding-inline: 4px; }
-  .steuerung { gap: 9px; font-size: 13px; }
+  .themen { gap: 12px; }
+  .themen a { font-size: clamp(12px, 3.6vw, 15px); }
+  .schrittwahl { gap: 4px; }
+  .steuerung { font-size: 13px; }
+  .bedienung .fall label { flex-direction: row; gap: 4px; font-size: 13px; }
+  .bedienung .fall label::before { width: 7px; height: 7px; margin: 0; }
+  .bedienung .fall label span { font-size: 11px; white-space: nowrap; }
+  .bedienung .fall p { font-size: 14px; }
+  .bedienung .wahlhilfe { font-size: 13px; }
+  .bedienung .wert { font-size: 17px; }
   .interaktiv li { font-size: 15px; line-height: 1.45; }
+  .bedienung .fall h3 { font-size: 16px; }
+  .bedienung .fall p { line-height: 1.4; }
 }
 
+@media (max-width: 359px) {
+  .bedienung .fall label { display: grid; grid-template-columns: auto auto; gap: 0 5px; line-height: 1.3; }
+  .bedienung .fall label span { grid-column: 1/-1; text-align: center; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .beispiele:has(#hilfe-web:checked) .bilder > a.app,
+  .beispiele:has(#hilfe-app:checked) .bilder > a.erw { transition-duration: .16s; }
+  .beispiele:has(#hilfe-web:checked) .bilder > a.erw,
+  .beispiele:has(#hilfe-app:checked) .bilder > a.app { transition-delay: .16s; transition-duration: .30s; }
+}
   </style>
 </head>
 <body id="oben">
@@ -391,117 +448,127 @@
         </figcaption>
       </figure>
     </section>
-    <section class="abschnitt bedienung" id="so-gehts" aria-labelledby="bedientitel">
-      <div class="regler">
-        <h2 id="bedientitel">How to use TagCheck</h2>
-        <fieldset class="plattform">
-          <legend class="nur-vorlesen">Choose a guide</legend>
-          <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-web" checked>
-          <label for="hilfe-web">Browser extension</label>
-          <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-app">
-          <label for="hilfe-app">Android app</label>
-        </fieldset>
-        <div class="schritttext" aria-live="polite">
-          <ol class="schritte" aria-label="Android app">
-            <li><b>Open a listing</b> Choose a listing in the Kleinanzeigen app.</li>
-            <li><b>Tap Share</b> Open the Android share menu from the listing.</li>
-            <li><b>Find the app</b> Android shows the available apps. Their order may vary.</li>
-            <li><b>Choose TagCheck</b> Tap TagCheck in the list of apps to share the link.</li>
-            <li><b>The check starts automatically</b> The first time you use TagCheck, finish the introduction first.</li>
-            <li><b>Read the result</b> In this example, the low price and reused content lead to a score of 5/100.</li>
-          </ol>
-          <ol class="schritte" aria-label="Browser extension">
-            <li><b>Open a listing</b> With the extension installed, open a listing on kleinanzeigen.de.</li>
-            <li><b>TagCheck checks automatically</b> The extension reads the listing as it loads. No click on the toolbar icon is needed.</li>
-            <li><b>Look at the top right</b> The panel appears as soon as the listing can be read. The assessment updates as comparisons come in.</li>
-            <li><b>Read the reasons</b> In this example, a similar photo from another seller is a warning sign. The score is 65/100.</li>
-          </ol>
-        </div>
-        <div class="steuerung" hidden>
-          <span>Example · <output></output></span>
-          <button type="button" class="halt" data-weiter="Resume" data-schritt="Next" data-neu="Replay">Pause</button>
-          <button type="button" class="neu">Restart</button>
-        </div>
-      </div>
-      <div class="hilfebild" aria-hidden="true">
-        <div class="teilen">
-          <div class="auszug">
-            <p>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14l4-4M7 11l-2 2a4 4 0 0 0 6 6l2-2m4-4 2-2a4 4 0 0 0-6-6l-2 2"/></svg>
-              <span>https://www.kleinanzeigen.de/s-anzeige/…</span>
-            </p>
-            <div class="kopie">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M5 17H3V3h13v2"/></svg>
-              Copy
+    <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
+      <span id="ampel"></span>
+      <div class="beispiele bedienung">
+        <div class="regler">
+          <h2 id="bedientitel">Get to know TagCheck</h2>
+          <div class="themen" aria-labelledby="bedientitel">
+            <a id="tab-ablauf" href="#so-gehts">How it works</a>
+            <a id="tab-ampel" href="#ampel">What do the colours mean?</a>
+          </div>
+          <fieldset class="plattform">
+            <legend class="nur-vorlesen">Choose platform</legend>
+            <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-web" checked>
+            <label for="hilfe-web">Browser extension</label>
+            <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-app">
+            <label for="hilfe-app">Android app</label>
+          </fieldset>
+          <div class="inhalte">
+            <div id="ablauf">
+              <div class="schritttext" aria-live="polite">
+                <ol class="schritte" aria-label="Android app">
+                  <li><b>Open a listing</b> Choose a listing in the Kleinanzeigen app.</li>
+                  <li><b>Tap Share</b> Open the Android share menu from the listing.</li>
+                  <li><b>Find the app</b> Android shows the available apps. Their order may vary.</li>
+                  <li><b>Choose TagCheck</b> Tap TagCheck in the list of apps to share the link.</li>
+                  <li><b>The check starts automatically</b> The first time you use TagCheck, finish the introduction first.</li>
+                  <li><b>Read the result</b> In this example, the low price and reused content lead to a score of 5/100.</li>
+                </ol>
+                <ol class="schritte" aria-label="Browser extension">
+                  <li><b>Open a listing</b> With the extension installed, open a listing on kleinanzeigen.de.</li>
+                  <li><b>TagCheck checks automatically</b> The extension reads the listing as it loads. No click on the toolbar icon is needed.</li>
+                  <li><b>Look at the top right</b> The panel appears as soon as the listing can be read. The assessment updates as comparisons come in.</li>
+                  <li><b>Read the reasons</b> In this example, a similar photo from another seller is a warning sign. The score is 65/100.</li>
+                </ol>
+              </div>
+              <div class="steuerung" hidden>
+                <div class="schrittwahl">
+                  <button type="button" class="zurueck"><span aria-hidden="true">←</span> Back</button>
+                  <output data-muster="Step {i} of {n}"></output>
+                  <button type="button" class="weiter">Next <span aria-hidden="true">→</span></button>
+                </div>
+                <div class="wiedergabe">
+                  <button type="button" class="halt" data-weiter="Resume">Pause</button>
+                  <button type="button" class="neu">Replay</button>
+                </div>
+              </div>
             </div>
-            <div class="ziele">
-              <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><path fill="#3275df" d="M6 9Q6 6 9 6H23Q26 6 26 9V20Q26 23 23 23H12L6 27Z"/><path d="M10 13h12M10 17h8" stroke="white" stroke-width="2"/></svg>Messages</span>
-              <span><img src="../../app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="">TagCheck</span>
-              <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><g fill="none" stroke-width="4"><path d="M7 23V10" stroke="#4285f4"/><path d="M25 23V10" stroke="#34a853"/><path d="M6 10l10 8 10-8" stroke="#e94335"/></g></svg>Gmail</span>
-              <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#3267cf"/><path d="M10 10l12 12-6 5V5l6 5-12 12" fill="none" stroke="white" stroke-width="2"/></svg>Bluetooth</span>
+            <div id="stufen">
+              <p class="wahlhilfe">Example trust score
+                <span class="wert" aria-live="polite">
+                  <span class="gruen">100/100</span><span class="gelb">65/100</span>
+                  <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
+                </span>
+              </p>
+              <fieldset class="auswahl">
+                <legend class="nur-vorlesen">Traffic light colour</legend>
+                <input type="radio" name="stufe" id="fall1" checked>
+                <div class="fall">
+                  <label for="fall1">Green<span>70–100</span></label>
+                  <h3>Looks normal. Positive signs outweigh concerns.</h3>
+                  <p>A long-standing account with good ratings, a normal price or pickup with secure payment can count in a listing’s favour. Green is still no guarantee.</p>
+                </div>
+                <input type="radio" name="stufe" id="fall2">
+                <div class="fall">
+                  <label for="fall2">Yellow<span>41–69</span></label>
+                  <h3>Some warning signs. Take a closer look.</h3>
+                  <p>A new account, just one photo, “friends and family” in the text. You also get concrete tips on what to watch out for next.</p>
+                </div>
+                <input type="radio" name="stufe" id="fall3">
+                <div class="fall">
+                  <label for="fall3">Red<span>0–40</span></label>
+                  <h3>Several warning signs. Better be careful.</h3>
+                  <p>The same photo from another seller, a price far below market value: patterns like these are common in scams. Don’t pay in advance – pick it up in person or use “Sicher bezahlen” (secure payment).</p>
+                </div>
+              </fieldset>
             </div>
           </div>
         </div>
-        <div class="laden-app"><b>TagCheck</b><p>Loading listing …</p></div>
-      </div>
-    </section>
-    <section class="abschnitt muster" id="ampel">
-      <div class="beispiele">
-        <div class="erklaerung">
-          <h2>What do the colours mean?</h2>
-          <p class="einleitung-klein">The trust score starts at 100. Warning signs cost points. Depending on the listing, an established account with good ratings or pickup with secure payment can add points back.</p>
-          <p class="grenze">Automatic assessment – not proof.</p>
-          <p class="wahlhilfe">Example trust score
-            <span class="wert" aria-live="polite">
-              <span class="gruen">100/100</span><span class="gelb">65/100</span>
-              <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
-            </span>
-          </p>
-          <fieldset class="auswahl">
-            <legend class="nur-vorlesen">Traffic light colour</legend>
-            <input type="radio" name="stufe" id="fall1" checked>
-            <div class="fall">
-              <label for="fall1">Green<span>70–100</span></label>
-              <h3>Looks normal. Positive signs outweigh concerns.</h3>
-              <p>A long-standing account with good ratings, a normal price or pickup with secure payment can count in a listing’s favour. Green is still no guarantee.</p>
+        <div class="medien">
+          <div class="hilfebild" aria-hidden="true">
+            <div class="teilen">
+              <div class="auszug">
+                <p>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14l4-4M7 11l-2 2a4 4 0 0 0 6 6l2-2m4-4 2-2a4 4 0 0 0-6-6l-2 2"/></svg>
+                  <span>https://www.kleinanzeigen.de/s-anzeige/…</span>
+                </p>
+                <div class="kopie">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M5 17H3V3h13v2"/></svg>
+                  Copy
+                </div>
+                <div class="ziele">
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><path fill="#3275df" d="M6 9Q6 6 9 6H23Q26 6 26 9V20Q26 23 23 23H12L6 27Z"/><path d="M10 13h12M10 17h8" stroke="white" stroke-width="2"/></svg>Messages</span>
+                  <span><img src="../../app/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png" alt="">TagCheck</span>
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="white"/><g fill="none" stroke-width="4"><path d="M7 23V10" stroke="#4285f4"/><path d="M25 23V10" stroke="#34a853"/><path d="M6 10l10 8 10-8" stroke="#e94335"/></g></svg>Gmail</span>
+                  <span><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#3267cf"/><path d="M10 10l12 12-6 5V5l6 5-12 12" fill="none" stroke="white" stroke-width="2"/></svg>Bluetooth</span>
+                </div>
+              </div>
             </div>
-            <input type="radio" name="stufe" id="fall2">
-            <div class="fall">
-              <label for="fall2">Yellow<span>41–69</span></label>
-              <h3>Some warning signs. Take a closer look.</h3>
-              <p>A new account, just one photo, “friends and family” in the text. You also get concrete tips on what to watch out for next.</p>
-            </div>
-            <input type="radio" name="stufe" id="fall3">
-            <div class="fall">
-              <label for="fall3">Red<span>0–40</span></label>
-              <h3>Several warning signs. Better be careful.</h3>
-              <p>The same photo from another seller, a price far below market value: patterns like these are common in scams. Don’t pay in advance – pick it up in person or use “Sicher bezahlen” (secure payment).</p>
-            </div>
-          </fieldset>
-        </div>
-        <div class="produkt">
-          <fieldset class="umschalter">
-            <legend class="nur-vorlesen">Choose a view</legend>
-            <input type="radio" name="geraet" id="geraet-app" value="app" checked>
-            <label for="geraet-app">Android app</label>
-            <input type="radio" name="geraet" id="geraet-browser" value="browser">
-            <label for="geraet-browser">Browser extension</label>
-          </fieldset>
-          <div class="bilder">
-            <a href="../playstore/screenshot-2-gruen.png" class="app beispiel1" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-2-gruen.png" alt="Enlarge German app screenshot · 1"></span></span></span></a>
-            <a href="../store/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-            <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/1-gruen.png" alt="Enlarge German browser screenshot · 1"></a>
-            <a href="../playstore/screenshot-3-gelb.png" class="app beispiel2" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-3-gelb.png" alt="Enlarge German app screenshot · 2"></span></span></span></a>
-            <a href="../store/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-            <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/2-gelb.png" alt="Enlarge German browser screenshot · 2"></a>
-            <a href="../playstore/screenshot-4-rot.png" class="app beispiel3" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-4-rot.png" alt="Enlarge German app screenshot · 3"></span></span></span></a>
-            <a href="../store/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-            <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/3-rot.png" alt="Enlarge German browser screenshot · 3"></a>
+            <div class="laden-app"><b>TagCheck</b><p>Loading listing …</p></div>
           </div>
-          <small>German product screenshots · Tap to enlarge</small>
+          <div class="produkt">
+            <div class="bilder">
+              <a href="../playstore/screenshot-2-gruen.png" class="app beispiel1" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-2-gruen.png" alt="Enlarge German app screenshot · 1"></span></span></span></a>
+              <a href="../store/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/1-gruen.png" alt="Enlarge German browser screenshot · 1"></a>
+              <a href="../playstore/screenshot-3-gelb.png" class="app beispiel2" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-3-gelb.png" alt="Enlarge German app screenshot · 2"></span></span></span></a>
+              <a href="../store/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/2-gelb.png" alt="Enlarge German browser screenshot · 2"></a>
+              <a href="../playstore/screenshot-4-rot.png" class="app beispiel3" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="../playstore/screenshot-4-rot.png" alt="Enlarge German app screenshot · 3"></span></span></span></a>
+              <a href="../store/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="../../website/assets/icon.svg" alt="">⋮</span><img src="../store/3-rot.png" alt="Enlarge German browser screenshot · 3"></a>
+            </div>
+            <small>German product screenshots · Tap to enlarge</small>
+          </div>
         </div>
       </div>
+      <p class="grenze">Automatic assessment – not proof.</p>
       <div class="auswertung">
+        <details>
+          <summary>How is the trust score calculated?</summary>
+          <p class="einleitung-klein">The trust score starts at 100. Warning signs cost points. Depending on the listing, an established account with good ratings or pickup with secure payment can add points back.</p>
+        </details>
         <details>
           <summary>Android · Why 5 out of 100?</summary>
           <ol>
@@ -730,6 +797,11 @@
   const halt = hilfe.querySelector('.halt');
   const neu = hilfe.querySelector('.neu');
   const ausgabe = hilfe.querySelector('output');
+  const zurueck = hilfe.querySelector('.zurueck');
+  const weiter = hilfe.querySelector('.weiter');
+  const tabs = [...hilfe.querySelectorAll('.themen a')];
+  const inhalte = [hilfe.querySelector('#ablauf'), hilfe.querySelector('#stufen')];
+  const medien = [buehne, hilfe.querySelector('.produkt')];
   const dauer = 2700;
   let schritt = 0;
   let rest = dauer;
@@ -767,7 +839,7 @@
     const liste = listen[web ? 1 : 0];
     const anzahl = liste.children.length;
     const fertig = schritt === anzahl - 1;
-    const spielt = imBild && (!heroImFokus || bewusstGestartet) && !document.hidden && !reduziert.matches && !angehalten && !fertig;
+    const spielt = !inhalte[0].inert && imBild && (!heroImFokus || bewusstGestartet) && !document.hidden && !reduziert.matches && !angehalten && !fertig;
     if (spielt && timer === undefined) {
       gestartet = performance.now();
       timer = setTimeout(() => zeigeSchritt(schritt + 1), rest);
@@ -777,11 +849,17 @@
     for (const punkt of hilfe.querySelectorAll('li')) {
       punkt.classList.toggle('aktuell', punkt === liste.children[schritt]);
     }
-    const stand = (schritt + 1) + ' / ' + anzahl;
+    const stand = ausgabe.dataset.muster.replace('{i}', schritt + 1).replace('{n}', anzahl);
     if (ausgabe.value !== stand) ausgabe.value = stand;
-    halt.textContent = fertig ? halt.dataset.neu : reduziert.matches ? halt.dataset.schritt
-      : angehalten ? halt.dataset.weiter : 'Pause';
-    neu.hidden = fertig;
+    const fokus = document.activeElement;
+    zurueck.disabled = schritt === 0;
+    weiter.disabled = fertig;
+    if (fokus === weiter && fertig) zurueck.focus({ preventScroll: true });
+    if (fokus === zurueck && !schritt) weiter.focus({ preventScroll: true });
+    if (fokus === halt && fertig) neu.focus({ preventScroll: true });
+    halt.hidden = reduziert.matches;
+    halt.disabled = fertig;
+    halt.textContent = angehalten && !fertig ? halt.dataset.weiter : 'Pause';
     return spielt;
   }
 
@@ -790,20 +868,62 @@
     angehalten = false;
     zeigeSchritt(0);
   }
-  wahl.addEventListener('change', anfang);
+  function manuell(delta) {
+    angehalten = true;
+    zeigeSchritt(schritt + delta);
+  }
+  zurueck.addEventListener('click', () => manuell(-1));
+  weiter.addEventListener('click', () => manuell(1));
+  wahl.addEventListener('change', () => zeigeSchritt(0));
   neu.addEventListener('click', anfang);
   halt.addEventListener('click', () => {
-    if (neu.hidden) return anfang();
-    if (reduziert.matches) return zeigeSchritt(schritt + 1);
     bewusstGestartet = true;
     angehalten = !angehalten;
     aktualisieren();
   });
+  // Die Sprungziele funktionieren auch ohne Skript. Mit Skript steuern die Tabs den gemeinsamen Platz.
+  function waehleThema(index) {
+    hilfe.classList.toggle('ampel-aktiv', index === 1);
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+      inhalte[i].inert = medien[i].inert = i !== index;
+    });
+    aktualisieren();
+  }
+
+  hilfe.querySelector('.themen').setAttribute('role', 'tablist');
+  tabs.forEach((tab, i) => {
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', inhalte[i].id);
+    inhalte[i].setAttribute('role', 'tabpanel');
+    inhalte[i].setAttribute('aria-labelledby', tab.id);
+    tab.addEventListener('click', (ereignis) => {
+      ereignis.preventDefault();
+      waehleThema(i);
+    });
+    tab.addEventListener('keydown', (ereignis) => {
+      const ziel = { ArrowRight: 1 - i, ArrowLeft: 1 - i, Home: 0, End: 1, ' ': i }[ereignis.key];
+      if (typeof ziel !== 'number') return;
+      ereignis.preventDefault();
+      waehleThema(ziel);
+      tabs[ziel].focus();
+    });
+  });
+  function sprung(ziel) {
+    if (ziel === '#ampel' || ziel === '#so-gehts') waehleThema(ziel === '#ampel' ? 1 : 0);
+  }
+  document.querySelectorAll('a[href="#ampel"]:not([role]), a[href="#so-gehts"]:not([role])')
+    .forEach(link => link.addEventListener('click', () => sprung(link.hash)));
+  window.addEventListener('hashchange', () => sprung(location.hash));
+  waehleThema(location.hash === '#ampel' ? 1 : 0);
+
   new IntersectionObserver((eintraege) => {
     imBild = eintraege.at(-1).intersectionRatio >= .45;
     if (!imBild) bewusstGestartet = false;
     aktualisieren();
   }, { threshold: .45 }).observe(buehne);
+
 
   function aktualisieren() {
     const zeigtHilfe = steuereAnleitung();
