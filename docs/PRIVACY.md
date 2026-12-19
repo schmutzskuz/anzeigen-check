@@ -33,8 +33,8 @@ to compare checksums.
 - There is no user account, no advertising and no tracking. Data is not sold and not passed on to
   third parties (the only exception: the tester address in the Google Play Console, see “Tester
   sign-up”).
-- Stored ad data is deleted when the ad has not been checked for **365 days**. On request I delete data
-  immediately (see “Request data deletion”).
+- Stored ad data is deleted when the ad has not been checked for **365 days**. See “Request data deletion”
+  for instructions on how to submit a request.
 - The **Android app** sends the same data as the extension; the differences are described in the
   section “Android app”.
 
@@ -317,28 +317,34 @@ in the form and can withdraw at any time.
 **info@tagcheck.info**. There is no sign-in or account, so I need something to find your data with:
 
 1. Use the subject “TagCheck – delete data”.
-2. Give **the ad number(s)** (the number at the end of the link, e.g. `1234567890`) of the ads you checked,
-   **and/or** the **email address** you used to sign up as a tester (your Google account address). Send the
-   email from that address.
+2. For ads or assessment reports, include the **ad numbers**. For tester registration,
+   write from the **email address** you used to sign up. For “Feedback & ideas”, include
+   the approximate time, category and a short excerpt of your message if possible.
+   Please leave out screenshots and private conversations.
 3. I delete the data and confirm by email, usually within 7 days and at the latest within one month.
 
 **What is deleted:**
 
 - for the ad numbers you name: the stored ad data (price, category, checksums of title and description,
   photo hashes, seller checksum, rough region), the sentence checksums and all feedback with snapshot
+- for “Feedback & ideas”, the message if it can be identified reliably. Messages are
+  not linked to an account or listing, so identification may be impossible.
 - for the tester address you name: email address, sign-up time and language. I also remove you from the
   tester list in the Google Play Console.
 
-**What I cannot attribute to you:** I store no IP addresses and have no user accounts. The IP hash used for
-the request limit and for feedback cannot be linked to a person and expires on its own.
+IP hashes for request limits cannot be located using a listing number or tester
+email address. They expire automatically. For possible web server logs, see “IP address”.
 
-**Data on your device** you delete yourself: in the app under **Settings → Clear cache** (or by
-uninstalling), in the extension under **Settings → Clear cache**.
+**On your device**, open **History** to delete individual entries or clear the entire
+history. Turning off history deletes all entries after confirmation. In **Settings**,
+choose **Clear cache and history** if history is enabled, or **Clear cache** otherwise.
+This leaves server data and your original images untouched.
 
 **Automatic deletion periods** (even without a request):
 
 - Ad data and photo hashes: **365 days** after the last check
 - Feedback with snapshot: **180 days** after the last change
+- Feedback & ideas: up to **180 days** after receipt
 - Tester addresses: after the Play Store test ends, at the latest after **90 days**
 
 All periods are listed under “Retention”.

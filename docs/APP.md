@@ -148,6 +148,11 @@ unterschrieben: erst deinstallieren, dann die Release-APK installieren.
 
 ## 7. Auf GitHub veröffentlichen
 
+**Ausnahme für 2.0.0 (14)** – Ausschließlich das bereits signierte Chat-Paar nach
+[Freigabeplan](RELEASE-2.0.0.md) verwenden. Nur `node release-app.mjs --chat-apk --pruefen`
+ist eine lokale Paketprüfung. Für diese Version entfallen die folgenden allgemeinen
+Build- und Veröffentlichungsanweisungen.
+
 Die Webseite verlinkt die Datei der aktuellen Version direkt, z. B.
 <https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v1.1.2/tagcheck-1.1.2.apk>.
 `node build.mjs` setzt diese Adresse aus `app\version.json` überall ein (Startseite, `app.html`,

@@ -3,7 +3,9 @@
  *
  *   node release-app.mjs                baut dist/tagcheck-<Version>.apk
  *   node release-app.mjs --pruefen      prüft nur die Voraussetzungen (nichts wird gebaut)
- *   node release-app.mjs --github       baut und legt das GitHub-Release app-v<Version> an
+ *   node release-app.mjs --chat-apk --pruefen  prüft das vorhandene Paar 2.0.0 ohne Build
+ *   node release-app.mjs --chat-apk --github   veröffentlicht nur die geprüfte APK nach Freigabe
+ *   node release-app.mjs --github       baut und veröffentlicht andere Versionen
  *                                       (braucht die GitHub-CLI "gh", sonst Anleitung für den Browser)
  *
  * Reihenfolge (docs/APP.md): Änderungen committen, NICHT pushen, dann --github. Das Skript schiebt
@@ -187,15 +189,19 @@ export function googlePlayAbsatz({ testerBanner = false, playStoreUrl = '' } = {
  * Text der GitHub-Release-Beschreibung: Hinweis auf Google Play, Änderungen der Version (DE, dann EN),
  * darunter die Installationshinweise.
  */
-export function releaseNotizen({ versionName, beta, testerBanner, playStoreUrl }, changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')) {
+export function releaseNotizen({ versionName, beta, testerBanner, playStoreUrl }, changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8'), chatApk = false) {
   const { de, en } = changelogFuerVersion(versionName, changelog);
+  if (chatApk) {
+    de.push('Chatprüfung und Screenshot-Erkennung sind als Beta verfügbar. Prüfe erkannte Texte, Beträge und Absender.');
+    en.push('Chat checks and screenshot recognition are in beta. Check the detected text, amounts and senders.');
+  }
   const liste = (titel, punkte) => (punkte.length ? [`**${titel}**`, '', ...punkte.map((p) => `- ${p}`), ''] : []);
   return [
     ...googlePlayAbsatz({ testerBanner, playStoreUrl }),
     `Android-App TagCheck ${versionName}${beta ? ' (Beta)' : ''}.`,
     '',
-    ...liste('Neu in dieser Version', de),
-    ...liste('What’s new', en),
+    ...liste('Neu in dieser Version', chatApk ? de.filter(p => !p.startsWith('Erweiterung:')) : de),
+    ...liste('What’s new', chatApk ? en.filter(p => !p.startsWith('Extension:')) : en),
     ...(beta ? ['Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.', ''] : []),
     `Installation Schritt für Schritt: https://tagcheck.info/app.html (English: https://tagcheck.info/en/app.html)`,
     '',
@@ -221,9 +227,57 @@ ${releaseNotizen(version).split('\n').map((z) => `       ${z}`).join('\n')}
 `;
 }
 
-function veroeffentliche(version, apk) {
+// Genau das geprüfte Paar für den bereits eingereichten Stand. Die beiden
+// Varianten haben dieselbe Version und dasselbe Zertifikat, aber andere Bytes.
+const CHAT_APK = '3e358d059c4c74c5891be04afafaf41531eab51cc66a57c7977d64cf28b74315';
+const CHAT_AAB = 'df1466a96adc314ca9ed373b87618fa513792029a141278830988b97732b51f0';
+const UPLOAD_ZERTIFIKAT = '1bd703ea309e21dfbdd5764989a69e1b428cfd0e431363696ad4658f253221b5';
+
+export function pruefeChatStand(version, apk, aab) {
+  if (version.versionName !== '2.0.0' || version.versionCode !== 14 || version.beta !== false) {
+    abbrechen('Die vorhandene Chat-APK ist ausschließlich für Android 2.0.0, Code 14 freigegeben.');
+  }
+  for (const [art, datei, erwartet] of [['APK', apk, CHAT_APK], ['AAB', aab, CHAT_AAB]]) {
+    if (!existsSync(datei) || createHash('sha256').update(readFileSync(datei)).digest('hex') !== erwartet) {
+      abbrechen(`Chat-${art} fehlt oder SHA-256 weicht ab. Kein Ersatz und kein Neubau.`);
+    }
+  }
+}
+
+function bestaetigteChatApk(version) {
+  const ordner = join(WURZEL, 'dist', 'rc-2.0.0-android-chat');
+  const apk = join(ordner, apkName(version.versionName));
+  const aab = join(ordner, aabName(version.versionName));
+  pruefeChatStand(version, apk, aab);
+  const jdk = findeJdk();
+  const java = (name, args) => execFileSync(join(jdk, 'bin', name + (WINDOWS ? '.exe' : '')),
+    args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 8 * 1024 * 1024 });
+  const signatur = java('java', ['-jar', findeApksigner(), 'verify', '--print-certs', apk]);
+  java('jarsigner', ['-verify', aab]);
+  const bundle = java('keytool', ['-printcert', '-jarfile', aab]);
+  const finger = signatur.match(/Signer #1 certificate SHA-256 digest:\s*([0-9a-f]+)/i)?.[1];
+  const fingerBundle = bundle.match(/SHA256:\s*([0-9A-F:]+)/i)?.[1]?.replaceAll(':', '').toLowerCase();
+  if (finger !== UPLOAD_ZERTIFIKAT || fingerBundle !== UPLOAD_ZERTIFIKAT) abbrechen('Unerwartetes Upload-Zertifikat.');
+  console.log(`Vorhandenes Chat-Paar 2.0.0 (14) geprüft. APK ${CHAT_APK}, AAB ${CHAT_AAB}. Kein Build.`);
+  return apk;
+}
+
+export function pruefeChatModus(version, argumente) {
+  const vorhanden = argumente.includes('--chat-apk');
+  if (vorhanden && (argumente.length !== 2 ||
+      !(argumente.includes('--pruefen') || argumente.includes('--github')))) {
+    abbrechen('--chat-apk nur mit genau einem Schalter verwenden, --pruefen oder --github.');
+  }
+  if (!vorhanden && argumente.includes('--github') && version.versionName === '2.0.0') {
+    abbrechen('Kein Neubau für GitHub bei Version 2.0.0. Erst --chat-apk --pruefen verwenden.');
+  }
+  return vorhanden;
+}
+
+function veroeffentliche(version, apk, vorhandeneChatApk = false) {
   const gh = spawnSync('gh', ['--version'], { stdio: 'ignore' });
   if (gh.status !== 0) {
+    if (vorhandeneChatApk) abbrechen('Chat-Release benötigt die angemeldete GitHub-CLI.');
     console.log('\nDie GitHub-CLI "gh" ist nicht installiert (winget install GitHub.cli, danach gh auth login).');
     console.log(anleitungBrowser(version, apk));
     return;
@@ -232,6 +286,18 @@ function veroeffentliche(version, apk) {
   const git = (...a) => execFileSync('git', a, { cwd: WURZEL, encoding: 'utf8' }).trim();
   // Nicht versionierte Dateien (z. B. lokale Notizen) stören Tag und Release nicht
   if (git('status', '--porcelain', '--untracked-files=no')) abbrechen('Es gibt nicht committete Änderungen. Erst committen (nicht pushen), dann erneut.');
+  if (vorhandeneChatApk) {
+    if (spawnSync('gh', ['auth', 'status', '--hostname', 'github.com'], { stdio: 'ignore' }).status !== 0) {
+      abbrechen('GitHub-Anmeldung vor dem Tag prüfen.');
+    }
+    const ziele = git('remote', 'get-url', '--push', '--all', 'origin').split(/\r?\n/);
+    const erlaubt = ['https://github.com/', 'git@github.com:'].flatMap(p => [p + REPO, p + REPO + '.git']);
+    if (ziele.length !== 1 || !erlaubt.includes(ziele[0]) || !erlaubt.includes(git('remote', 'get-url', 'origin'))) {
+      abbrechen('Unerwartetes GitHub-Ziel.');
+    }
+    if (git('branch', '--show-current') !== 'main') abbrechen('Chat-Release nur vom geprüften lokalen main.');
+    if (process.env.TAGCHECK_RC === '1') abbrechen('Die lokale Testumgebung darf nicht veröffentlichen.');
+  }
   git('fetch', '--quiet', 'origin', 'main');
   // Der Stand muss auf origin/main aufbauen; noch nicht gepushte Commits sind erwünscht
   if (spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', 'HEAD'], { cwd: WURZEL }).status !== 0) {
@@ -239,36 +305,69 @@ function veroeffentliche(version, apk) {
   }
   const tag = `app-v${version.versionName}`;
   if (spawnSync('gh', ['release', 'view', tag, '--repo', REPO], { stdio: 'ignore' }).status === 0) {
+    if (vorhandeneChatApk) abbrechen(`Das Release ${tag} existiert bereits. Abbruch ohne Änderung.`);
     abbrechen(`Das Release ${tag} gibt es schon. Version in app/version.json erhöhen.`);
   }
   // Nur den Tag schieben: main bleibt, bis das Release steht (Plesk stellt erst beim Push von main bereit)
-  if (!git('ls-remote', '--tags', 'origin', `refs/tags/${tag}`)) {
+  const tagStand = git('ls-remote', '--tags', 'origin', `refs/tags/${tag}`).split(/\s/)[0];
+  if (vorhandeneChatApk && tagStand && tagStand !== git('rev-parse', 'HEAD')) {
+    abbrechen('Vorhandener Tag weicht vom geprüften Commit ab. Keine Änderung.');
+  }
+  if (!tagStand) {
     fuehreAus('git', ['push', 'origin', `HEAD:refs/tags/${tag}`], { cwd: WURZEL }, `Tag ${tag} zu GitHub schieben`);
   }
-  const notizen = join(tmpdir(), `tagcheck-${tag}.md`);
-  writeFileSync(notizen, releaseNotizen(version));
+  const notizen = join(mkdtempSync(join(tmpdir(), 'tagcheck-release-')), `tagcheck-${tag}.md`);
+  writeFileSync(notizen, releaseNotizen(version, undefined, vorhandeneChatApk));
+  if (vorhandeneChatApk && bestaetigteChatApk(version) !== apk) abbrechen('Unerwartete APK.');
   fuehreAus('gh', ['release', 'create', tag, apk, '--repo', REPO, '--verify-tag',
     '--title', `TagCheck Android ${version.versionName}${version.beta ? ' (Beta)' : ''}`, '--notes-file', notizen, '--latest'],
   { cwd: WURZEL }, `GitHub-Release ${tag} anlegen`);
   console.log(`\nFertig. Download: ${downloadUrl(version.versionName)}`);
   const offen = Number(git('rev-list', '--count', 'origin/main..HEAD'));
+  if (vorhandeneChatApk) {
+    console.log('APK-Download und SHA-256 kontrollieren. Für main und Plesk sind getrennte Freigaben nötig.');
+    return;
+  }
   if (offen) console.log(`Jetzt "git push" (${offen} Commit${offen === 1 ? '' : 's'}): Erst damit zeigt die Webseite auf diese Version.`);
 }
 
-function hauptprogramm(argumente) {
+// Diese APK wird bereits bei GitHub öffentlich. Auf die spätere Aktualisierung
+// durch den Push von main darf der Datenschutz daher nicht angewiesen sein.
+export async function pruefeOeffentlichenDatenschutz(holen = fetch) {
+  const normalisiere = text => text.replaceAll('\r\n', '\n').trim();
+  const lokal = normalisiere(readFileSync(join(WURZEL, 'website', 'datenschutz.html'), 'utf8'));
+  for (const host of ['tagcheck.info', 'api.tagcheck.info']) {
+    const antwort = await holen('https://' + host + '/datenschutz.html', {
+      redirect: 'error', signal: AbortSignal.timeout(15000), cache: 'no-store',
+    });
+    if (!antwort.ok || normalisiere(await antwort.text()) !== lokal) {
+      abbrechen('Datenschutz noch nicht auf dem geprüften Stand bei ' + host + '. Kein Tag und kein Release.');
+    }
+  }
+}
+
+async function hauptprogramm(argumente) {
   const nurPruefen = argumente.includes('--pruefen');
   const github = argumente.includes('--github');
   const i = argumente.indexOf('--signatur');
   const probe = i >= 0;
   const chat = argumente.includes('--android-chat-rc');
   if (chat && (github || probe)) abbrechen('Chat-Kandidat nur lokal und mit der regulären Signatur.');
-  const bekannt = new Set(['--android-chat-rc', '--pruefen', '--github', '--signatur']);
+  const bekannt = new Set(['--android-chat-rc', '--chat-apk', '--pruefen', '--github', '--signatur']);
   const unbekannt = argumente.filter((a, n) => !bekannt.has(a) && !(probe && n === i + 1));
   if (unbekannt.length) abbrechen(`Unbekannte Angabe: ${unbekannt.join(' ')}`);
   if (probe && !argumente[i + 1]) abbrechen('Hinter --signatur fehlt die Datei.');
   if (probe && github) abbrechen('Ein Probebuild (--signatur) wird nicht veröffentlicht.');
 
   const version = leseVersion();
+  if (pruefeChatModus(version, argumente)) {
+    const apk = bestaetigteChatApk(version);
+    if (github) {
+      await pruefeOeffentlichenDatenschutz();
+      veroeffentliche(version, apk, true);
+    }
+    return;
+  }
   const signaturDatei = probe ? resolve(argumente[i + 1]) : join(ANDROID, 'keystore.properties');
   const { keystore, alias } = pruefeSignatur(signaturDatei);
   const jdk = findeJdk();
@@ -359,13 +458,13 @@ ${fehler.stderr || fehler.message}`);
     return;
   }
   if (github) veroeffentliche(version, ziel);
-  else if (!probe) console.log(`\nVeröffentlichen: node release-app.mjs --github (oder siehe docs/APP.md)`);
+  else if (!probe && version.versionName !== '2.0.0') console.log(`\nVeröffentlichen: node release-app.mjs --github (oder siehe docs/APP.md)`);
 }
 
 // Nur als Programm ausführen; die Tests binden einzelne Funktionen ein
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    hauptprogramm(process.argv.slice(2));
+    await hauptprogramm(process.argv.slice(2));
   } catch (fehler) {
     if (!(fehler instanceof Abbruch)) throw fehler;
     console.error(`\nAbgebrochen: ${fehler.message}`);

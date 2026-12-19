@@ -1,8 +1,10 @@
 # TagCheck 2.0 – Entwicklungsplan
 
-**Aktueller Stand für Android 2.0.0** siehe M2.8a. Die Chat-Beta ist in Test 24
-und einem getrennten lokalen Android-Kandidaten aktiv. Die Entscheidung über die
-Auslieferung steht aus. M2.8 bleibt die Rückfalloption ohne Chat.
+**Aktueller Stand für Android 2.0.0** – Nach dem Gerätetest hat der Inhaber
+das AAB aus M2.8a (Code 14, Chat-Beta) am 19.12.2026 für Alpha eingereicht.
+Verwaltete Veröffentlichung aktiv. APK und AAB bleiben unverändert.
+Der [Freigabeplan](RELEASE-2.0.0.md) gilt vor früheren Bauanleitungen.
+Die Erweiterungen und der englische Store-Auftritt folgen separat.
 
 ## M2.1 – Chat-Betrugsscan · abgeschlossen
 

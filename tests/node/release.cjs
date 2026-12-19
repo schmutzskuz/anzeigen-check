@@ -36,6 +36,36 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   }
   pruefe('app/version.json hat playTestUrl', typeof v.playTestUrl, 'string');
 
+  // Veröffentlichung von 2.0.0 nur mit festem, geprüftem Paar. Keine Git-Aktion.
+  const stand = { versionName: '2.0.0', versionCode: 14, beta: false };
+  for (const args of [['--github'], ['--chat-apk'], ['--chat-apk', '--github', '--pruefen'],
+    ['--chat-apk', '--signatur', 'probe'], ['--chat-apk', '--android-chat-rc']]) {
+    pruefe('Unzulässige Freigabe ' + args.join(' '), !!fehlerVon(() => R.pruefeChatModus(stand, args)), true);
+  }
+  for (const aktion of ['--pruefen', '--github']) {
+    pruefe('Vorhandene APK ' + aktion, R.pruefeChatModus(stand, ['--chat-apk', aktion]), true);
+  }
+  pruefe('Andere Version behält normalen Ablauf', R.pruefeChatModus({ versionName: '2.1.0' }, ['--github']), false);
+  for (const abweichung of [{ versionCode: 13 }, { versionName: '2.0.1' }, { beta: true }]) {
+    pruefe('Abweichender Stand vor Dateizugriff gesperrt',
+      /Code 14/.test(fehlerVon(() => R.pruefeChatStand({ ...stand, ...abweichung }))), true);
+  }
+  pruefe('Falscher Inhalt gleicher Dateiname', /SHA-256/.test(fehlerVon(() =>
+    R.pruefeChatStand(stand, schreibe('tagcheck-2.0.0.apk', 'falsche Variante')))), true);
+
+  const notizenChat = R.releaseNotizen(stand, undefined, true);
+  pruefe('Nur Android in den Chat-Notizen', /Chatprüfung/.test(notizenChat) && /Chat checks/.test(notizenChat)
+    && !/^- (?:Erweiterung|Extension):/m.test(notizenChat), true);
+  const seite = lies('website/datenschutz.html');
+  for (const alt of ['tagcheck.info', 'api.tagcheck.info', '']) {
+    let gesperrt = false;
+    try {
+      await R.pruefeOeffentlichenDatenschutz(async url =>
+        new Response(new URL(url).hostname === alt ? 'Alter Stand' : seite));
+    } catch (e) { gesperrt = e.message.includes('Kein Tag'); }
+    pruefe('Datenschutz vor Tag prüfen ' + alt, gesperrt, !!alt);
+  }
+
   // ---------- .properties lesen ----------
   pruefe('Properties mit Kommentar, Leerzeichen, Backslash', R.leseProperties('# x\r\n! y\r\nstoreFile = C:/a b/k.jks\r\nstorePassword=a\\\\b=c#d\r\nsdk.dir=F\\:\\\\Claude\\\\SDK\r\n'),
     { storeFile: 'C:/a b/k.jks', storePassword: 'a\\b=c#d', 'sdk.dir': 'F:\\Claude\\SDK' });

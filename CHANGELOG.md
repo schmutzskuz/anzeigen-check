@@ -8,6 +8,9 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.0, App 2.0.0, Backend 1.12.0 – unveröffentlicht
 
+- GitHub-Freigabe an die bereits signierte Android-Chat-APK und den öffentlichen
+  Datenschutzstand gebunden. Wiederherstellung vor der Migration lokal geprüft.
+  Auch beim Speichern von Ideen wird der eindeutige Tagesindex geprüft.
 - Android übernimmt eindeutige Anzeigenlinks auch mit Betreff und Begleittext direkt.
   Geteilte Inhalte starten die Chatprüfung nur nach bewusster Auswahl.
 - Der für Google Play ausgewählte Android-Kandidat enthält die lokale Chat-Beta.

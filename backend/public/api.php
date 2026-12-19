@@ -161,13 +161,9 @@ try {
     try {
         $limit = new RateLimit($pdo, (string) $config['salt'], (int) ($config['rate_limit'] ?? 60));
         $imLimit = $limit->erlaubt($_SERVER['REMOTE_ADDR'] ?? '');
-        if ($aktion === 'health') {
-            // Prüft, ob schema.sql vollständig importiert wurde
-            $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
-                         LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
-            $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
-            $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
-            $pdo->query('SELECT status, note FROM feedback LIMIT 1');
+        // Auch beim Schreiben absichern. Eine unvollständige Bestandstabelle
+        // darf das Tageslimit nicht aushebeln, selbst wenn kein Healthcheck lief.
+        if ($aktion === 'health' || $aktion === 'idee') {
             $pdo->query('SELECT id, category, message, created_utc, daily_slot FROM general_feedback LIMIT 0');
             // IF NOT EXISTS repariert keine alte Tabelle. Ohne eindeutige Tagesplätze
             // würde das Limit für allgemeines Feedback auch bei gültigen Spalten ausfallen.
@@ -178,6 +174,14 @@ try {
             if (!$tagesindex->fetchColumn()) {
                 fehler(500, 'Datenbankfehler – Index für allgemeines Feedback fehlt');
             }
+        }
+        if ($aktion === 'health') {
+            // Prüft, ob schema.sql vollständig importiert wurde
+            $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
+                         LEFT JOIN ad_words ON ad_words.ad_ref = ads.id LIMIT 1');
+            $pdo->query('SELECT 1 FROM ad_sentences LIMIT 1');
+            $pdo->query('SELECT 1 FROM market_reports LIMIT 1');
+            $pdo->query('SELECT status, note FROM feedback LIMIT 1');
             $pdo->query('SELECT 1 FROM testers LIMIT 1');
         }
     } catch (PDOException $e) {

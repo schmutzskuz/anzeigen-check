@@ -249,6 +249,8 @@ UMGEBUNG.starte().then(async (pfade) => {
   sql(migration);
   ok('Unvollständige Bestandstabelle ohne Spam-Schutz stoppt die Freigabe',
     (await req('action=health', { origin: null })).s === 500);
+  const ohneIndex = await req('action=idee', { method: 'POST', body: JSON.stringify({ kategorie: 'idee', nachricht: 'Kontrast' }) });
+  ok('Ohne eindeutige Tagesplätze keine Speicherung', ohneIndex.s === 500 && sql('SELECT COUNT(*) FROM general_feedback') === '0');
   sql('ALTER TABLE general_feedback ADD UNIQUE KEY uq_daily_slot (daily_slot)');
   ok('Alte Bewertungsrückmeldung nach Migration weiterhin aktualisierbar',
     (await sende(meldung({ adId: '3700000001', verdict: 'passt' }))).s === 200 &&
