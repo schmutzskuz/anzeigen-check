@@ -13,6 +13,8 @@
  *   POST api.php?action=market → { ok: true, data: { market } }
  *        Marktpreis je Suchanfrage (24 h, erst ab 2 übereinstimmenden Nutzern); mit share und
  *        median/count wird die Meldung dieses Nutzers (IP-Hash) gespeichert.
+ *   POST api.php?action=idee { kategorie, nachricht } → { ok: true, data: { gespeichert: true } }
+ *   GET  api.php?action=ideen[&nach=ID] nur mit Verwaltungsschlüssel und ohne Origin
  *   POST api.php?action=feedback → { ok: true, data: { gespeichert: true } }
  *        Rückmeldung „Passt“ / „Falsch bewertet“ mit Momentaufnahme (eine je Anzeige und Nutzer).
  *   GET  api.php?action=meldungen[&seit=JJJJ-MM-TT][&status=neu|erledigt|verworfen] → { ok: true, data: { meldungen } }
@@ -28,7 +30,7 @@
  */
 declare(strict_types=1);
 
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const MAX_INHALT_BYTES = 16384;
 // Rückmeldungen enthalten eine Momentaufnahme der Anzeige (Beschreibung bis 6000 Zeichen)
 const MAX_FEEDBACK_BYTES = 40960;
@@ -46,6 +48,7 @@ header_remove('X-Powered-By');
 
 require __DIR__ . '/../src/Db.php';
 require __DIR__ . '/../src/RateLimit.php';
+require __DIR__ . '/../src/Ideen.php';
 require __DIR__ . '/../src/Validator.php';
 require __DIR__ . '/../src/Matcher.php';
 require __DIR__ . '/../src/Rueckmeldung.php';
@@ -114,11 +117,14 @@ try {
     // dem Auswertungswerkzeug) sind nur der Funktionstest und die geschützten Abrufe erlaubt.
     // Das Anmeldeformular auf tagcheck.info schickt als Browser immer seine eigene Herkunft mit;
     // nur diese beiden Adressen dürfen die Tester-Anmeldung abschicken (nie die Erweiterungen).
+    if ($aktion === 'ideen' && $origin !== '') {
+        fehler(403, 'Herkunft nicht erlaubt');
+    }
     if ($aktion === 'testerAnmeldung') {
         if (!in_array($origin, WEB_ORIGINS, true)) {
             fehler(403, 'Herkunft nicht erlaubt');
         }
-    } elseif (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen', 'meldungStatus', 'testerListe', 'testerLoeschen'], true))) {
+    } elseif (!$erlaubt && ($origin !== '' || !in_array($aktion, ['health', 'meldungen', 'meldungStatus', 'ideen', 'testerListe', 'testerLoeschen'], true))) {
         fehler(403, 'Herkunft nicht erlaubt');
     }
 
@@ -131,6 +137,7 @@ try {
     }
 
     $routen = ['health' => 'GET', 'check' => 'POST', 'checkImages' => 'POST', 'sentences' => 'POST', 'market' => 'POST',
+        'idee' => 'POST', 'ideen' => 'GET',
         'feedback' => 'POST', 'meldungen' => 'GET', 'meldungStatus' => 'POST',
         'testerAnmeldung' => 'POST', 'testerListe' => 'GET', 'testerLoeschen' => 'POST'];
     if (!is_string($aktion) || !isset($routen[$aktion])) {
@@ -154,6 +161,20 @@ try {
     try {
         $limit = new RateLimit($pdo, (string) $config['salt'], (int) ($config['rate_limit'] ?? 60));
         $imLimit = $limit->erlaubt($_SERVER['REMOTE_ADDR'] ?? '');
+        // Auch beim Schreiben absichern. Eine unvollständige Bestandstabelle
+        // darf das Tageslimit nicht aushebeln, selbst wenn kein Healthcheck lief.
+        if ($aktion === 'health' || $aktion === 'idee') {
+            $pdo->query('SELECT id, category, message, created_utc, daily_slot FROM general_feedback LIMIT 0');
+            // IF NOT EXISTS repariert keine alte Tabelle. Ohne eindeutige Tagesplätze
+            // würde das Limit für allgemeines Feedback auch bei gültigen Spalten ausfallen.
+            $tagesindex = $pdo->query("SELECT 1 FROM information_schema.STATISTICS
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'general_feedback' AND NON_UNIQUE = 0
+                GROUP BY INDEX_NAME HAVING COUNT(*) = 1 AND MAX(COLUMN_NAME) = 'daily_slot'
+                    AND MAX(SUB_PART) IS NULL LIMIT 1");
+            if (!$tagesindex->fetchColumn()) {
+                fehler(500, 'Datenbankfehler – Index für allgemeines Feedback fehlt');
+            }
+        }
         if ($aktion === 'health') {
             // Prüft, ob schema.sql vollständig importiert wurde
             $pdo->query('SELECT 1 FROM ads LEFT JOIN ad_images ON ad_images.ad_ref = ads.id
@@ -181,12 +202,20 @@ try {
     }
 
     // Geschützter Abruf und Status der Rückmeldungen (Schlüssel nur in einer Kopfzeile, nie in der Adresse)
-    if (in_array($aktion, ['meldungen', 'meldungStatus', 'testerListe', 'testerLoeschen'], true)) {
+    if (in_array($aktion, ['meldungen', 'meldungStatus', 'ideen', 'testerListe', 'testerLoeschen'], true)) {
         // Eigene Kopfzeile statt Authorization: Die reicht Apache/FastCGI (Plesk) nicht immer an PHP weiter
         $schluessel = (string) ($_SERVER['HTTP_X_TAGCHECK_SCHLUESSEL'] ?? '');
         if (!Rueckmeldung::schluesselPasst((string) ($config['feedback_key'] ?? ''), $schluessel)) {
             fehler(403, 'Schlüssel fehlt oder ist falsch (feedback_key in config.php)');
         }
+    }
+    if ($aktion === 'ideen') {
+        $nach = $_GET['nach'] ?? '0';
+        if (!is_string($nach) || !preg_match('/\A[0-9]{1,15}\z/', $nach)) {
+            fehler(400, 'Ungültige Nummer');
+        }
+        header('Cache-Control: no-store');
+        antworte(200, ['ok' => true, 'data' => ['ideen' => (new Ideen($pdo))->liste((int) $nach)]]);
     }
     if ($aktion === 'testerListe') {
         antworte(200, ['ok' => true, 'data' => ['tester' => (new Tester($pdo))->liste()]]);
@@ -234,6 +263,12 @@ try {
         fehler(415, 'Content-Type muss application/json sein');
     }
     $grenze = $aktion === 'feedback' ? MAX_FEEDBACK_BYTES : MAX_INHALT_BYTES;
+    if ($aktion === 'idee') {
+        if (strtolower(trim(explode(';', $_SERVER['CONTENT_TYPE'])[0])) !== 'application/json') {
+            fehler(415, 'JSON erforderlich');
+        }
+        $grenze = 8192;
+    }
     $inhalt = (string) file_get_contents('php://input', false, null, 0, $grenze + 1);
     if (strlen($inhalt) > $grenze) {
         fehler(413, 'Anfrage zu groß');
@@ -245,6 +280,7 @@ try {
             'checkImages' => Validator::checkImages($eingabe),
             'sentences' => Validator::sentences($eingabe),
             'market' => Validator::market($eingabe),
+            'idee' => Validator::idee($eingabe),
             'feedback' => Validator::feedback($eingabe),
             'meldungStatus' => Validator::meldungStatus($eingabe),
             'testerLoeschen' => Validator::testerLoeschen($eingabe),
@@ -262,6 +298,13 @@ try {
     if ($aktion === 'meldungStatus') {
         $geaendert = (new Rueckmeldung($pdo))->setzeStatus($anzeige['ids'], $anzeige['status'], $anzeige['notiz']);
         antworte(200, ['ok' => true, 'data' => ['geaendert' => $geaendert]]);
+    }
+
+    if ($aktion === 'idee') {
+        if (!(new Ideen($pdo))->speichere($anzeige, $_SERVER['REMOTE_ADDR'] ?? '', (string) $config['salt'])) {
+            fehler(429, 'Tageslimit erreicht');
+        }
+        antworte(200, ['ok' => true, 'data' => ['gespeichert' => true]]);
     }
 
     if ($aktion === 'feedback') {

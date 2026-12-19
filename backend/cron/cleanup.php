@@ -42,6 +42,10 @@ try {
     $abfrage = $pdo->prepare('DELETE FROM rate_limit WHERE window_start < ?');
     $abfrage->execute([time() - RATE_LIMIT_SEKUNDEN]);
 
+    // Täglich ausführen. Ein Tag Vorlauf hält die 180-Tage-Grenze auch zwischen Läufen ein.
+    $pdo->exec('DELETE FROM general_feedback WHERE created_utc <= UTC_TIMESTAMP() - INTERVAL 179 DAY');
+    $pdo->exec('UPDATE general_feedback SET daily_slot = NULL WHERE daily_slot IS NOT NULL AND created_utc < UTC_DATE()');
+
     echo sprintf("Aufgeräumt: %d Anzeigen, %d Satz-Hashes, %d Rückmeldungen, %d Tester-Adressen, %d Rate-Limit-Zeilen gelöscht.\n",
         $anzeigen, $saetze, $rueckmeldungen, $tester, $abfrage->rowCount());
 } catch (Throwable $e) {
