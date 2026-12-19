@@ -334,6 +334,35 @@ test('Sicherer unterer Anschnitt',naht([gekuerzt],[randF(u,.4)])[0].text===u && 
 test('Manuelle Änderung bleibt',naht([{...gekuerzt,geaendert:true}],[randF(u,.4)]).length===2);
 test('Oberer Anschnitt',naht([randF(u,1.4)],[{...randF('ist auch am Samstag noch möglich.',.4),randOben:true}]).length===1);
 test('Zahlungsfrage in Blase ist kein Systemelement',sichtbar(rahmen([drueben('Bezahlung angefragt',1.75)],2)).length===1);
+// Die zugehörige Systemkarte kann bereits aus dem Bild gescrollt sein.
+const fuss = 'Mi. 02.06.2027 +» Automatische Nachricht';
+for (const teile of [
+  [z(fuss,.5,.21,.98)], [z('02.06.2027 · Automatische Nachricht',.5)],
+  [z('Mi. 02. 06. 2027 + » Automatische  Nachricht',.5)],
+  [z('Mi. 02.06.2027 +»',.5,.4,.65),z('Automatische Nachricht',.502,.67,.98)],
+  [z('Mi. 02.06.2027',.5,.4,.61),z('·',.5,.63,.64),z('Automatische Nachricht',.5,.67,.98)],
+  [z('Mi. 02.06.2027 +» Automatische',.5,.43,.98),z('Nachricht',.55,.72,.98)]
+]) {
+  const fall = nachrichten([drueben('Geht die Kauffunktion?',.25,true),...teile,
+    drueben('Ist nicht eingerichtet.',.72),z('18:04, 02.06.2027',.86)],1);
+  test('Datum und Hinweis bleiben zugänglich', fall.filter(e=>e.meta).map(e=>e.text).join(' ').includes('Nachricht'));
+  const chat = sichtbar(fall);
+  test('Nur die echten Nachbarn sichtbar', chat.map(e=>e.von).join()==='ich,andere');
+  const ac = sandbox.AnzeigenCheck;
+  const scan = ac.chatpruefung.pruefe(chat.map(e=>e.text).join('\n'),ac.chatbilder.kontext(chat,false));
+  test('Metadaten unterbrechen keine Antwort',ac.chatpruefung.ergebnisTitel(scan)==='chatKlaeren');
+}
+for (const text of [fuss,'Automatische Nachricht','18:04','02.06.2027']) {
+  test('Gleicher Text in Blase bleibt',sichtbar(nachrichten([drueben(text,.6)],1))[0]?.text===text);
+}
+for (const text of [fuss+' https://paypal.fake.invalid',fuss+' gelöscht', 'Bitte keine automatische Nachricht']) {
+  test('Kein pauschaler Filter',sichtbar(nachrichten([z(text,.5)],1)).length===1);
+}
+test('Blase unterbricht geteilte Fußzeile',sichtbar(nachrichten([
+  z('Mi. 02.06.2027 +» Automatische',.5),drueben('Nachricht',.55)],1)).length===2);
+test('Entfernte Bruchstücke bleiben',sichtbar(nachrichten([
+  z('Mi. 02.06.2027 +» Automatische',.5),z('Nachricht',.98)],1)).length===2);
+
 const de = JSON.parse(lesen('app/test/texte/de.json')), en = JSON.parse(lesen('app/test/texte/en.json'));
 test('Übersetzungen', Object.keys(de).sort().join() === Object.keys(en).sort().join());
 for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/'(ocr[A-Z]\w+)'/g), m => m[1]))) {

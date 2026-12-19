@@ -200,6 +200,9 @@
   "teilenChatZahlungslink": {
     "message": "External payment link"
   },
+  "chatBeta": {
+    "message": "· Beta"
+  },
   "chatTitel": {
     "message": "Check chat"
   },
@@ -227,8 +230,11 @@
   "chatSchutz": {
     "message": "A protected payment appears to have been refused. Insist on buyer protection for shipping or pay on collection."
   },
+  "chatKlaeren": {
+    "message": "Clarify payment"
+  },
   "chatZahlungOffen": {
-    "message": "It is unclear whether a protected payment is available. Agree on a payment method before buying. Avoid paying in advance by bank transfer without buyer protection."
+    "message": "It is unclear from the chat whether you have agreed on a protected payment method. Before buying, ask about buyer protection or paying cash on collection."
   },
   "chatZuordnung": {
     "message": "Some text or senders are unconfirmed. Your own messages may be included. Compare the details with the original."

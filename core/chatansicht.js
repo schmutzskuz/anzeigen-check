@@ -46,7 +46,8 @@
     }
 
     function analysiere(text, kontext) {
-      const { stufe, gruende, hinweise = [] } = AC.chatpruefung.pruefe(text, kontext);
+      const ergebnis = AC.chatpruefung.pruefe(text, kontext);
+      const { stufe, gruende, hinweise = [] } = ergebnis;
       zuruecksetzen();
       if (stufe === 'Leer') {
         ausgabe.append(element('p', 'chatLeer', 'fehler'));
@@ -56,11 +57,11 @@
       eingabe.hidden = true;
       neu.hidden = false;
       ausgabe.dataset.risiko = stufe;
-      ausgabe.append(element('strong', 'chat' + stufe));
+      ausgabe.append(element('strong', AC.chatpruefung.ergebnisTitel(ergebnis)));
       for (const id of gruende) ausgabe.append(element('p', 'chat' + id));
       for (const id of hinweise) ausgabe.append(element('p', 'chat' + id, 'hinweis'));
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
-      teilen.append(AC.teilen.aktion(() => AC.teilen.chat({ stufe, gruende }), nativTeilen));
+      teilen.append(AC.teilen.aktion(() => AC.teilen.chat(ergebnis), nativTeilen));
       ausgabe.focus();
     }
     starten.addEventListener('click', () => analysiere(feld.value));

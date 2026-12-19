@@ -130,6 +130,28 @@ pruefe('Verschiedene Rollen verbinden keine Bedingungen',scan('Versand möglich.
 pruefe('Ungewisser OCR-Text wird geprüft',scan('Nur Überweisung.',[{von:'ich',unsicher:true}]).hinweise?.includes('Zuordnung') && scan('Nur Überweisung.',[{von:'ich',unsicher:true}]).stufe==='Vorsicht');
 pruefe('Kein Rot durch doppelte Bedingung',scan('Nur Banküberweisung. Versand nur gegen Vorkasse. Kein Käuferschutz.').gruende.length===1);
 
+const titel = ctx.AnzeigenCheck.chatpruefung.ergebnisTitel;
+const offen = 'Die Kauffunktion ist nicht eingerichtet.';
+const klaeren = scan('Kein PayPal.\nKönnen wir die Kauffunktion nutzen?\nHab ich nicht eingerichtet.\nPer Überweisung werde ich aber nicht zahlen.');
+pruefe('Klärung ohne Risikopunkte', titel(klaeren)==='chatKlaeren' && klaeren.stufe==='Neutral' && !klaeren.gruende.length);
+for (const s of ['Habe kein PayPal.', 'Am Dienstag passt es.', 'Ich werde nicht per Überweisung zahlen.',
+  'Der Preisvorschlag wurde abgelehnt.', 'Ich akzeptiere Käuferschutz.']) {
+  pruefe('Ohne Zahlungsproblem keine Klärung: '+s, titel(scan(s))==='chatNeutral');
+}
+const zusage = offen+'\nIch akzeptiere Käuferschutz.';
+pruefe('Spätere Zustimmung', titel(scan(zusage))==='chatNeutral');
+pruefe('Geklärte Abholung', titel(scan(offen+'\nBarzahlung bei Abholung ist vereinbart.'))==='chatNeutral');
+for (const s of ['Ich akzeptiere Käuferschutz?', '„Ich akzeptiere Käuferschutz.“', 'Ich akzeptiere Käuferschutz nicht.']) {
+  pruefe('Keine Zusage: '+s, titel(scan(offen+'\n'+s))!=='chatNeutral');
+}
+for (const rolle of [{von:'ich'},{von:'offen'},{von:'andere',unsicher:true}]) {
+  pruefe('Nur klare Zusage des Gegenübers', titel(scan(zusage,[{von:'andere'},rolle]))==='chatKlaeren');
+}
+pruefe('Klare Antwort des Gegenübers', titel(scan(zusage,[{von:'andere'},{von:'andere'}]))==='chatNeutral');
+const forderung = scan(offen+'\nIch akzeptiere nur Banküberweisung.\nIch akzeptiere Käuferschutz.');
+pruefe('Bankforderung bleibt Warnung', titel(forderung)==='chatVorsicht' && forderung.gruende.includes('Bank'));
+pruefe('Linkwarnung vorrangig', titel(scan(offen+'\nhttps://paypal.fake.invalid'))==='chatHoch');
+
 const harmlos = [
   'Öffne niemals https://myhermes.fake.invalid', 'Klick nicht auf https://dhl.fake.invalid',
   'Ich zahle die Versicherung beim Kurier selbst.',
@@ -156,7 +178,7 @@ harmlos.forEach((text, i) => fall('Unauffällig ' + (i + 1), text, 'Neutral'));
 for (const sprache of ['de', 'en']) {
   const texte = JSON.parse(lese('core/_locales/' + sprache + '/messages.json'));
   pruefe('Alle Risikostufen und Gründe übersetzt ' + sprache,
-    ['Leer', 'Neutral', 'Vorsicht', 'Hoch', 'Grenzen', ...gruende].every((id) => texte['chat' + id]?.message));
+    ['Leer', 'Neutral', 'Vorsicht', 'Hoch', 'Grenzen', 'Klaeren', 'Beta', 'ZahlungOffen', ...gruende].every((id) => texte['chat' + id]?.message));
 }
 pruefe('Keine Originaldaten im Ergebnis', JSON.stringify(scan('Individuell https://dhl.test.invalid/eindeutig')) ===
   JSON.stringify({ stufe: 'Hoch', gruende: ['Phishing'] }));

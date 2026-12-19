@@ -198,6 +198,19 @@
     if (exklusiv || (bank && versand && fordere)) signale.add('Bank');
   }
 
+  // Nur eine ausdrückliche Zusage auflösen lassen. Ein Vorschlag, eine
+  // Frage oder eine unsichere Zuordnung belegen noch keine Einigung.
+  function zusage(zeile, rolle) {
+    if (rolle && (rolle.von !== 'andere' || rolle.unsicher || rolle.auslassen)) return false;
+    const s = normalisiere(zeile).replace(/[.!]+$/, '');
+    return /^(?:ich akzeptiere (?:den )?(?:kaeuferschutz|sicher bezahlen|die kauffunktion|barzahlung bei abholung)|(?:kaeuferschutz|sicher bezahlen|barzahlung bei abholung) (?:ist vereinbart|geht fuer mich in ordnung|akzeptiere ich)|wir machen es mit kaeuferschutz)$/.test(s);
+  }
+
+  function ergebnisTitel({ stufe, hinweise }) {
+    return stufe === 'Neutral' && Array.isArray(hinweise) && hinweise.includes('ZahlungOffen')
+      ? 'chatKlaeren' : 'chat' + stufe;
+  }
+
   function pruefe(eingabe, kontext) {
     const text = bereinigt(eingabe);
     if (!text) return { stufe: 'Leer', gruende: [] };
@@ -218,6 +231,7 @@
         vorher.clear();
         continue;
       }
+      if (offen && zusage(zeile, rolle)) offen = false;
       const saetze = zeile.split(/[!?;](?=\s|$)|\.(?=\s|$)|,(?=\s+(?:nur|aber|bitte|zahl|ueberweis|überweis|please|nicht|ich schicke)\b)|\s(?:aber|sondern|but|instead)\s/iu);
       let position = 0;
       for (const teil of saetze) {
@@ -266,5 +280,5 @@
     return ergebnis;
   }
 
-  AC.chatpruefung = { pruefe, linkHinweise, schutzAngebot };
+  AC.chatpruefung = { pruefe, linkHinweise, schutzAngebot, ergebnisTitel };
 })();

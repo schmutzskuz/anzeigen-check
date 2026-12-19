@@ -398,21 +398,48 @@ Der gemeinsame Build und der isolierte Android-Debug-Build liefen erfolgreich. D
 
 Vor M2.8 auf Android die Datenübernahme und die vier Einzelbilder im Flugmodus prüfen. Alle zwölf Nachrichten, vier Plattformgruppen und den Betrag mit dem Original vergleichen. Die Layoutwahl, eine erneute Auswahl, überlappende Aufnahmen, neue Freigaben, beide Farbschemata und längere Chats testen. Chronologie, Erkennung bei schwachem Kontrast und Wortlaut von Zahlungen und Links manuell kontrollieren. Für die reguläre App stehen die Übernahme der Bildfunktion, Datenschutz-, Lizenz- und Store-Prüfung sowie die gesonderte Release-Freigabe aus.
 
+## M2.7g – Automatische Nachrichten, Zahlungsweise und Chat-Beta · 19.12.2026
+
+### Befund aus dem Praxistest
+
+Die drei Ergebnisbilder zeigen erneut Leisten und ein Eingabefeld als Beiträge. Der Wortlaut der Ergebnisansicht stimmt mit der lokalen Test-APK M2.7e (Code 19) überein und weicht von M2.7f (Code 20) ab. Die installierte Version lässt sich aus den Bildern allein nicht feststellen.
+
+Auf einem Ausschnitt ist von der Systemkarte nur noch die Datumszeile zu sehen. Die OCR hat den Trennpunkt als „+»“ gelesen. M2.7e benötigte die benachbarte Karte und unterstützte dort nur ein Trennzeichen. M2.7f erkannte auch diese Zeichenfolge in einer vollständigen, rechts platzierten Zeile. Bei abweichender Lage oder getrennten Textstücken blieb ein vermeintlicher Beitrag zwischen Zahlungsangebot und Antwort. Dadurch konnte der Bezug der kurzen Antwort verloren gehen.
+
+Die Test-App erkennt jetzt das vollständige Muster aus Datum und „Automatische Nachricht“ auch ohne sichtbare Karte. Bis zu drei räumlich benachbarte Stücke können in derselben Zeile oder nach einem Umbruch zusammengehören. Die Erkennung endet an einer Chatblase. Zusätze wie ein Link verhindern den vollständigen Treffer. Erkannte Metadaten bleiben aufklappbar und korrigierbar. Der Import verwendet keine pauschale Sperrliste für Wörter aus Nachrichten.
+
+### Ergebnis und Kennzeichnung
+
+- Ein hinreichend belegter offener Zahlungsweg erhält in der Ansicht und im freiwillig geteilten Kurztext den Titel „Zahlungsweise klären“ bzw. „Clarify payment“. Die Stufe bleibt neutral. Die Ansicht empfiehlt, Käuferschutz oder Barzahlung bei Abholung zu klären. Ein fehlender Hinweis auf die Zahlungsart oder fehlendes PayPal allein genügt dafür nicht.
+- Im Testfall erklärt der Vorschlag der Kauffunktion die kurze Antwort zur fehlenden Einrichtung. Abgelehnt wurde laut Plattform ein Preisvorschlag. Die Absage an die Überweisung stammt vom Käufer. Eine ausschließliche Bankforderung des Gegenübers ist nicht belegt.
+- Eine spätere eindeutige Zusage in einer eigenen Textzeile kann die offene Frage klären. Beim Bildimport muss sie vom Gegenüber stammen und sicher zugeordnet sein. Die Erkennung deckt nur bestimmte Formulierungen ab. Bereits erkannte Warnsignale wie eine ausschließliche Bankforderung oder ein Phishing-Link bleiben vorrangig. Anzeigenbewertung und Risikostufen bleiben unverändert.
+- „Chat prüfen · Beta“ steht am Einstieg und im Chat der App sowie im Popup der Erweiterung. Die Screenshot-Erkennung ist weiterhin nur in der Android-Test-App verfügbar. Dort stehen „Screenshot-Erkennung · Beta“ und ein einmaliger Hinweis zu Lesefehlern, falschen Absendern und fehlenden Nachrichten. Beide Sprachen und Farbschemata verwenden dieselbe Messenger-Ansicht. Die Kennzeichnung erst nach ausreichender Erprobung auf unterschiedlichen Geräten und Chatlayouts entfernen.
+
+### Lokale Prüfung und nächste Schritte
+
+Die Windows-OCR lieferte auf den vier Originalbildern 127 Textzeilen. Mit der Java-Geometrie und den geprüften Webdateien blieben zwölf Beiträge in Reihenfolge, je sechs pro Seite, vier Plattformgruppen und ein zu prüfender Betrag. Keine unklare Rolle. Mit und ohne Bestätigung der rechten Seite erschien „Zahlungsweise klären“. Auf der langen Aufnahme blieben acht Beiträge. Die Tests im Repository verwenden synthetische Daten.
+
+Der gemeinsame Build und der isolierte Android-Debug-Build waren erfolgreich. Im ersten schnellen Lauf schlug eine Prüfung des Minutenlimits der lokalen Tester-Anmeldung fehl. Der vollständige Wiederholungslauf bestand ohne Änderung am Backend mit 47 Suiten und 2.919 Einzelprüfungen, keine übersprungen. Hinzu kommen 132/132 im Chrome-Gesamttest, 101/101 in der Testansicht mit simulierter Android-Brücke, 46/46 zur Bildplanung, 18/18 Bildtests und 62/62 APK-Prüfungen. Die 58 Webdateien und fünf Java-Quellen stimmen mit der isolierten Testkopie überein. Sichtkontrolle von App, Bildvorschau und Popup auf Deutsch und Englisch, hell und dunkel.
+
+`dist/tagcheck-test-2.0.0-m27g-debug.apk` aktualisiert „TagCheck Test“ (`info.tagcheck.app.test`, 2.0.0) von Code 20 auf 21. Die Codes 19, 20 und 21 tragen dasselbe geprüfte Debug-Zertifikat. SHA-256 `47B1057835F91622F60C269FB643E29B654A950E6AA6084AC2C6E344B478D47D`. Auf dem Smartphone „Aktualisieren“ wählen, nicht deinstallieren. Datenerhalt und die vier Bilder im Flugmodus erneut prüfen. Insbesondere Absender, Beträge, Links und abgetrennte Systemzeilen mit dem Original vergleichen. Die lokale Prüfung ersetzt keinen Test der gebündelten Tesseract-Erkennung auf Android. Keine Installation oder Veröffentlichung durchgeführt.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.
+
+Für M2.8 den Beta-Status der Chatprüfung auf beiden Startseiten (DE/EN), in den Google-Play-Versionshinweisen und in den Beschreibungen der Browser-Stores Chrome, Edge und Firefox nennen. Auf mögliche Erkennungsfehler hinweisen und keine vollständige Zuverlässigkeit versprechen. Die Screenshot-Funktion nur dort ankündigen, wo sie tatsächlich verfügbar und freigegeben ist.
 
 ### Google-Play-Versionshinweise · Entwurf in M2.8 abgleichen
 
 ```text
 <de-DE>
-Prüfe einzelne Chatnachrichten beim Kaufen und Verkaufen direkt auf deinem Gerät. TagCheck liest keine Chats mit.
+Chatprüfung (Beta) auf deinem Gerät. Die Erkennung kann Fehler machen. TagCheck liest keine Chats mit.
 Neues Logo und übersichtlichere Ergebnisse. Teile eine Kurzfassung oder aktiviere den freiwilligen lokalen Verlauf für bis zu 50 Anzeigen.
 Bewerte die Einschätzung direkt unter dem Score. Unter „Feedback & Ideen“ kannst du Vorschläge senden. Auch die englischen Texte wurden verbessert.
 </de-DE>
 
 <en-US>
-Check individual chat messages on your device when buying or selling. TagCheck never monitors your chats.
+Check chats on your device (beta). Results can be wrong. TagCheck never monitors your chats.
 Explore the new logo and clearer results. Share a summary or turn on optional on-device history for up to 50 listings.
 Rate the assessment just below the score. Send suggestions under “Feedback & ideas”. English wording has also been improved.
 </en-US>

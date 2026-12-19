@@ -119,8 +119,14 @@
   "ocrLokal": {
     "message": "Select up to 12 images in conversation order. Text recognition runs on this device."
   },
+  "ocrTitel": {
+    "message": "Screenshot recognition"
+  },
+  "ocrLesegrenzen": {
+    "message": "Messages can be misread, assigned to the wrong sender or missed. Please check the result."
+  },
   "ocrPruefen": {
-    "message": "Tap a message to edit it. Unclear messages are checked. Messages you mark as “Me” are skipped."
+    "message": "Tap to edit. Unclear messages are checked. Messages you mark as “Me” are skipped."
   },
   "ocrLayout": {
     "message": "Green on the right is me. Skip clearly identified messages from me."

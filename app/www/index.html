@@ -46,7 +46,7 @@
         </form>
         <button type="button" class="start-aktion" id="zu-chat">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4h-7l-5 4ZM9 10h.3m5.4 0h.3"/></svg>
-          <span><strong data-i18n="chatTitel"></strong><small data-i18n="appStartChat"></small></span>
+          <span><strong><span data-i18n="chatTitel"></span> <span class="chat-beta" data-i18n="chatBeta"></span></strong><small data-i18n="appStartChat"></small></span>
         </button>
         <button type="button" class="start-aktion" id="zu-link" aria-controls="linkform" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2m4 5a5 5 0 0 0-7 0l-4 4a5 5 0 1 0 7 7l2-2"/></svg>
@@ -96,7 +96,7 @@
     </section>
 
     <section id="ansicht-chat" class="ansicht" hidden>
-      <h1 data-i18n="chatTitel"></h1>
+      <h1><span data-i18n="chatTitel"></span> <span class="chat-beta" data-i18n="chatBeta"></span></h1>
       <div class="karte" id="chat"></div>
       <div id="chat-auswahl" class="karte" hidden>
         <p class="erklaerung" data-i18n="appChatWahl"></p>

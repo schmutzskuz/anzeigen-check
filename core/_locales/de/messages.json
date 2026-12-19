@@ -200,6 +200,9 @@
   "teilenChatZahlungslink": {
     "message": "Fremder Link für eine Zahlung"
   },
+  "chatBeta": {
+    "message": "· Beta"
+  },
   "chatTitel": {
     "message": "Chat prüfen"
   },
@@ -227,8 +230,11 @@
   "chatSchutz": {
     "message": "Eine geschützte Zahlung wird offenbar abgelehnt. Bestehe beim Versand auf Käuferschutz oder zahle bei der Übergabe."
   },
+  "chatKlaeren": {
+    "message": "Zahlungsweise klären"
+  },
   "chatZahlungOffen": {
-    "message": "Ob eine geschützte Zahlung möglich ist, bleibt offen. Kläre die Zahlungsart vor dem Kauf. Überweise bei Versand kein Geld vorab ohne Käuferschutz."
+    "message": "Aus dem Chat geht keine Einigung auf eine geschützte Zahlung hervor. Kläre vor dem Kauf, ob Käuferschutz oder Barzahlung bei Abholung möglich ist."
   },
   "chatZuordnung": {
     "message": "Text oder Absender sind teilweise unbestätigt. Auch eigene Beiträge können in die Prüfung eingeflossen sein. Vergleiche die Angaben mit dem Original."

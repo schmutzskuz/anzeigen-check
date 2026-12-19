@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27e-debug.apk'
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27f-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -17,11 +17,11 @@ function Get-TagCheckZertifikat([string]$pfad) {
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
     return $zeilen[0]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '3CE1CE524B4F2A6F58974FC0DAF1CB3C7DC77E7C6C46866BAD6802ECCC893344') 'Bisherige Test-APK'
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '81DC5507E14B3E9B6A3D2141C028C8A5303BC26125145749B54C73B9B0159B22') 'Bisherige Test-APK'
 Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {19} else {20}
+    $code = if ($pfad -eq $alt) {20} else {21}
     Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
@@ -60,6 +60,9 @@ try {
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('linkHinweise')) 'Lokale Linkvorschau'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('bildhoehe')) 'Bildschirmbereiche'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('zahlungsabsprache')) 'Zahlungsabsprachen'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/index.html').Contains('chatBeta')) 'Chat-Beta'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrLesegrenzen')) 'Screenshot-Hinweis'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('chatKlaeren')) 'Klaerung'
     foreach ($datei in 'icons/icon.svg','core/chatansicht.js','core/chatpruefung.js','core/rules.js','core/teilen.js') {
         Test-TagCheckNachweis ((Get-TestHash "assets/public/$datei") -eq (Get-FileHash (Join-Path $wurzel "app/www/$datei")).Hash) $datei
     }

@@ -272,6 +272,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('Popup lädt', (await werte(popS, 'document.body.innerText')).includes('TagCheck'));
   // Nur im Popup, mit synthetischem Text. Keine Übernahme aus der aktiven Seite.
   pruefe('Popup: Chat startet leer und eingeklappt', await werte(popS, "!document.querySelector('#chat-bereich').open && !document.querySelector('#chat-text').value"));
+  pruefe('Popup hell: Beta nur am Chat', await werte(popS, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Chat prüfen · Beta'"));
   const vorChat = await werte(popS, "document.querySelector('#zahl').textContent");
   // Die Systemzwischenablage des Nutzers bleibt unberührt.
   await werte(popS, "window.__kopien = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.__kopien.push(text) } }); 'ok'");
@@ -502,6 +503,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p3 = await verbinde(pop3.targetId);
   pruefe('Popup englisch', (await werte(p3, "document.getElementById('einstellungen').textContent")) === 'Settings');
+  pruefe('Popup englisch: Beta nur am Chat', await werte(p3, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Check chat · Beta'"));
   await schnappschuss(p3, 'popup-englisch.png', 320, 260);
   await pruefeFusszeile(p3, 'englisch', '☕ TagCheck is free.');
   pruefe('Popup: englisches grünes Urteil und Score-Hinweis', await werte(p3,
@@ -529,6 +531,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p4 = await verbinde(pop4.targetId);
   pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
+  pruefe('Popup dunkel: Beta nur am Chat', await werte(p4, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Chat prüfen · Beta'"));
   await schnappschuss(p4, 'popup-dunkel.png', 320, 260);
   await pruefeFusszeile(p4, 'dunkel', '☕ TagCheck ist kostenlos.');
   await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");

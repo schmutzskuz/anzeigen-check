@@ -71,6 +71,8 @@ for (const sprache of ['de', 'en']) {
   pruefe(sprache + ' Chat ohne Score und ohne Originalinhalt', sicher(chat) && !/Score|100|fake|Kartendaten ein/i.test(chat));
   pruefe(sprache + ' Chat mit Risikostufe, Link und Hinweis', chat.includes(i18n.t('chatHoch')) && chat.includes(hinweis) && chat.includes('https://tagcheck.info/'));
   pruefe(sprache + ' drei Warnungen, kritische zuerst', scan.gruende.length > 3 && liste(chat).length === 3 && liste(chat)[0] === '• ' + i18n.t('teilenChatPhishing'));
+  const offen = teilen.chat(chatpruefung.pruefe('Sicher bezahlen ist nicht eingerichtet. ' + privat));
+  pruefe(sprache + ' Klärung ohne Chatdaten oder Entwarnung', sicher(offen) && offen.includes(i18n.t('chatKlaeren')) && !offen.includes(i18n.t('chatNeutral')));
   const neutral = teilen.chat(chatpruefung.pruefe('Abholung morgen um 12 Uhr.'));
   pruefe(sprache + ' unauffälliger Chat ohne Gründe', neutral.includes(i18n.t('chatNeutral')) && !liste(neutral).length);
   pruefe(sprache + ' leerer oder ungültiger Chat nicht teilbar', !teilen.chat(chatpruefung.pruefe('')) && !teilen.chat({ stufe: privat, gruende: [] }));

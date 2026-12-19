@@ -89,7 +89,7 @@
     if (!CHAT_STUFEN.has(stufe) || !Array.isArray(gruende)) return '';
     // Bei mehreren Warnungen konkrete Gefahren vor allgemeineren Hinweisen nennen.
     const ids = [...CHAT_SIGNALE].filter((id) => gruende.includes(id));
-    return zusammenfassung('Chat – ' + t('chat' + stufe), ids.map((id) => id === 'Freunde' ? 'teilenFreunde' : 'teilenChat' + id));
+    return zusammenfassung('Chat – ' + t(AC.chatpruefung.ergebnisTitel(ergebnis)), ids.map((id) => id === 'Freunde' ? 'teilenFreunde' : 'teilenChat' + id));
   }
 
   /** Erst beim Klick formatieren. Bei gesperrter Zwischenablage nur den sicheren Klartext anbieten. */

@@ -123,20 +123,42 @@
     }
   }
 
+  // Bei einem Bildanschnitt fehlt die Karte über der Fußzeile. Das Datum
+  // und der vollständige Plattformtext müssen dann zusammenpassen. OCR kann
+  // den Trennpunkt mehrfach lesen oder die Zeile in Textstücke aufteilen.
+  const automatisch = /^(?:(?:mo|di|mi|do|fr|sa|so)\.?\s*)?(?:0?[1-9]|[12]\d|3[01])\.\s*(?:0?[1-9]|1[0-2])\.\s*(?:\d{4}|\d{2})(?:\s*[+•·».-]){0,3}\s*automatische\s+nachricht$/i;
+  function automatischeFusszeilen(zeilen) {
+    for (let i=0; i<zeilen.length; i++) {
+      const start = zeilen[i];
+      if (!/\d/.test(start.text)) continue;
+      let text = '';
+      for (let j=i; j<Math.min(i+3,zeilen.length); j++) {
+        const z = zeilen[j], vor = zeilen[j-1];
+        if (z.blase || z.system || z.grenze || z.karte?.taste) break;
+        if (j>i) {
+          const dy = (z.oben-vor.oben)/vor.hoehe;
+          const daneben = dy < .55 && z.links >= vor.rechts-.02 && z.links-vor.rechts < .1;
+          const darunter = dy >= .65 && dy < 1.8 &&
+            (Math.abs(z.rechts-vor.rechts)<.06 || Math.abs(z.links-start.links)<.06);
+          if (!daneben && !darunter) break;
+        }
+        text += (j===i ? '' : ' ') + z.text.trim();
+        if (!automatisch.test(text)) continue;
+        for (let k=i; k<=j; k++) zeilen[k].system = 'meta';
+        i = j;
+        break;
+      }
+    }
+  }
+
   // Karten sind breite, zusammenhängende Flächen. Text allein kann sie
   // nicht belegen. Eine echte Blase oder ein fremder Link unterbricht die Zuordnung.
   function systemkarten(zeilen) {
-    const automatisch = /^(?:(?:mo|di|mi|do|fr|sa|so)\.?\s*)?(?:\d{1,2}\.\d{1,2}\.\d{2,4}\s*[+•·».-]{0,3}\s*)?automatische nachricht$/i;
     const rand = /^(?:[(\[|<«]\s*[>»)\]|]|[A-Z]{1,2}\s*[>»])$/u;
     const innen = (k,z) => z && !z.blase && !z.system && z.karte &&
       Math.min(k.unten,z.karte.unten) > Math.max(k.oben,z.karte.oben);
     for (let i=0; i<zeilen.length; i++) {
       const start = zeilen[i], k = start.karte;
-      if (!start.blase && !start.system && start.links > .25 && start.rechts > .75 &&
-          /\d{1,2}\.\d{1,2}\.\d{2,4}/.test(start.text) && automatisch.test(start.text.trim())) {
-        start.system = 'meta';
-        continue;
-      }
       if (!k || k.taste || start.blase || start.system || (start.links > .21 && !rand.test(start.text.trim()))) continue;
       let j = i + 1;
       while (j < i+40 && innen(k,zeilen[j]) && zeilen[j].oben - start.oben < 1.55 &&
@@ -170,7 +192,8 @@
         const ende = zeilen[j-1].karte.taste ? k.unten : zeilen[j-1].karte.unten;
         const fuss = neben(zeilen[j]) && rand.test(zeilen[j].text.trim()) ? j+1 : j;
         const z = zeilen[fuss];
-        if (neben(z) && z.links > .25 && Math.abs(z.oben-ende) < .08 && automatisch.test(z.text.trim())) j = fuss+1;
+        if (neben(z) && z.links > .25 && Math.abs(z.oben-ende) < .08 &&
+            (automatisch.test(z.text.trim()) || /^automatische\s+nachricht$/i.test(z.text.trim()))) j = fuss+1;
       }
       for (let n=anfang; n<j; n++) {
         zeilen[n].system = art;
@@ -296,6 +319,7 @@
       .sort((a, b) => a.oben - b.oben || a.links - b.links));
     kacheln(sortiert);
     systemkarten(sortiert);
+    automatischeFusszeilen(sortiert);
     bildschirm(sortiert);
     const meta = oberflaeche(sortiert);
     const eingabe = sortiert.find(z => z.eingabe)?.karte.oben;
@@ -800,6 +824,12 @@
       box.append(status);
       if (!arbeitet) {
         const sichtbar = liste.filter(e => !e.ausgeblendet && !e.meta);
+        const titel = element('div');
+        titel.className = 'ocr-titel';
+        const beta = element('span','chatBeta');
+        beta.className = 'chat-beta';
+        titel.append(element('span','ocrTitel'), ' ', beta);
+        box.append(titel);
         if (geteilt) box.append(knopf('ocrLesen', () => lese(true), 'haupt'));
         else if (!liste.length) box.append(knopf('ocrWahl', () => lese(false)));
         else {
@@ -834,7 +864,9 @@
         }
         const hinweis = element('p', liste.length ? 'ocrPruefen' : geteilt ? 'ocrHinweis' : 'ocrLokal');
         hinweis.className = 'hinweis';
-        box.append(hinweis);
+        const grenzen = element('p','ocrLesegrenzen');
+        grenzen.className = 'hinweis';
+        box.append(grenzen, hinweis);
         if (sichtbar.some(e => !e.manuell && e.von === 'ich' && !analysierbar(e,true))) {
           const label = element('label');
           label.className = 'ocr-layout';

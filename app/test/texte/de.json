@@ -119,8 +119,14 @@
   "ocrLokal": {
     "message": "Bis zu 12 Bilder in Gesprächsreihenfolge. Die Texterkennung läuft auf diesem Gerät."
   },
+  "ocrTitel": {
+    "message": "Screenshot-Erkennung"
+  },
+  "ocrLesegrenzen": {
+    "message": "Die Erkennung kann Nachrichten falsch lesen, zuordnen oder übersehen. Bitte prüfe das Ergebnis."
+  },
   "ocrPruefen": {
-    "message": "Zum Bearbeiten Nachricht antippen. Unklare Beiträge werden mitgeprüft. Selbst als „Ich“ markierte Beiträge werden ausgelassen."
+    "message": "Zum Bearbeiten antippen. Unklare Beiträge werden geprüft, selbst als „Ich“ markierte ausgelassen."
   },
   "ocrLayout": {
     "message": "Grün rechts bin ich. Eindeutige eigene Beiträge auslassen."

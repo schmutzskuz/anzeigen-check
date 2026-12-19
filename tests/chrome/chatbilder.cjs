@@ -1,6 +1,6 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'20' };
+window.testInfo = { version:'2.0.0', build:'21' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -162,6 +162,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await check('Profilrest abgetrennt und Kurzantwort erhalten', "document.querySelectorAll('.ocr-blase').length===6 && beitrag(1).textContent==='Ja' && !!document.querySelector('[data-i18n=ocrFragmente]')");
   await check('Echte Zähler und kombinierte Unsicherheit', "hinweis('absender')==='2 Absender unklar' && hinweis('text')==='3 Texte prüfen' && beitrag(5).textContent.includes('Absender und Text prüfen')");
   await check('Textfehler ändert Sprecher nicht', "beitrag(3).dataset.von==='ich' && beitrag(3).textContent.includes('Text prüfen') && beitrag(4).textContent.includes('Betrag prüfen')");
+  await check('Screenshot-Beta und ein Lesehinweis', "document.querySelector('.ocr-titel').innerText==='Screenshot-Erkennung · Beta' && document.querySelectorAll('[data-i18n=ocrLesegrenzen]').length===1 && document.querySelector('[data-i18n=ocrLesegrenzen]').innerText.includes('übersehen')");
   await foto(s,'pruefungen-de');
   await aktion('.ocr-sprung[data-art=text]');
   await check('Sprung zum unsicheren Text', "document.activeElement===beitrag(3)");
@@ -248,7 +249,9 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   pruefe('Keine Anfragen durch Linkvorschau, Korrektur und Scan',anfragen.length===0);
   await click('chat-neu');
   await q(`ocr.entfernen=async ({id})=>{ocr.entfernt=id};
-    ocr.wahl={originale:[241],seiten:[[eingang('Wir können die Kauffunktion nutzen.',.4,true),eingang('Habe ich nicht eingerichtet.',.72)]]};true`);
+    ocr.wahl={originale:[241],seiten:[[eingang('Wir können die Kauffunktion nutzen.',.4,true),
+      zeile('Mi. 02.06.2027 +» Automatische',.56),zeile('Nachricht',.61),
+      eingang('Habe ich nicht eingerichtet.',.72)]]};true`);
   await importKlick('ocrWahl');
   await q("ocr.wahl={originale:[242],seiten:[ocr.wahl.seiten[0].map(z=>({...z,wieBild:241}))]};true");
   await importKlick('ocrMehr');
@@ -257,7 +260,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await aktion('.ocr-layout input');
   await importKlick('ocrAnalyse');
   await check('Bestätigter eigener Vorschlag erklärt Antwort ohne Warnung',
-    "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && !!document.querySelector('[data-i18n=chatZahlungOffen]')");
+    "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && !!document.querySelector('[data-i18n=chatZahlungOffen]')");
   await foto(s,'zahlung-de');
   await click('chat-neu');
   await q("ocr.wahl={originale:[243],seiten:[[eingang('Vorheriger Dialog',.35)]]};true");
@@ -320,6 +323,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await check('Beta-Schild einzeilig', "document.querySelector('.beta-schild').offsetHeight < 25");
   await check('Nur die drei tatsächlichen Nachrichten werden angezeigt', "document.querySelectorAll('.ocr-blase').length===3 && document.querySelector('.ocr-blase').textContent==='Can I pick this up tomorrow?'");
   await check('Beide Hinweise auf kleinem Gerät', "document.querySelectorAll('.ocr-sprung').length===2 && document.querySelectorAll('.ocr-blase')[2].textContent.includes('Check sender and text')");
+  await check('Screenshot-Beta und Lesehinweis auf Englisch', "document.querySelector('.ocr-titel').textContent==='Screenshot recognition · Beta' && document.querySelector('[data-i18n=ocrLesegrenzen]').innerText.includes('wrong sender')");
   await foto(s,'vorschau-en');
   await importKlick('ocrSicherheit');
   await check('Hinweis und Knopf sind separat zugänglich', "document.querySelectorAll('.ocr-details[open] .ocr-fund').length===2");

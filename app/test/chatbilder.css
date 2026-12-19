@@ -1,5 +1,6 @@
 /* Im vorhandenen Chat-Bereich, mit den Farbvariablen beider App-Schemata. */
 #chat-import { margin-bottom: 12px; }
+.ocr-titel { font-weight: 600; margin-bottom: 8px; }
 #chat-import > button:first-of-type { margin-top: 0; }
 #chat-import > [role=status], .ocr-dialog [role=status] { color: var(--akzent); margin: 0 0 12px; }
 .ocr-dialog [role=status]:empty { display: none; }
