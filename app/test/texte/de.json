@@ -1,0 +1,143 @@
+{
+  "testModus": {
+    "message": "Test ohne TagCheck-Server. Bewertungen können abweichen. Feedback bleibt lokal."
+  },
+  "testLokal": {
+    "message": "Testmodus – kein Serverabgleich"
+  },
+  "appName": {
+    "message": "TagCheck Test"
+  },
+  "appDatenHinweis": {
+    "message": "Anzeigen und Fotos lädt die Test-App direkt von Kleinanzeigen."
+  },
+  "ideenHinweis": {
+    "message": "Nur ein Test. Nichts wird verschickt oder als Idee gespeichert."
+  },
+  "ideenSenden": {
+    "message": "Feedback testen"
+  },
+  "ideenDanke": {
+    "message": "Test erfolgreich. Nichts versendet."
+  },
+  "ideenWarten": {
+    "message": "Lokaler Test …"
+  },
+  "meldenSendet": {
+    "message": "Lokaler Test …"
+  },
+  "meldenHinweis": {
+    "message": "Nur ein Test. Keine Übertragung an TagCheck."
+  },
+  "meldenSenden": {
+    "message": "Lokal testen"
+  },
+  "meldenDanke": {
+    "message": "Test erfolgreich. Nichts versendet."
+  },
+  "teilenHilfe": {
+    "message": "In der Test-App werden keine Prüfsummen an TagCheck übertragen."
+  },
+  "introTeilenSchritt3": {
+    "message": "TagCheck Test auswählen"
+  },
+  "appTeilenHinweis": {
+    "message": "In Kleinanzeigen auf Teilen → TagCheck Test tippen."
+  },
+  "introDatenFotos": {
+    "message": "Fotos und Texte werden auf dem Gerät geprüft."
+  },
+  "introDatenPruefsummen": {
+    "message": "Kein Serverabgleich. Beide Feedbackformulare simulieren den Versand."
+  },
+  "introBildNur": {
+    "message": "nur lokal"
+  },
+  "introBildServer": {
+    "message": "Test"
+  },
+  "appAutosucheHilfe": {
+    "message": "Vergleichsangebote werden direkt bei Kleinanzeigen gesucht. Keine Marktpreise vom TagCheck-Server."
+  },
+  "ocrWahl": {
+    "message": "Screenshots auswählen"
+  },
+  "ocrMehr": {
+    "message": "Weitere Screenshots hinzufügen"
+  },
+  "ocrLesen": {
+    "message": "Geteilte Screenshots lesen"
+  },
+  "ocrLokal": {
+    "message": "Bis zu 12 Bilder in Gesprächsreihenfolge. Die Texterkennung läuft auf diesem Gerät."
+  },
+  "ocrPruefen": {
+    "message": "Bitte Text und Reihenfolge prüfen. Pfeile im Auswahlfeld zeigen die Bildseite, nicht den Absender. „Ich“ wird bei der Analyse ausgelassen. Unklare Beiträge werden mitgeprüft."
+  },
+  "ocrAnalyse": {
+    "message": "Chat analysieren"
+  },
+  "ocrArbeit": {
+    "message": "Text wird auf dem Gerät erkannt …"
+  },
+  "ocrAbbruch": {
+    "message": "Verwerfen"
+  },
+  "ocrFehler": {
+    "message": "Bild nicht lesbar oder zu groß. Bitte Ausschnitte wählen."
+  },
+  "ocrZuViele": {
+    "message": "Bitte höchstens 12 Bilder auf einmal wählen."
+  },
+  "ocrTeil": {
+    "message": "Mindestens ein Bild konnte nicht gelesen werden. Bitte Vorschau prüfen."
+  },
+  "ocrLeer": {
+    "message": "Mindestens eine Nachricht der Gegenseite oder mit unklarer Zuordnung ist nötig."
+  },
+  "ocrVoll": {
+    "message": "Zu viel Text. Bitte in kleineren Gruppen prüfen."
+  },
+  "ocrMitteilung": {
+    "message": "Nachricht"
+  },
+  "ocrVon": {
+    "message": "Absender"
+  },
+  "ocrIch": {
+    "message": "Ich"
+  },
+  "ocrAndere": {
+    "message": "Gegenüber"
+  },
+  "ocrOffen": {
+    "message": "Unklar"
+  },
+  "ocrOben": {
+    "message": "Nach oben"
+  },
+  "ocrUnten": {
+    "message": "Nach unten"
+  },
+  "ocrEntfernen": {
+    "message": "Entfernen"
+  },
+  "ocrSchwach": {
+    "message": "Text unsicher"
+  },
+  "ocrDoppelt": {
+    "message": "Mögliche Überlappung"
+  },
+  "ocrReduziert": {
+    "message": "Überlappende Zeilen ausgeblendet."
+  },
+  "ocrWieder": {
+    "message": "Alle Zeilen behalten"
+  },
+  "ocrBild": {
+    "message": "Bild"
+  },
+  "ocrHinweis": {
+    "message": "Nur eigene Bilder verwenden. Bildtexte und Links vor der Analyse prüfen."
+  }
+}

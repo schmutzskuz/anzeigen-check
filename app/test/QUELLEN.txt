@@ -1,0 +1,12 @@
+TagCheck Test – lokale Texterkennung
+Tesseract4Android 4.9.0, Adaptech (Apache License 2.0)
+https://github.com/adaptech-cz/Tesseract4Android
+Tesseract OCR, Google Inc. und Mitwirkende (Apache License 2.0)
+https://github.com/tesseract-ocr/tesseract
+Sprachdaten Deutsch und Englisch, tessdata_fast 4.1.0 (Apache License 2.0)
+https://github.com/tesseract-ocr/tessdata_fast
+Siehe LICENSE-ocr.txt.
+Enthaltene Bildbibliotheken: Leptonica, libjpeg und libpng.
+https://github.com/DanBloomberg/leptonica
+https://github.com/libjpeg-turbo/libjpeg-turbo
+https://github.com/pnggroup/libpng

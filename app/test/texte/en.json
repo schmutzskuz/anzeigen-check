@@ -1,0 +1,143 @@
+{
+  "testModus": {
+    "message": "Test without the TagCheck server. Scores may differ. Feedback stays local."
+  },
+  "testLokal": {
+    "message": "Test mode – no server comparison"
+  },
+  "appName": {
+    "message": "TagCheck Test"
+  },
+  "appDatenHinweis": {
+    "message": "The test app loads listings and photos directly from Kleinanzeigen."
+  },
+  "ideenHinweis": {
+    "message": "Test only. No idea will be submitted or saved."
+  },
+  "ideenSenden": {
+    "message": "Test feedback"
+  },
+  "ideenDanke": {
+    "message": "Test successful. Nothing sent."
+  },
+  "ideenWarten": {
+    "message": "Local test …"
+  },
+  "meldenSendet": {
+    "message": "Local test …"
+  },
+  "meldenHinweis": {
+    "message": "Test only. Nothing goes to TagCheck."
+  },
+  "meldenSenden": {
+    "message": "Test locally"
+  },
+  "meldenDanke": {
+    "message": "Test successful. Nothing sent."
+  },
+  "teilenHilfe": {
+    "message": "The test app sends no hashes to TagCheck."
+  },
+  "introTeilenSchritt3": {
+    "message": "Select TagCheck Test"
+  },
+  "appTeilenHinweis": {
+    "message": "In Kleinanzeigen, tap Share → TagCheck Test."
+  },
+  "introDatenFotos": {
+    "message": "Photos and text are checked on your device."
+  },
+  "introDatenPruefsummen": {
+    "message": "No server comparison. Both feedback forms simulate submission."
+  },
+  "introBildNur": {
+    "message": "local only"
+  },
+  "introBildServer": {
+    "message": "Test"
+  },
+  "appAutosucheHilfe": {
+    "message": "Similar listings are retrieved directly from Kleinanzeigen. No prices from the TagCheck server."
+  },
+  "ocrWahl": {
+    "message": "Select screenshots"
+  },
+  "ocrMehr": {
+    "message": "Add more screenshots"
+  },
+  "ocrLesen": {
+    "message": "Read shared screenshots"
+  },
+  "ocrLokal": {
+    "message": "Select up to 12 images in conversation order. Text recognition runs on this device."
+  },
+  "ocrPruefen": {
+    "message": "Check order and text. Arrows in the selector show the side of the image, not the sender. “Me” is excluded from analysis. Unclear messages are included."
+  },
+  "ocrAnalyse": {
+    "message": "Analyse chat"
+  },
+  "ocrArbeit": {
+    "message": "Reading text on your device…"
+  },
+  "ocrAbbruch": {
+    "message": "Discard"
+  },
+  "ocrFehler": {
+    "message": "Image unreadable or too large. Try cropped sections."
+  },
+  "ocrZuViele": {
+    "message": "Select up to 12 images at a time."
+  },
+  "ocrTeil": {
+    "message": "At least one image could not be read. Check the preview."
+  },
+  "ocrLeer": {
+    "message": "Include a message from the other person or an unknown speaker."
+  },
+  "ocrVoll": {
+    "message": "Too much text. Check smaller groups."
+  },
+  "ocrMitteilung": {
+    "message": "Message"
+  },
+  "ocrVon": {
+    "message": "Sender"
+  },
+  "ocrIch": {
+    "message": "Me"
+  },
+  "ocrAndere": {
+    "message": "Other person"
+  },
+  "ocrOffen": {
+    "message": "Unclear"
+  },
+  "ocrOben": {
+    "message": "Move up"
+  },
+  "ocrUnten": {
+    "message": "Move down"
+  },
+  "ocrEntfernen": {
+    "message": "Remove"
+  },
+  "ocrSchwach": {
+    "message": "Check text"
+  },
+  "ocrDoppelt": {
+    "message": "Possible overlap"
+  },
+  "ocrReduziert": {
+    "message": "Overlapping lines hidden."
+  },
+  "ocrWieder": {
+    "message": "Keep all lines"
+  },
+  "ocrBild": {
+    "message": "Image"
+  },
+  "ocrHinweis": {
+    "message": "Only use your own images. Check text and links before analysis."
+  }
+}

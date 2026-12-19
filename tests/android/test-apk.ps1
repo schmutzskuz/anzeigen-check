@@ -1,0 +1,80 @@
+# Windows-Prüfung ohne Gerätezugriff. Beide Test-APKs müssen lokal vorliegen.
+param([Parameter(Mandatory)][string]$Apk)
+$ErrorActionPreference = 'Stop'
+$wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
+if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-debug.apk'
+$bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
+$script:anzahl = 0
+function Test-TagCheckNachweis([bool]$ok, [string]$name) {
+    if (!$ok) { throw "Fehler bei $name" }
+    $script:anzahl++
+}
+function Get-TagCheckZertifikat([string]$pfad) {
+    $signatur = & "$bt/apksigner.bat" verify --print-certs $pfad
+    Test-TagCheckNachweis ($LASTEXITCODE -eq 0 -and !!($signatur -match 'CN=Android Debug')) 'Debug-Signatur'
+    $zeilen = @($signatur -match 'certificate SHA-256 digest:')
+    Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
+    return $zeilen[0]
+}
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '59EE0C167D5A4A267FBC4306CFB0E13819253328CDF7270BE276F6BAD16BCB1F') 'Bisherige Test-APK'
+Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
+foreach ($pfad in $alt, $Apk) {
+    $daten = & "$bt/aapt.exe" dump badging $pfad
+    $code = if ($pfad -eq $alt) {14} else {15}
+    Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
+    Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
+    Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
+    Test-TagCheckNachweis (@($daten -match '^uses-permission' -notmatch "name='(android\.permission\.INTERNET|info\.tagcheck\.app\.test\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'").Count -eq 0) 'Keine Zusatzrechte'
+}
+$manifest = (& "$bt/aapt.exe" dump xmltree $Apk AndroidManifest.xml) -join ' '
+Test-TagCheckNachweis ($manifest -notmatch 'testOnly|sharedUserId|taskAffinity|android:process' -and $manifest -match 'allowBackup.*?0x0') 'Isolierung'
+foreach ($wert in 'info.tagcheck.app.test.fileprovider','info.tagcheck.app.test.androidx-startup','android.intent.action.SEND_MULTIPLE','image/*','text/plain') {
+    Test-TagCheckNachweis ($manifest.Contains($wert)) $wert
+}
+& "$bt/zipalign.exe" -c -P 16 4 $Apk
+Test-TagCheckNachweis ($LASTEXITCODE -eq 0) 'ZIP-Ausrichtung'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archiv = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $Apk))
+$sha = [Security.Cryptography.SHA256]::Create()
+try {
+    function Get-TestEintrag([string]$name) {
+        $reader = [IO.StreamReader]::new($archiv.GetEntry($name).Open())
+        try { $reader.ReadToEnd() } finally { $reader.Dispose() }
+    }
+    function Get-TestHash([string]$name) {
+        $strom = $archiv.GetEntry($name).Open()
+        try { [BitConverter]::ToString($sha.ComputeHash($strom)).Replace('-','') } finally { $strom.Dispose() }
+    }
+    foreach ($abi in 'arm64-v8a','armeabi-v7a','x86','x86_64') {
+        foreach ($lib in 'libtesseract','libleptonica','libjpeg','libpngx') {
+            Test-TagCheckNachweis ($archiv.GetEntry("lib/$abi/$lib.so").Length -gt 1000) "$abi $lib"
+        }
+    }
+    Test-TagCheckNachweis ((Get-TestHash 'assets/tessdata/deu.traineddata') -eq '19D219BBB6672C869D20A9636C6816A81EB9A71796CB93EBE0CB1530E2CDB22D') 'Deutsch'
+    Test-TagCheckNachweis ((Get-TestHash 'assets/tessdata/eng.traineddata') -eq '7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2') 'Englisch'
+    foreach ($datei in 'chatbilder.js','chatbilder.css','schutz.js') {
+        Test-TagCheckNachweis ((Get-TestHash "assets/public/$datei") -eq (Get-FileHash (Join-Path $wurzel "app/test/$datei")).Hash) $datei
+    }
+    foreach ($datei in 'icons/icon.svg','core/chatpruefung.js','core/rules.js','core/teilen.js') {
+        Test-TagCheckNachweis ((Get-TestHash "assets/public/$datei") -eq (Get-FileHash (Join-Path $wurzel "app/www/$datei")).Hash) $datei
+    }
+    $config = Get-TestEintrag 'assets/capacitor.config.json' | ConvertFrom-Json
+    Test-TagCheckNachweis ($config.appId -eq 'info.tagcheck.app.test' -and $config.android.loggingBehavior -eq 'none' -and !$config.android.webContentsDebuggingEnabled) 'Capacitor'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/speicher.js').Contains("DB_NAME = 'tagcheck-test'")) 'Testdatenbank'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/index.html') -match 'schutz\.js[\s\S]+chatbilder\.js[\s\S]+app\.js') 'Ladereihenfolge'
+    $suche = @('Linfo/tagcheck/app/ChatBilderPlugin;', 'Linfo/tagcheck/app/BildLeser;', 'Lcom/googlecode/tesseract/android/TessBaseAPI;', 'teileErgebnis','geteilterText','uebernehmen')
+    foreach ($eintrag in $archiv.Entries) {
+        if ($eintrag.FullName -match 'keystore|\.jks$|\.pem$') { throw 'Private Datei im Paket' }
+        if ($eintrag.FullName -match '\.(js|html|json)$' -and (Get-TestEintrag $eintrag.FullName) -match 'api\.tagcheck\.info') { throw 'Produktive API im Paket' }
+        if ($eintrag.FullName -match '^classes\d*\.dex$') {
+            $dex = Get-TestEintrag $eintrag.FullName
+            $suche = @($suche | Where-Object { !$dex.Contains($_) })
+        }
+    }
+    Test-TagCheckNachweis ($suche.Count -eq 0) 'Plugin und native Methoden'
+} finally {
+    $archiv.Dispose()
+    $sha.Dispose()
+}
+"$script:anzahl / $script:anzahl bestanden"

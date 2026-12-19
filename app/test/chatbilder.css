@@ -1,0 +1,23 @@
+/* Im vorhandenen Chat-Bereich, mit den Farbvariablen beider App-Schemata. */
+#chat-import { margin-bottom: 18px; }
+#chat-import > button:first-of-type { margin-top: 0; }
+#chat-import > [role=status] { color: var(--akzent); margin: 0 0 12px; }
+#chat-import .ocr-zeile { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--rand); }
+.ocr-zeile small { color: var(--leise); font-size: 13px; }
+.ocr-kopf { display: flex; align-items: center; margin-top: 4px; gap: 2px; }
+.ocr-kopf select { flex: 1; min-width: 0; margin: 0; min-height: 44px; padding: 6px; }
+.ocr-aktion { flex: 0 0 44px; height: 44px; color: var(--akzent); border: 0; background: transparent; font-size: 22px; }
+.ocr-aktion:last-child { color: var(--rot); }
+.ocr-aktion:disabled { opacity: .35; }
+.ocr-aktion:focus-visible { outline: 2px solid var(--akzent); border-radius: 6px; }
+.ocr-zeile textarea { margin-top: 5px; }
+.kopfleiste .beta-schild { white-space: nowrap; flex: none; }
+@media (max-width: 360px) {
+  .kopfleiste { padding-left: 10px; padding-right: 10px; }
+  .kopfleiste .name { font-size: 16px; }
+  .kopf-zeile { gap: 1px; }
+  .kopfleiste .logo { width: 24px; height: 24px; }
+  .ocr-kopf { flex-wrap: wrap; }
+  .ocr-kopf select { flex-basis: 100%; }
+  .ocr-aktion:last-child { margin-left: auto; }
+}

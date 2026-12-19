@@ -11,9 +11,11 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const S = HILFE.tempOrdner('chrome');
-const WWW = `${HILFE.WURZEL}/app/www`;
+// Separater Lauf mit den tatsächlich für die Test-APK vorbereiteten Webdateien.
+const testfassung = process.argv.includes('--chatbilder');
+const WWW = testfassung ? path.resolve(process.env.TAGCHECK_TEST_WWW) : `${HILFE.WURZEL}/app/www`;
 const SAMPLES = HILFE.SAMPLES;
-const PORT = 3917;
+const PORT = testfassung ? 3938 : 3917;
 // TAGCHECK_SCHOTS=<ordner> legt die Bildschirmfotos dort ab
 const SCHOTS = process.env.TAGCHECK_SCHOTS || path.join(S, 'app-shots');
 fs.mkdirSync(SCHOTS, { recursive: true });
@@ -120,10 +122,16 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await cdp('Runtime.enable', {}, s);
     await cdp('Page.enable', {}, s);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
-    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ERSATZ }, s);
+    const ersatz = testfassung ? ERSATZ.replace("name === 'TagCheck' ? tagcheck", "name === 'ChatBilder' ? window.ocr : name === 'TagCheck' ? tagcheck") + require('./chatbilder.cjs').bruecke : ERSATZ;
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ersatz }, s);
     await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
     await warte(1500);
 
+    if (testfassung) {
+      await require('./chatbilder.cjs').pruefung({ s, cdp, werte, foto, pruefe, warte, anfragen, ID });
+      pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
+      return;
+    }
     // ---------- Einführung beim ersten Start ----------
     const intro = () => werte(s, "({ offen: !document.getElementById('einfuehrung').hidden, seite: [...document.querySelectorAll('.punkte span')].findIndex((p) => p.classList.contains('aktiv')), knopf: document.getElementById('intro-weiter').textContent, titel: [...document.querySelectorAll('.intro-seite h2')].map((h) => h.textContent), links: Math.round(document.getElementById('intro-bahn').scrollLeft / document.getElementById('intro-bahn').clientWidth) })");
     const klick = (id) => werte(s, `document.getElementById('${id}').click(); 'ok'`);
@@ -792,9 +800,10 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
   } catch (fehler) {
     console.log('ABBRUCH', fehler.stack);
     bad++;
+  } finally {
+    console.log(`${n - bad} / ${n} bestanden`);
+    chrome.kill();
+    server.close();
+    process.exit(bad ? 1 : 0);
   }
-  console.log(`${n - bad} / ${n} bestanden`);
-  chrome.kill();
-  server.close();
-  process.exit(bad ? 1 : 0);
 })();
