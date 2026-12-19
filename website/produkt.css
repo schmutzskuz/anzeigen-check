@@ -89,7 +89,6 @@ figcaption input:focus-visible + label { outline: 2px solid; }
   .ablauf:has(#wiederholen:checked) .fortschritt > p { animation-name: vergleich-neu; }
   .ablauf:has(#wiederholen:checked) .treffer { animation-name: foto-neu; }
   .ablauf:has(#wiederholen:checked) .ausschnitt { animation-name: ergebnis-neu; }
-  .bilder a { animation: zeigen .25s ease-out; }
 }
 @keyframes vergleich { 0%, 20% { opacity: 1; } 27%, 100% { opacity: 0; } }
 @keyframes foto { 0%, 25%, 66%, 100% { opacity: 0; } 33%, 58% { opacity: 1; } }
@@ -137,16 +136,8 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .produkt { grid-column: 1; grid-row: 1; text-align: center; min-width: 0; }
 .umschalter { margin: auto; width: fit-content; min-width: 0; border-radius: 7px; background: #dfe4df; }
 .umschalter label { border-radius: 5px; padding: 0 14px; height: 40px; }
-.bilder { display: grid; place-items: center; margin: 26px auto 16px; min-height: 440px; }
-.bilder a { display: none; min-width: 0; cursor: zoom-in; }
-.bilder img { width: 100%; border-radius: 8px; box-shadow: 0 10px 24px #172a351a; }
-.app img { width: 250px; max-width: 100%; border: 6px solid #1e2429; border-radius: 24px; }
-.beispiele:has(#fall1:checked) .produkt:has(#geraet-app:checked) .app.beispiel1,
-.beispiele:has(#fall1:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel1,
-.beispiele:has(#fall2:checked) .produkt:has(#geraet-app:checked) .app.beispiel2,
-.beispiele:has(#fall2:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel2,
-.beispiele:has(#fall3:checked) .produkt:has(#geraet-app:checked) .app.beispiel3,
-.beispiele:has(#fall3:checked) .produkt:has(#geraet-browser:checked) .erw.beispiel3 { display: block; }
+.bilder { display: grid; place-items: center; }
+.bilder a { cursor: zoom-in; }
 .produkt small { color: var(--grau); font-size: 13px; }
 
 /* Installation und Lesebereiche */
@@ -188,7 +179,6 @@ figcaption input:focus-visible + label { outline: 2px solid; }
   .ablauf { margin-top: 40px; }
   .beispiele, #pruefungen { grid-template-columns: 1fr; gap: 36px; max-width: 620px; }
   .erklaerung, .produkt { grid-column: auto; grid-row: auto; }
-  .bilder { min-height: 0; }
   .fall label { flex-direction: row; gap: 6px; }
   .kopf .menue-zeile { gap: 14px; font-size: 13px; }
   .kopf { padding-block: 16px; }
@@ -257,7 +247,7 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .display::after { height: .6%; width: 29%; bottom: 1.1%; border-radius: 5px; }
 .original { display: block; position: relative; background: white; padding-bottom: 5%; pointer-events: none; }
 .original::before { content: ""; display: block; padding-top: 8.5%; background: #f7f9f8; }
-.original img, .bilder .app img { width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+.original img { width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; }
 .inserat { position: absolute; inset: 0; padding: 10cqw 5cqw 0; font-size: 4.9cqw; line-height: 1.38; }
 .inserat .kopfleiste { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4cqw; color: #355526; font-size: 5.3cqw; }
 .konsole { width: 100%; border-radius: 2cqw; }
@@ -269,11 +259,10 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .merkmal { position: relative; }
 .fokus { position: absolute; inset: -1cqw -1.6cqw; border: .65cqw solid #347956; border-radius: 2cqw; box-shadow: 0 0 0 200cqw #11213030; pointer-events: none; }
 /* Alle Browseransichten behalten auch auf schmalen Geräten ihre Desktop-Anordnung. */
-.webfenster, .bilder .erw { container-type: inline-size; width: 100%; min-width: 0; }
+.webfenster, .bilder .browserrahmen { container-type: inline-size; width: 100%; min-width: 0; }
 .webfenster { max-width: min(100%, 116svh); margin: auto; }
-.webfenster .fenster, .bilder .erw { color: var(--text); background: white; border: none; border-radius: 8px; overflow: clip; }
-.bilder .erw { box-shadow: 0 8px 26px #16233414; text-decoration: none; }
-.bilder .erw img { width: 100%; border-radius: 0; box-shadow: none; }
+.webfenster .fenster, .bilder .browserrahmen { color: var(--text); background: white; border: none; border-radius: 8px; overflow: clip; }
+.bilder .browserrahmen { box-shadow: 0 8px 26px #16233414; text-decoration: none; }
 .titelleiste, .adresszeile { display: flex; align-items: center; font-size: 1.9cqw; line-height: 1.3; color: #424a53; gap: 1.6cqw; text-align: left; }
 .titelleiste { background: #e3e7ea; padding: .8cqw 2cqw 0; }
 .titelleiste span { padding: .85cqw 1.8cqw; background: #f7f8f9; border-radius: 1cqw 1cqw 0 0; }
@@ -281,7 +270,7 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .titelleiste i:last-child { margin-left: auto; letter-spacing: 1.3cqw; }
 .adresszeile { background: #f7f8f9; padding: .95cqw 2cqw; font-size: 2.3cqw; }
 .adresszeile span { flex: 1; font-size: 1.8cqw; background: #e9edef; border-radius: 2cqw; padding: .6cqw 2cqw; }
-.adresszeile img, .bilder .erw .adresszeile img { width: 2.8cqw; }
+.adresszeile img { width: 2.8cqw; }
 .seitenkopf { height: 7.3cqw; overflow: clip; border-bottom: .45cqw solid #b8e547; }
 .seitenkopf img { width: 103%; margin-left: -9%; clip-path: inset(0 44% 0 0); }
 .webinhalt { display: grid; grid-template-columns: 36% 26% 32%; gap: 3%; padding: 2.5%; align-items: start; color: var(--text); line-height: 1.4; }
@@ -365,21 +354,23 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .auswahl input:checked + .fall label { background: #fff; box-shadow: inset 0 -2px var(--ton); }
 .auswahl input:checked + .fall label span { color: var(--ton); font-weight: 680; }
 .auswahl label:focus-visible { outline-offset: 3px; }
-.beispiele .produkt .bilder > a {
-  display: block; grid-area: 1/1; opacity: 0; visibility: hidden; pointer-events: none; animation: none;
+/* Ein festes Gehäuse pro Plattform. Beim Wechsel blenden nur die Bildinhalte um. */
+.bilder > * { grid-area: 1/1; }
+.beispiele:has(#hilfe-web:checked) .bilder .mobiltelefon,
+.beispiele:has(#hilfe-app:checked) .bilder .browserrahmen { visibility: hidden; }
+.ansichten { position: relative; aspect-ratio: 9 / 16; }
+.browserrahmen .ansichten { aspect-ratio: 8 / 5; }
+.ansichten a { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; }
+.ansichten a img { width: 100%; height: 100%; object-fit: contain; }
+.bilder > :has(a:focus-visible) { outline: 3px solid #28694e; outline-offset: 3px; }
+.beispiele:has(#fall1:checked) .ansichten .beispiel1,
+.beispiele:has(#fall2:checked) .ansichten .beispiel2,
+.beispiele:has(#fall3:checked) .ansichten .beispiel3 {
+  opacity: 1; visibility: inherit; pointer-events: auto;
 }
-.beispiele:has(#fall1:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel1,
-.beispiele:has(#fall1:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel1,
-.beispiele:has(#fall2:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel2,
-.beispiele:has(#fall2:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel2,
-.beispiele:has(#fall3:checked):has(#hilfe-app:checked) .produkt .bilder > .app.beispiel3,
-.beispiele:has(#fall3:checked):has(#hilfe-web:checked) .produkt .bilder > .erw.beispiel3 {
-  opacity: 1; visibility: visible; pointer-events: auto;
-}
-.bilder { min-height: 0; margin: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .muster, .fall label, .fall label span { transition: background-color .48s, border-color .48s, box-shadow .48s, color .48s; }
-  .beispiele .produkt .bilder > a, .wert span { transition: opacity .46s ease-in-out, visibility .46s; }
+  .ansichten a, .wert span { transition: opacity .46s ease-in-out, visibility .46s; }
   .auswahl .fall h3, .auswahl .fall p { transition: opacity .2s ease-out, visibility .2s; }
   .auswahl input:checked + .fall :is(h3,p) { transition: opacity .27s .16s ease-in, visibility 0s .16s; }
 }
@@ -493,7 +484,7 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 .themen a:hover { color: #20583c; }
 .themen [aria-selected="true"], .muster:has(#ampel:target) .themen a:not([role]):last-child,
 .muster:not(:has(#ampel:target)) .themen a:not([role]):first-child { color: var(--text); border-color: #28694e; }
-.themen a:focus-visible, .produkt a:focus-visible { outline: 3px solid #28694e; outline-offset: 3px; }
+.themen a:focus-visible { outline: 3px solid #28694e; outline-offset: 3px; }
 .inhalte, .medien { display: grid; min-width: 0; }
 .inhalte > *, .medien > * { grid-area: 1/1; min-width: 0; }
 /* Beide Themen teilen sich dieselbe Gerätezeile. Die Bildlegende belegt nur die zweite Zeile. */
@@ -505,8 +496,8 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 .medien .produkt { display: grid; grid-row: 1/3; grid-template-rows: subgrid; }
 .medien .produkt small { margin-top: 10px; }
 .medien .mobiltelefon { width: var(--telefon); }
-.medien :is(.webfenster, .erw) { width: var(--browser); max-width: none; margin: 0; }
-.medien :is(.fenster, .erw) { aspect-ratio: 100 / 73; background: white; }
+.medien :is(.webfenster, .browserrahmen) { width: var(--browser); max-width: none; margin: 0; }
+.medien :is(.fenster, .browserrahmen) { aspect-ratio: 100 / 73; background: white; }
 @media (max-width: 900px) {
   .medien { --telefon: min(156px, 32svh, 46vw); }
   .medien :is(.hilfebild, .bilder) { align-items: start; }
@@ -637,21 +628,61 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 
 /* Nur der Hinweis im Einstieg wechselt nach 28 Tagen. */
 [data-aktion][hidden], [data-standard][hidden] { display: none; }
-.auftakt strong {
-  display: inline-flex; align-items: center; gap: 12px; margin-bottom: 18px;
-  color: #176745; font-size: 13px; letter-spacing: .085em;
+.auftakt {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  width: min(var(--breite), 100% - 2 * var(--rand)); margin-inline: auto;
+  padding: clamp(24px, 2.5vw, 36px) clamp(24px, 3.2vw, 48px) 20px;
+  gap: 22px 5%; border-radius: 22px;
+  background: var(--text); color: #fff;
 }
-.auftakt strong span, .chat-beta {
+.ausgabe { font-size: 13px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: #98e3b9; }
+.auftakt h2 {
+  margin: 6px 0 10px; font-size: clamp(34px, 3.5vw, 48px); font-weight: 670;
+  letter-spacing: -.045em; line-height: 1.12; text-wrap: balance;
+}
+.auftakt h2 span { font-size: .85em; }
+.auftakt p { max-width: 62ch; font-size: clamp(16px, 1.3vw, 18px); color: #e2e8ee; line-height: 1.55; }
+.chat-beta {
   padding: 4px 9px; border-radius: 20px; font-size: 12px; font-weight: 650;
-  letter-spacing: normal; color: #185c41; background: #e2f5e9;
+  display: inline-block; vertical-align: middle; letter-spacing: normal; color: white; background: #166845;
+}
+.auftakt .chat-beta { background: #e2f5e9; color: #185c41; vertical-align: 1px; line-height: 1.2; padding: 3px 8px; }
+.release-links { display: grid; gap: 10px; }
+.release-links .knopf {
+  justify-content: space-between; gap: 18px; line-height: 1.3;
+  color: #fff; border: 1px solid #8797a6;
+}
+.release-links .knopf:hover { background: #30455d; }
+.release-links .knopf:first-child { color: #113d2c; background: #a7efc6; border-color: transparent; }
+.release-links .knopf:first-child:hover { background: #c6f7db; }
+.release-links .knopf:focus-visible { outline-color: #fff; }
+.release-links span { font-size: 21px; line-height: 1; }
+.auftakt .play-status {
+  grid-column: 1/-1; max-width: none; padding: 16px 0 0 20px;
+  border-top: 1px solid #ffffff36; color: #d3dee6; font-size: 14px;
+}
+.play-status strong { color: #fff; font-weight: 600; }
+.play-status::before {
+  content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  margin: 0 12px 1px -20px; background: #ffcd78;
+}
+.dauerlink {
+  display: inline-flex; gap: 10px; align-items: center; padding-block: 10px;
+  margin-bottom: 18px; font-weight: 650; font-size: 14px; color: var(--grau);
 }
 .angebot > p { margin-bottom: 12px; }
-.auftakt a, .dauerlink {
-  display: inline-flex; gap: 10px; align-items: center; padding-block: 10px;
-  margin-bottom: 18px; font-weight: 650; color: #176745; font-size: 16px;
+.auftakt:not([hidden]) + .einfuehrung .angebot > p { margin-bottom: 26px; }
+@media (max-width: 900px) {
+  .auftakt { max-width: 620px; grid-template-columns: 1fr; gap: 18px; }
+  .release-links { grid-template-columns: 1fr 1fr; }
+  .release-links .knopf { font-size: 14px; padding-inline: 14px; gap: 6px; }
 }
-.auftakt a span { font-size: 21px; line-height: 1; }
-.dauerlink { font-size: 14px; color: var(--grau); }
+@media (max-width: 600px) {
+  .auftakt { padding: 20px; border-radius: 16px; }
+  .auftakt h2 { font-size: clamp(23px, 7vw, 35px); }
+  .auftakt p { font-size: 15px; }
+  .release-links { grid-template-columns: 1fr; }
+}
 .neuheiten { border-top: 1px solid var(--linie); }
 .neuheiten h2 { margin: 8px 0 32px; }
 .app-einblicke {
@@ -665,7 +696,6 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 .app-einblicke article:first-child { background: #eaf6ef; }
 .app-einblicke h3 { font-size: clamp(19px, 1.65vw, 24px); margin: 0 0 12px; line-height: 1.3; letter-spacing: -.03em; }
 .app-einblicke p { color: var(--grau); margin: 0; font-size: 16px; line-height: 1.55; }
-.chat-beta { display: inline-block; vertical-align: middle; background: #166845; color: white; }
 .app-einblicke a { display: block; width: min(94%, 212px); align-self: end; justify-self: center; border-radius: 16px; cursor: zoom-in; }
 .app-einblicke img {
   display: block; width: 100%; height: auto; aspect-ratio: 9/16; object-fit: contain;
@@ -683,7 +713,6 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .app-einblicke h3 { overflow-wrap: anywhere; hyphens: auto; font-size: 18px; }
   .app-einblicke p { font-size: 14px; line-height: 1.45; }
   .app-einblicke a { width: 100%; align-self: center; border-radius: 8px; }
-  .auftakt strong { font-size: 12px; letter-spacing: .045em; gap: 8px; }
 }
 @media (max-width: 359px) {
   .app-einblicke article { grid-template-columns: minmax(0,1fr); }

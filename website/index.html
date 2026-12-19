@@ -28,7 +28,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="start.css?v=1.12.0">
-  <link rel="stylesheet" href="produkt.css?v=1.12.0">
+  <link rel="stylesheet" href="produkt.css?v=1.12.0-cf25e290">
   <script defer src="start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
@@ -58,16 +58,22 @@
     </div>
   </header>
   <main id="inhalt">
+    <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
+      <div>
+        <span class="ausgabe">Android <!-- version:app -->2.0.0<!-- /version:app --> · APK</span>
+        <h2 id="release-titel"><span aria-hidden="true">🎉</span> TagCheck 2.0 ist da!</h2>
+        <p>Entdecke das neue Design, die Chat-Betrugsprüfung mit Screenshot-Erkennung <span class="chat-beta">Beta</span> und den verbesserten Prüfverlauf.</p>
+      </div>
+      <div class="release-links">
+        <a class="knopf" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Android 2.0 herunterladen <span aria-hidden="true">↓</span></a>
+        <a class="knopf" href="#tagcheck-20">Alle Neuerungen entdecken <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="play-status"><strong>Google prüft unseren Antrag auf Produktionszugang.</strong> TagCheck ist noch nicht öffentlich im Google Play Store verfügbar.</p>
+    </section>
     <section class="einfuehrung">
       <div class="angebot">
-        <div class="auftakt" data-aktion data-release-start="2026-12-19" hidden>
-          <strong>✦ NEU: TAGCHECK 2.0 <span>Android</span></strong>
-        </div>
         <h1>Wie seriös ist<br>diese Anzeige?</h1>
         <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
-        <div class="auftakt" data-aktion hidden>
-          <a href="#tagcheck-20">Alle Neuerungen entdecken <span aria-hidden="true">→</span></a>
-        </div>
         <a class="dauerlink" data-standard href="#tagcheck-20">Was ist neu? <span aria-hidden="true">→</span></a>
         <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
@@ -289,15 +295,24 @@
           </div>
           <div class="produkt">
             <div class="bilder">
-              <a href="assets/produkt/screenshot-2-gruen.png" class="app beispiel1" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-2-gruen.png" alt="App-Beispiel vergrößern · 1"></span></span></span></a>
-              <a href="assets/produkt/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/1-gruen.png" alt="Browser-Beispiel vergrößern · 1"></a>
-              <a href="assets/produkt/screenshot-3-gelb.png" class="app beispiel2" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-3-gelb.png" alt="App-Beispiel vergrößern · 2"></span></span></span></a>
-              <a href="assets/produkt/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/2-gelb.png" alt="Browser-Beispiel vergrößern · 2"></a>
-              <a href="assets/produkt/screenshot-4-rot.png" class="app beispiel3" target="_blank" rel="noopener noreferrer"><span class="mobiltelefon"><span class="display"><span class="original"><img src="assets/produkt/screenshot-4-rot.png" alt="App-Beispiel vergrößern · 3"></span></span></span></a>
-              <a href="assets/produkt/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
-              <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span><img src="assets/produkt/3-rot.png" alt="Browser-Beispiel vergrößern · 3"></a>
+              <div class="mobiltelefon">
+                <div class="display"><div class="original">
+                  <div class="ansichten">
+                    <a href="assets/produkt/screenshot-2-gruen.png" class="app beispiel1" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/screenshot-2-gruen.png" alt="App-Beispiel vergrößern · 1"></a>
+                    <a href="assets/produkt/screenshot-3-gelb.png" class="app beispiel2" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/screenshot-3-gelb.png" alt="App-Beispiel vergrößern · 2"></a>
+                    <a href="assets/produkt/screenshot-4-rot.png" class="app beispiel3" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/screenshot-4-rot.png" alt="App-Beispiel vergrößern · 3"></a>
+                  </div>
+                </div></div>
+              </div>
+              <div class="browserrahmen">
+                <span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
+                <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span>
+                <div class="ansichten">
+                    <a href="assets/produkt/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/1-gruen.png" alt="Browser-Beispiel vergrößern · 1"></a>
+                    <a href="assets/produkt/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/2-gelb.png" alt="Browser-Beispiel vergrößern · 2"></a>
+                    <a href="assets/produkt/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/3-rot.png" alt="Browser-Beispiel vergrößern · 3"></a>
+                </div>
+              </div>
             </div>
             <small>Produktansichten · Zum Vergrößern antippen</small>
           </div>
