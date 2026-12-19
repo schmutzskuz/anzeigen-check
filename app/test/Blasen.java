@@ -120,26 +120,39 @@ final class Blasen {
             int radius = (int) Math.round(breite * .049);
             int x = b.links / 2, y = b.unten - radius;
             if (y < radius || b.unten >= hoehe || x <= radius) continue;
-            pixel.lesen(y, rgb);
-            int grund = rgb[0];
-            if (grau(grund) > 55) continue;
-            int treffer = 0;
-            for (int i = 0; i < 12; i++) {
-                double winkel = Math.PI * i / 6;
-                int dx = (int) Math.round(.78 * radius * Math.cos(winkel));
-                int dy = (int) Math.round(.78 * radius * Math.sin(winkel));
-                pixel.lesen(y + dy, rgb);
-                int p = rgb[x + dx];
-                int hell = grau(p);
-                if (hell >= 80 && hell <= 175 && Math.abs((p & 255) - (p >> 16 & 255)) < 22) treffer++;
+            // Bei einem Anschnitt an der Eingabeleiste endet die Blase
+            // etwas oberhalb des eigentlichen Kreisendes. Nur denselben
+            // strengen Ringtest versetzt wiederholen, keine Buchstaben löschen.
+            for (int delta = 0; delta <= radius/3; delta += Math.max(1,radius/8)) {
+                y = b.unten - radius + delta;
+                if (y + radius >= hoehe) break;
+                pixel.lesen(y, rgb);
+                int grund = rgb[0];
+                if (grau(grund) > 55) continue;
+                int treffer = 0;
+                for (int i = 0; i < 12; i++) {
+                    double winkel = Math.PI * i / 6;
+                    int dx = (int) Math.round(.78 * radius * Math.cos(winkel));
+                    int dy = (int) Math.round(.78 * radius * Math.sin(winkel));
+                    pixel.lesen(y + dy, rgb);
+                    int p = rgb[x + dx];
+                    int hell = grau(p);
+                    if (hell >= 80 && hell <= 175 && Math.abs((p & 255) - (p >> 16 & 255)) < 22) treffer++;
+                }
+                if (treffer < 10) continue;
+                int ecke = (int) (.88 * radius);
+                pixel.lesen(y - ecke, rgb);
+                if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
+                pixel.lesen(y + ecke, rgb);
+                if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
+                // Auch neben dem Ring prüfen. Bei einem angeschnittenen
+                // Rechteck können alle vier Ecken im Hintergrund liegen.
+                int seitlich = (int) Math.round(.91 * radius);
+                pixel.lesen(y - (int) Math.round(.65 * radius), rgb);
+                if (grau(rgb[x - seitlich]) > 55 || grau(rgb[x + seitlich]) > 55) continue;
+                maske.fuellen(x - radius, y - radius, x + radius, b.unten, grund);
+                break;
             }
-            if (treffer < 10) continue;
-            int ecke = (int) (.88 * radius);
-            pixel.lesen(y - ecke, rgb);
-            if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
-            pixel.lesen(y + ecke, rgb);
-            if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
-            maske.fuellen(x - radius, y - radius, x + radius, b.unten, grund);
         }
     }
 

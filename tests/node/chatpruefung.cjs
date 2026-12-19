@@ -72,6 +72,64 @@ fall('Kreditkartennummer', 'Kannst du mir deine Kreditkartennummer senden?', 'Ho
 fall('Wechsel zur E-Mail', 'Bitte schick mir deine E-Mail für die Bezahlung.', 'Vorsicht', 'Kontakt');
 fall('Getrennte Verneinung', 'Zahl per PayPal Freunde, nicht über die Plattform.', 'Vorsicht', 'Freunde');
 fall('Verneinung ohne Linkbezug', 'Ich kann nicht kommen, hier https://myhermes.fake.invalid', 'Hoch', 'Phishing');
+const zahlungen = [
+  ['Nachsatz verneint PayPal','Nur Banküberweisung, kein PayPal.', 'Vorsicht','Bank'],
+  ['Begründung zur Überweisung','Ich akzeptiere nur Überweisung, da ich kein PayPal habe.', 'Vorsicht','Bank'],
+  ['Zahlungswunsch vor Versand','Bitte per Überweisung.\nVersand ist möglich.', 'Vorsicht','Bank'],
+  ['Aktive Ablehnung','Ich akzeptiere Sicher bezahlen nicht.', 'Vorsicht','Schutz'],
+  ['Kein Angebot mit Schutz','Ich biete keinen Käuferschutz an.', 'Vorsicht','Schutz'],
+  ['Doppelte Verneinung','Ich akzeptiere keine Zahlung ohne Käuferschutz.', 'Neutral'],
+  ['Nur mit Schutz','Versand ohne Käuferschutz akzeptiere ich nicht.', 'Neutral'],
+  ['Weitere Möglichkeit','Ich akzeptiere nur Überweisung, PayPal geht auch.', 'Neutral'],
+  ['Zahlende Person','Ich kann nur per Banküberweisung zahlen, kein PayPal.', 'Neutral'],
+  ['Versand mit Bedingung','Versand nur gegen Banküberweisung.', 'Vorsicht','Bank'],
+  ['Exklusiv mit Nachsatz','Ich akzeptiere ausschließlich Banküberweisung, andere Zahlungsarten kommen nicht infrage.', 'Vorsicht','Bank'],
+  ['Überweisung vor Versand','Für den Versand musst du per Banküberweisung im Voraus zahlen.', 'Vorsicht','Vorkasse'],
+  ['Auf zwei Beiträge verteilt','Versand ist machbar.\nBitte per Überweisung.', 'Vorsicht','Bank'],
+  ['Alternative ausdrücklich abgelehnt','Ich lehne Sicher bezahlen ab.', 'Vorsicht','Schutz'],
+  ['Käuferschutz ausgeschlossen','Käuferschutz ist ausgeschlossen.', 'Vorsicht','Schutz'],
+  ['Ohne Schutz bei Versand','Bei Versand kein Käuferschutz.', 'Vorsicht','Schutz'],
+  ['Versand und Bank ohne Schutz','Versand nur per Überweisung ohne Käuferschutz.', 'Vorsicht','Bank'],
+  ['Druck und Bank','Nur Überweisung. Überweise sofort!', 'Hoch','Druck','Bank'],
+  ['Angeblicher Beleg mit Versand','Zahlungsbestätigung folgt. Schicke das Paket.', 'Vorsicht','Beleg'],
+  ['Bank und Phishing','Nur Banküberweisung. https://paypal.fake.invalid', 'Hoch','Phishing','Bank'],
+  ['PayPal ohne Schutz','Bitte per PayPal Freunde ohne Käuferschutz.', 'Vorsicht','Freunde'],
+  ['Explizite Verneinung','Ich werde per Überweisung nicht bezahlen.', 'Neutral'],
+  ['Überweisung abgelehnt','Per Überweisung zahle ich aber nicht. Meine IBAN bleibt privat.', 'Neutral'],
+  ['Keine Zahlungsforderung','Ich habe kein PayPal.', 'Neutral'],
+  ['Schutz angeboten','Ich akzeptiere Sicher bezahlen und PayPal Waren und Dienstleistungen.', 'Neutral'],
+  ['Gleichwertige Alternative','Versand gegen Überweisung oder mit Käuferschutz.', 'Neutral'],
+  ['Verneinte Einschränkung','Ich akzeptiere nicht nur Banküberweisung.', 'Neutral'],
+  ['Ablehnung verneint','Ich lehne Käuferschutz nicht ab.', 'Neutral'],
+  ['Warnung','Bitte niemals ohne Käuferschutz überweisen.', 'Neutral'],
+  ['Käufer lehnt ohne Schutz ab','Ich zahle nicht ohne Käuferschutz.', 'Neutral'],
+  ['Plattform nicht eingerichtet','Sicher bezahlen ist nicht eingerichtet.', 'Neutral'],
+  ['Unklare Antwort','Das habe ich nicht eingerichtet.', 'Neutral'],
+  ['Nur Plattformereignis','Anfrage abgelehnt. Dein Preisvorschlag wurde abgelehnt.', 'Neutral'],
+  ['Abholung vor Ort','Nur Abholung, Barzahlung bei Übergabe.', 'Neutral'],
+  ['Nach Erhalt','Nur Banküberweisung nach Erhalt.', 'Neutral'],
+  ['Frage','Akzeptierst du nur Banküberweisung?', 'Neutral'],
+  ['Keine Forderung des Zahlenden','Ich kann nur per Überweisung zahlen.', 'Neutral'],
+  ['Zitat','Der Verkäufer schrieb: „Nur Banküberweisung.“', 'Neutral'],
+  ['Indirekte Rede','Sie meinte: Nur Überweisung.', 'Neutral'],
+  ['Wörtliches Zitat','„Nur Überweisung“', 'Neutral'],
+  ['Schutzbedingung','Kein Kauf ohne Käuferschutz.', 'Neutral'],
+  ['Nicht ausgeschlossen','Käuferschutz ist nicht ausgeschlossen.', 'Neutral'],
+  ['Nachfrage mit Schutz','Bei Versand bitte Überweisung mit Käuferschutz.', 'Neutral']
+];
+for (const [name,text,stufe,...ids] of zahlungen) {
+  const erg = scan(text);
+  pruefe(name, erg.stufe === stufe && erg.gruende.length===ids.length && ids.every(id=>erg.gruende.includes(id)));
+  for (const id of erg.gruende) gruende.add(id);
+}
+pruefe('Fehlende Einrichtung gibt Klärungshinweis',scan('Sicher bezahlen ist nicht eingerichtet.').hinweise?.includes('ZahlungOffen'));
+pruefe('Vorschlag mit knapper Antwort',scan('Wir können die Kauffunktion nutzen.\nHabe ich nicht eingerichtet.').hinweise?.includes('ZahlungOffen'));
+pruefe('Keine Behauptung aus isolierter Antwort',!scan('Das ist nicht eingerichtet.').hinweise);
+pruefe('Unklare Sprecher verbinden keine Bedingungen',scan('Versand möglich.\nBitte per Überweisung.',[{von:'offen'},{von:'offen'}]).stufe==='Neutral');
+pruefe('Verschiedene Rollen verbinden keine Bedingungen',scan('Versand möglich.\nBitte per Überweisung.',[{von:'ich'},{von:'andere'}]).stufe==='Neutral');
+pruefe('Ungewisser OCR-Text wird geprüft',scan('Nur Überweisung.',[{von:'ich',unsicher:true}]).hinweise?.includes('Zuordnung') && scan('Nur Überweisung.',[{von:'ich',unsicher:true}]).stufe==='Vorsicht');
+pruefe('Kein Rot durch doppelte Bedingung',scan('Nur Banküberweisung. Versand nur gegen Vorkasse. Kein Käuferschutz.').gruende.length===1);
+
 const harmlos = [
   'Öffne niemals https://myhermes.fake.invalid', 'Klick nicht auf https://dhl.fake.invalid',
   'Ich zahle die Versicherung beim Kurier selbst.',

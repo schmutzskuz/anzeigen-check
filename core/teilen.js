@@ -82,7 +82,7 @@
 
   const CHAT_STUFEN = new Set(['Neutral', 'Vorsicht', 'Hoch']);
   const CHAT_SIGNALE = new Set(['Phishing', 'Daten', 'Freigabe', 'Kurier', 'Rueckzahlung', 'Zahlungslink',
-    'Beleg', 'Freunde', 'Vorkasse', 'Druck', 'Kontakt', 'Kurzlink']);
+    'Beleg', 'Freunde', 'Vorkasse', 'Bank', 'Schutz', 'Druck', 'Kontakt', 'Kurzlink']);
 
   function chat(ergebnis) {
     const { stufe, gruende } = ergebnis ?? {};

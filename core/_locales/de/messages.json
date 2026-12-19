@@ -215,8 +215,26 @@
   "chatLeer": {
     "message": "Bitte füge zuerst eine Nachricht ein."
   },
+  "teilenChatBank": {
+    "message": "Überweisung als Zahlungsbedingung"
+  },
+  "teilenChatSchutz": {
+    "message": "Käuferschutz ausdrücklich ausgeschlossen"
+  },
+  "chatBank": {
+    "message": "Für den Kauf scheint eine Überweisung verlangt zu werden. Kläre vor dem Versand den Käuferschutz oder zahle bei Abholung."
+  },
+  "chatSchutz": {
+    "message": "Eine geschützte Zahlung wird offenbar abgelehnt. Bestehe beim Versand auf Käuferschutz oder zahle bei der Übergabe."
+  },
+  "chatZahlungOffen": {
+    "message": "Ob eine geschützte Zahlung möglich ist, bleibt offen. Kläre die Zahlungsart vor dem Kauf. Überweise bei Versand kein Geld vorab ohne Käuferschutz."
+  },
+  "chatZuordnung": {
+    "message": "Text oder Absender sind teilweise unbestätigt. Auch eigene Beiträge können in die Prüfung eingeflossen sein. Vergleiche die Angaben mit dem Original."
+  },
   "chatNeutral": {
-    "message": "Keine typischen Warnsignale erkannt"
+    "message": "Keine eindeutigen Warnsignale erkannt"
   },
   "chatVorsicht": {
     "message": "Vorsicht – auffällige Nachricht"
@@ -225,7 +243,7 @@
     "message": "Hohes Betrugsrisiko"
   },
   "chatGrenzen": {
-    "message": "Automatische Einschätzung – kein Beweis und keine Garantie für Sicherheit. Prüfe Zahlungen immer direkt in der offiziellen App oder bei deiner Bank."
+    "message": "Die automatische Prüfung kann Betrugsversuche übersehen. Sie ist kein Beweis und keine Garantie für Sicherheit. Prüfe Zahlungen immer direkt in der offiziellen App oder bei deiner Bank."
   },
   "chatPhishing": {
     "message": "Ein Link wirkt nachgemacht oder verschleiert sein Ziel. Öffne ihn nicht. Rufe den Dienst selbst auf."

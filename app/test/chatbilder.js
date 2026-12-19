@@ -101,19 +101,42 @@
       const treffer = ganz.find(v => selbeBlase(b,v) && v.oben <= b.oben + .006 && v.unten >= b.unten - .006 &&
         (Math.abs(v.oben-b.oben) < .006 || Math.abs(v.unten-b.unten) < .006) &&
         z.oben >= v.oben && z.oben + z.hoehe <= v.unten);
-      if (treffer) z.blase = treffer;
+      if (treffer) {
+        z.blase = treffer;
+        continue;
+      }
+      // Bei längeren Blasen können beide Kacheln angeschnitten sein.
+      // Zwei gegenüberliegende Innenkanten mit gemeinsamer Überlappung
+      // belegen zusammen beide Außenkanten. Echte Bildränder zählen nie.
+      if (!b.untenOffen || b.obenOffen || b.oben <= 0) continue;
+      const ende = zeilen.find(v => v.blase?.innen && v.blase.sicherheit === 85 &&
+        v.blase.obenOffen && !v.blase.untenOffen && selbeBlase(b,v.blase) &&
+        b.oben < v.blase.oben && b.unten < v.blase.unten && v.blase.unten < z.bildhoehe &&
+        b.unten-v.blase.oben > .10)?.blase;
+      if (!ende) continue;
+      const verbunden = {...b, unten:ende.unten, sicherheit:100, innen:false, untenOffen:false};
+      for (const v of zeilen) {
+        const a = v.blase;
+        if (a?.innen && selbeBlase(b,a) && (a.oben === b.oben && a.unten === b.unten ||
+            a.oben === ende.oben && a.unten === ende.unten)) v.blase = verbunden;
+      }
     }
   }
 
   // Karten sind breite, zusammenhängende Flächen. Text allein kann sie
   // nicht belegen. Eine echte Blase oder ein fremder Link unterbricht die Zuordnung.
   function systemkarten(zeilen) {
-    const automatisch = /^(?:(?:mo|di|mi|do|fr|sa|so)\.?\s*)?(?:\d{1,2}\.\d{1,2}\.\d{2,4}\s*[+•·».-]?\s*)?automatische nachricht$/i;
+    const automatisch = /^(?:(?:mo|di|mi|do|fr|sa|so)\.?\s*)?(?:\d{1,2}\.\d{1,2}\.\d{2,4}\s*[+•·».-]{0,3}\s*)?automatische nachricht$/i;
     const rand = /^(?:[(\[|<«]\s*[>»)\]|]|[A-Z]{1,2}\s*[>»])$/u;
     const innen = (k,z) => z && !z.blase && !z.system && z.karte &&
       Math.min(k.unten,z.karte.unten) > Math.max(k.oben,z.karte.oben);
     for (let i=0; i<zeilen.length; i++) {
       const start = zeilen[i], k = start.karte;
+      if (!start.blase && !start.system && start.links > .25 && start.rechts > .75 &&
+          /\d{1,2}\.\d{1,2}\.\d{2,4}/.test(start.text) && automatisch.test(start.text.trim())) {
+        start.system = 'meta';
+        continue;
+      }
       if (!k || k.taste || start.blase || start.system || (start.links > .21 && !rand.test(start.text.trim()))) continue;
       let j = i + 1;
       while (j < i+40 && innen(k,zeilen[j]) && zeilen[j].oben - start.oben < 1.55 &&
@@ -154,6 +177,56 @@
         zeilen[n].gruppe = i;
       }
       i = j-1;
+    }
+  }
+
+  // Die festen Leisten liegen außerhalb des scrollbaren Gesprächs.
+  // Auch eine Zeile mit demselben Text in einer Blase bleibt ein Beitrag.
+  function bildschirm(zeilen) {
+    const h = zeilen[0]?.bildhoehe;
+    if (!Number.isFinite(h) || h < 1.15) return;
+    const oben = zeilen.filter(z => !z.blase && !z.system && z.karte?.oben === 0 &&
+      z.karte.unten >= .21 && z.karte.unten < .73 && z.oben < .32 && !fremdziel(z.text));
+    const status = oben.filter(z => z.oben < .145);
+    const titel = oben.filter(z => z.oben >= .145 && z.rechts > .24);
+    const eingabe = zeilen.find(z => !z.blase && !z.system && z.karte && !z.karte.taste &&
+      z.karte.oben > h-.39 && z.karte.unten > h-.21 && z.karte.unten-z.karte.oben < .235 &&
+      z.links < .32 && z.rechts < .7 && /^[^\p{L}\d]{0,8}(?:nachricht|message|nachricht schreiben)[^\p{L}\d]{0,6}$/iu.test(z.text.trim()));
+    const werbung = zeilen.some(z => z.system === 'ocrBanner');
+    const kopf = status.length && titel.length && (eingabe || werbung);
+    if (kopf) {
+      for (const z of oben) {
+        z.system = 'meta';
+        z.kopf = true;
+      }
+    }
+    if (!eingabe || !(kopf || werbung || zeilen.some(z => z.blase))) return;
+    eingabe.system = 'meta';
+    eingabe.eingabe = true;
+    const rand = eingabe.karte.oben;
+    for (const z of zeilen) {
+      if (z.blase || z.system || fremdziel(z.text)) continue;
+      const symbol = z.text.trim().length <= 4 && (z.unsicher || !/[\p{L}\d]/u.test(z.text));
+      if (symbol && (z.links > .78 || z.rechts < .18) && z.oben >= rand && z.oben < eingabe.karte.unten) {
+        z.system = 'fragment';
+      }
+      // Am unteren Rand bleibt gelegentlich nur ein Stück des Avatars
+      // zwischen automatischer Fußzeile und Eingabefeld übrig.
+      if (symbol && !z.karte && z.oben > rand-.065 && z.oben < rand && z.hoehe < .055 &&
+          z.links < .18 && z.rechts < .65 && zeilen.some(v => v.system === 'ocrAblehnung' &&
+            v.oben < z.oben && z.oben-v.oben < .15)) z.system = 'fragment';
+    }
+    // Nur ein abgeschnittener Kartenkopf direkt an der festen Eingabe.
+    // Andere Betragstexte und unvollständige Beiträge bleiben bearbeitbar.
+    const rest = zeilen.filter(z => !z.system && !z.blase && z.karte && !z.karte.taste &&
+      z.karte.unten <= rand && rand-z.karte.unten < .06 && z.karte.oben > rand-.38);
+    if (rest.length >= 1 && rest.length <= 2 && rest.every(z => z.links < .20) &&
+        /^[^\p{L}\d]{0,4}bezahlung angefragt(?:\s+\d{1,6}[.,]\d\d\s*€)?$/iu.test(rest.map(z=>z.text.trim()).join(' '))) {
+      for (const z of rest) {
+        z.system = 'ocrZahlung';
+        z.gruppe = zeilen.indexOf(rest[0]);
+        z.anschnitt = true;
+      }
     }
   }
 
@@ -223,7 +296,10 @@
       .sort((a, b) => a.oben - b.oben || a.links - b.links));
     kacheln(sortiert);
     systemkarten(sortiert);
+    bildschirm(sortiert);
     const meta = oberflaeche(sortiert);
+    const eingabe = sortiert.find(z => z.eingabe)?.karte.oben;
+    const kopf = sortiert.find(z => z.kopf)?.karte.unten;
     let letzte, beitrag, beitragsBlase;
     for (const [i, z] of sortiert.entries()) {
       const text = z.text.trim(), b = z.blase;
@@ -261,9 +337,13 @@
         vor.unten = Math.max(vor.unten, z.oben + z.hoehe);
         if (!ausgeblendet && vor.von !== rolle) vor.von = 'offen';
       } else {
-        liste.push({ bild, text, gruppe:z.gruppe, seite, von: ausgeblendet ? null : rolle, textUnsicher, betrag, system, grenze: z.grenze,
+        liste.push({ bild, text, gruppe:z.gruppe, anschnitt:z.anschnitt, bildhoehe:z.bildhoehe,
+          randOben:b && (b.oben === 0 || Math.abs(b.oben-kopf)<.012),
+          randUnten:b && (b.unten >= z.bildhoehe-.006 || Math.abs(b.unten-eingabe)<.035),
+          links:b?.links, rechts:b?.rechts, seite, von: ausgeblendet ? null : rolle, textUnsicher, betrag, system, grenze: z.grenze,
           oben:z.oben, unten:z.oben + z.hoehe, meta: ausgeblendet, ausgeblendet });
       }
+      if (system === 'meta' && beitrag && z.oben-beitrag.unten < .10 && /^\d{1,2}:\d{2}/.test(text)) beitrag.zeit = text;
       if (!ausgeblendet) {
         beitrag = fortsetzung ? vor : liste.at(-1);
         beitragsBlase = b;
@@ -302,23 +382,74 @@
     return !e.meta && !e.ausgeblendet && (e.von !== 'ich' || (!e.manuell && (!bestaetigt || text || doppelt)));
   }
 
-  // Nur eindeutige längere Folgen am Bildwechsel ausblenden. Die Originalzeilen
-  // bleiben bis zum Verwerfen oder Analysieren im Speicher und sind wiederherstellbar.
+  // Keine Texte oder Rollen in Ergebnis und Teilen übernehmen. Jede Zeile
+  // behält die Grenzen ihrer Nachricht, auch nach einer manuellen Korrektur.
+  function kontext(sichtbar, bestaetigt) {
+    return sichtbar.flatMap((e,i) => {
+      const auslassen = !analysierbar(e,bestaetigt);
+      const vor = sichtbar[i-1];
+      const antwort = vor?.von === 'ich' && e.von === 'andere' && !vor.textUnsicher &&
+        !e.textUnsicher && AC.chatpruefung.schutzAngebot(vor.text);
+      return (auslassen ? ['>'] : e.text.trim().split(/[\r\n]+/)).map((_,j) => ({
+        von:e.von, auslassen, unsicher:!!(e.textUnsicher || e.doppelt), antwort:!!antwort && j===0
+      }));
+    });
+  }
+
+  function alsMetadaten(e) {
+    e.system = 'meta';
+    e.gruppe = undefined;
+    e.von = null;
+    e.meta = e.ausgeblendet = true;
+  }
+
+  // Die Auswahlreihenfolge bleibt maßgeblich. Nur die Naht vergleichen,
+  // niemals gleiche Formulierungen im gesamten Gespräch entfernen.
   function anfuegen(liste, seite) {
+    const davor = liste.filter(e => e.bild === liste.at(-1)?.bild);
+    for (const e of seite) {
+      if (e.system === 'ocrBanner' && liste.some(v => v.system === e.system)) alsMetadaten(e);
+      if (e.system === 'ocrZahlung' && !e.anschnitt) {
+        const teil = davor.find(v => v.anschnitt && v.system === 'ocrZahlung');
+        const summe = teil?.text.match(/\d+[.,]\d\d\s*€/);
+        if (summe && e.text.replace(/\s/g,'').includes(summe[0].replace(/\s/g,'')) &&
+            e.oben < .85 && !davor.some(v => !v.meta && v.oben > teil.oben)) alsMetadaten(teil);
+      }
+    }
     const neu = seite.filter(e => !e.meta);
-    const gleich = (a, b) => a.text === b.text && a.seite === b.seite && a.von === b.von && !a.geaendert && !pruefbedarf(a).text && !pruefbedarf(b).text;
-    const vorher = liste.filter(e => !e.meta && !e.ausgeblendet && e.bild === liste.at(-1)?.bild);
+    const vorher = davor.filter(e => !e.meta && !e.ausgeblendet);
+    const gleich = (a,b) => a.text === b.text && a.seite === b.seite && a.von === b.von &&
+      !a.geaendert && !pruefbedarf(a).text && !pruefbedarf(b).text &&
+      (!a.zeit || !b.zeit || a.zeit === b.zeit);
     for (let n = Math.min(vorher.length, neu.length); n > 0; n--) {
-      const folge = neu.slice(0, n);
-      if (!folge.every((e, i) => gleich(vorher[vorher.length - n + i], e))) continue;
-      const eindeutig = n >= 2 && folge.every(e => e.text.length >= 8) &&
-        new Set(folge.map(e => e.text)).size === n && folge.reduce((s, e) => s + e.text.length, 0) >= 48 &&
+      const folge = neu.slice(0,n), alt = vorher.slice(-n);
+      if (!folge.every((e,i) => gleich(alt[i],e))) continue;
+      const versatz = alt[0].oben - folge[0].oben;
+      const passend = folge.every((e,i) => Math.abs(alt[i].oben-e.oben-versatz) < .035 &&
+        (!Number.isFinite(e.links) || (Math.abs(e.links-alt[i].links) < .025 && Math.abs(e.rechts-alt[i].rechts) < .025)));
+      const einzeln = n === 1 && versatz > .12 && alt[0].zeit && alt[0].zeit === folge[0].zeit &&
+        alt[0].oben > alt[0].bildhoehe * .52 && folge[0].oben < folge[0].bildhoehe * .46 &&
+        folge[0].von !== 'offen' && folge[0].text.length >= 32;
+      const eindeutig = passend && (einzeln || (n >= 2 && folge.every(e => e.text.length >= 8) &&
+        new Set(folge.map(e => e.text)).size === n && folge.reduce((s,e) => s+e.text.length,0) >= 48)) &&
         folge.every(e => vorher.filter(v => v.text === e.text).length === 1 && neu.filter(v => v.text === e.text).length === 1);
       for (const e of folge) {
         e.doppelt = true;
-        e.ausgeblendet = eindeutig;
+        e.ausgeblendet = !!eindeutig;
       }
       break;
+    }
+    // Nur ein nachweislich angeschnittener Rand mit langer, exakter
+    // Teilfolge wird durch die vollständige Blase ersetzt. Manuelle
+    // Korrekturen und zweifelhafte Wortübergänge bleiben unangetastet.
+    const a = vorher.at(-1), b = neu[0];
+    if (a && b && !a.geaendert && !b.doppelt && a.seite === b.seite &&
+        Math.abs(a.links-b.links) < .02 && Math.abs(a.rechts-b.rechts) < .02 &&
+        !a.textUnsicher && !b.textUnsicher && (!a.zeit || !b.zeit || a.zeit === b.zeit)) {
+      if (a.randUnten && !b.randOben && b.von !== 'offen' && a.text.length >= 24 &&
+          b.text.startsWith(a.text+' ')) a.doppelt = a.ausgeblendet = true;
+      if (b.randOben && !a.randUnten && a.von !== 'offen' && b.text.length >= 24 &&
+          a.text.endsWith(' '+b.text)) b.doppelt = b.ausgeblendet = true;
     }
     liste.push(...seite);
   }
@@ -421,10 +552,10 @@
         box.querySelector('[role=status]')?.focus();
         return;
       }
-      // Bestehende Prüfung einschließlich Kurzfassung und sicherem Teilen verwenden.
+      const rollen = kontext(sichtbar,bestaetigt);
       leere();
-      chat.feld.value = text;
-      starten.click();
+      box.hidden = true;
+      chat.analysiere(text,rollen);
     }
 
     function icon(name) {
@@ -765,8 +896,21 @@
         }
         if (wert?.zuViele) meldung = 'ocrZuViele';
         else if (wert?.seiten?.length) {
-          const seiten = wert.seiten.map((daten,i) => nachrichten(daten,bild+i+1)
-            .map(e => ({...e,id:wert.originale?.[i]})));
+          const vorhanden = new Set(liste.map(e => e.id).filter(Boolean));
+          const seiten = [];
+          for (const [i,daten] of wert.seiten.entries()) {
+            const id = wert.originale?.[i];
+            if (vorhanden.has(daten[0]?.wieBild)) {
+              if (id) nativ.entfernen({id}).catch(() => {});
+              continue;
+            }
+            if (id) vorhanden.add(id);
+            seiten.push(nachrichten(daten,bild+seiten.length+1).map(e => ({...e,id})));
+          }
+          if (!seiten.length) {
+            meldung = 'ocrSchonDa';
+            return;
+          }
           const alle = liste.concat(...seiten);
           if (alle.length > 800 || alle.reduce((n, e) => n + e.text.length, 0) > 48000) {
             meldung = 'ocrVoll';
@@ -790,6 +934,15 @@
       const daten = await nativ.bereit().catch(() => null);
       if (stand !== lauf || !(daten?.anzahl || daten?.zuViele)) return;
       lauf++;
+      // Eine neue Android-Freigabe beginnt einen eigenen Import. Nur
+      // „Weitere Bilder“ ergänzt die aktuelle Unterhaltung.
+      schliesse();
+      for (const id of new Set(liste.map(e=>e.id))) if (id) nativ.entfernen({id}).catch(() => {});
+      liste.length = 0;
+      bild = 0;
+      sprung = {};
+      bestaetigt = false;
+      adressen.replaceChildren();
       oeffnen();
       chat.zuruecksetzen();
       box.hidden = false;
@@ -797,7 +950,6 @@
       arbeitet = false;
       geteilt = !daten.zuViele;
       // Die native Brücke hat überzählige Bildadressen bereits verworfen.
-      // Frühere Vergleichsbilder der offenen Unterhaltung bleiben verfügbar.
       meldung = daten.zuViele ? 'ocrZuViele' : '';
       zeichne();
     }
@@ -814,5 +966,5 @@
     window.addEventListener('pagehide', leere);
     return { start, leere, zurueck, vorschau };
   }
-  AC.chatbilder = { linkPruefung, erzeuge, nachrichten, anfuegen, analysierbar, pruefbedarf };
+  AC.chatbilder = { kontext, linkPruefung, erzeuge, nachrichten, anfuegen, analysierbar, pruefbedarf };
 })();

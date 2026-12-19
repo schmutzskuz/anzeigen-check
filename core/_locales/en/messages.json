@@ -215,8 +215,26 @@
   "chatLeer": {
     "message": "Please paste a message first."
   },
+  "teilenChatBank": {
+    "message": "Bank transfer required"
+  },
+  "teilenChatSchutz": {
+    "message": "Buyer protection explicitly excluded"
+  },
+  "chatBank": {
+    "message": "A bank transfer appears to be required. Arrange buyer protection before shipping or pay on collection."
+  },
+  "chatSchutz": {
+    "message": "A protected payment appears to have been refused. Insist on buyer protection for shipping or pay on collection."
+  },
+  "chatZahlungOffen": {
+    "message": "It is unclear whether a protected payment is available. Agree on a payment method before buying. Avoid paying in advance by bank transfer without buyer protection."
+  },
+  "chatZuordnung": {
+    "message": "Some text or senders are unconfirmed. Your own messages may be included. Compare the details with the original."
+  },
   "chatNeutral": {
-    "message": "No common warning signs detected"
+    "message": "No clear warning signs detected"
   },
   "chatVorsicht": {
     "message": "Caution – suspicious message"
@@ -225,7 +243,7 @@
     "message": "High risk of fraud"
   },
   "chatGrenzen": {
-    "message": "An automated assessment cannot prove fraud or guarantee safety. Always check payments directly in the official app or with your bank."
+    "message": "Automated checks can miss fraud and cannot guarantee safety. Always check payments directly in the official app or with your bank."
   },
   "chatPhishing": {
     "message": "A link looks fake or hides its destination. Do not open it. Go directly to the official website or app."

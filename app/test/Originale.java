@@ -16,6 +16,7 @@ import java.util.Map;
 final class Originale {
     private static final int LIMIT = 14_000_000;
     private final Map<Integer, Bitmap> bilder = new HashMap<>();
+    private final Map<Integer, byte[]> vergleiche = new HashMap<>();
     private int nummer;
     private AlertDialog offen;
 
@@ -43,10 +44,22 @@ final class Originale {
         new Canvas(ziel).drawBitmap(teil, null, r, new Paint(Paint.FILTER_BITMAP_FLAG));
     }
 
-    synchronized void entferne(int id) { bilder.remove(id); }
+    synchronized int vergleiche(int id, byte[] wert) {
+        for (Map.Entry<Integer,byte[]> eintrag : vergleiche.entrySet()) {
+            if (java.util.Arrays.equals(eintrag.getValue(),wert)) return eintrag.getKey();
+        }
+        if (bilder.containsKey(id)) vergleiche.put(id,wert);
+        return 0;
+    }
+
+    synchronized void entferne(int id) {
+        bilder.remove(id);
+        vergleiche.remove(id);
+    }
 
     synchronized void leere() {
         bilder.clear();
+        vergleiche.clear();
         AlertDialog dialog = offen;
         if (dialog != null) dialog.dismiss();
     }

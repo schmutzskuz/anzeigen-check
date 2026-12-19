@@ -75,7 +75,9 @@ public final class ChatBildTest {
         Blasen.Blase b = blasen.zuordnung(l, o - oben, r, u - oben);
         Blasen.Blase k = blasen.karte((o + u) / 2 - oben);
         String karte = k == null ? "- 0 0" : k.farbe + " " + (oben + k.oben) + " " + (oben + k.unten);
-        return karte + " " + (b == null ? "-" : b.farbe + " " + b.sicherheit + " " + b.links + " " +
+        String grenzen = h + " " + (b != null && oben > 0 && b.oben == 0) + " " +
+            (b != null && unten < h && b.unten == unten-oben);
+        return grenzen + " " + karte + " " + (b == null ? "-" : b.farbe + " " + b.sicherheit + " " + b.links + " " +
             (oben + b.oben) + " " + b.rechts + " " + (oben + b.unten) + " " +
             blasen.innenSchnitt(b, oben > 0, unten < h));
     }
@@ -126,7 +128,39 @@ public final class ChatBildTest {
         Files.write(ort.resolve(name+".zugeordnet"),ergebnis);
     }
 
+    // Die Eingabeleiste schneidet die letzten Pixel einer grauen Blase
+    // und ihres Avatars ab. Ein eckiges Zeichen darf nicht maskiert werden.
+    static void eingaberand(int w, boolean kreis) {
+        BufferedImage bild = new BufferedImage(w, w, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.scale(w / 1080., w / 1080.);
+        g.setColor(new Color(0x0b0b0b));
+        g.fillRect(0,0,1080,1080);
+        g.setColor(new Color(0x202020));
+        g.fillRect(0,0,1080,320);
+        g.fillRoundRect(147,580,578,245,80,80);
+        g.fillRoundRect(43,835,994,154,40,40);
+        g.setColor(Color.GRAY);
+        if (kreis) g.fillOval(20,718,106,106);
+        else g.fillRect(20,718,106,106);
+        g.setColor(new Color(0x0b0b0b));
+        g.fillRect(0,808,1080,26);
+        g.dispose();
+        Blasen b = new Blasen(w,w,(y,rgb) -> bild.getRGB(0,y,w,1,rgb,0,w));
+        if (b.karte(w/5) == null || b.karte(w*85/100) == null) throw new AssertionError("Feste Leisten");
+        int[] masken = {0};
+        b.avatare((l,o,r,u,f) -> {
+            if (r >= w*.136 || u > w*.755 || o > w*.70) throw new AssertionError("Maske außerhalb des Avatars");
+            masken[0]++;
+        });
+        if (masken[0] != (kreis ? 1 : 0)) throw new AssertionError("Avatar am Rand " + w + " " + kreis);
+    }
+
     static void grenzen() {
+        for (int w : new int[]{720,1080,1440}) {
+            eingaberand(w,true);
+            eingaberand(w,false);
+        }
         // Echte Farbflächen, aber keine belastbare Zuordnung – auch bei gut lesbarem Text.
         BufferedImage bild = new BufferedImage(360, 360, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = bild.createGraphics();

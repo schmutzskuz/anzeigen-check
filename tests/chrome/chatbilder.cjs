@@ -1,6 +1,6 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'19' };
+window.testInfo = { version:'2.0.0', build:'20' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -41,7 +41,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   const check = async (name, exp) => pruefe(name, await q(exp));
   await click('zu-chat');
   await q(`window.scans=0; const scan=AnzeigenCheck.chatpruefung.pruefe;
-    AnzeigenCheck.chatpruefung.pruefe=t=>{scans++;return scan(t)};
+    AnzeigenCheck.chatpruefung.pruefe=(t,k)=>{scans++;return scan(t,k)};
     ocr.wahl={originale:[41,42],seiten:[[zeile('Guten Tag, ist der Artikel noch da?',0),zeile('Ich hole ihn morgen ab.',.2)],
       [zeile('Ich hole ihn morgen ab.',0),zeile('Kartendaten',.2)]]};true`);
   await importKlick('ocrWahl');
@@ -247,6 +247,30 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await check('Nur ein Scan, kein Link im Ergebnis und Vorschau gelöscht', "scans===4 && document.querySelector('#chat-ergebnis').dataset.risiko==='Hoch' && !document.querySelector('#chat').textContent.includes('fake.invalid') && !document.querySelector('.ocr-adressen') && !offenZaehler");
   pruefe('Keine Anfragen durch Linkvorschau, Korrektur und Scan',anfragen.length===0);
   await click('chat-neu');
+  await q(`ocr.entfernen=async ({id})=>{ocr.entfernt=id};
+    ocr.wahl={originale:[241],seiten:[[eingang('Wir können die Kauffunktion nutzen.',.4,true),eingang('Habe ich nicht eingerichtet.',.72)]]};true`);
+  await importKlick('ocrWahl');
+  await q("ocr.wahl={originale:[242],seiten:[ocr.wahl.seiten[0].map(z=>({...z,wieBild:241}))]};true");
+  await importKlick('ocrMehr');
+  await check('Gleiches Bild erneut ausgewählt, nur ein Duplikat freigegeben',
+    "ocr.entfernt===242 && document.querySelectorAll('.ocr-blase').length===2 && !!document.querySelector('[data-i18n=ocrSchonDa]')");
+  await aktion('.ocr-layout input');
+  await importKlick('ocrAnalyse');
+  await check('Bestätigter eigener Vorschlag erklärt Antwort ohne Warnung',
+    "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && !!document.querySelector('[data-i18n=chatZahlungOffen]')");
+  await foto(s,'zahlung-de');
+  await click('chat-neu');
+  await q("ocr.wahl={originale:[243],seiten:[[eingang('Vorheriger Dialog',.35)]]};true");
+  await importKlick('ocrWahl');
+  await q("ocr.anzahl=1;ocr.wahl={originale:[244],seiten:[[zeile('Nur Banküberweisung.',.35)]]};bildEingang();true");
+  await warte(160);
+  await importKlick('ocrLesen');
+  await check('Neue Freigabe ohne alte Vorschau oder Beiträge',
+    "ocr.entfernt===243 && document.querySelectorAll('.ocr-blase').length===1 && !document.querySelector('#chat-import').textContent.includes('Vorheriger Dialog')");
+  await importKlick('ocrAnalyse');
+  await check('Unklare Bankforderung bleibt sichtbar, keine Zuschreibung',
+    "document.querySelector('#chat-ergebnis').dataset.risiko==='Vorsicht' && !!document.querySelector('[data-i18n=chatBank]') && !!document.querySelector('[data-i18n=chatZuordnung]')");
+  await click('chat-neu');
   await q("window.__zurueck();true");
   await warte(120);
   await click('zu-chat');await warte(250);
@@ -299,7 +323,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await foto(s,'vorschau-en');
   await importKlick('ocrSicherheit');
   await check('Hinweis und Knopf sind separat zugänglich', "document.querySelectorAll('.ocr-details[open] .ocr-fund').length===2");
-  await q("const geprueft=AnzeigenCheck.chatpruefung.pruefe;AnzeigenCheck.chatpruefung.pruefe=t=>{window.ohneSystem=!/Bild anzeigen|private Daten|Vorsicht|Mehr erfahren/.test(t)&&t.includes('tomorrow');return geprueft(t)};true");
+  await q("const geprueft=AnzeigenCheck.chatpruefung.pruefe;AnzeigenCheck.chatpruefung.pruefe=(t,k)=>{window.ohneSystem=!/Bild anzeigen|private Daten|Vorsicht|Mehr erfahren/.test(t)&&t.includes('tomorrow');return geprueft(t,k)};true");
   await importKlick('ocrAnalyse');
   await check('Aufklappen nimmt Systemtext nicht in die Analyse auf', "window.ohneSystem");
   await check('Unauffälliger Chat', "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral'");

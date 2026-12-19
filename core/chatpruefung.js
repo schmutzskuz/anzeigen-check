@@ -113,7 +113,7 @@
   }
 
   function erfasse(s, signale) {
-    const zahlung = /\b(?:(?:be)?zahl(?:e|en|st|ung|ungen)?|ueberweis(?:e|en|ung|t)?|(?:schick|send)\w* (?:mir )?(?:das )?geld|pay|payment|transfer|send money)\b/.test(s);
+    const zahlung = /\b(?:(?:be)?zahl(?:e|en|st|ung|ungen)?|(?:bank|echtzeit)?ueberweis(?:e|en|ung|t)?|(?:schick|send)\w* (?:mir )?(?:das )?geld|pay|payment|transfer|send money)\b/.test(s);
     const fordere = /\b(?:nur|bitte|musst?|sollst?|akzeptiere|ausschliesslich|verlange|brauch\w*|per|via|please|only|must|need)\b/.test(s);
     const vorab = /\b(?:vorab|im voraus|vorher|zuerst|vor (?:dem )?versand|in advance|upfront|first)\b/.test(s);
     if (zahlung || /\b(?:geld|pay ?pal|vorkasse)\b/.test(s)) signale.add('Zahlung');
@@ -151,20 +151,77 @@
     return [...funde.values()];
   }
 
-  function pruefe(eingabe) {
+  // Ein Vorschlag kann die kurze Antwort des anderen erklären. Er wird
+  // dadurch weder selbst zur Forderung noch zum Beweis einer Ablehnung.
+  function schutzAngebot(text) {
+    const s = normalisiere(bereinigt(text)).replace(/["„“”«»]/g,'');
+    return !hinweis(s) && /\b(?:kauffunktion|sicher bezahlen|direkt kaufen|kaeuferschutz)\b/.test(s) &&
+      /\b(?:koennen|moeglich|vorschlag|nutzen|machen|geht|bitte|lieber)\b|\?/.test(s);
+  }
+
+  function zahlungsabsprache(s, frage, vorher, signale) {
+    if (frage || /^(?:>|zitat|quote|vorsicht|achtung|warnung|niemals|never)\b/.test(s) ||
+        /\b(?:schrieb|sagte|meinte|verlangt er|betrug|niemals|nie|ich warne|falls jemand|wenn jemand|rate .{0,50} ab)\b/.test(s)) return;
+    const schutz = /\b(?:kaeuferschutz|sicher bezahlen|kauffunktion|direkt kaufen|paypal waren und dienstleistungen)\b/.test(s);
+    const fehlt = /\b(?:nicht (?:eingerichtet|verfuegbar|aktiviert|freigeschaltet)|funktioniert nicht|geht nicht)\b/.test(s);
+    if (fehlt && (schutz || (vorher.has('Angebot') &&
+        /^(?:das |die )?(?:hab[e]? ich |ich hab[e]? |ist |geht |funktioniert )?(?:das |ich )?nicht\b/.test(s)))) {
+      signale.add('Offen');
+    }
+    const ausdruecklich = !/\b(?:ohne|keinen?) kaeuferschutz\b.*\b(?:lehne ich ab|akzeptiere ich nicht|ist ausgeschlossen|kommt nicht (?:in frage|infrage))\b/.test(s) &&
+      /\b(?:(?:sicher bezahlen|kaeuferschutz|kauffunktion|direkt kaufen) (?:lehne ich ab|akzeptiere ich nicht|ist ausgeschlossen|kommt nicht (?:in frage|infrage))|lehne (?:den |die )?(?:kaeuferschutz|kauffunktion|sicher bezahlen|direkt kaufen) ab|ich verweigere (?:den |die )?(?:kaeuferschutz|kauffunktion|sicher bezahlen)|ich akzeptiere (?:kein(?:en)? (?:sicher bezahlen|kaeuferschutz|direkt kaufen)|(?:die |den )?(?:sicher bezahlen|kaeuferschutz|kauffunktion|direkt kaufen) nicht)|ich biete keinen kaeuferschutz an)\b/.test(s);
+    // Bei „keine Zahlung ohne Käuferschutz“ wird die ungeschützte
+    // Zahlung abgelehnt. Nur den eigentlichen Ausschluss herausnehmen.
+    const ohne = /\b(?:kein(?:en)?|ohne) kaeuferschutz\b/;
+    const ablehnung = ausdruecklich || (ohne.test(s) && !hinweis(s.replace(ohne,' ')) &&
+      !/\b(?:ausschliessen|ablehnen|abgelehnt)\b/.test(s));
+    const alternativ = /\b(?:oder|alternativ|wahlweise|auch) (?:mit |per |ueber )?(?:sicher bezahlen|kaeuferschutz|kauffunktion|paypal|barzahlung|bar bei abholung)\b/.test(s) ||
+      /\b(?:sicher bezahlen|kauffunktion|paypal|kaeuferschutz) (?:geht auch|ist auch moeglich|akzeptiere ich auch)\b/.test(s);
+    const sicher = /\b(?:bei (?:der )?(?:abholung|uebergabe)|nach (?:erhalt|lieferung|ankunft)|barzahlung|nur abholung|selbstabholer)\b/.test(s);
+    if (sicher || alternativ || /\b(?:nicht (?:ohne|nur|ausschliesslich)|nie ohne|mit kaeuferschutz|kein kauf ohne|nicht ausgeschlossen)\b/.test(s)) return;
+    const bank = /\b(?:bank|echtzeit)?ueberweisung\b/.test(s);
+    const exklusiv = /\b(?:(?:nur|ausschliesslich) (?:noch |zahlung )?(?:mit |per |via |durch |gegen )?(?:bank|echtzeit)?ueberweisung|(?:bank|echtzeit)?ueberweisung (?:ist |als )?(?:die )?einzige (?:option|zahlungsart|moeglichkeit))\b/.test(s);
+    const versand = /\b(?:versand|verschicke|versende|schicke das paket)\b/.test(s);
+    const fordere = /\b(?:bitte|du musst|ich akzeptiere|ich nehme|ich verlange|erwarte|ueberweise mir|zahl(?:e)? mir|gegen|nur per|nur mit)\b/.test(s);
+    const ichZahle = /\b(?:ich (?:werde |kann |moechte |will )?(?:nur )?(?:per |via )?(?:bankueberweisung|ueberweisung|ueberweis\w*|(?:be)?zahl\w*)|(?:be)?zahle ich|werde ich|will ich nicht|kein(?:e)? (?:bank)?ueberweisung)\b/.test(s);
+    if (ichZahle) return;
+    if (ablehnung) {
+      signale.add('KeinSchutz');
+      if (versand || fordere || ausdruecklich) signale.add('Schutz');
+    }
+    // Nur ein enger Nachsatz über andere Zahlungswege darf die
+    // ausdrücklich verlangte Überweisung nicht mit verneinen.
+    const bedingung = s.replace(/,? (?:andere zahlungs(?:arten|methoden) kommen nicht (?:in frage|infrage)|(?:da ich |ich habe )?kein pay ?pal(?: habe)?)$/, '');
+    if (hinweis(bedingung) && !ablehnung && !fehlt) return;
+    if (versand) signale.add('Versandkauf');
+    if (bank && (fordere || exklusiv)) signale.add('Bankwunsch');
+    if (exklusiv || (bank && versand && fordere)) signale.add('Bank');
+  }
+
+  function pruefe(eingabe, kontext) {
     const text = bereinigt(eingabe);
     if (!text) return { stufe: 'Leer', gruende: [] };
     const gruende = new Set();
-    let vorher = new Set();
+    let vorher = new Set(), letzteRolle, offen = false, unsicher = false;
     // Vollständige Zitatzeilen und wiedergegebene Rede auslassen. Anführungszeichen
     // um einzelne Begriffe wie „Freunde“ machen eine Forderung nicht harmlos.
-    for (const zeile of text.split(/[\r\n]+/)) {
+    for (const [i,zeile] of text.split(/[\r\n]+/).entries()) {
+      const rolle = kontext?.[i];
+      // Nur ein konkretes Angebot darf die Sprechergrenze überqueren.
+      if (rolle && (rolle.von !== letzteRolle || rolle.von === 'offen' || rolle.unsicher || kontext[i-1]?.unsicher)) {
+        vorher.clear();
+      }
+      letzteRolle = rolle?.von;
+      if (rolle && !rolle.auslassen && (rolle.unsicher || rolle.von === 'offen' || rolle.von === 'ich')) unsicher = true;
+      if (rolle?.antwort) vorher.add('Angebot');
       if (/^\s*(?:>|["„“«»].*["“”«»]\s*$)/u.test(zeile)) {
         vorher.clear();
         continue;
       }
       const saetze = zeile.split(/[!?;](?=\s|$)|\.(?=\s|$)|,(?=\s+(?:nur|aber|bitte|zahl|ueberweis|überweis|please|nicht|ich schicke)\b)|\s(?:aber|sondern|but|instead)\s/iu);
+      let position = 0;
       for (const teil of saetze) {
+        position = zeile.indexOf(teil,position) + teil.length;
         if (!teil.trim()) continue;
         const jetzt = new Set();
         const satz = normalisiere(ohneLinks(teil, jetzt).replace(/["„“”«»]/g, ''));
@@ -172,13 +229,20 @@
           vorher.clear();
           continue;
         }
+        zahlungsabsprache(satz, zeile[position] === '?', vorher, jetzt);
+        if (!rolle && schutzAngebot(teil)) jetzt.add('Angebot');
+        if (jetzt.has('Offen') || jetzt.has('KeinSchutz')) offen = true;
+        if (jetzt.has('Bank') || (jetzt.has('Bankwunsch') && vorher.has('Versandkauf')) ||
+            (vorher.has('Bankwunsch') && jetzt.has('Versandkauf'))) gruende.add('Bank');
+        if (jetzt.has('Schutz') || (jetzt.has('KeinSchutz') && (vorher.has('Bankwunsch') || vorher.has('Versandkauf'))) ||
+            (vorher.has('KeinSchutz') && (jetzt.has('Bankwunsch') || jetzt.has('Versandkauf')))) gruende.add('Schutz');
         if (hinweis(satz)) {
           // „Ich kann nicht kommen“ ändert nichts am Ziel einer nachgemachten
           // Adresse. Konkrete Warnungen vor genau diesem Link bleiben neutral.
           if (jetzt.has('Phishing') && !/\b(?:warn\w*|betrug\w*|vorsicht|achtung|phishing|scam|klick\w*|oeffne\w*|click|open|beware|zitat|schrieb)\b/.test(satz)) {
             gruende.add('Phishing');
           }
-          vorher.clear();
+          vorher = jetzt.has('KeinSchutz') ? new Set(['KeinSchutz']) : new Set();
           continue;
         }
         erfasse(satz, jetzt);
@@ -186,10 +250,21 @@
         vorher = jetzt;
       }
     }
+    // Eine Zahlungsbedingung kann mehrere Beschreibungen desselben Risikos erfüllen.
+    if (gruende.has('Vorkasse') || gruende.has('Freunde')) {
+      gruende.delete('Bank');
+      gruende.delete('Schutz');
+    }
+    if (gruende.has('Bank')) gruende.delete('Schutz');
     const ids = [...gruende];
     const hoch = ids.some((id) => STARK.has(id)) || ids.length >= 2;
-    return { stufe: hoch ? 'Hoch' : ids.length ? 'Vorsicht' : 'Neutral', gruende: ids };
+    const ergebnis = { stufe: hoch ? 'Hoch' : ids.length ? 'Vorsicht' : 'Neutral', gruende: ids };
+    const hinweise = [];
+    if (offen && !ids.some(id => ['Bank','Schutz','Freunde','Vorkasse'].includes(id))) hinweise.push('ZahlungOffen');
+    if (unsicher) hinweise.push('Zuordnung');
+    if (hinweise.length) ergebnis.hinweise = hinweise;
+    return ergebnis;
   }
 
-  AC.chatpruefung = { pruefe, linkHinweise };
+  AC.chatpruefung = { pruefe, linkHinweise, schutzAngebot };
 })();

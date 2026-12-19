@@ -270,6 +270,70 @@ test('Zwei Adressen bei Umbruch bleiben getrennt',linkPruefung(nachrichten([sich
 const bruch = nachrichten([sicher('https://kleinanzeigen.',.01),sicher('de',.07)],1)[0];
 test('Keine erfundene Domain über zwei Zeilen', !bruch.text.includes('.de') && linkPruefung(bruch.text,true).unsicher);
 test('Fragezeichen vor Karte bleibt erhalten', sichtbar(nachrichten([z('?',1.98),...bewertung],1))[0].text==='?');
+// Vier Einzelbilder mit wiederkehrenden Leisten, Karten und wechselnden Blasen.
+const kopfF = (t,y) => ({...z(t,y,.08,.84),karte:{oben:0,unten:.54}});
+const untenF = {...z('| (©) Nachricht',2.05,.08,.31),karte:{oben:1.99,unten:2.13}};
+const rahmen = (inhalt,n) => nachrichten([
+  kopfF('12390 @ 5G',.07),kopfF('Testartikel',.20),kopfF('Profil',.25),
+  ...inhalt,untenF
+].map(x=>({...x,bildhoehe:2.23})),n);
+const bannerF = ['Handle unkompliziert und geschützt mit','unserer „Sicher bezahlen“-Funktion!','VISA @®'].map((t,i)=>kopfF(t,.355+i*.05));
+const stueck = { ...rechts, sicherheit:85, innen:true, oben:1.22, unten:1.55, untenOffen:true };
+const endeF = {...stueck,oben:1.29,unten:1.71,obenOffen:true,untenOffen:false};
+const seiteA = rahmen([...bannerF,inBlase('Bitte 15 €',stueck,1.25),inBlase('inklusive Porto.',endeF,1.6),
+  drueben('Kein PayPal.',1.78)],1);
+const seiteB = rahmen([...bannerF,drueben('Testartikel',.56,true),drueben('Profil',.72),
+  drueben('Nachricht',.88),drueben('Danke',1.25,true),drueben('Wir können die Kauffunktion nutzen.',1.5,true),
+  ...kartenZeilen(1.75,['© Bezahlung angefragt','18,50 €'])],2);
+const verschiebe = (arr,d) => arr.map(x=>({...x,oben:x.oben-d,karte:{...x.karte,oben:x.karte.oben-d,unten:x.karte.unten-d}}));
+const seiteC = rahmen([...verschiebe(zahlung,2.9), ...verschiebe(abgelehnt,2.9),
+  z('Fr. 01.01.2027 +» Automatische Nachricht',1.805,.41,.99),
+  {...z('IN',1.94,.035,.16),unsicher:true}],3);
+const seiteD = rahmen([...bannerF,z('Fr. 01.01.2027 +» Automatische Nachricht',.61,.41,.99),
+  drueben('Habe ich nicht eingerichtet.',.72),drueben('Ich bezahle nicht per Überweisung.',.91,true),
+  drueben('Ja',1.10),drueben('Danke',1.35,true),drueben('Ja',1.53),...verschiebe(bewertung,.3)],4);
+const stapel = [];
+for (const s of [seiteA,seiteB,seiteC,seiteD]) anfuegen(stapel,s);
+const echt = sichtbar(stapel);
+test('Titel und Profil je Ansicht gemeinsam ohne Chatrolle',stapel.filter(x=>x.text==='Testartikel Profil' && x.meta).length===4);
+test('Status und Eingabe in vier Bildern',stapel.filter(x=>x.meta && /5G|©\) Nachricht/.test(x.text)).length===8);
+test('Gleiche Wörter innerhalb echter Blasen',echt.slice(2,5).map(x=>x.text).join()==='Testartikel,Profil,Nachricht');
+test('Zwölf Beiträge in richtiger Reihenfolge',echt.map(x=>x.von).join()==='ich,andere,ich,andere,andere,ich,ich,andere,ich,andere,ich,andere');
+test('Getrennte Kurzantworten trotz Textgleichheit',echt.filter(x=>x.text==='Ja').length===2);
+test('Kein Absender auf der Oberfläche',!stapel.some(x=>pruefbedarf(x).absender));
+test('Betrag nur einmal prüfen',stapel.filter(x=>pruefbedarf(x).text).length===1);
+test('Werbung und angeschnittene Karte nur einmal',stapel.filter(x=>x.system.startsWith('ocr')).map(x=>x.system).join()==='ocrBanner,ocrZahlung,ocrAblehnung,ocrBewertung');
+test('Datum neben echter Nachricht',echt[7].text==='Habe ich nicht eingerichtet.');
+test('Innenkanten belegen vollständigen Beitrag',echt[0].text==='Bitte 15 € inklusive Porto.' && echt[0].von==='ich');
+test('Keine unberechtigte Rollenvergabe bei echtem Bildanschnitt',rahmen([
+  inBlase('Test',stueck,1.25),inBlase('Ende',{...endeF,unten:2.23},1.6)],1).find(x=>!x.meta).von==='offen');
+test('Unklare Zeile ohne Kopf bleibt',sichtbar(nachrichten([z('Profil',.21),z('Nachricht',2.1)],1)).length===2);
+test('URL im scheinbaren Kopf bleibt',sichtbar(rahmen([kopfF('https://paypal.fake.invalid',.18)],1)).length===1);
+test('Kein Ausblenden der Eingabe in echter Blase',sichtbar(rahmen([drueben('Nachricht',1.79)],1))[0].text==='Nachricht');
+for (const layout of [true,false]) {
+  const kontext = sandbox.AnzeigenCheck.chatbilder.kontext(echt,layout);
+  const erg = sandbox.AnzeigenCheck.chatpruefung.pruefe(echt.map(x=>analysierbar(x,layout)?x.text:'>').join('\n'),kontext);
+  test('Keine erfundene Bankforderung',erg.stufe==='Neutral' && !erg.gruende.length);
+  test('Kurze Antwort zur Kauffunktion bleibt erklärbar',erg.hinweise?.includes('ZahlungOffen'));
+}
+const u = 'Die Übergabe ist auch am Samstag noch möglich.';
+const v = 'Bitte vorher eine Nachricht schreiben.';
+function naht(alt,neu) {
+  const test = alt.map(e=>({...e,bild:1}));
+  anfuegen(test,neu.map(e=>({...e,bild:2})));
+  return sichtbar(test);
+}
+const randF = (text,oben,zeit) => ({...nachrichten([drueben(text,oben)],1)[0],zeit,bildhoehe:2.25});
+test('Gemeinsamer Versatz an der Naht',naht([randF(u,1.4),randF(v,1.6)],[randF(u,.4),randF(v,.6)]).length===2);
+test('Unterschiedliche Abstände',naht([randF(u,1.4),randF(v,1.6)],[randF(u,.4),randF(v,.9)]).length===4);
+test('Nur eine lange Überschneidung mit Zeitbeleg',naht([randF(u,1.4,'18:00')],[randF(u,.4,'18:00')]).length===1);
+test('Andere Uhrzeit bei identischem Text',naht([randF(u,1.4,'18:00')],[randF(u,.4,'18:01')]).length===2);
+test('Ohne Zusatzbeleg erhalten',naht([randF(u,1.4)],[randF(u,.4)]).length===2);
+const gekuerzt = {...randF('Die Übergabe ist auch am Samstag',1.8),randUnten:true};
+test('Sicherer unterer Anschnitt',naht([gekuerzt],[randF(u,.4)])[0].text===u && naht([gekuerzt],[randF(u,.4)]).length===1);
+test('Manuelle Änderung bleibt',naht([{...gekuerzt,geaendert:true}],[randF(u,.4)]).length===2);
+test('Oberer Anschnitt',naht([randF(u,1.4)],[{...randF('ist auch am Samstag noch möglich.',.4),randOben:true}]).length===1);
+test('Zahlungsfrage in Blase ist kein Systemelement',sichtbar(rahmen([drueben('Bezahlung angefragt',1.75)],2)).length===1);
 const de = JSON.parse(lesen('app/test/texte/de.json')), en = JSON.parse(lesen('app/test/texte/en.json'));
 test('Übersetzungen', Object.keys(de).sort().join() === Object.keys(en).sort().join());
 for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/'(ocr[A-Z]\w+)'/g), m => m[1]))) {

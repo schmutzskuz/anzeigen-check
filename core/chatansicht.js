@@ -45,8 +45,8 @@
       delete ausgabe.dataset.risiko;
     }
 
-    starten.addEventListener('click', () => {
-      const { stufe, gruende } = AC.chatpruefung.pruefe(feld.value);
+    function analysiere(text, kontext) {
+      const { stufe, gruende, hinweise = [] } = AC.chatpruefung.pruefe(text, kontext);
       zuruecksetzen();
       if (stufe === 'Leer') {
         ausgabe.append(element('p', 'chatLeer', 'fehler'));
@@ -58,10 +58,12 @@
       ausgabe.dataset.risiko = stufe;
       ausgabe.append(element('strong', 'chat' + stufe));
       for (const id of gruende) ausgabe.append(element('p', 'chat' + id));
+      for (const id of hinweise) ausgabe.append(element('p', 'chat' + id, 'hinweis'));
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
       teilen.append(AC.teilen.aktion(() => AC.teilen.chat({ stufe, gruende }), nativTeilen));
       ausgabe.focus();
-    });
+    }
+    starten.addEventListener('click', () => analysiere(feld.value));
     feld.addEventListener('input', () => ausgabe.replaceChildren());
     neu.addEventListener('click', () => {
       zuruecksetzen();
@@ -69,7 +71,7 @@
     });
     window.addEventListener('pagehide', () => zuruecksetzen());
     zuruecksetzen();
-    return { zuruecksetzen, feld };
+    return { zuruecksetzen, feld, analysiere };
   }
 
   AC.chatansicht = { erzeuge };

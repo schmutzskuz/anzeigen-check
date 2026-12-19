@@ -27,12 +27,12 @@ const rollen = ['andere','ich','ich','andere','andere','ich'];
 const texte = ['Ist das noch da?', 'Ja, gerne.', 'Abholung passt gut. Wann hast du Zeit? Ich bin flexibel.',
   'Morgen um drei.', 'Prima!', 'Bis morgen.'];
 function zeile(daten) {
-  const [w,l,o,r,u,text,typ,ko,ku,farbe,s,bl,bo,br,bu,innen] = daten.split('\t');
+  const [w,l,o,r,u,text,h,oo,uo,typ,ko,ku,farbe,s,bl,bo,br,bu,innen] = daten.split('\t');
   const blase = farbe === '-' ? null : {
-    farbe, innen:innen==="true", sicherheit:+s, links:bl/w, oben:bo/w, rechts:br/w, unten:bu/w
+    farbe, obenOffen:oo==="true", untenOffen:uo==="true", innen:innen==="true", sicherheit:+s, links:bl/w, oben:bo/w, rechts:br/w, unten:bu/w
   };
   const karte = typ === '-' ? null : {oben:ko/w,unten:ku/w,taste:typ==='taste'};
-  return { text, karte, links:l/w, rechts:r/w, oben:o/w, hoehe:(u-o)/w, blase };
+  return { text, karte, bildhoehe:h/w, links:l/w, rechts:r/w, oben:o/w, hoehe:(u-o)/w, blase };
 }
 let n = 0;
 for (const [name, anzahl] of Object.entries({dunkel:6, hell:6, klein:12, lang:30, breit:18, komprimiert:18, verlauf:30})) {

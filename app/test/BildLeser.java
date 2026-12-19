@@ -16,6 +16,10 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -49,6 +53,30 @@ final class BildLeser {
     }
 
     private int zeilen, zeichen, kacheln;
+
+    // Nur für die aktuelle Auswahl. Der Vergleichswert verlässt die native
+    // Seite nie. Keine zusätzliche Datei und kein erneutes Öffnen der Quelle.
+    private static MessageDigest vergleich(int w, int h) throws IOException {
+        try {
+            MessageDigest d = MessageDigest.getInstance("SHA-256");
+            d.update(ByteBuffer.allocate(8).putInt(w).putInt(h).array());
+            return d;
+        } catch (NoSuchAlgorithmException fehler) { throw new IOException(fehler); }
+    }
+
+    private static void erfasse(MessageDigest d, Bitmap bild) {
+        int w = bild.getWidth(), h = bild.getHeight();
+        int[] pixel = new int[w*16];
+        ByteBuffer bytes = ByteBuffer.allocate(pixel.length*4);
+        IntBuffer werte = bytes.asIntBuffer();
+        for (int y=0; y<h; y+=16) {
+            int n = Math.min(16,h-y);
+            bild.getPixels(pixel,0,w,0,y,w,n);
+            werte.clear();
+            werte.put(pixel,0,w*n);
+            d.update(bytes.array(),0,w*n*4);
+        }
+    }
 
     static JSObject lies(Context context, List<Uri> bilder, Originale speicher, List<Integer> ids, BooleanSupplier abbruch) throws IOException {
         BildLeser leser = new BildLeser();
@@ -97,6 +125,7 @@ final class BildLeser {
                 // Überlappender Rand für angeschnittene Textzeilen. Jede Zeilenmitte gehört
                 // genau einem Kernbereich, unabhängig von der Länge des Scroll-Screenshots.
                 JSONArray seite = new JSONArray();
+                MessageDigest vergleich = vergleich(w,h);
                 for (int y = 0; y < h; y += plan.schritt) {
                     if (abbruch.getAsBoolean() || ++kacheln > MAX_KACHELN) throw new IOException();
                     Rect ausschnitt = new Rect(0, plan.oben(y), w, plan.unten(y, h));
@@ -104,6 +133,7 @@ final class BildLeser {
                     if (bild == null) throw new IOException();
                     Bitmap eingang = bild;
                     try {
+                        erfasse(vergleich,bild);
                         speicher.kachel(id, bild, ausschnitt, h);
                         Blasen blasen = new Blasen(bild.getWidth(), bild.getHeight(),
                             (zeile, rgb) -> bild.getPixels(rgb, 0, rgb.length, 0, zeile, rgb.length, 1));
@@ -147,6 +177,7 @@ final class BildLeser {
                                 if (++zeilen > MAX_ZEILEN || zeichen > MAX_TEXT) throw new IOException();
                                 Blasen.Blase b = blasen.zuordnung(r.left, r.top, r.right, r.bottom);
                                 JSObject zeile = new JSObject().put("text", text.trim())
+                                    .put("bildhoehe", (double) h / w)
                                     .put("links", (double) r.left / bild.getWidth())
                                     .put("rechts", (double) r.right / bild.getWidth())
                                     .put("oben", (ausschnitt.top + r.top * option.inSampleSize) / (double) w)
@@ -167,6 +198,8 @@ final class BildLeser {
                                         .put("rechts", (double) b.rechts / bild.getWidth())
                                         .put("oben", (ausschnitt.top + b.oben * plan.faktor) / (double) w)
                                         .put("unten", (ausschnitt.top + b.unten * plan.faktor) / (double) w)
+                                        .put("obenOffen", b.oben == 0 && ausschnitt.top > 0)
+                                        .put("untenOffen", b.unten == bild.getHeight() && ausschnitt.bottom < h)
                                         .put("innen", blasen.innenSchnitt(b, ausschnitt.top > 0, ausschnitt.bottom < h))
                                         .put("farbe", b.farbe).put("sicherheit", b.sicherheit));
                                 }
@@ -180,6 +213,10 @@ final class BildLeser {
                     }
                 }
                 if (seite.length() == 0) speicher.entferne(ids.set(ids.size() - 1, 0));
+                else {
+                    int doppelt = speicher.vergleiche(id,vergleich.digest());
+                    if (doppelt > 0) ((JSObject) seite.opt(0)).put("wieBild",doppelt);
+                }
                 return seite;
             } finally { decoder.recycle(); }
         }

@@ -1,4 +1,7 @@
 {
+  "ocrSchonDa": {
+    "message": "This image is already in the chat."
+  },
   "ocrBanner": {
     "message": "Kleinanzeigen · Secure payment"
   },
