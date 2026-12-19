@@ -55,4 +55,37 @@ assert.equal(ergebnis[2].von, 'andere');
 assert.equal(ergebnis.filter(e => ctx.AnzeigenCheck.chatbilder.analysierbar(e,false)).length,1);
 console.log('Hinweis · Windows-OCR · Knopf, Warnung und Folgetext getrennt');
 n++;
+// Vergleich lokaler OCR-Varianten. Nur Summen ausgeben, keine Gesprächsinhalte.
+// Zwischen vollständigen Textzeilen, Beträgen mit Währung und Ziffern unterscheiden.
+const lade = datei => fs.readFileSync(path.join(ordner,datei),'utf8').trim().split(/\r?\n/);
+const ocr = name => lade(name+'.ocr').map(z => z.split('\t')[4]);
+const summen = new Map();
+for (const name of ['preis','tag','mittel','normal']) {
+  const soll = lade(name+'.texte');
+  const klein = name !== 'normal';
+  for (const typ of klein ? ['','2','3','2sw','3sw','Kacheln'] : ['']) {
+    const ist = typ === 'Kacheln' ? lade(name+'.zugeordnet') : ocr(name+typ);
+    const stufe = klein ? typ || 'Original' : '1080px';
+    const wert = summen.get(stufe) || { zeilen:0, betraege:0, ziffern:0 };
+    wert.zeilen += soll.filter((text,i) => ist[i] === text).length;
+    const gesamt = ist.join(' ');
+    for (const zahl of ['150','180','296']) {
+      if (new RegExp('\\b'+zahl+'\\b').test(gesamt)) wert.ziffern++;
+      if (gesamt.includes(zahl+' €')) wert.betraege++;
+    }
+    summen.set(stufe,wert);
+    if (typ === 'Kacheln' || !klein) {
+      assert.equal(ist.length,soll.length,'Keine verlorene oder doppelte Nachricht');
+      assert.deepEqual(gesamt.match(/\b\d{3}\b/g),['150','180','296'],'Preisfolge');
+      assert.equal(ist[3],'Übermorgen?','Umlaut und Fragezeichen');
+      assert.ok(ist[4].includes('Zubehör'),'Sonderzeichen');
+      assert.ok(ist[5].includes('Straße'),'Scharfes S');
+      n++;
+    }
+  }
+}
+for (const [art,werte] of summen) console.log(art,werte);
+assert.ok(summen.get('Kacheln').zeilen >= summen.get('Original').zeilen,'Kein Rückgang der exakten Zeilen');
+assert.ok(summen.get('Kacheln').betraege >= 8,'Mindestens acht von neun Beträgen mit Eurozeichen');
+n++;
 console.log(n + ' / ' + n + ' bestanden');

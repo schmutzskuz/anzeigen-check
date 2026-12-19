@@ -16,7 +16,12 @@ function Read-TagCheckErgebnis($operation, [Type]$typ) {
 }
 $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('de-DE'))
 if (!$ocr) { throw 'Deutsche Windows-OCR fehlt' }
-foreach ($name in 'hell','dunkel','verlauf','hinweis') {
+$beispiele = @('hell','dunkel','verlauf','hinweis','normal')
+foreach ($fall in 'preis','tag','mittel') {
+    foreach ($art in '','2','3','2sw','3sw','-teil-0') { $beispiele += "$fall$art" }
+}
+$beispiele += 'mittel-teil-384'
+foreach ($name in $beispiele) {
     $pfad = Join-Path $Ordner "$name.png"
     $datei = Read-TagCheckErgebnis ([Windows.Storage.StorageFile]::GetFileFromPathAsync($pfad)) ([Windows.Storage.StorageFile])
     $strom = Read-TagCheckErgebnis ($datei.OpenAsync([Windows.Storage.FileAccessMode]::Read)) ([Windows.Storage.Streams.IRandomAccessStream])

@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27b-debug.apk'
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27c-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -17,11 +17,11 @@ function Get-TagCheckZertifikat([string]$pfad) {
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
     return $zeilen[0]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '90C932134843EDE52ACA6009259F41C417C88E6DB0DE3D92DCBAE820AD98C316') 'Bisherige Test-APK'
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '5408FC2D3306C331545DBF6C2E50E6B11B69515041AC6528B0E2C4C822824494') 'Bisherige Test-APK'
 Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {16} else {17}
+    $code = if ($pfad -eq $alt) {17} else {18}
     Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
@@ -61,6 +61,8 @@ try {
     }
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrSicherheit')) 'Plattformhinweise'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.css').Contains('.ocr-blase')) 'Chatansicht'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrBeides')) 'Getrennte Unsicherheit'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrFragmente')) 'Profilreste'
     $config = Get-TestEintrag 'assets/capacitor.config.json' | ConvertFrom-Json
     Test-TagCheckNachweis ($config.appId -eq 'info.tagcheck.app.test' -and $config.android.loggingBehavior -eq 'none' -and !$config.android.webContentsDebuggingEnabled) 'Capacitor'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/speicher.js').Contains("DB_NAME = 'tagcheck-test'")) 'Testdatenbank'

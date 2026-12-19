@@ -71,7 +71,7 @@ const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    b
 schreibe(modul + 'build.gradle', gradle + `
 android.applicationVariants.all { variante ->
     if (variante.buildType.name == 'debug') {
-        variante.outputs.all { versionCodeOverride = 17 }
+        variante.outputs.all { versionCodeOverride = 18 }
     }
 }
 dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }

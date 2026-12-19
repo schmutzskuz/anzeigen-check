@@ -300,6 +300,43 @@ Die WebView erhält nur eine temporäre Nummer, Text und Positionsdaten. Die Bil
 
 Vor M2.8 auf dem Gerät die Datenübernahme, deutsche und englische Tesseract-Texte, Fehler bei Zahlen, den genauen Übergang vom Bildknopf zur Antwort, Avatarzeichen, lange Bilder und Originalmarkierung überprüfen. Auch das Android-Teilen, Tastatur, Zurück-Taste, Flugmodus und Speicherdruck bleiben Praxistests. App-Übernahme, Datenschutz-, Lizenz- und Store-Prüfung sowie Release benötigen gesonderte Freigaben.
 
+## M2.7d – Profilreste, Absender und Text getrennt prüfen · 19.12.2026
+
+### Befund und Bedienung
+
+M2.7c meldete offene Rollen, niedrige OCR-Sicherheit, kurze Texte ohne Blase, Geldbeträge und mögliche Wiederholungen gemeinsam. Beim Speichern des Dialogs wurde der Text auch nach einer reinen Positions- oder Rollenänderung als geprüft behandelt. Der Profilfilter erwartete für nachlaufende Reste ein Sonderzeichen. Ein „I“ erfüllt diese Bedingung nicht. Der Praxisscreenshot enthält keine Tesseract-Rechtecke oder Messwerte. Ob das Zeichen ursprünglich von einem Avatar, Rand oder Bedienelement stammt, lässt sich daraus nicht nachweisen.
+
+M2.7d trennt vor der ersten Blase schmale Striche ohne Blase bei belegtem Profil und zusätzlichem Indiz ab, etwa schwacher Lesung oder einer angrenzenden Systemzeile. „Profil, Zeiten und Textfragmente“ erlaubt die Rückübernahme. Ein Einzelzeichen in einer echten Blase bleibt erhalten. Ohne ausreichenden Kontext bleibt ein fraglicher Strich sichtbar. Die Länge allein löst keine Textwarnung mehr aus.
+
+- „Absender prüfen“ betrifft ausschließlich die Zuordnung. „Text prüfen“ betrifft die Lesung, etwa eine Tesseract-Zeile unter der unveränderten Grenze von 70 oder einen unsicheren Umbruch. „Absender und Text prüfen“ zählt in beiden Sprunglisten. Die Zähler beziehen sich nur auf sichtbare Nachrichten. Mögliche Wiederholungen sind separat erreichbar.
+- „Betrag prüfen“ bedeutet eine vorsorgliche Sichtprüfung des Wertes, auch bei hoher OCR-Sicherheit. Im Kleinbildtest fehlte einmal das Eurozeichen nach einer kurzen Preisangabe. Deshalb werden eng begrenzte Formulierungen wie „Für 180“ ebenfalls zur Prüfung angeboten. Kein Ergänzen von Währung, Schreibweise oder Ziffern, kein neuer Betrugshinweis.
+- Ein Text lässt sich korrigieren oder mit „Text geprüft“ bestätigen. Absenderwahl, Verschieben und Abbrechen bestätigen keinen Text. Eine reine Textänderung bestätigt keine unklare Rolle. Die Layoutbestätigung allein schließt fragliche Texte und mögliche Wiederholungen nicht von der Prüfung aus. Die bewusste manuelle Wahl von „Ich“ bleibt maßgeblich.
+- Messenger-Ansicht, Originalvergleich und aufklappbare Plattformhinweise bleiben erhalten. Die gemeinsame Chatprüfung, die reguläre App und alle produktiven Regeln bleiben unverändert.
+
+### Bildvergleich und Grenzen
+
+Nur bei 270 bis 360 Pixel breiten und höchstens 1.920 Pixel hohen Eingaben wird nach der Avatarbereinigung für Tesseract dreifach mit Farbinterpolation vergrößert. Die Kacheln umfassen dann 384 Originalzeilen plus bis zu 112 Randzeilen pro Seite. Eine OCR-Kachel ist weiterhin höchstens 1.824 Pixel hoch. Es gelten weiterhin 64 Kacheln je Auswahl, bei gemischten großen Stapeln kann die Grenze früher greifen. Die Zeilenmitte bestimmt den Abschnitt. Die Rechtecke werden auf die ursprüngliche Kachel zurückgerechnet. Blasen und Originalansicht behalten ihre Koordinaten.
+
+`node tests/android/chatbilder.cjs` vergleicht künstliche Chats mit lokaler deutscher Windows-OCR. Je sechs Zeilen bei 270 Pixeln hell und dunkel sowie 360 Pixeln dunkel, darunter je drei Preisangaben. Exakte Zeile schließt Großschreibung, Währung und Satzzeichen ein.
+
+| Variante | Exakte Zeilen von 18 | Zahlen von 9 | Beträge mit € von 9 |
+| --- | ---: | ---: | ---: |
+| Originalgröße | 0 | 9 | 2 |
+| Doppelte Größe | 11 | 9 | 6 |
+| Dreifache Größe, auch abschnittsweise | 14 | 9 | 8 |
+| Doppelt, Schwarz-Weiß | 3 | 7 | 1 |
+| Dreifach, Schwarz-Weiß | 1 | 8 | 0 |
+
+Die harte Schwarz-Weiß-Umwandlung verursachte Ziffernfehler und ist nur im Test enthalten. Die 1.080-Pixel-Kontrolle las 6/6 Zeilen und alle drei Beträge exakt. Die kleine Stichprobe belegt keine allgemeine Verbesserung auf Android. Insbesondere die abweichende Ziffer im hochauflösenden Praxisbeispiel ist damit nicht nachweislich behoben. Vor der Analyse Beträge über „Originalbild ansehen“ vergleichen. Die App speichert keine privaten Testgespräche, überträgt keine Bilder und verwendet weiter gebündeltes Tesseract.
+
+### Prüfung und Aktualisierung
+
+Gemeinsamer Build und isolierter Debug-Build erfolgreich. `node tests/alle.mjs` bestand 2.703 Einzelprüfungen in 47 Suiten ohne Auslassungen. Nach der Ergänzung zur fehlenden Währung wurde die betroffene Node-Suite mit 183/183 statt 181/181 erneut geprüft. Chrome-Gesamttest 129/129, Testoberfläche 80/80, Java-Bildplanung 46/46, Bildtests 16/16 und APK-Prüfung 54/54 bestanden. Alle 58 Webdateien entsprachen dem geprüften Stand. Die Sichtprüfung umfasste beide Farbschemata und den Bearbeitungsdialog. Im Browser wurden die nativen Eingaben, Originalansicht und Teilen-Schnittstelle simuliert. Die Windows-OCR ist eine andere Engine als Tesseract. Kein geeignetes Android-Systemabbild vorhanden, keine Installation auf dem persönlichen Smartphone.
+
+`dist/tagcheck-test-2.0.0-m27d-debug.apk` aktualisiert „TagCheck Test“ (`info.tagcheck.app.test`) von Code 17 auf 18 mit demselben Debug-Zertifikat und unverändertem lokalen Testdatenbereich. SHA-256 `15F9A48B7A7F0E4B86F3DBB98DD9D6EC9602F9A9018FF94B784DAFFFA22F9A3F`. Reguläre Version weiterhin Code 14. M2.7c installiert lassen und „Aktualisieren“ wählen.
+
+Vor der Übernahme in die reguläre App auf Android beide Bildgrößen und Farbschemata, Tesseract-Lesung von Preisen und Sonderzeichen, Strich im Profilbereich, Zähler nach Korrekturen, Teilen, Originalvergleich, Offlinebetrieb und Datenerhalt beim Update prüfen. Kein automatischer Gerätezugriff. Datenschutz-, Store- und Release-Prüfung sowie Freigabe bleiben offen.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.

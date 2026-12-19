@@ -94,6 +94,30 @@ public final class ChatBildTest {
         Files.write(ort.resolve(name + (nativ ? ".gelesen" : ".erkannt")), ergebnis);
     }
 
+    static void preisteile(Path ort, String name) throws IOException {
+        BufferedImage bild = ImageIO.read(ort.resolve(name+".png").toFile());
+        int w = bild.getWidth(), h = bild.getHeight();
+        BildPlan plan = new BildPlan(w,h);
+        List<String> ergebnis = new ArrayList<>();
+        for (int y=0; y<h; y+=plan.schritt) {
+            int oben = plan.oben(y), unten = plan.unten(y,h);
+            Blasen blasen = new Blasen(w,unten-oben,(reihe,rgb) -> bild.getRGB(0,oben+reihe,w,1,rgb,0,w));
+            for (String zeile : Files.readAllLines(ort.resolve(name+"-teil-"+y+".ocr"))) {
+                String[] t = zeile.split("\t",5);
+                int o = Integer.parseInt(t[1]), u = Integer.parseInt(t[3]);
+                if (!plan.enthaelt(y,oben+plan.anfang((o+u)/2))) continue;
+                int l = plan.anfang(Integer.parseInt(t[0])), r = plan.ende(Integer.parseInt(t[2]));
+                Blasen.Blase b = blasen.zuordnung(l,plan.anfang(o),r,plan.ende(u));
+                String rolle = name.equals("tag") ? "offen" : ergebnis.size()%2 == 0 ? "grau" : "gruen";
+                if (b == null || !(b.sicherheit == 100 ? b.farbe : "offen").equals(rolle)) {
+                    throw new AssertionError("Falsche Position: "+name);
+                }
+                ergebnis.add(t[4]);
+            }
+        }
+        Files.write(ort.resolve(name+".zugeordnet"),ergebnis);
+    }
+
     static void grenzen() {
         // Echte Farbflächen, aber keine belastbare Zuordnung – auch bei gut lesbarem Text.
         BufferedImage bild = new BufferedImage(360, 360, BufferedImage.TYPE_INT_RGB);
@@ -111,6 +135,53 @@ public final class ChatBildTest {
         if (falsch == null || falsch.sicherheit == 100) throw new AssertionError("Grün links");
         if (blasen.zuordnung(20,220,210,240) != null) throw new AssertionError("Breite Profilkarte");
         if (blasen.zuordnung(20,106,320,126) != null) throw new AssertionError("Zu wenig Überdeckung");
+    }
+
+    // Identische Pixel vor und nach einer Vergrößerung. Die Solltexte werden
+    // ausschließlich zum Vergleich nach der lokalen Texterkennung benutzt.
+    static void preise(Path ort, String name, int w, boolean hell) throws IOException {
+        String[] texte = {"Preis: 150 €", "Für 180 €?", "Größe: 296 €", "Übermorgen?", "Öl & Zubehör.", "Straße, Tür 4."};
+        int h = w * 4 / 3;
+        BufferedImage bild = new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setColor(hell ? Color.WHITE : new Color(0x0b0b0b));
+        g.fillRect(0,0,w,h);
+        for (int i=0; i<texte.length; i++) {
+            boolean rechts = i % 2 == 1;
+            int y = i*h/6 + w/22;
+            int x = rechts ? w*45/100 : w*13/100;
+            g.setColor(rechts ? new Color(0xb9e545) : hell ? new Color(0xe7e7e7) : new Color(0x202020));
+            g.fillRoundRect(x,y,w*53/100,w/8,w/15,w/15);
+            g.setColor(rechts ? new Color(0x224608) : hell ? Color.BLACK : Color.WHITE);
+            g.setFont(new Font("SansSerif",Font.PLAIN,(int)Math.round(w/27.0)));
+            g.drawString(texte[i],x+w/36,y+w/13);
+        }
+        g.dispose();
+        ImageIO.write(bild,"png",ort.resolve(name+".png").toFile());
+        if (w <= 360) for (int faktor : new int[]{2,3}) {
+            BufferedImage gross = new BufferedImage(w*faktor,h*faktor,BufferedImage.TYPE_INT_RGB);
+            g = gross.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.drawImage(bild,0,0,w*faktor,h*faktor,null);
+            g.dispose();
+            ImageIO.write(gross,"png",ort.resolve(name+faktor+".png").toFile());
+            BildPlan plan = new BildPlan(w,h);
+            if (faktor == plan.ocrSkala) {
+                for (int y=0; y<h; y+=plan.schritt) {
+                    int oben = plan.oben(y), unten = plan.unten(y,h);
+                    BufferedImage teil = gross.getSubimage(0, oben*faktor, gross.getWidth(), (unten-oben)*faktor);
+                    ImageIO.write(teil,"png",ort.resolve(name+"-teil-"+y+".png").toFile());
+                }
+            }
+            for (int y=0;y<gross.getHeight();y++) for (int x=0;x<gross.getWidth();x++) {
+                int rgb = gross.getRGB(x,y);
+                int grau = ((rgb >> 16 & 255) + 2*(rgb >> 8 & 255) + (rgb & 255))/4;
+                gross.setRGB(x,y,grau > 132 ? Color.WHITE.getRGB() : Color.BLACK.getRGB());
+            }
+            ImageIO.write(gross,"png",ort.resolve(name+faktor+"sw.png").toFile());
+        }
+        Files.write(ort.resolve(name+".texte"),List.of(texte));
     }
 
     // Geometrie wie im Dunkeldesign, ausschließlich künstliche Inhalte.
@@ -187,6 +258,10 @@ public final class ChatBildTest {
         if (args.length == 2 && args[1].equals("geometrie")) { stichprobe(ort); return; }
         if (args.length == 1) {
             hinweis(ort);
+            preise(ort,"preis",270,false);
+            preise(ort,"tag",270,true);
+            preise(ort,"mittel",360,false);
+            preise(ort,"normal",1080,false);
             grenzen();
             rendern(ort, "komprimiert", 270, 18, false, 14);
             rendern(ort, "dunkel", 720, 6, false, 16);
@@ -197,6 +272,7 @@ public final class ChatBildTest {
             rendern(ort, "breit", 1440, 18, false, 15);
             for (String name : List.of("dunkel","hell","klein","lang","breit","komprimiert","verlauf")) untersuche(ort, name, false);
         } else {
+            for (String name : List.of("preis", "tag", "mittel")) preisteile(ort,name);
             for (String name : List.of("dunkel", "hell", "verlauf", "hinweis")) untersuche(ort, name, true);
         }
     }

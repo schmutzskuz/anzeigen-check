@@ -179,7 +179,40 @@
   "ocrVerwerfen": {
     "message": "Änderungen an dieser Nachricht verwerfen?"
   },
-  "ocrBitte": {
-    "message": "Bitte prüfen"
+  "ocrVonOffen": {
+    "message": "Absender unklar"
+  },
+  "ocrMehrOffen": {
+    "message": "Absender unklar"
+  },
+  "ocrAbsender": {
+    "message": "Absender prüfen"
+  },
+  "ocrText": {
+    "message": "Text prüfen"
+  },
+  "ocrTexte": {
+    "message": "Texte prüfen"
+  },
+  "ocrBeides": {
+    "message": "Absender und Text prüfen"
+  },
+  "ocrBetrag": {
+    "message": "Betrag prüfen"
+  },
+  "ocrTextOK": {
+    "message": "Text geprüft"
+  },
+  "ocrDoppelte": {
+    "message": "mögliche Überlappungen"
+  },
+  "ocrDoppeltOK": {
+    "message": "Wiederholung ist korrekt"
+  },
+  "ocrFragmente": {
+    "message": "Profil, Zeiten und Textfragmente"
+  },
+  "ocrTextHinweis": {
+    "message": "Text prüfen"
   }
 }

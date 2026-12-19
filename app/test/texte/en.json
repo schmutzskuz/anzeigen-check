@@ -179,7 +179,40 @@
   "ocrVerwerfen": {
     "message": "Discard changes to this message?"
   },
-  "ocrBitte": {
-    "message": "Please check"
+  "ocrVonOffen": {
+    "message": "unclear sender"
+  },
+  "ocrMehrOffen": {
+    "message": "unclear senders"
+  },
+  "ocrAbsender": {
+    "message": "Check sender"
+  },
+  "ocrText": {
+    "message": "text to check"
+  },
+  "ocrTexte": {
+    "message": "texts to check"
+  },
+  "ocrBeides": {
+    "message": "Check sender and text"
+  },
+  "ocrBetrag": {
+    "message": "Check amount"
+  },
+  "ocrTextOK": {
+    "message": "Text checked"
+  },
+  "ocrDoppelte": {
+    "message": "possible overlaps"
+  },
+  "ocrDoppeltOK": {
+    "message": "Repetition is correct"
+  },
+  "ocrFragmente": {
+    "message": "Profile, times and fragments"
+  },
+  "ocrTextHinweis": {
+    "message": "Check text"
   }
 }

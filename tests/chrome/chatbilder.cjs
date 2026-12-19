@@ -1,6 +1,6 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'17' };
+window.testInfo = { version:'2.0.0', build:'18' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -148,6 +148,54 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await importKlick('ocrAbbruch');
   await q("fertig({seiten:[[zeile('Testmarker',0)]]});true");
   await check('Verwerfen ignoriert verspätete Ergebnisse', "!document.querySelector('.ocr-blase') && !document.querySelector('#chat-text').value");
+  await q(`const eingang=(text,y,ich=false)=>({...zeile(text,y),links:ich ? .55:.15,rechts:ich ? .94:.63,
+    blase:{farbe:ich?'gruen':'grau',links:ich ? .51:.13,rechts:ich ? .97:.66,oben:y-.02,unten:y+.07,sicherheit:100}});
+    ocr.wahl={originale:[201],seiten:[[
+      zeile('Kleinanzeigen',.05),zeile('Privater Anbieter',.14),zeile('Automatische Nachricht',.22),
+      {...zeile('I',.32),links:.14,rechts:.154,unsicher:true},eingang('Ist der Artikel verfügbar?',.47),
+      eingang('Ja',.6,true),zeile('Wann passt es?',.75),{...eingang('Morgen wäre gut.',.88,true),unsicher:true},
+      eingang('Für 150 €?',1.03),{...zeile('Am Dienstag?',1.23),unsicher:true}
+    ]]};true`);
+  await importKlick('ocrWahl');
+  await q(`window.hinweis=(art)=>document.querySelector('.ocr-sprung[data-art='+art+']')?.textContent;
+    window.beitrag=(n)=>document.querySelectorAll('.ocr-blase')[n]; true`);
+  await check('Profilrest abgetrennt und Kurzantwort erhalten', "document.querySelectorAll('.ocr-blase').length===6 && beitrag(1).textContent==='Ja' && !!document.querySelector('[data-i18n=ocrFragmente]')");
+  await check('Echte Zähler und kombinierte Unsicherheit', "hinweis('absender')==='2 Absender unklar' && hinweis('text')==='3 Texte prüfen' && beitrag(5).textContent.includes('Absender und Text prüfen')");
+  await check('Textfehler ändert Sprecher nicht', "beitrag(3).dataset.von==='ich' && beitrag(3).textContent.includes('Text prüfen') && beitrag(4).textContent.includes('Betrag prüfen')");
+  await foto(s,'pruefungen-de');
+  await aktion('.ocr-sprung[data-art=text]');
+  await check('Sprung zum unsicheren Text', "document.activeElement===beitrag(3)");
+  await aktion('.ocr-sprung[data-art=absender]');
+  await check('Unabhängiger Sprung zum ersten Absender', "document.activeElement===beitrag(2)");
+  await aktion('.ocr-sprung[data-art=text]');
+  await check('Nächster Betrag im Textdurchlauf', "document.activeElement===beitrag(4)");
+  await blase(5);
+  await aktion('.ocr-dialog [value=andere]');
+  await dialog('ocrSpeichern');
+  await check('Absenderkorrektur erhält Textprüfung', "hinweis('absender')==='1 Absender unklar' && hinweis('text')==='3 Texte prüfen' && beitrag(5).dataset.von==='andere'");
+  await blase(5);
+  await aktion('.ocr-position button');
+  await dialog('ocrSpeichern');
+  await check('Verschieben bestätigt keinen Text', "hinweis('text')==='3 Texte prüfen'");
+  await blase(5);
+  await q("document.querySelector('.ocr-dialog textarea').value='Für 180 €?';true");
+  await dialog('ocrSpeichern');
+  await check('Korrektur eines Preises löscht genau eine Markierung', "hinweis('text')==='2 Texte prüfen' && beitrag(5).textContent==='Für 180 €?'");
+  await blase(4);
+  await foto(s,'text-de');
+  await aktion('.ocr-dialog [data-pruefung=ocrTextOK]');
+  await dialog('ocrSpeichern');
+  await check('Manuell gelesener Text separat bestätigt', "hinweis('text')==='1 Text prüfen' && !beitrag(4).querySelector('small')");
+  await blase(2);
+  await aktion('.ocr-dialog [value=andere]');
+  await dialog('ocrSpeichern');
+  await check('Keine überflüssige Absenderwarnung', "!hinweis('absender') && hinweis('text')==='1 Text prüfen'");
+  await importKlick('ocrFragmente');
+  await check('Fragment ist einsehbar', "[...document.querySelectorAll('.ocr-fund')].some(b=>b.textContent==='I')");
+  await q("[...document.querySelectorAll('.ocr-fund')].find(b=>b.textContent==='I').click();true");
+  await dialog('ocrUebernehmen');
+  await check('Fragment bleibt als echte Nachricht wiederherstellbar', "beitrag(0).textContent.endsWith('I') && beitrag(0).dataset.von==='offen'");
+  await importKlick('ocrAbbruch');
   await q("window.__zurueck();true");
   await warte(120);
   await click('zu-chat');await warte(250);
@@ -196,6 +244,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
     document.documentElement.scrollWidth <= innerWidth && document.documentElement.classList.contains('dunkel')`);
   await check('Beta-Schild einzeilig', "document.querySelector('.beta-schild').offsetHeight < 25");
   await check('Nur die drei tatsächlichen Nachrichten werden angezeigt', "document.querySelectorAll('.ocr-blase').length===3 && document.querySelector('.ocr-blase').textContent==='Can I pick this up tomorrow?'");
+  await check('Beide Hinweise auf kleinem Gerät', "document.querySelectorAll('.ocr-sprung').length===2 && document.querySelectorAll('.ocr-blase')[2].textContent.includes('Check sender and text')");
   await foto(s,'vorschau-en');
   await importKlick('ocrSicherheit');
   await check('Hinweis und Knopf sind separat zugänglich', "document.querySelectorAll('.ocr-details[open] .ocr-fund').length===2");

@@ -122,8 +122,17 @@
         }
       }
       if (z.system) aus.add(i);
-      if (!z.blase && i < erste && profil >= 0 && angaben.some(Boolean) && z.unsicher &&
-          text.length <= 5 && /[^\p{L}\d\s]/u.test(text)) aus.add(i);
+      // Im Profilbereich können Symbole als einzelner senkrechter Strich
+      // gelesen werden. Niemals aus einer erkannten Blase oder mitten im Chat lösen.
+      const imKopf = !z.blase && i < erste && profil >= 0 && angaben.some(Boolean);
+      const strich = /^[Il|¦]$/u.test(text) && z.rechts - z.links <= .045;
+      const nachbar = [texte[i-1],texte[i+1]].some(t =>
+        /^(automatische nachricht|automated message|automatic message)$/i.test(t));
+      const symbolrest = /^(?:[\\|¦/]\s*)[\p{L}]{1,2}$/u.test(text);
+      if (imKopf && ((strich && (z.unsicher || nachbar || aus.has(i))) || (symbolrest && z.unsicher))) {
+        z.system = 'fragment';
+        aus.add(i);
+      }
     }
     return aus;
   }
@@ -138,8 +147,13 @@
     for (const [i, z] of sortiert.entries()) {
       const text = z.text.trim(), b = z.blase;
       const ausgeblendet = meta.has(i);
-      const unsicher = !!z.unsicher || !!z.grenze || (!b && text.length <= 4) ||
-        /\d\s*(?:€|EUR\b)|€\s*\d/i.test(text);
+      // Preisprüfung ist eine Vorsichtsmaßnahme, kein schwacher OCR-Messwert.
+      // Im Kleinbildtest blieb bei „Für …“ nur der Zahlenwert erhalten.
+      // Ohne Währungszeichen nur enge Preisformulierungen zur Sichtprüfung anbieten.
+      const betrag = /\d\s*(?:€|EUR\b)|€\s*\d/i.test(text) ||
+        /^(?:für|for|preis:?|price:?)\s+\d{2,6}(?:[.,]\d{1,2})?[?!.]?$/i.test(text);
+      const textUnsicher = !!z.unsicher || !!z.grenze ||
+        (!b && (/^[Il|¦]$/u.test(text) || /^[!?|\\/]\s+[!?|\\/]$/u.test(text)));
       const system = z.system || (ausgeblendet ? 'meta' : '');
       const seite = b ? (b.links + b.rechts > 1 ? 'rechts' : 'links') :
         z.rechts < .7 && z.links < .18 ? 'links' : z.links > .3 && z.rechts > .82 ? 'rechts' : '';
@@ -158,11 +172,12 @@
           (fortsetzung || selbeBlase(letzte.blase, b) || umbruch || system === 'warnung')) {
         const link = /https?:\/\/\S+[/=?&._-]$/i.test(vor.text) && /^\S+$/.test(text);
         vor.text += (link ? '' : ' ') + text;
-        vor.unsicher ||= unsicher || link;
+        vor.textUnsicher ||= textUnsicher || link;
+        vor.betrag ||= betrag;
         vor.unten = Math.max(vor.unten, z.oben + z.hoehe);
         if (vor.von !== rolle) vor.von = 'offen';
       } else {
-        liste.push({ bild, text, seite, von: rolle, unsicher, system, grenze: z.grenze,
+        liste.push({ bild, text, seite, von: rolle, textUnsicher, betrag, system, grenze: z.grenze,
           oben:z.oben, unten:z.oben + z.hoehe, meta: ausgeblendet, ausgeblendet });
       }
       if (!ausgeblendet) {
@@ -174,15 +189,26 @@
     return liste;
   }
 
+  function pruefbedarf(e) {
+    const sichtbar = !e.meta && !e.ausgeblendet;
+    const absender = sichtbar && e.von === 'offen';
+    const text = sichtbar && !!(e.textUnsicher || e.betrag);
+    const doppelt = sichtbar && !!e.doppelt;
+    const hinweis = absender ? (text ? 'ocrBeides' : 'ocrAbsender') :
+      text ? (e.betrag && !e.textUnsicher ? 'ocrBetrag' : 'ocrTextHinweis') : '';
+    return { absender, text, doppelt, hinweis };
+  }
+
   function analysierbar(e, bestaetigt) {
-    return !e.meta && (e.von !== 'ich' || (!e.manuell && (!bestaetigt || e.unsicher)));
+    const { text, doppelt } = pruefbedarf(e);
+    return !e.meta && !e.ausgeblendet && (e.von !== 'ich' || (!e.manuell && (!bestaetigt || text || doppelt)));
   }
 
   // Nur eindeutige längere Folgen am Bildwechsel ausblenden. Die Originalzeilen
   // bleiben bis zum Verwerfen oder Analysieren im Speicher und sind wiederherstellbar.
   function anfuegen(liste, seite) {
     const neu = seite.filter(e => !e.meta);
-    const gleich = (a, b) => a.text === b.text && a.seite === b.seite && a.von === b.von && !a.geaendert && !a.unsicher && !b.unsicher;
+    const gleich = (a, b) => a.text === b.text && a.seite === b.seite && a.von === b.von && !a.geaendert && !pruefbedarf(a).text && !pruefbedarf(b).text;
     const vorher = liste.filter(e => !e.meta && !e.ausgeblendet && e.bild === liste.at(-1)?.bild);
     for (let n = Math.min(vorher.length, neu.length); n > 0; n--) {
       const folge = neu.slice(0, n);
@@ -229,7 +255,7 @@
     function leere() {
       lauf++;
       schliesse();
-      sprung = 0;
+      sprung = {};
       if (arbeitet || geteilt || bild || meldung) nativ.verwerfen().catch(() => {});
       arbeitet = geteilt = false;
       bestaetigt = false;
@@ -276,12 +302,8 @@
       return svg;
     }
 
-    function unsicher(e) {
-      return !e.geprueft && (e.unsicher || e.von === 'offen' || e.doppelt);
-    }
-
     const rollen = { andere:'ocrAndere', offen:'ocrOffen', ich:'ocrIch' };
-    let dialog, abbrechen, sprung = 0;
+    let dialog, abbrechen, sprung = {};
     function schliesse() {
       if (!dialog) return;
       window.visualViewport?.removeEventListener('resize', passeAn);
@@ -331,6 +353,16 @@
         von.append(label);
       }
       const rolle = () => von.querySelector(':checked').value;
+      const bedarf = pruefbedarf(e);
+      function bestaetigung(key) {
+        const label = element('label'), feld = element('input');
+        label.className = 'ocr-layout';
+        feld.type = 'checkbox';
+        feld.dataset.pruefung = key;
+        label.append(feld,document.createTextNode(t(key)));
+        return { label, feld };
+      }
+      const textOk = bestaetigung('ocrTextOK'), mehrfach = bestaetigung('ocrDoppeltOK');
       const status = element('p');
       status.setAttribute('role','status');
       const original = knopf('ocrOriginal',async () => {
@@ -399,7 +431,7 @@
         nein.focus();
       }
       function abbruch() {
-        if (feld.value !== e.text || platz !== start || rolle() !== e.von) frage('ocrVerwerfen',schliesse);
+        if (feld.value !== e.text || platz !== start || rolle() !== e.von || textOk.feld.checked || mehrfach.feld.checked) frage('ocrVerwerfen',schliesse);
         else schliesse();
       }
       abbrechen = abbruch;
@@ -413,13 +445,17 @@
         }
         // Eine reine Textänderung darf keine automatische Ich-Zuordnung bestätigen.
         if (rolle() !== e.von || e.meta) e.manuell = true;
+        // Weder Verschieben noch eine andere Sprecherwahl bestätigt die Lesung.
+        if (text !== e.text || textOk.feld.checked) {
+          e.textUnsicher = false;
+          e.betrag = false;
+        }
+        if (mehrfach.feld.checked) e.doppelt = false;
         e.von = rolle();
         e.text = text;
         e.ausgeblendet = e.meta = false;
         e.system = '';
         e.geaendert = true;
-        e.geprueft = e.von !== 'offen';
-        e.unsicher = false;
         if (platz !== start) {
           liste.splice(liste.indexOf(e),1);
           liste.splice(liste.indexOf(sichtbar[platz]) + (platz > start ? 1 : 0),0,e);
@@ -427,7 +463,10 @@
         fertig(e);
       },'haupt');
       aktionen.append(ab,ok);
-      teil.append(von,feld,original,reihe,status);
+      teil.append(von,feld,original);
+      if (bedarf.text) teil.append(textOk.label);
+      if (bedarf.doppelt) teil.append(mehrfach.label);
+      teil.append(reihe,status);
       fenster.append(titel,teil,aktionen,rueckfrage);
       fenster.oncancel = ev => { ev.preventDefault(); zurueck(); };
       document.body.append(fenster);
@@ -442,11 +481,12 @@
     function nachricht(e, sichtbar) {
       const b = knopf(null,() => bearbeiten(e,sichtbar),'ocr-blase');
       b.dataset.von = e.von;
-      b.setAttribute('aria-label',t(rollen[e.von]) + ' · ' + e.text +
-        (unsicher(e) ? ' · ' + t('ocrBitte') : '') + ' · ' + t('ocrBearbeiten'));
-      if (unsicher(e)) {
-        const info = element('small', e.doppelt ? 'ocrDoppelt' : 'ocrBitte');
-        info.prepend(icon('info'));
+      const bedarf = pruefbedarf(e);
+      const hinweise = [bedarf.hinweis, bedarf.doppelt && 'ocrDoppelt'].filter(Boolean).map(t);
+      b.setAttribute('aria-label',[t(rollen[e.von]),e.text,...hinweise,t('ocrBearbeiten')].join(' · '));
+      if (hinweise.length) {
+        const info = element('small');
+        info.append(icon('info'),hinweise.join(' · '));
         b.append(info);
       }
       b.append(document.createTextNode(e.text));
@@ -457,7 +497,8 @@
       const details = element('details');
       details.className = 'ocr-details';
       const sicherheit = teil.some(e => e.system === 'warnung' || e.system === 'taste');
-      const titel = element('summary', sicherheit ? 'ocrSicherheit' : 'ocrMetadaten');
+      const titel = element('summary', sicherheit ? 'ocrSicherheit' :
+        teil.some(e => e.system === 'fragment') ? 'ocrFragmente' : 'ocrMetadaten');
       if (sicherheit) titel.prepend(icon('schild'));
       details.append(titel,element('small','ocrAusnahme'));
       for (const e of teil) {
@@ -487,24 +528,35 @@
           zeile.className = 'ocr-leiste';
           const mehr = knopf('ocrMehr', () => lese(false),'ocr-link');
           mehr.prepend(icon('plus'));
-          const fragen = sichtbar.filter(unsicher);
-          if (fragen.length) {
+          const gruppen = element('div');
+          gruppen.className = 'ocr-gruppen';
+          for (const [art,einzahl,mehrzahl] of [
+            ['absender','ocrVonOffen','ocrMehrOffen'],
+            ['text','ocrText','ocrTexte'],
+            ['doppelt','ocrDoppelt','ocrDoppelte']
+          ]) {
+            const fragen = sichtbar.filter(e => pruefbedarf(e)[art]);
+            if (!fragen.length) continue;
             const sprungziel = knopf(null, () => {
-              const ziel = fragen[sprung++ % fragen.length];
-              const b = box.querySelectorAll('.ocr-blase')[sichtbar.indexOf(ziel)];
+              const index = (sprung[art] || 0) % fragen.length;
+              sprung[art] = index + 1;
+              const b = box.querySelectorAll('.ocr-blase')[sichtbar.indexOf(fragen[index])];
               b.focus({preventScroll:true});
               b.scrollIntoView({block:'center'});
             },'ocr-link ocr-sprung');
-            sprungziel.append(icon('info'), fragen.length + ' · ' + t('ocrBitte'));
-            zeile.append(sprungziel);
+            sprungziel.dataset.art = art;
+            const key = fragen.length === 1 ? einzahl : mehrzahl;
+            sprungziel.append(fragen.length + ' ' + t(key));
+            gruppen.append(sprungziel);
           }
+          if (gruppen.childElementCount) zeile.append(gruppen);
           zeile.append(mehr);
           box.append(zeile);
         }
         const hinweis = element('p', liste.length ? 'ocrPruefen' : geteilt ? 'ocrHinweis' : 'ocrLokal');
         hinweis.className = 'hinweis';
         box.append(hinweis);
-        if (sichtbar.some(e => !e.manuell && e.von === 'ich' && !e.unsicher)) {
+        if (sichtbar.some(e => !e.manuell && e.von === 'ich' && !analysierbar(e,true))) {
           const label = element('label');
           label.className = 'ocr-layout';
           const schalter = element('input');
@@ -523,7 +575,7 @@
         if (liste.length) {
           const verlauf = element('div');
           verlauf.className = 'ocr-verlauf';
-          const meta = liste.filter(e => e.system === 'meta');
+          const meta = liste.filter(e => e.system === 'meta' || e.system === 'fragment');
           if (meta.length) verlauf.append(hinweise(meta,sichtbar));
           let gruppe = [];
           function anzeigen() {
@@ -531,7 +583,7 @@
             gruppe = [];
           }
           for (const e of liste) {
-            if (e.system === 'meta') continue;
+            if (e.system === 'meta' || e.system === 'fragment') continue;
             if (e.meta) gruppe.push(e);
             else if (!e.ausgeblendet) {
               anzeigen();
@@ -609,5 +661,5 @@
     window.addEventListener('pagehide', leere);
     return { start, leere, zurueck };
   }
-  AC.chatbilder = { erzeuge, nachrichten, anfuegen, analysierbar };
+  AC.chatbilder = { erzeuge, nachrichten, anfuegen, analysierbar, pruefbedarf };
 })();

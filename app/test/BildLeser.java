@@ -122,6 +122,13 @@ final class BildLeser {
                                 c.drawRect(m[0], m[1], m[2], m[3], p);
                             }
                         }
+                        // Blasen, Avatare und Vorschau verwenden weiterhin die Originalpixel.
+                        if (plan.ocrSkala > 1) {
+                            Bitmap gross = Bitmap.createScaledBitmap(eingang, eingang.getWidth() * plan.ocrSkala,
+                                eingang.getHeight() * plan.ocrSkala, true);
+                            if (eingang != bild) eingang.recycle();
+                            eingang = gross;
+                        }
                         tess.setImage(eingang);
                         if (tess.getUTF8Text() == null || abbruch.getAsBoolean()) continue;
                         ResultIterator it = tess.getResultIterator();
@@ -133,7 +140,8 @@ final class BildLeser {
                                 if (text == null || text.trim().isEmpty()) continue;
                                 Rect r = it.getBoundingRect(ZEILE);
                                 if (r == null || r.isEmpty()) continue;
-                                int mitte = ausschnitt.top + r.centerY() * option.inSampleSize;
+                                int mitte = ausschnitt.top + plan.anfang(r.centerY()) * option.inSampleSize;
+                                r.set(plan.anfang(r.left), plan.anfang(r.top), plan.ende(r.right), plan.ende(r.bottom));
                                 if (!plan.enthaelt(y, mitte)) continue;
                                 zeichen += text.length();
                                 if (++zeilen > MAX_ZEILEN || zeichen > MAX_TEXT) throw new IOException();

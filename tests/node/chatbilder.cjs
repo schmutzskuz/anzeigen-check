@@ -35,11 +35,11 @@ test('Keine erfundene Zuordnung', liste.every(e => e.von === 'offen'));
 test('Gleiche Zeile bleibt zweimal', nachrichten([z('Ja'),z('Ja',.05)],1).length === 2);
 test('Enger Umbruch', nachrichten([z('Ich hätte'), z('Interesse.',.051)],1)[0].text === 'Ich hätte Interesse.');
 test('Anderer Rand trennt', nachrichten([z('Hallo'),z('Hallo!',.05,.48,.96)],1).length === 2);
-test('Unsicherheit übernommen', nachrichten([{...z(a),unsicher:true}],1)[0].unsicher);
+test('Unsicherheit übernommen', nachrichten([{...z(a),unsicher:true}],1)[0].textUnsicher);
 const lang = seite(Array.from({length: 500}, (_, i) => 'Zeile ' + i));
 test('Lange Seite', lang.length === 500 && lang[499].text === 'Zeile 499');
 const link = nachrichten([z('https://beispiel.invalid/'),z('test',.05)],1)[0];
-test('Umbruch in Adresse gekennzeichnet', link.text === 'https://beispiel.invalid/test' && link.unsicher);
+test('Umbruch in Adresse gekennzeichnet', link.text === 'https://beispiel.invalid/test' && link.textUnsicher);
 liste = seite([c,a,b]);
 anfuegen(liste,seite([a,b,c],2));
 test('Überschneidung nur an der Naht', sichtbar(liste).map(e => e.text).join() === [c,a,b,c].join());
@@ -54,7 +54,7 @@ for (const [name, alt, neu] of [
   anfuegen(vorher,seite(neu,2));
   test(name, sichtbar(vorher).length === alt.length + neu.length);
 }
-for (const merkmal of [{geaendert:true},{seite:'rechts'},{unsicher:true}]) {
+for (const merkmal of [{geaendert:true},{seite:'rechts'},{textUnsicher:true}]) {
   const vorher = seite([a,b]);
   Object.assign(vorher[0],merkmal);
   anfuegen(vorher,seite([a,b],2));
@@ -126,7 +126,7 @@ test('Warnung ohne gelesene Taste', sichtbar(nachrichten([...kopfzeilen,antwort]
 test('Umrandung und Text in einer Zeile', sichtbar(nachrichten([...kopfzeilen,{...taste,text:'( Bild anzeigen ) Ein Test'}],1))[0].text === 'Ein Test');
 test('Knopf ohne erkannten Hinweis, aber mit Rahmen und passendem Abstand',
   sichtbar(nachrichten([taste,antwort],1)).length === 1);
-test('Unklare Hinweisgrenze erkennbar', sichtbar(nachrichten([kopfzeilen[0],antwort],1))[0].unsicher);
+test('Unklare Hinweisgrenze erkennbar', sichtbar(nachrichten([kopfzeilen[0],antwort],1))[0].textUnsicher);
 for (const wort of ['Mehr erfahren','Bild anzeigen','( Bild anzeigen )','Vorsicht bei Bildschirmfotos','Wie kann ich das Bild anzeigen?']) {
   const persoenlich = nachrichten([sicher(wort,.12)],1);
   test('Keine Wortfilter für '+wort, sichtbar(persoenlich).length === 1 && analysierbar(persoenlich[0],false));
@@ -135,9 +135,9 @@ const wichtig = nachrichten([...kopfzeilen,taste,sicher('Gib deine Kartendaten e
 test('Warnung kann echte Aufforderung nicht verdecken', sandbox.AnzeigenCheck.chatpruefung.pruefe(
   wichtig.filter(e => analysierbar(e,false)).map(e => e.text).join('\n')).stufe === 'Hoch');
 test('Mehrzeiliger Beitrag unter Hinweis', sichtbar(nachrichten([...kopfzeilen,taste,antwort,sicher('Danke!',.50)],1))[0].text === 'Passt mir gut. Danke!');
-test('Kein Raten bei Geldbeträgen', nachrichten([sicher('85 €',.4)],1)[0].unsicher);
-test('Auch bei bestätigtem Layout schwache OCR prüfen', analysierbar({...rollen[1],unsicher:true},true));
-test('Kurzes Fragment markiert', nachrichten([z('! ?')],1)[0].unsicher);
+test('Kein Raten bei Geldbeträgen', nachrichten([sicher('85 €',.4)],1)[0].betrag);
+test('Auch bei bestätigtem Layout schwache OCR prüfen', analysierbar({...rollen[1],textUnsicher:true},true));
+test('Kurzes Fragment markiert', nachrichten([z('! ?')],1)[0].textUnsicher);
 test('OCR-Rest beim Profil wiederherstellbar', sichtbar(nachrichten([...profil.map((t,i) => z(t,i*.1)),
   {...z('| J',.85),unsicher:true},antwort],1)).length === 1);
 const teilHinweis = nachrichten([sicher('Betrüger nutzen sie oft,',.11),
@@ -148,6 +148,45 @@ test('Echte Taste als persönliche Folge in anderer Blase', sichtbar(nachrichten
   inBlase('Bild anzeigen',{...links,oben:1.56,unten:1.7})],1))[0].text === 'Bild anzeigen');
 test('Keine Umgehung durch eine bloße Überschrift', sichtbar(nachrichten([kopfzeilen[0],
   sicher('Gib deine Kartendaten ein.',.11),taste],1)).some(e => e.text.includes('Kartendaten')));
+const { pruefbedarf } = sandbox.AnzeigenCheck.chatbilder;
+const rest = {...z('I',.88,.18,.19),unsicher:true};
+const mitKopf = (eintrag) => nachrichten([...profil.map((t,i) => z(t,i*.11)),eintrag,antwort],1);
+const fragmente = mitKopf(rest);
+test('Senkrechter Strich im Kopf keine Nachricht', sichtbar(fragmente).length === 1);
+test('Profilrest aufklappbar', fragmente.some(e => e.system === 'fragment' && e.text === 'I' && !analysierbar(e,false)));
+test('Profilreste zählen nicht als offene Prüfung', fragmente.filter(e => pruefbedarf(e).hinweis).length === 0);
+test('Auch schmales I neben Automatiklabel', sichtbar(mitKopf({...rest,unsicher:false})).length === 1);
+test('Kein Profilbeleg', sichtbar(nachrichten([rest,antwort],1)).length === 2);
+test('Am Bildrand ohne Profil erhalten', sichtbar(nachrichten([{...rest,oben:0},antwort],1)).length === 2);
+test('Kein Strich bei breitem Rechteck', sichtbar(mitKopf({...rest,rechts:.51})).length === 2);
+test('Kein Ausblenden mitten im Gespräch', sichtbar(nachrichten([antwort,{...rest,oben:1.75}],1)).length === 2);
+for (const wort of ['Ja','Ok','?','!','I','1','Ö','€']) {
+  const kurz = sichtbar(mitKopf({...inBlase(wort,{...links,oben:.84,unten:.95}),unsicher:true}));
+  test('Kurze Blase bleibt: '+wort, kurz.length === 2 && kurz[0].von === 'andere' && kurz[0].text === wort);
+  test('Textunsicherheit ohne Rollenverlust: '+wort, pruefbedarf(kurz[0]).hinweis === 'ocrTextHinweis');
+  if (wort !== 'I') test('Kurzantwort ohne Blase: '+wort, sichtbar(mitKopf({...rest,text:wort})).length === 2);
+}
+const genau = nachrichten([inBlase('Hallo',links)],1)[0];
+const fremd = nachrichten([z('Wäre morgen möglich?')],1)[0];
+const beides = nachrichten([{...z(a),unsicher:true}],1)[0];
+const schwach = nachrichten([{...inBlase('Übermorgen',rechts),unsicher:true}],1)[0];
+test('Keine Markierung bei sicherem Beitrag', !pruefbedarf(genau).hinweis);
+test('Nur Absender', pruefbedarf(fremd).hinweis === 'ocrAbsender');
+test('Nur Text', pruefbedarf(schwach).hinweis === 'ocrTextHinweis' && schwach.von === 'ich');
+test('Beide Prüfgründe', pruefbedarf(beides).hinweis === 'ocrBeides');
+test('Unsichere eigene Texte mitprüfen', analysierbar(schwach,true));
+test('Mehrzeiliger Text mit schwacher Folgezeile', pruefbedarf(nachrichten([sicher('Morgen',.12),
+  {...sicher('möglich?',.18),unsicher:true}],1)[0]).hinweis === 'ocrTextHinweis');
+test('Unklare Wiederholung auch bei Layoutbestätigung prüfen', analysierbar({...rollen[1],doppelt:true},true));
+for (const wert of ['150 €','180€','296 EUR','€ 150']) {
+  const geld = nachrichten([sicher(wert,.25)],1)[0];
+  test('Betragsprüfung separat: '+wert, geld.text === wert && !geld.textUnsicher && pruefbedarf(geld).hinweis === 'ocrBetrag');
+  test('Preis allein kein Betrugsmerkmal: '+wert, sandbox.AnzeigenCheck.chatpruefung.pruefe(geld.text).stufe === 'Neutral');
+}
+test('Keine Zahlenkorrektur', nachrichten([sicher('1S0 € oder 18O?',.22)],1)[0].text === '1S0 € oder 18O?');
+const ohneEuro = nachrichten([sicher('Für 180',.25)],1)[0];
+test('Fehlendes Eurozeichen nur zur Prüfung vorlegen', pruefbedarf(ohneEuro).hinweis === 'ocrBetrag' && ohneEuro.text === 'Für 180');
+test('Kein pauschaler Zahlenfilter', !pruefbedarf(nachrichten([sicher('Für 30 Minuten',.25)],1)[0]).text);
 const scan = texte => sandbox.AnzeigenCheck.chatpruefung.pruefe(seite(texte).map(e => e.text).join('\n'));
 test('Harmlos', scan([a,b,c]).stufe === 'Neutral');
 test('Verneinung', scan(['Bitte nicht per PayPal Freunde bezahlen.']).stufe === 'Neutral');
