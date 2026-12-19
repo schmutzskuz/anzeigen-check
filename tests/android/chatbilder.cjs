@@ -1,0 +1,50 @@
+// Separater Bildtest mit JDK 21 und lokaler deutscher Windows-Texterkennung.
+'use strict';
+const H = require('../hilfe.cjs');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { execFileSync } = require('node:child_process');
+const ordner = H.tempOrdner('chatbilder');
+function ausfuehren(name, ...args) {
+  const exe = name.startsWith('java') && process.env.JAVA_HOME ?
+    path.join(process.env.JAVA_HOME, 'bin', name) : name;
+  execFileSync(exe, args, { cwd:H.WURZEL, stdio:'inherit' });
+}
+ausfuehren('javac', '-encoding', 'UTF-8', '-d', ordner, 'app/test/BildPlan.java',
+  'app/test/Blasen.java', 'tests/android/ChatBildTest.java');
+const java = ['-Djava.awt.headless=true', '-cp', ordner, 'info.tagcheck.app.ChatBildTest', ordner];
+ausfuehren('java', ...java);
+ausfuehren('powershell.exe', '-NoProfile', '-File', 'tests/android/ocr-lokal.ps1', '-Ordner', ordner);
+ausfuehren('java', ...java, 'echt');
+
+const ctx = vm.createContext({ AnzeigenCheck:{} });
+vm.runInContext(fs.readFileSync(path.join(H.WURZEL, 'app/test/chatbilder.js'), 'utf8'), ctx);
+const rollen = ['andere','ich','ich','andere','andere','ich'];
+const texte = ['Ist das noch da?', 'Ja, gerne.', 'Abholung passt gut. Wann hast du Zeit? Ich bin flexibel.',
+  'Morgen um drei.', 'Prima!', 'Bis morgen.'];
+function zeile(daten) {
+  const [w,l,o,r,u,text,farbe,s,bl,bo,br,bu] = daten.split('\t');
+  const blase = farbe === '-' ? null : {
+    farbe, sicherheit:+s, links:bl/w, oben:bo/w, rechts:br/w, unten:bu/w
+  };
+  return { text, links:l/w, rechts:r/w, oben:o/w, hoehe:(u-o)/w, blase };
+}
+let n = 0;
+for (const [name, anzahl] of Object.entries({dunkel:6, hell:6, klein:12, lang:30, breit:18, komprimiert:18, verlauf:30})) {
+  for (const art of anzahl === 6 || name === 'verlauf' ? ['erkannt', 'gelesen'] : ['erkannt']) {
+    const daten = fs.readFileSync(path.join(ordner, name+'.'+art), 'utf8').trim().split(/\r?\n/);
+    const liste = ctx.AnzeigenCheck.chatbilder.nachrichten(daten.map(zeile),1);
+    const sichtbar = liste.filter(e => !e.ausgeblendet);
+    assert.equal(sichtbar.length, anzahl, name+' Anzahl');
+    if (art === 'gelesen') assert.equal(liste.length - sichtbar.length, anzahl + 4, 'Profil, Systemzeile und Zeiten');
+    for (const [i,e] of sichtbar.entries()) {
+      assert.equal(e.text, texte[i%6], name+' Inhalt und Reihenfolge '+i);
+      assert.equal(e.von, name === 'hell' ? 'offen' : rollen[i%6], name+' Rolle '+i);
+    }
+    console.log(`${name} · ${art === 'gelesen' ? 'Windows-OCR' : 'Raster'} · ${anzahl} Nachrichten`);
+    n++;
+  }
+}
+console.log(n + ' / ' + n + ' bestanden');

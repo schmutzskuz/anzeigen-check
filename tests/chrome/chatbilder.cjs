@@ -1,6 +1,6 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'15' };
+window.testInfo = { version:'2.0.0', build:'16' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -69,6 +69,29 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await q("document.querySelector('#chat .teilaktion button').click();true");
   await check('Kurzfassung enthält keinen Bildtext', "window.__ausgehend.length===1 && !/Testmarker|img|Kartendaten ein\\./.test(window.__ausgehend[0].text)");
   await click('chat-neu');
+  await q(`ocr.wahl={seiten:[[
+    {...zeile('Kann ich den Artikel abholen?',.12),links:.16,blase:{farbe:'grau',links:.13,rechts:.72,oben:.1,unten:.19,sicherheit:100}},
+    zeile('14:05',.2),
+    {...zeile('Gib deine Kartendaten ein.',.32),links:.43,rechts:.92,blase:{farbe:'gruen',links:.4,rechts:.98,oben:.3,unten:.4,sicherheit:100}}
+  ]]};true`);
+  await importKlick('ocrWahl');
+  await check('Automatische Rollen gezeigt, Zeit ausgeblendet, keine Vorabprüfung',
+    "[...document.querySelectorAll('.ocr-zeile select')].map(e=>e.value).join()==='andere,ich' && !document.querySelector('.ocr-layout input').checked && scans===1");
+  await foto(s,'sprecher-de');
+  await importKlick('ocrMetadaten');
+  await check('Zeit mit unklarem Absender wiederherstellbar', `document.querySelectorAll('.ocr-zeile textarea')[1].value==='14:05' &&
+    document.querySelectorAll('.ocr-zeile select')[1].value==='offen'`);
+  await importKlick('ocrAnalyse');
+  await check('Ohne Bestätigung auch rechts prüfen', "scans===2 && document.querySelector('#chat-ergebnis').dataset.risiko==='Hoch'");
+  await click('chat-neu');
+  await importKlick('ocrWahl');
+  await q("document.querySelector('.ocr-layout input').click();true");
+  await importKlick('ocrAnalyse');
+  await check('Bestätigung nimmt eigene Beiträge aus', "scans===3 && document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral'");
+  await click('chat-neu');
+  await importKlick('ocrWahl');
+  await check('Keine dauerhafte Layoutwahl', "!document.querySelector('.ocr-layout input').checked");
+  await importKlick('ocrAbbruch');
   await q("window.__ausgehend=[];ocr.wahl=null;true");
   await importKlick('ocrWahl');
   await check('Systemauswahl abgebrochen', "!document.querySelector('#chat-text').parentElement.hidden && !document.querySelector('.ocr-zeile')");
@@ -83,10 +106,10 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await warte(160);
   await check('Bildfreigabe startet keine OCR', "ocr.gelesen===0 && !!document.querySelector('[data-i18n=ocrLesen]')");
   await importKlick('ocrLesen');
-  await check('Bestätigung liest, analysiert noch nicht', "ocr.gelesen===1 && scans===1");
+  await check('Bestätigung liest, analysiert noch nicht', "ocr.gelesen===1 && scans===3");
   await q("const von=document.querySelector('.ocr-zeile select');von.value='ich';von.dispatchEvent(new Event('change'));true");
   await importKlick('ocrAnalyse');
-  await check('Nur eigene Nachricht ausgeschlossen', "!!document.querySelector('[data-i18n=ocrLeer]') && scans===1");
+  await check('Nur eigene Nachricht ausgeschlossen', "!!document.querySelector('[data-i18n=ocrLeer]') && scans===3");
   await importKlick('ocrAbbruch');
   await q("ocr.wahl=new Promise(ok=>window.fertig=ok);true");
   await importKlick('ocrWahl');

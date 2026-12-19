@@ -72,7 +72,16 @@
     "message": "Select up to 12 images in conversation order. Text recognition runs on this device."
   },
   "ocrPruefen": {
-    "message": "Check order and text. Arrows in the selector show the side of the image, not the sender. “Me” is excluded from analysis. Unclear messages are included."
+    "message": "Check order and speakers. Unknown and unconfirmed messages are included. Messages you mark as “Me” are skipped."
+  },
+  "ocrLayout": {
+    "message": "Green on the right is me. Skip these messages."
+  },
+  "ocrMetadaten": {
+    "message": "Restore profile, times and notices"
+  },
+  "ocrAutomatisch": {
+    "message": "Automatic"
   },
   "ocrAnalyse": {
     "message": "Analyse chat"

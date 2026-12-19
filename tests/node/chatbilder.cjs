@@ -60,6 +60,54 @@ for (const merkmal of [{geaendert:true},{seite:'rechts'},{unsicher:true}]) {
   anfuegen(vorher,seite([a,b],2));
   test('Keine Kürzung bei abweichenden Metadaten', sichtbar(vorher).length === 4);
 }
+const links = { links:.14, rechts:.68, oben:1, unten:1.26, farbe:'grau', sicherheit:100 };
+const rechts = { links:.41, rechts:.98, oben:1.3, unten:1.42, farbe:'gruen', sicherheit:100 };
+const inBlase = (text, blase, oben = blase.oben + .02) =>
+  ({...z(text, oben, blase.links + .02, blase.rechts - .04), blase});
+const rollen = nachrichten([
+  inBlase('Drei', links, 1.17), inBlase('Eins', links), inBlase('Zwei', links, 1.09),
+  inBlase('Ja', rechts), inBlase('Ja', {...rechts, oben:1.43, unten:1.55}),
+  inBlase('Nein', {...links, oben:1.56, unten:1.63, sicherheit:85})
+], 1);
+test('Eine Blase mit drei Zeilen', rollen[0].text === 'Eins Zwei Drei');
+test('Kein Wechselzwang und keine Zusammenführung verschiedener Blasen',
+  rollen.map(e => e.von).join() === 'andere,ich,ich,offen');
+for (const blase of [{...links,farbe:'gruen'},{...rechts,farbe:'grau'},{...links,farbe:'hell'},
+  {...rechts,sicherheit:65},{...rechts,sicherheit:85}]) {
+  test('Farbe, Lage und vollständige Kanten erforderlich', nachrichten([inBlase(a,blase)],1)[0].von === 'offen');
+}
+const { analysierbar } = sandbox.AnzeigenCheck.chatbilder;
+test('Automatisch erkanntes Ich anfangs mitprüfen', analysierbar(rollen[1],false));
+test('Erst nach Bestätigung auslassen', !analysierbar(rollen[1],true));
+test('Manuelle Wahl gilt sofort', !analysierbar({...rollen[1],manuell:true},false));
+test('Gegenüber und Unklar immer prüfen', analysierbar(rollen[0],true) && analysierbar(rollen[3],true));
+const profil = ['Kleinanzeigen', 'Über Testprofil', 'Freundlich', 'Privater Anbieter', 'Aktiv seit 2022',
+  'Bitte denke daran: Mit „Sicher bezahlen“', 'keine privaten Daten teilen. Mehr erfahren', 'Automatische Nachricht'];
+const chat = nachrichten([...profil.map((t,i) => z(t,i*.11)), z('A',1.01,.04,.08),
+  inBlase('Automatische Nachricht', links), z('14:05, Dez. 04, 2026',1.27),
+  inBlase('14:05',rechts),z('Gestern',1.6),z('02.12.2026',1.7)],1);
+test('Profil, Avatar und Zeiten abtrennbar', sichtbar(chat).map(e => e.text).join() === 'Automatische Nachricht,14:05');
+test('Ausgeblendete Texte vorhanden', chat.some(e => e.meta && e.text === 'Über Testprofil'));
+test('Einzelnes Stichwort bleibt sichtbar', sichtbar(seite(['Kleinanzeigen','Sicher bezahlen', 'Bild anzeigen'])).length === 3);
+const zeit = {...z('14 05',1.44,.86,.96),hoehe:.025};
+for (const [titel,wert,nachrichtenZahl] of [
+  ['Uhrzeit ohne Doppelpunkt am Rand', zeit, 1],
+  ['Zahlen innerhalb einer Blase', inBlase('14 05',{...rechts,oben:1.43,unten:1.56}), 2],
+  ['Zahlen ohne Randbezug', {...zeit,links:.3,rechts:.4}, 2],
+  ['Zahlen in Nachrichtengröße', {...zeit,hoehe:.04}, 2],
+  ['Ungültige Minuten', {...zeit,text:'14 70'}, 2]
+]) test(titel, sichtbar(nachrichten([inBlase('Abholung?',rechts),wert],1)).length === nachrichtenZahl);
+const mitAvatar = nachrichten([inBlase('Zwei',links,1.02),z('B',1.09,.03,.07),
+  inBlase('Zeilen',links,1.17)],1);
+test('Avatar zwischen Zeilen derselben Blase', sichtbar(mitAvatar).length === 1 && mitAvatar[0].text === 'Zwei Zeilen');
+const warnung = ['Vorsicht bei Bildschirmfotos','Betrüger wollen Daten','Bild anzeigen','Kannst du morgen kommen?'];
+const block = nachrichten(warnung.map((t,i) => inBlase(t,links,1.01+i*.06)),1);
+test('Hinweis im Bild, anschließende Mitteilung bleibt', sichtbar(block).length === 1 && sichtbar(block)[0].text === warnung[3]);
+test('Kein Filter quer über Beiträge', sichtbar(nachrichten([inBlase(warnung[0],links),
+  inBlase(warnung[1],rechts),z(warnung[2],1.6)],1)).length === 3);
+liste = seite([a,'13:45',b,'13:46']);
+anfuegen(liste,seite(['13:44',a,'13:45',b,c],2));
+test('Zeiten stören Seitenüberlappung nicht', sichtbar(liste).map(e => e.text).join() === [a,b,c].join());
 const scan = texte => sandbox.AnzeigenCheck.chatpruefung.pruefe(seite(texte).map(e => e.text).join('\n'));
 test('Harmlos', scan([a,b,c]).stufe === 'Neutral');
 test('Verneinung', scan(['Bitte nicht per PayPal Freunde bezahlen.']).stufe === 'Neutral');
@@ -73,6 +121,6 @@ for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/'
   test('Text ' + key, de[key]?.message && en[key]?.message);
 }
 test('Kein Galerie- oder Speicherrecht', !lesen('app/test/AndroidManifest.xml').includes('uses-permission'));
-test('Keine native Protokollierung oder URL-Aufrufe', ['ChatBilderPlugin','BildLeser'].every(k =>
+test('Keine native Protokollierung oder URL-Aufrufe', ['ChatBilderPlugin','BildLeser','Blasen'].every(k =>
   !/\bLog\.|printStackTrace|java\.net|openOutputStream|takePersistableUriPermission/.test(lesen('app/test/'+k+'.java'))));
 console.log(n + ' / ' + n + ' bestanden');

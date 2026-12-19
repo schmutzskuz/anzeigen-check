@@ -94,6 +94,8 @@ final class BildLeser {
                     Bitmap bild = decoder.decodeRegion(ausschnitt, option);
                     if (bild == null) throw new IOException();
                     try {
+                        Blasen blasen = new Blasen(bild.getWidth(), bild.getHeight(),
+                            (zeile, rgb) -> bild.getPixels(rgb, 0, rgb.length, 0, zeile, rgb.length, 1));
                         tess.setImage(bild);
                         if (tess.getUTF8Text() == null || abbruch.getAsBoolean()) continue;
                         ResultIterator it = tess.getResultIterator();
@@ -109,12 +111,24 @@ final class BildLeser {
                                 if (!plan.enthaelt(y, mitte)) continue;
                                 zeichen += text.length();
                                 if (++zeilen > MAX_ZEILEN || zeichen > MAX_TEXT) throw new IOException();
-                                seite.put(new JSObject().put("text", text.trim())
+                                Blasen.Blase b = blasen.zuordnung(r.left, r.top, r.right, r.bottom);
+                                JSObject zeile = new JSObject().put("text", text.trim())
                                     .put("links", (double) r.left / bild.getWidth())
                                     .put("rechts", (double) r.right / bild.getWidth())
                                     .put("oben", (ausschnitt.top + r.top * option.inSampleSize) / (double) w)
                                     .put("hoehe", (double) r.height() / bild.getWidth())
-                                    .put("unsicher", it.confidence(ZEILE) < 70));
+                                    .put("unsicher", it.confidence(ZEILE) < 70);
+                                // Alle vertikalen Koordinaten relativ zur ORIGINALBREITE.
+                                // Dadurch bleiben überlappende Ausschnitte vergleichbar.
+                                if (b != null) {
+                                    zeile.put("blase", new JSObject()
+                                        .put("links", (double) b.links / bild.getWidth())
+                                        .put("rechts", (double) b.rechts / bild.getWidth())
+                                        .put("oben", (ausschnitt.top + b.oben * plan.faktor) / (double) w)
+                                        .put("unten", (ausschnitt.top + b.unten * plan.faktor) / (double) w)
+                                        .put("farbe", b.farbe).put("sicherheit", b.sicherheit));
+                                }
+                                seite.put(zeile);
                             } while (it.next(ZEILE));
                         } finally { it.delete(); }
                     } finally {

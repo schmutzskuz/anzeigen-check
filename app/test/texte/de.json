@@ -72,7 +72,16 @@
     "message": "Bis zu 12 Bilder in Gesprächsreihenfolge. Die Texterkennung läuft auf diesem Gerät."
   },
   "ocrPruefen": {
-    "message": "Bitte Text und Reihenfolge prüfen. Pfeile im Auswahlfeld zeigen die Bildseite, nicht den Absender. „Ich“ wird bei der Analyse ausgelassen. Unklare Beiträge werden mitgeprüft."
+    "message": "Prüfe Reihenfolge und Absender. Unklare und unbestätigte Beiträge werden mitgeprüft. Manuell als „Ich“ markierte Beiträge bleiben außen vor."
+  },
+  "ocrLayout": {
+    "message": "Rechts grün ist von mir. Diese Beiträge auslassen."
+  },
+  "ocrMetadaten": {
+    "message": "Profil, Zeiten und Hinweise wieder einblenden"
+  },
+  "ocrAutomatisch": {
+    "message": "Automatisch"
   },
   "ocrAnalyse": {
     "message": "Chat analysieren"

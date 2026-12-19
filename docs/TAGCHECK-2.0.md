@@ -238,6 +238,37 @@ Der isolierte Build sperrt den produktiven API-Zugriff einschließlich Vergleich
 
 Vor M2.8 mit synthetischen Chats die Aktualisierung über die erste Testfassung und den Erhalt der Testeinstellungen prüfen. Im Flugmodus gleich beim ersten Start deutsch- und englischsprachige Bilder aus der Galerie wählen. Helle, dunkle, lange und überlappende Aufnahmen, fehlerhafte Dateien, Arbeitsspeicher, Wartezeiten, Rollen, Korrekturen und Abbruch prüfen. Bildfreigaben bei Kaltstart und laufender App sowie Text-, Link- und Ergebnisfreigabe über das native Android-Menü durchspielen. Vor Übernahme in die reguläre App Datenschutz-, Store- und Lizenzangaben erneut prüfen.
 
+## M2.7b – Sprechblasen in TagCheck Test · 19.12.2026
+
+### Befund und Korrektur
+
+M2.7a übernahm die Textrechtecke von Tesseract mit dem Höhenversatz des Bildausschnitts. Die Vorschau nutzte die horizontale Lage nur für einen Pfeil und setzte jeden neuen Beitrag ausdrücklich auf „Unklar“. Es gab keine Auswertung der Blasen und keine Trennung der Oberflächentexte. Das erklärt den Befund auch bei korrekten Koordinaten. Die Genauigkeit der von Android gelieferten Rechtecke muss am Gerät geprüft werden.
+
+- `Blasen.java` schätzt den Hintergrund am Bildrand und sucht zusammenhängende Farbflächen auf einem Raster mit höchstens 360 Spalten. Farbe im Dunkeldesign und seitliche Verankerung zählen je 35 Punkte, ausreichende Füllung und vollständige Kanten je 15. Nur wenn alle Kriterien erfüllt sind, wird automatisch zugeordnet. Die Punkte sind keine statistische Wahrscheinlichkeit.
+- Ein Textrechteck muss in der Breite mindestens zu 66 % und in der Höhe zu 72 % in genau einer Blase liegen. `BildLeser.java` übergibt die Grenzen mit dem Versatz der Kachel und relativ zur Bildbreite. Die Vorschau fasst Zeilen derselben Blase zusammen. Eigene Blasen bleiben auch bei gleicher Person getrennt. Bei Überlappungen zählen Text, Seite und Sprecher. Unsichere Wiederholungen bleiben sichtbar.
+- Rechts grün bedeutet „Ich“, links dunkelgrau „Gegenüber“. Im Hellmodus, bei angeschnittenen Blasen oder widersprüchlichen Merkmalen bleibt „Unklar“. Ein unbekanntes Design kann ähnlich aussehen. Automatisch gewählte Rollen sind gekennzeichnet und einzeln korrigierbar.
+- Profilblöcke, Zeiten, Avatarzeichen und bekannte Hinweise werden anhand von Lage und Kontext ausgeblendet. „Profil, Zeiten und Hinweise wieder einblenden“ stellt sie vor der Analyse wieder her. Fehlt bei der Uhrzeit der Doppelpunkt, müssen auch Größe, Abstand und Rand passen. Eine Uhrzeit innerhalb einer Blase bleibt sichtbar. Ein Warnkasten innerhalb einer Blase darf die folgende Mitteilung nicht entfernen.
+- Der unveränderte Betrugsscan prüft unklare und automatisch als „Ich“ zugeordnete Beiträge mit. Nur die freiwillige Layoutbestätigung für den laufenden Import oder die manuelle Wahl von „Ich“ nimmt eigene Beiträge aus. Beim Verwerfen oder Analysieren endet die Bestätigung. Bilder bleiben im nativen Verarbeitungsschritt. Kein Versand, keine Protokollierung oder dauerhafte Ablage von Chatdaten.
+
+### Qualitätsprüfung
+
+`node tests/android/chatbilder.cjs` benötigt Java 21, Windows PowerShell und die lokale deutsche Windows-Texterkennung. Der Test erzeugt im temporären Verzeichnis ausschließlich künstliche Chats mit einem wiederholten Muster aus sechs Beiträgen. Zehn Bildprüfungen bestanden.
+
+| Verfahren | Ergebnis |
+| --- | --- |
+| Sieben gerenderte Chats mit vorgegebenen Textrechtecken und echter Java-Pixelanalyse | 270 bis 1.440 Pixel breit, PNG und JPEG, 6 bis 30 Nachrichten. 114/114 dunkle Beiträge richtig zugeordnet, 6/6 helle bewusst unklar. |
+| Drei derselben Bilder mit nativer Windows-OCR und erkannten Rechtecken | 42/42 Texte korrekt und in Reihenfolge, darunter ein Scrollbild mit 30 Beiträgen. 36/36 dunkle Rollen korrekt, 6/6 helle unklar. 54 Oberflächenzeilen ausgeblendet. Keine verlorenen oder falsch zusammengefassten Nachrichten in dieser Stichprobe. |
+
+Der lange OCR-Test hatte zunächst 30 zusätzliche Einträge durch fehlende Doppelpunkte in den Zeitangaben. Nach der Korrektur blieben genau 30 Nachrichten. Die beiden Testreihen überlappen sich. Sie erlauben keine allgemeine Trefferquote für Android oder private Chats.
+
+Der gemeinsame Build und `node tests/alle.mjs` bestanden mit 2.604 Einzelprüfungen in 47 Suiten ohne Auslassungen. Nach der Zeitkorrektur wurde die betroffene Node-Suite mit 87/87 statt 82/82 erneut ausgeführt. Dazu bestanden der Chrome-Gesamttest (129/129), die isolierte Testoberfläche mit simulierten Android-Eingaben (48/48), die Java-Kachelplanung (24/24) und die Paketprüfung (50/50). Der isolierte Offline-Debug-Build war erfolgreich. Alle 58 Webdateien der APK stimmten mit der geprüften Oberfläche überein. Android-Tesseract selbst wurde mangels Emulator-Systemabbild und freigegebenem Gerät nicht ausgeführt.
+
+### Update und offene Freigaben
+
+`dist/tagcheck-test-2.0.0-m27b-debug.apk` aktualisiert „TagCheck Test“ mit der ID `info.tagcheck.app.test` von Test-Code 15 auf 16. SHA-256 der geprüften APK `90C932134843EDE52ACA6009259F41C417C88E6DB0DE3D92DCBAE820AD98C316`. Dasselbe Debug-Zertifikat, dieselbe lokale Testdatenbank und dieselben deutschen und englischen Modelle wie in M2.7a. Die reguläre App bleibt bei Code 14. Alte Test-APKs erhalten. Keine Deinstallation oder Datenlöschung vor dem Update.
+
+Vor M2.8 die Aktualisierung und den Erhalt der Einstellungen auf Android bestätigen. Im Flugmodus Originalauflösung, Kompression, Hell- und Dunkelmodus, Bildauswahl, Teilen bei Kalt- und Warmstart, überlappende Aufnahmen, Speicherverbrauch und Verwerfen prüfen. Insbesondere die tatsächlichen Tesseract-Rechtecke und Zuordnungen mit dem Bildschirm vergleichen. Fehlende oder beschädigte Zeichen können die Erkennung weiterhin stören. Die Übernahme in die reguläre App, Datenschutz-, Lizenz- und Store-Prüfung sowie die Veröffentlichung bleiben gesonderte Schritte.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.

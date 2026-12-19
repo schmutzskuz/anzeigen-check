@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-debug.apk'
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27a-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -17,11 +17,11 @@ function Get-TagCheckZertifikat([string]$pfad) {
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
     return $zeilen[0]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '59EE0C167D5A4A267FBC4306CFB0E13819253328CDF7270BE276F6BAD16BCB1F') 'Bisherige Test-APK'
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '8CD4820897528B13F6E2408B2F6BCAFB64ABE741A40131FD15A78366D14E78E8') 'Bisherige Test-APK'
 Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {14} else {15}
+    $code = if ($pfad -eq $alt) {15} else {16}
     Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
@@ -63,7 +63,7 @@ try {
     Test-TagCheckNachweis ($config.appId -eq 'info.tagcheck.app.test' -and $config.android.loggingBehavior -eq 'none' -and !$config.android.webContentsDebuggingEnabled) 'Capacitor'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/speicher.js').Contains("DB_NAME = 'tagcheck-test'")) 'Testdatenbank'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/index.html') -match 'schutz\.js[\s\S]+chatbilder\.js[\s\S]+app\.js') 'Ladereihenfolge'
-    $suche = @('Linfo/tagcheck/app/ChatBilderPlugin;', 'Linfo/tagcheck/app/BildLeser;', 'Lcom/googlecode/tesseract/android/TessBaseAPI;', 'teileErgebnis','geteilterText','uebernehmen')
+    $suche = @('Linfo/tagcheck/app/ChatBilderPlugin;', 'Linfo/tagcheck/app/BildLeser;', 'Linfo/tagcheck/app/Blasen;', 'Lcom/googlecode/tesseract/android/TessBaseAPI;', 'teileErgebnis','geteilterText','uebernehmen')
     foreach ($eintrag in $archiv.Entries) {
         if ($eintrag.FullName -match 'keystore|\.jks$|\.pem$') { throw 'Private Datei im Paket' }
         if ($eintrag.FullName -match '\.(js|html|json)$' -and (Get-TestEintrag $eintrag.FullName) -match 'api\.tagcheck\.info') { throw 'Produktive API im Paket' }

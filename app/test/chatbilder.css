@@ -11,6 +11,12 @@
 .ocr-aktion:disabled { opacity: .35; }
 .ocr-aktion:focus-visible { outline: 2px solid var(--akzent); border-radius: 6px; }
 .ocr-zeile textarea { margin-top: 5px; }
+.ocr-zeile[data-von="offen"] small { color: var(--gelb); }
+.ocr-zeile[data-von="ich"] small { color: var(--akzent); }
+.ocr-layout { display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; cursor: pointer; }
+.ocr-layout input { width: 21px; height: 21px; flex: none; margin: 0; accent-color: var(--knopf); }
+.ocr-zeigen { display: block; min-height: 44px; margin: 5px 0 0; padding: 0; text-align: left;
+  font: inherit; color: var(--akzent); background: transparent; border: 0; }
 .kopfleiste .beta-schild { white-space: nowrap; flex: none; }
 @media (max-width: 360px) {
   .kopfleiste { padding-left: 10px; padding-right: 10px; }

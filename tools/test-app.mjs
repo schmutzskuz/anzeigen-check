@@ -71,7 +71,7 @@ const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    b
 schreibe(modul + 'build.gradle', gradle + `
 android.applicationVariants.all { variante ->
     if (variante.buildType.name == 'debug') {
-        variante.outputs.all { versionCodeOverride = 15 }
+        variante.outputs.all { versionCodeOverride = 16 }
     }
 }
 dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }
@@ -79,7 +79,7 @@ dependencies { debugImplementation files('libs/tesseract4android-4.9.0.aar') }
 schreibe(debug + 'res/values/strings.xml', lesen(modul + 'src/main/res/values/strings.xml')
   .replaceAll('>TagCheck<', '>' + name + '<').replaceAll('>info.tagcheck.app<', '>' + id + '<'));
 kopie('app/test/AndroidManifest.xml', debug + 'AndroidManifest.xml');
-for (const klasse of ['ChatBilderPlugin', 'BildLeser', 'BildPlan']) {
+for (const klasse of ['ChatBilderPlugin', 'BildLeser', 'BildPlan', 'Blasen']) {
   kopie('app/test/' + klasse + '.java', debug + 'java/info/tagcheck/app/' + klasse + '.java');
 }
 schreibe(java + 'MainActivity.java', ersetze(lesen(java + 'MainActivity.java'), 'registerPlugin(TagCheckPlugin.class);',
