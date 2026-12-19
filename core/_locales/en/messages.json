@@ -159,7 +159,7 @@
     "message": "Paste a chat message here"
   },
   "chatLokal": {
-    "message": "TagCheck checks the text and links on this device only. It never opens links, saves or sends your message."
+    "message": "TagCheck checks the message and its links on this device only. It never opens links. Your message is never saved or sent."
   },
   "chatNeu": {
     "message": "Check another message"
@@ -180,7 +180,7 @@
     "message": "An automated assessment cannot prove fraud or guarantee safety. Always check payments directly in the official app or with your bank."
   },
   "chatPhishing": {
-    "message": "A link resembles an impersonation or disguises its destination. Do not open it. Go to the service directly."
+    "message": "A link looks fake or hides its destination. Do not open it. Go directly to the official website or app."
   },
   "chatKurzlink": {
     "message": "A short link or IP address hides where it leads. Ask for the official address."
@@ -198,10 +198,10 @@
     "message": "The message pressures you to pay quickly. Take your time and verify the offer independently."
   },
   "chatKontakt": {
-    "message": "The conversation moves off the marketplace around a payment. Keep communication and payments on the platform."
+    "message": "You’re being asked to discuss payment outside the marketplace. Keep messages and payments on the platform."
   },
   "chatKurier": {
-    "message": "You are asked to advance money for collection or delivery. Avoid payment links and check directly with the carrier."
+    "message": "You’re being asked to pay in advance for collection or delivery. Avoid payment links and check directly with the carrier."
   },
   "chatFreigabe": {
     "message": "A fee is requested to release money. Do not pay upfront. Check your account directly."
@@ -227,6 +227,9 @@
   "unterstuetzen": {
     "message": "☕ Support this project"
   },
+  "popupUnterstuetzen": {
+    "message": "☕ TagCheck is free. Support development ↗"
+  },
   "abschnittGruende": {
     "message": "Reasons"
   },
@@ -243,7 +246,7 @@
     "message": "Extension ID"
   },
   "ampelGruen": {
-    "message": "Inconspicuous"
+    "message": "Looks normal"
   },
   "ampelGelb": {
     "message": "Caution"
@@ -293,7 +296,7 @@
     "message": "The seller has no badges and no ratings."
   },
   "kontaktImText": {
-    "message": "Contact outside the platform in the text: $P1$.",
+    "message": "Off-platform contact details in the listing: $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -350,7 +353,7 @@
     "message": "space before ? or !"
   },
   "schreibweise": {
-    "message": "Conspicuously many capital letters or exclamation marks."
+    "message": "Unusually many capital letters or exclamation marks."
   },
   "textGekuerzt": {
     "message": "$P1$ (counts only $P2$, text signals capped at $P3$)",
@@ -664,7 +667,7 @@
     }
   },
   "sucheKnopf": {
-    "message": "Search similar listings"
+    "message": "Search for similar listings"
   },
   "sucheLaeuft": {
     "message": "Searching …"
@@ -699,7 +702,7 @@
     "message": "Photos could not be compared."
   },
   "verkaeuferUnbekannt": {
-    "message": "Seller not readable – matches may come from the seller themselves."
+    "message": "Could not identify the seller. Some matches may be the seller’s own listings."
   },
   "titelHinweis": {
     "message": "Similar titles are normal for common items. A matching photo is more meaningful."
@@ -862,7 +865,7 @@
     }
   },
   "fehlerVerkaeuferAbgelehnt": {
-    "message": "Kleinanzeigen rejected loading the seller page (HTTP $P1$).",
+    "message": "Kleinanzeigen blocked the request for the seller’s page (HTTP $P1$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -870,7 +873,7 @@
     }
   },
   "fehlerVerkaeuferUnlesbar": {
-    "message": "The seller page could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the seller page there yourself once."
+    "message": "Could not read the seller’s page. Kleinanzeigen may have changed the layout or may require confirmation. Open the seller’s page directly on Kleinanzeigen to check."
   },
   "listenFotoFremd": {
     "message": "Photo from the seller’s listing $P1$ resembles a photo from another seller (listing $P2$)",
@@ -999,7 +1002,7 @@
     }
   },
   "fehlerSucheUnlesbar": {
-    "message": "The search results could not be read. Kleinanzeigen may have changed its page layout or may ask for a confirmation – open the search there yourself once."
+    "message": "Could not read the search results. Kleinanzeigen may have changed the layout or may require confirmation. Open the search directly on Kleinanzeigen to check."
   },
   "fehlerKeineSuchwoerter": {
     "message": "The title contains no words that can be searched for."
@@ -1008,7 +1011,7 @@
     "message": "The server address in the settings is invalid."
   },
   "fehlerVerkaeufer": {
-    "message": "Seller data not readable."
+    "message": "Could not read the seller’s details."
   },
   "popupLaden": {
     "message": "Loading …"
@@ -1023,7 +1026,7 @@
     "message": "Open a listing on kleinanzeigen.de. If one is already open, reload the page once."
   },
   "popupScoreTitel": {
-    "message": "Trust score (100 = inconspicuous)"
+    "message": "Trust score (100 = Looks normal)"
   },
   "popupWeitere": {
     "message": "$P1$ more in the panel on the page.",
@@ -1067,7 +1070,7 @@
     "message": "Run the price check automatically"
   },
   "autosucheHilfe": {
-    "message": "For every ad you open, TagCheck searches once for similar ads to compare the price – on Kleinanzeigen, with your cookies there. The same search is reused for 24 hours; if a recent market price from other users is available, no search is needed. The seller's other ads are only checked automatically on a warning sign (“friends and family”, an account younger than 30 days, contact details in the text, a sob story, a generic seller name like “Privat” or suspicious phrases). When switched off, searches only run when you click."
+    "message": "For each listing you open, TagCheck searches Kleinanzeigen once for similar listings to compare prices, using your Kleinanzeigen cookies. Results are reused for 24 hours. If a recent market price from other users is available, no search is needed. TagCheck checks the seller’s other listings automatically only if it finds a warning sign (“Friends and Family”, an account less than 30 days old, contact details in the text, a sob story, a generic seller name like “Privat” or suspicious phrases). If you turn this off, searches run only when you click."
   },
   "speichern": {
     "message": "Save"
@@ -1154,7 +1157,7 @@
     }
   },
   "anzeigeNummer": {
-    "message": "Ad $P1$",
+    "message": "Listing $P1$",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1187,7 +1190,7 @@
     }
   },
   "neuesKontoGeraete": {
-    "message": "New account with several expensive devices ($P1$ ads above $P2$).",
+    "message": "New account offering several expensive devices ($P1$ listings over $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1227,7 +1230,7 @@
     "message": "Cheap, but pickup only – you see the item before paying."
   },
   "langeOnline": {
-    "message": "Ad online for more than $P1$ days (since $P2$).",
+    "message": "Listing online for more than $P1$ days (since $P2$).",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1254,7 +1257,7 @@
     }
   },
   "textbaustein": {
-    "message": "Text passage identical to an ad by another seller: “$P1$”",
+    "message": "A passage matches another seller’s listing exactly: “$P1$”",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1262,7 +1265,7 @@
     }
   },
   "textbausteine": {
-    "message": "$P1$ text passages identical to ads by other sellers, e.g. “$P2$”",
+    "message": "$P1$ passages match other sellers’ listings exactly, e.g. “$P2$”",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1276,10 +1279,10 @@
     "message": "Pickup offered, but the exact address only via chat – and shipping as an alternative."
   },
   "abholVersandZeitdruck": {
-    "message": "Plus time pressure (“as long as the ad is active”, “promptly”, “no reservations”)."
+    "message": "The listing also creates a sense of urgency (“while the listing is active”, “promptly”, “no reservations”)."
   },
   "marktVonAnderen": {
-    "message": "Market price from other users (determined about $P1$ h ago) – without own search. Search yourself for the comparison offers and the photo check:",
+    "message": "Market price from other users (about $P1$ h ago). No new search was needed. Run a search to see comparable listings and check photos:",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1304,7 +1307,7 @@
     "message": "Fixed in this version. Checksums are compared with this server."
   },
   "appEingabeLabel": {
-    "message": "Link or number of the listing"
+    "message": "Listing link or number"
   },
   "appEingabePlatzhalter": {
     "message": "https://www.kleinanzeigen.de/s-anzeige/…"
@@ -1328,7 +1331,7 @@
     "message": "Listing not found – it may have been deleted or reserved."
   },
   "appAnzeigeFehler": {
-    "message": "Kleinanzeigen did not deliver the listing (HTTP $P1$). Try again later.",
+    "message": "Could not load the listing from Kleinanzeigen (HTTP $P1$). Try again later.",
     "placeholders": {
       "p1": {
         "content": "$1"
@@ -1351,7 +1354,7 @@
     "message": "Automatic (device language)"
   },
   "appAutosucheHilfe": {
-    "message": "For every listing, TagCheck searches Kleinanzeigen once for similar listings to compare the price – directly from your phone, without your login. The same search is reused for 24 hours; if other users have a fresh market price, it is skipped. The seller's other listings are only checked automatically when there is a warning sign. When turned off, searches only run when you tap."
+    "message": "For each listing, TagCheck searches Kleinanzeigen once for similar listings to compare prices, directly from your phone without signing in. Results are reused for 24 hours. If a recent market price from other users is available, no search is needed. TagCheck checks the seller’s other listings automatically only if it finds a warning sign. If you turn this off, searches run only when you tap."
   },
   "appServer": {
     "message": "Server:"
@@ -1429,7 +1432,7 @@
     }
   },
   "deckelNeuwareAltesKonto": {
-    "message": "Old account with few ads selling cheap new goods without “Secure payment” – typical of hacked accounts, score at most $P1$.",
+    "message": "Older account with few listings offering low-priced new items without “Secure payment” – a common pattern in hacked accounts. Score capped at $P1$.",
     "placeholders": {
       "p1": {
         "content": "$1"

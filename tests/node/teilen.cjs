@@ -38,7 +38,7 @@ for (const sprache of ['de', 'en']) {
   i18n.setze(sprache, texte);
   const score = de ? 'Vertrauens-Score' : 'Trust score';
   const hinweis = de ? 'kein Betrugsnachweis' : 'not proof of fraud';
-  const erwartet = de ? ['Unauffällig', 'Vorsicht', 'Hohes Risiko'] : ['Inconspicuous', 'Caution', 'High risk'];
+  const erwartet = de ? ['Unauffällig', 'Vorsicht', 'Hohes Risiko'] : ['Looks normal', 'Caution', 'High risk'];
   const bewerte = (ad) => rules.bewerte({ titel: 'Testmarker', ...ad }, { jetzt: new Date(2026, 11, 19) });
   const faelle = [
     bewerte({ verkaeufer: { gewerblich: true, impressum: true } }),

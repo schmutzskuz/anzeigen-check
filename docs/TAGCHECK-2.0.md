@@ -22,7 +22,7 @@ Vor dem Release die native Übergabe auf Android bei Kaltstart, laufender App un
 
 App- und Browser-Tests simulieren den nativen Dialog sowie die Zwischenablage. Das externe Ziel und die Weitergabe bestimmt der Nutzer.
 
-## M2.3 – Lokaler Verlauf geprüfter Anzeigen · lokal umgesetzt
+## M2.3 – Lokaler Verlauf geprüfter Anzeigen · abgeschlossen
 
 Der Verlauf ist nur in der Android-App verfügbar und anfangs ausgeschaltet. Erst nach Aktivierung unter „Verlauf“ oder in den Einstellungen werden neu begonnene Anzeigenprüfungen berücksichtigt. Keine Übernahme aus dem Cache. Die Einwilligung zum Datenabgleich bleibt davon unabhängig.
 
@@ -33,10 +33,14 @@ Die bestehende IndexedDB speichert Anzeigen-ID, Kurztitel (höchstens 80 Zeichen
 - Liste und Detailansicht bleiben lokal. Das Detail zeigt die frühere Einschätzung mit Datum und Hinweis auf mögliche Änderungen. Nur „Erneut prüfen“ startet die normale Anzeigenprüfung mit allen bisherigen Beschränkungen.
 - Einzelne Einträge oder den ganzen Verlauf nach Bestätigung löschen. Auch „Zwischenspeicher und Verlauf leeren“ löscht die Einträge und behält die Einstellungen. Abschalten entfernt nach Bestätigung die Einträge und die Aktivierung.
 
-## M2.4 – Monatlicher Spendenhinweis und englische Übersetzungen · geplant
+## M2.4 – Freiwillige Unterstützung und englische Übersetzungen · lokal umgesetzt
 
-- Freiwilliger, dezenter Hinweis nach einer Warnung, höchstens einmal monatlich. Warnung gut sichtbar lassen, kein Tracking, keine Score-Änderung und kein erzwungener Zahlungsdialog. Zuvor Datenschutz und Bedienbarkeit gesondert bewerten.
-- „Inconspicuous“ durch „Looks normal“ und „Open ad“ durch „Open listing“ ersetzen. Die entsprechenden Beispiele auf der Homepage bei M2.6 mit anpassen.
+TagCheck bleibt vollständig kostenlos. Die Idee monatlicher Erinnerungen wurde verworfen. Keine Pop-ups, automatischen Spendenaufrufe, Hinweise nach Prüfungen oder Warnungen, Animationen, Zeitsteuerung oder Tracking.
+
+- Auf Android steht ein dezenter Textlink ganz unten auf der Startseite, unter den Hauptfunktionen und Hinweisen. Er öffnet Ko-fi beim Antippen über die vorhandene externe Linkübergabe.
+- Die Erweiterung verwendet den bisherigen Link in der Fußzeile des Popups mit einem kurzen Hinweis. Er öffnet auf Wunsch einen neuen Tab. Das automatisch eingeblendete Panel bleibt in beiden Zuständen frei von Spendenhinweisen.
+- Der bisherige Unterstützen-Link in den Einstellungen beider Plattformen bleibt erhalten. Pro Ansicht gibt es höchstens einen Link. Ausschließlich https://ko-fi.com/tagcheck verwenden, ohne Widgets, automatische Abrufe oder zusätzliche Berechtigungen.
+- Die englische grüne Bewertung lautet „Looks normal“, die Aktion in der App „Open listing“. Auch Hilfetexte, geteilte Ergebnisse und Verlauf verwenden die passenden Bezeichnungen. Beispiele auf der Homepage erst in M2.6 anpassen.
 
 ## M2.5 – Gemeinsames neues App- und Erweiterungsdesign · Logo freigegeben
 

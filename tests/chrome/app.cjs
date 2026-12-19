@@ -163,6 +163,27 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.getElementById('neue-pruefung').click(); 'ok'");
 
     // ---------- Beta-Kennzeichnung ----------
+    const koFi = 'https://ko-fi.com/tagcheck';
+    const sichtbareUnterstuetzung = () => werte(s,
+      "[...document.links].filter(a => a.hostname === 'ko-fi.com' && a.offsetWidth).map(a => a.textContent)");
+    const hinweis = await werte(s, `(() => {
+      const a = document.querySelector('#ansicht-start > :last-child');
+      const stil = getComputedStyle(a);
+      return {
+        href: a.href, text: a.textContent, unten: a.getBoundingClientRect().top >= document.querySelector('#linkform').getBoundingClientRect().bottom,
+        dezent: !a.closest('.karte, dialog') && stil.position === 'static' && stil.animationName === 'none' &&
+          parseFloat(stil.fontSize) < parseFloat(getComputedStyle(document.body).fontSize),
+        ohneAbruf: !performance.getEntriesByType('resource').some(e => e.name.includes('ko-fi.com'))
+      };
+    })()`);
+    pruefe('Unterstützung: genau ein dezenter Hinweis unter den Hauptfunktionen', hinweis.href === koFi &&
+      hinweis.text.includes('TagCheck ist kostenlos.') && hinweis.text.includes('wenn du möchtest') &&
+      hinweis.unten && hinweis.dezent && (await sichtbareUnterstuetzung()).length === 1, hinweis);
+    pruefe('Unterstützung: kein automatisches Öffnen oder Laden', hinweis.ohneAbruf &&
+      !(await werte(s, 'window.__geoeffnet')).includes(koFi) && !anfragen.some(a => a.url.includes('ko-fi.com')));
+    await werte(s, "document.querySelector('.projekt-hinweis').click(); 'ok'");
+    pruefe('Unterstützung: nur nach Antippen einmal extern über das Plugin', await werte(s, "location.pathname === '/index.html'") &&
+      (await werte(s, 'window.__geoeffnet')).filter(url => url === koFi).length === 1);
     pruefe('Beta: Schild in der Kopfzeile', await werte(s, "!document.getElementById('beta-schild').hidden && document.getElementById('beta-schild').textContent === 'Beta'"));
     pruefe('Beta: Hinweissatz mit Adresse', await werte(s, "(() => { const p = document.querySelector('.beta-hinweis'); return !p.hidden && p.textContent.replace(/\\s+/g, ' ').trim() === 'Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.'; })()"), await werte(s, "document.querySelector('.beta-hinweis').textContent"));
     await werte(s, "document.querySelector('.beta-hinweis a').click(); 'ok'");
@@ -173,6 +194,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
       await warte(200);
       const kopf = await werte(s, "(() => { const k = document.querySelector('.kopfleiste'); return { breit: k.scrollWidth, platz: k.clientWidth, hoch: k.getBoundingClientRect().height, rechts: document.getElementById('zu-einstellungen').getBoundingClientRect().right, seite: document.documentElement.scrollWidth }; })()");
       pruefe(`Kopfzeile passt bei ${breite} px`, kopf.breit <= kopf.platz && kopf.hoch < 70 && kopf.rechts <= breite && kopf.seite <= breite, kopf);
+      pruefe(`Unterstützung: lesbar und ohne Überlauf bei ${breite} px`, await werte(s,
+        "(() => { const a = document.querySelector('.projekt-hinweis'); return a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= innerWidth; })()"));
       await foto(s, `kopf-${breite}`);
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true }, s);
@@ -246,6 +269,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await klick('chat-start');
     pruefe('Chat: explizite Eingabe bleibt lokal, keine fremden Elemente', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && !document.querySelector('#chat img, #chat a, #chat script') && !document.querySelector('#chat-text').value && !document.querySelector('#chat').textContent.includes('Testmarker')"));
     await foto(s, 'chat-hell');
+    pruefe('Chat: kein Unterstützen-Link in der Warnung', !(await sichtbareUnterstuetzung()).length);
     pruefe('Teilen: keine automatische Weitergabe', await werte(s, 'window.__ausgehend.length === 0'));
     await teileErgebnis('chat');
     pruefe('Teilen: Android erhält nur die Chat-Zusammenfassung', await werte(s, "window.__ausgehend.length === 1 && Object.keys(window.__ausgehend[0]).join() === 'text' && window.__ausgehend[0].text.includes('Hohes Betrugsrisiko') && !/Testmarker|img|9999999999|Score|100|kleinanzeigen/.test(window.__ausgehend[0].text)"));
@@ -457,6 +481,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.getElementById('zu-einstellungen').click(); 'ok'");
     await warte(300);
     pruefe('Einstellungen: Server fest', await werte(s, "document.getElementById('server').textContent") === 'https://api.tagcheck.info');
+    pruefe('Einstellungen: nur der bisherige Unterstützen-Link', (await sichtbareUnterstuetzung()).join() === '☕ Projekt unterstützen');
     pruefe('Einstellungen: Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
     pruefe('Verlauf: trotz geprüfter Anzeigen standardmäßig aus und leer', await werte(s,
       "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => !w.anzeigenVerlauf && !document.querySelector('#verlauf-aktiv').checked)"));
@@ -493,6 +518,10 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Panel jetzt englisch', await werte(s, "document.querySelector('#ac-panel').getAttribute('lang') === 'en'"));
     await werte(s, 'window.__zurueck(); window.__zurueck(); "ok"');
     pruefe('Zurück auf Start beendet die App', await werte(s, 'window.__beendet'));
+    pruefe('Unterstützung: Englisch im Dunkelmodus', (await sichtbareUnterstuetzung()).join() ===
+      "☕ TagCheck is free. Support its development if you'd like. ↗" && await werte(s,
+      "getComputedStyle(document.querySelector('.projekt-hinweis')).color === 'rgb(166, 171, 177)'"));
+    await foto(s, 'start-englisch-dunkel');
 
     // Neue Prüfung auf Englisch: Panel mit Ergebnis
     await klick('zu-chat');
@@ -506,6 +535,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(2500);
     await foto(s, '5-englisch');
+    pruefe('Ergebnis: Open listing samt Hilfetext, keine Spendenaufforderung', !(await sichtbareUnterstuetzung()).length &&
+      await werte(s, "document.querySelector('#anzeige-oeffnen span').textContent === 'Open listing' && document.querySelector('#anzeige-oeffnen').title.includes('Opens the listing')"));
     await teileErgebnis('anzeige-teilen');
     pruefe('Teilen: englische Anzeige nach Wechsel', await werte(s, "window.__ausgehend.at(-1).text.includes('Trust score') && window.__ausgehend.at(-1).text.includes('not proof of fraud')"));
     pruefe('Kein waagerechtes Scrollen', await werte(s, 'document.documentElement.scrollWidth <= window.innerWidth'), await werte(s, '[document.documentElement.scrollWidth, window.innerWidth]'));
@@ -622,6 +653,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Verlauf: nach Neustart dunkel auf 320 px, Titel als Text', await werte(s,
       "document.documentElement.classList.contains('dunkel') && document.querySelector('#verlauf-liste').innerText.includes('<img') && !document.querySelector('#verlauf-liste img') && document.documentElement.scrollWidth <= innerWidth"));
     await foto(s, 'verlauf-dunkel');
+    pruefe('Verlauf: grünes Urteil Looks normal, kein Unterstützen-Link', !(await sichtbareUnterstuetzung()).length &&
+      await werte(s, "document.querySelector('.verlauf-urteil.gruen').textContent.includes('Looks normal')"));
     await waehleEintrag();
     pruefe('Verlauf: schmale englische Detailansicht, übersetzter Grund, kein HTML', await werte(s,
       "document.querySelector('#verlauf-detail li').textContent === AnzeigenCheck.i18n.t('teilenVorkasse') && document.querySelector('#verlauf-detail').innerText.includes('may have changed') && document.querySelector('#verlauf-neu').innerText === 'Check again' && !document.querySelector('#verlauf-detail img') && document.documentElement.scrollWidth <= innerWidth"));

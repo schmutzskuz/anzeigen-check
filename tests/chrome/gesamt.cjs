@@ -11,6 +11,7 @@ const path = require('path');
 const S = HILFE.tempOrdner('chrome');
 const SAMPLES = HILFE.SAMPLES;
 const chrome = spawn(HILFE.chrome(), [
+  '--disable-gpu', // Synthetische Canvas-Fotos unabhängig von der momentanen GPU-Last erzeugen.
   '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--window-size=1100,900',
@@ -108,7 +109,12 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   // Die Abschnitte starten zugeklappt; zum Lesen des ganzen Texts werden sie aufgeklappt
   const panel = () => werte(tab, "(() => { document.querySelectorAll('#ac-panel .ac-klapp').forEach((d) => { d.open = true; }); return document.querySelector('#ac-panel')?.innerText ?? ''; })()");
   const suchbereich = () => werte(tab, "(() => { const s = document.querySelector('#ac-panel .ac-suche .ac-klapp-inhalt'); return s ? s.textContent.trim() : ''; })()");
-  const klick = async (ms = 2500) => { await werte(tab, "document.querySelector('#ac-panel .ac-suchen').click()"); await warte(ms); };
+  const klick = async (ms = 2500) => {
+    await werte(tab, "document.querySelector('#ac-panel .ac-suchen').click()");
+    await warte(ms);
+    // Bei langsamer Bildverarbeitung den laufenden Auftrag abwarten, nie erneut klicken.
+    for (let i = 0; i < 40 && (await suchbereich()).includes('Suche läuft'); i++) await warte(250);
+  };
 
   await oeffne('3582865528');
   pruefe('Button vorhanden', (await suchbereich()) === 'Ähnliche Anzeigen suchen', await panel());
@@ -409,7 +415,26 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     $('kopf').className = 'kopf rot'; $('urteilzeile').hidden = false; $('ampeltext').textContent = 'Hohes Risiko'; $('zahl').textContent = '40';
     $('titel').textContent = 'Sony PlayStation 5 Digital Edition 825GB';
     $('gruende').innerHTML = '<li class=risiko><span>Zahlung per „Freunde und Familie“ im Text.</span><span class=punkte>−20</span></li><li class=info><span>Hinweis auf ähnliches Foto beim selben Verkäufer.</span><span class=punkte>Info</span></li><li class=entlastung><span>Etablierter Verkäufer.</span><span class=punkte>+10</span></li>'; })()`);
-  await schnappschuss(pop2S, 'popup.png', 320, 340);
+  await schnappschuss(pop2S, 'popup.png', 320, 440);
+  const pruefeFusszeile = async (sitzung, sprache, anfang) => {
+    const zustand = await werte(sitzung, `(() => {
+      const links = document.querySelectorAll('a[href*="ko-fi"]');
+      const a = links[0];
+      const stil = getComputedStyle(a);
+      return {
+        einzeln: links.length === 1 && a === document.querySelector('footer > :last-child'),
+        ziel: a.href === 'https://ko-fi.com/tagcheck' && a.target === '_blank' &&
+          a.relList.contains('noopener') && a.relList.contains('noreferrer'),
+        text: a.textContent, dezent: stil.position === 'static' && parseFloat(stil.fontSize) <= 12 &&
+          stil.animationName === 'none' && a.offsetWidth > 0 && document.documentElement.scrollWidth <= 320 &&
+          a.getBoundingClientRect().top >= document.querySelector('#chat-bereich').getBoundingClientRect().bottom,
+        lokal: !performance.getEntriesByType('resource').some(e => e.name.includes('ko-fi.com'))
+      };
+    })()`);
+    pruefe('Popup ' + sprache + ': eine dezente Fußzeile unter allen Funktionen', zustand.einzeln && zustand.dezent && zustand.text.startsWith(anfang), zustand);
+    pruefe('Popup ' + sprache + ': sicherer neuer Tab, kein automatischer Ko-fi-Abruf', zustand.ziel && zustand.lokal);
+  };
+  await pruefeFusszeile(pop2S, 'hell', '☕ TagCheck ist kostenlos.');
   await cdp('Page.bringToFront', {}, tab);
   await oeffne('3582865528');
   await werte(tab, "document.getElementById('ac-bildersuche').scrollIntoView()");
@@ -462,6 +487,10 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p3 = await verbinde(pop3.targetId);
   pruefe('Popup englisch', (await werte(p3, "document.getElementById('einstellungen').textContent")) === 'Settings');
+  await schnappschuss(p3, 'popup-englisch.png', 320, 260);
+  await pruefeFusszeile(p3, 'englisch', '☕ TagCheck is free.');
+  pruefe('Popup: englisches grünes Urteil und Score-Hinweis', await werte(p3,
+    "AnzeigenCheck.i18n.t('ampelGruen') === 'Looks normal' && AnzeigenCheck.i18n.t('popupScoreTitel').includes('Looks normal')"));
   const auto = await werte(o3, "(() => { const s = document.getElementById('sprache'); s.value = 'auto'; s.dispatchEvent(new Event('change')); return chrome.i18n.getUILanguage(); })()");
   await warte(1200);
   const erwartetAuto = auto.toLowerCase().startsWith('de') ? 'TagCheck – Einstellungen' : 'TagCheck – Settings';
@@ -485,6 +514,8 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p4 = await verbinde(pop4.targetId);
   pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
+  await schnappschuss(p4, 'popup-dunkel.png', 320, 260);
+  await pruefeFusszeile(p4, 'dunkel', '☕ TagCheck ist kostenlos.');
   await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");
   await warte(1500);
   pruefe('Optionen zurück auf „Wie System“ (hell)', !(await werte(o3, "document.documentElement.classList.contains('dunkel')")) && !(await werte(tab, "document.getElementById('ac-panel').classList.contains('ac-dunkel')")));
@@ -665,7 +696,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const links = await werte(o3, "[...document.querySelectorAll('a[href]')].map((a) => a.href + '|' + a.textContent + '|' + a.target)");
   pruefe('Einstellungen: Datenschutz- und Unterstützen-Link', links.length === 2 && links[0] === 'https://tagcheck.info/datenschutz.html|Datenschutz|_blank' && links[1] === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen|_blank', links);
   const popLink = await werte(p3, "(async () => { await AnzeigenCheck.i18n.laden(); AnzeigenCheck.i18n.uebersetzeSeite(); const a = document.getElementById('unterstuetzen'); return a.href + '|' + a.textContent; })()");
-  pruefe('Popup: Unterstützen-Link', popLink === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen', popLink);
+  pruefe('Popup: Unterstützen-Link', popLink === 'https://ko-fi.com/tagcheck|☕ TagCheck ist kostenlos. Freiwillig unterstützen ↗', popLink);
   pruefe('Panel ohne Unterstützen-Link', await werte(tab, "!document.querySelector('#ac-panel a[href*=\"ko-fi\"]') && !document.getElementById('ac-panel').textContent.includes('☕')"));
 
   // ---------- Verwaister Kontext: Erweiterung neu laden ----------

@@ -227,6 +227,9 @@
   "unterstuetzen": {
     "message": "☕ Projekt unterstützen"
   },
+  "popupUnterstuetzen": {
+    "message": "☕ TagCheck ist kostenlos. Freiwillig unterstützen ↗"
+  },
   "abschnittGruende": {
     "message": "Gründe"
   },

@@ -1,4 +1,7 @@
 {
+  "appUnterstuetzen": {
+    "message": "☕ TagCheck is free. Support its development if you'd like. ↗"
+  },
   "appVerlaufTitel": {
     "message": "History"
   },
@@ -135,7 +138,7 @@
     "message": "How to read the result"
   },
   "introErgebnisScore": {
-    "message": "The score goes from 0 to 100. The higher, the less suspicious."
+    "message": "The score ranges from 0 to 100. A higher score means a lower estimated risk."
   },
   "introErgebnisGruende": {
     "message": "The reasons are listed below. A red light is a warning sign, not proof."
@@ -182,10 +185,10 @@
     "message": "Download"
   },
   "appZurAnzeige": {
-    "message": "Open ad"
+    "message": "Open listing"
   },
   "appZurAnzeigeHilfe": {
-    "message": "Opens the ad in the Kleinanzeigen app or in the browser"
+    "message": "Opens the listing in the Kleinanzeigen app or your browser"
   },
   "appNeuTitel": {
     "message": "New in version $P1$",
@@ -332,7 +335,7 @@
     }
   },
   "appLinkLokal": {
-    "message": "Only the address is checked, right on your phone. The link is not opened, nothing is sent or stored."
+    "message": "TagCheck checks only the address on your phone. It never opens the link. Nothing is sent or saved."
   },
   "appLinkNeu": {
     "message": "Check another link"
@@ -381,10 +384,10 @@
     }
   },
   "linkGrundKurzlink": {
-    "message": "You can’t see where this short link leads. Don’t open it, don’t enter anything."
+    "message": "This short link hides its destination. Don’t open it or enter any information."
   },
   "linkGrundIp": {
-    "message": "Instead of a name there is only a number (IP address). Don’t open it, don’t enter anything."
+    "message": "This link uses an IP address instead of a domain name. Don’t open it or enter any information."
   },
   "linkGrundFremd": {
     "message": "Payments on Kleinanzeigen only happen in the Kleinanzeigen app or on kleinanzeigen.de – never via other sites."

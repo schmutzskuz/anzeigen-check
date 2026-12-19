@@ -9,6 +9,7 @@ const path = require('path');
 const S = HILFE.tempOrdner('chrome');
 const SAMPLES = HILFE.SAMPLES;
 const chrome = spawn(HILFE.chrome(), [
+  '--disable-gpu', // Synthetische Canvas-Fotos unabhängig von der momentanen GPU-Last erzeugen.
   '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-profil-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--no-first-run', '--no-default-browser-check', '--disable-background-networking',
   '--disable-component-update', '--window-size=1100,900',
