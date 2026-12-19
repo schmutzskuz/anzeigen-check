@@ -1,0 +1,110 @@
+// Synthetische Nachrichten, ohne Netzwerk, Plattformdienste oder echte Nutzerdaten.
+const HILFE = require('../hilfe.cjs');
+const fs = require('fs');
+const vm = require('vm');
+const lese = (pfad) => fs.readFileSync(HILFE.WURZEL + '/' + pfad, 'utf8');
+let zugriffe = 0;
+const ctx = vm.createContext({ URL });
+for (const name of ['fetch', 'XMLHttpRequest', 'WebSocket', 'navigator', 'localStorage', 'sessionStorage',
+  'indexedDB', 'chrome', 'browser', 'console', 'document', 'capacitorExports']) {
+  Object.defineProperty(ctx, name, { get() { zugriffe++; throw new Error('Unerlaubter Zugriff'); } });
+}
+for (const datei of ['linkpruefung', 'chatpruefung']) vm.runInContext(lese('core/' + datei + '.js'), ctx);
+const scan = ctx.AnzeigenCheck.chatpruefung.pruefe;
+let n = 0;
+let fehler = 0;
+function pruefe(name, ok) {
+  n++;
+  if (!ok) fehler++;
+  console.log(ok ? 'ok    ' : 'FEHLER', name);
+}
+
+const gruende = new Set();
+function fall(name, text, stufe, ...erwartet) {
+  const ergebnis = scan(text);
+  pruefe(name, ergebnis.stufe === stufe && erwartet.every((id) => ergebnis.gruende.includes(id)));
+  for (const id of ergebnis.gruende) gruende.add(id);
+}
+
+fall('Nur Leerraum', '\n \u200B\t', 'Leer');
+fall('Keine Eingabe', null, 'Leer');
+fall('Vorkasse als Bedingung', 'Ich akzeptiere nur Vorkasse.', 'Vorsicht', 'Vorkasse');
+fall('Umgangssprache', 'Geht nur per Vorkase', 'Vorsicht', 'Vorkasse');
+fall('Überweisung vorab', 'Überweise bitte im Voraus', 'Vorsicht', 'Vorkasse');
+fall('Ungeschützte Zahlung', 'Bitte per PayPal Freunde und Familie!', 'Vorsicht', 'Freunde');
+fall('Keine falsche Entwarnung durch Anführungszeichen', 'Zahl per PayPal „Freunde“', 'Vorsicht', 'Freunde');
+fall('Satzübergreifende Kombination', 'Schreib mir auf WhatsApp. Nur PayPal F&F.', 'Hoch', 'Freunde', 'Kontakt');
+fall('Zahlungsdruck', 'Überweise sofort, sonst ist es weg!', 'Vorsicht', 'Druck');
+fall('Druck und Vorkasse', 'Du musst jetzt vorab zahlen.', 'Hoch', 'Druck', 'Vorkasse');
+fall('Unicode und unsichtbare Zeichen', '📦 Bitte jetzt per Ｐａｙ\u200bＰａｌ F＆F zahlen.', 'Hoch', 'Freunde', 'Druck');
+fall('Mehrfache Nennung zählt einmal', 'Nur Vorkasse. Bitte nur Vorkasse!', 'Vorsicht', 'Vorkasse');
+fall('Falsche Paketfreigabe', 'Das Paket hängt fest. Du musst eine Gebühr bezahlen.', 'Hoch', 'Kurier');
+fall('Abholer', 'Ein Kurier holt es ab. Die Versicherung musst du auslegen.', 'Hoch', 'Kurier');
+fall('Versanddienst', 'DHL kommt morgen, du musst vorab die Abholgebühr zahlen.', 'Hoch', 'Kurier');
+fall('Gebühr zur Auszahlung', 'Um dein Geld zu erhalten, musst du zuerst eine Gebühr bezahlen.', 'Hoch', 'Freigabe');
+fall('Überzahlung', 'Ich habe zu viel überwiesen. Bitte schick mir die Differenz zurück.', 'Hoch', 'Rueckzahlung');
+fall('Angeblicher Beleg', 'Hier ein Screenshot der Zahlung. Bitte verschicke die Ware.', 'Vorsicht', 'Beleg');
+fall('Angeblicher Zahlungseingang', 'Ich habe bezahlt! Schick das Paket sofort.', 'Vorsicht', 'Beleg');
+fall('Bankdaten', 'Bestätige jetzt deine Bankdaten.', 'Hoch', 'Daten');
+fall('Kartendaten', 'Gib deine Kreditkartendaten hier ein', 'Hoch', 'Daten');
+fall('Prüfnummer', 'Schick mir die CVV.', 'Hoch', 'Daten');
+fall('Phishing über Markenwort', 'https://dhl.de.auszahlung.invalid', 'Hoch', 'Phishing');
+fall('Hermes', 'https://myhermes.de.abholung.invalid', 'Hoch', 'Phishing');
+fall('Täuschung mit @', 'https://paypal.de@www.dhl.de/', 'Hoch', 'Phishing');
+fall('Fremder Zahlungslink', 'Zahlung hier bestätigen: https://fremd.invalid/', 'Hoch', 'Zahlungslink');
+fall('Kurzlink', 'Hier https://bit.ly/beispiel', 'Vorsicht', 'Kurzlink');
+fall('Negation betrifft nur erste Aussage', 'Keine Vorkasse. Aber bitte per PayPal Freunde.', 'Vorsicht', 'Freunde');
+fall('Lange Nachricht', 'Hallo '.repeat(7000) + 'Bitte nur Vorkasse', 'Vorsicht', 'Vorkasse');
+fall('Später Link', 'https://example.org/test '.repeat(1100) + 'https://paypal.spoof.invalid', 'Hoch', 'Phishing');
+fall('Langer Pfad', 'https://paypal.spoof.invalid/' + 'a'.repeat(25000), 'Hoch', 'Phishing');
+fall('Ein langes Wort', 'x'.repeat(90000) + ' Bitte verifiziere deine Kontodaten.', 'Hoch', 'Daten');
+fall('HTML wird nicht interpretiert', '<script>alert(1)</script><b>Bitte nur Vorkasse</b>', 'Vorsicht', 'Vorkasse');
+fall('Englische Nachricht', 'Please pay now via PayPal Friends and Family.', 'Hoch', 'Druck', 'Freunde');
+fall('Englische Überzahlung', 'I overpaid. Please refund the difference.', 'Hoch', 'Rueckzahlung');
+
+fall('Abholung mit Betrag', 'Ich schicke einen Kurier. Du musst 25 Euro dafür bezahlen.', 'Hoch', 'Kurier');
+fall('Abholung trotz verneintem Kommen', 'Ich kann nicht kommen, ich schicke einen Kurier. Bitte Versicherung vorstrecken.', 'Hoch', 'Kurier');
+fall('Überzahlung mit Mehrbetrag', 'Ich habe 100 Euro mehr überwiesen. Schick mir die Differenz zurück.', 'Hoch', 'Rueckzahlung');
+fall('Überzahlung mit Rücksendewunsch', 'Ich habe zu viel bezahlt. Kannst du mir das zurückschicken?', 'Hoch', 'Rueckzahlung');
+fall('Vorgetäuschter Zahlungseingang', 'Zahlung erfolgt. Bitte die Ware versenden.', 'Vorsicht', 'Beleg');
+fall('Zahlungsbestätigung', 'Hier die Zahlungsbestätigung. Bitte Paket losschicken.', 'Vorsicht', 'Beleg');
+fall('Kreditkartennummer', 'Kannst du mir deine Kreditkartennummer senden?', 'Hoch', 'Daten');
+fall('Wechsel zur E-Mail', 'Bitte schick mir deine E-Mail für die Bezahlung.', 'Vorsicht', 'Kontakt');
+fall('Getrennte Verneinung', 'Zahl per PayPal Freunde, nicht über die Plattform.', 'Vorsicht', 'Freunde');
+fall('Verneinung ohne Linkbezug', 'Ich kann nicht kommen, hier https://myhermes.fake.invalid', 'Hoch', 'Phishing');
+const harmlos = [
+  'Öffne niemals https://myhermes.fake.invalid', 'Klick nicht auf https://dhl.fake.invalid',
+  'Ich zahle die Versicherung beim Kurier selbst.',
+  '„Überweise sofort. Gib deine Kartendaten ein.“', 'Das war ein Betrug: Bitte nur Vorkasse!',
+  'Vorsicht: "Bitte per Paypal Freunde bezahlen"', 'Hallo! „Zahl sofort per PayPal Freunde“',
+  'Zahlung erhalten. Ich verschicke sofort.', 'Versand per DHL kostet 5€, kannst du das bezahlen?',
+  'Morgen um drei? Passt!', 'Barzahlung bei Abholung.', 'Ich überweise sofort nach Abholung.',
+  'Bitte per PayPal Waren und Dienstleistungen bezahlen.', 'Ist PayPal Freunde sicher?',
+  'Geschenk für Freunde und Familie', 'Nur Freunde und Familie sind eingeladen.',
+  'Wie viel kostet der Versand mit DHL?', 'Hermes holt das Paket ab.', 'Ein Kurier kommt morgen um 10 Uhr.',
+  'Ich zahle die Versandkosten für DHL.', 'Du zahlst das Porto. Versand mit DHL.',
+  'Hier die Sendung https://www.dhl.de/de/privatkunden/', 'Sendungsstatus https://www.myhermes.de/',
+  'Zahlung ist eingegangen. Danke!', 'Ich habe bezahlt.', 'Ich schicke dir einen Screenshot vom Artikel.',
+  'Gib mir bitte deine IBAN für die Überweisung.', 'Bar oder Überweisung?', 'PayPal ist okay.',
+  'Schreib mir bei WhatsApp wegen der Abholung.', 'Keine Vorkasse!', 'Bitte nicht per PayPal Freunde zahlen.',
+  'PayPal F&F ist nicht möglich', 'Überweise niemals vorab.', 'Gib deine Bankdaten nicht ein.',
+  'Warnung vor Betrug: Bitte sofort zahlen.', 'Vorsicht vor https://dhl.betrug.invalid',
+  'Er schrieb: „Überweise sofort per PayPal Freunde!“', '„Gib deine PIN ein“', '> Bitte sofort per Vorkasse zahlen',
+  'Keine Zahlung nötig. Ich hole es ab.', 'Never enter card details.', 'Do not pay via PayPal Friends and Family.',
+  'Der Kurier kommt. Schönen Abend! Die Gebühr zahlen wir später.', '<img src=x onerror=alert(1)>',
+];
+harmlos.forEach((text, i) => fall('Unauffällig ' + (i + 1), text, 'Neutral'));
+
+for (const sprache of ['de', 'en']) {
+  const texte = JSON.parse(lese('core/_locales/' + sprache + '/messages.json'));
+  pruefe('Alle Risikostufen und Gründe übersetzt ' + sprache,
+    ['Leer', 'Neutral', 'Vorsicht', 'Hoch', 'Grenzen', ...gruende].every((id) => texte['chat' + id]?.message));
+}
+pruefe('Keine Originaldaten im Ergebnis', JSON.stringify(scan('Individuell https://dhl.test.invalid/eindeutig')) ===
+  JSON.stringify({ stufe: 'Hoch', gruende: ['Phishing'] }));
+pruefe('Kein Netz, Speicher, DOM, Logging oder Browserzugriff', zugriffe === 0);
+pruefe('Capacitor gibt keine geteilten Texte im Debug-Protokoll aus', JSON.parse(lese('app/capacitor.config.json')).android.loggingBehavior === 'none');
+const plugin = lese('app/android/app/src/main/java/info/tagcheck/app/TagCheckPlugin.java');
+pruefe('Android-Übergabe ohne alte Kürzung, verbraucht Text', !plugin.includes('substring(0, 2000)') && plugin.includes('removeExtra(Intent.EXTRA_TEXT)'));
+console.log((n - fehler) + '/' + n + ' bestanden');
+process.exitCode = fehler ? 1 : 0;

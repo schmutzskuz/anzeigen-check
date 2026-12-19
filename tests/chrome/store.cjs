@@ -62,6 +62,14 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     await warte(1200);
     const p = await verbinde(pop.targetId);
     pruefe('Popup: Datenschutz-Link', await werte(p, "document.getElementById('datenschutz').href === 'https://tagcheck.info/datenschutz.html'"));
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
+    await werte(p, "document.querySelector('#chat-bereich').open = true; 'ok'");
+    await warte(150);
+    await werte(p, "document.querySelector('#chat-text').value = 'Testmarker: Ich schicke einen Kurier. Du musst die Versicherung vorstrecken.'; document.querySelector('#chat-start').click(); 'ok'");
+    pruefe('Popup: lokale Kurierwarnung ohne horizontales Scrollen', await werte(p, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && document.documentElement.scrollWidth <= 320"));
+    pruefe('Popup: keine Nachricht gespeichert', await werte(p, "chrome.storage.local.get(null).then(w => !JSON.stringify(w).includes('Testmarker'))"));
+    const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
+    fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);

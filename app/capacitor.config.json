@@ -3,6 +3,7 @@
   "appName": "TagCheck",
   "webDir": "www",
   "android": {
+    "loggingBehavior": "none",
     "allowMixedContent": false,
     "captureInput": true
   },

@@ -8,6 +8,7 @@
   <title>TagCheck</title>
   <link rel="stylesheet" href="core/panel.css">
   <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="core/chat.css">
 </head>
 <body>
   <!-- Kopf, fest oben: Farbe der Ampelstufe (body[data-stufe]), sonst neutral dunkelblau.
@@ -37,6 +38,7 @@
         <button type="submit" class="haupt" data-i18n="appPruefen"></button>
       </form>
       <p class="hinweis" data-i18n="appTeilenHinweis"></p>
+      <button type="button" class="zweit breit" id="zu-chat" data-i18n="chatTitel"></button>
       <!-- Link aus dem Chat prüfen (core/linkpruefung.js): nur die Adresse, nichts wird geöffnet oder gesendet -->
       <form id="linkform" class="karte" autocomplete="off">
         <h2 class="karten-titel" data-i18n="appLinkTitel"></h2>
@@ -48,6 +50,16 @@
       </form>
       <p class="hinweis" data-i18n="appDatenHinweis"></p>
       <p class="hinweis beta-hinweis" hidden><span data-i18n="betaVorMail"></span> <a href="mailto:info@tagcheck.info">info@tagcheck.info</a> <span data-i18n="betaNachMail"></span></p>
+    </section>
+
+    <section id="ansicht-chat" class="ansicht" hidden>
+      <h1 data-i18n="chatTitel"></h1>
+      <div class="karte" id="chat"></div>
+      <div id="chat-auswahl" class="karte" hidden>
+        <p class="erklaerung" data-i18n="appChatWahl"></p>
+        <button type="button" class="zweit breit" id="chat-links" data-i18n="appChatLinks"></button>
+        <button type="button" class="zweit breit" id="chat-anzeige"></button>
+      </div>
     </section>
 
     <!-- Ergebnis: Panel aus core/ansicht.js im App-Aufbau (Kopf wandert in die Kopfleiste) -->
@@ -243,6 +255,8 @@
   <script src="core/ablauf.js"></script>
   <script src="core/tipps.js"></script>
   <script src="core/linkpruefung.js"></script>
+  <script src="core/chatpruefung.js"></script>
+  <script src="core/chatansicht.js"></script>
   <script src="core/ansicht.js"></script>
   <script src="speicher.js"></script>
   <script src="einstellungen.js"></script>

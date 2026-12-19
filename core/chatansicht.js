@@ -1,0 +1,73 @@
+/** Gemeinsame, rein lokale Eingabe und Ergebnisanzeige für App und Popup. */
+(() => {
+  'use strict';
+  const AC = globalThis.AnzeigenCheck;
+
+  function element(tag, schluessel, klasse = '') {
+    const el = document.createElement(tag);
+    el.className = klasse;
+    if (schluessel) {
+      el.dataset.i18n = schluessel;
+      el.textContent = AC.i18n.t(schluessel);
+    }
+    return el;
+  }
+
+  function erzeuge(wurzel) {
+    const eingabe = element('div');
+    const label = element('label', 'chatNachricht');
+    const feld = element('textarea');
+    feld.id = label.htmlFor = 'chat-text';
+    feld.rows = 5;
+    feld.spellcheck = false;
+    feld.autocomplete = 'off';
+    feld.setAttribute('autocapitalize', 'off');
+    feld.setAttribute('autocorrect', 'off');
+    const starten = element('button', 'chatTitel', 'haupt');
+    const neu = element('button', 'chatNeu', 'zweit breit');
+    starten.type = neu.type = 'button';
+    starten.id = 'chat-start';
+    neu.id = 'chat-neu';
+    const ausgabe = element('div');
+    ausgabe.id = 'chat-ergebnis';
+    ausgabe.setAttribute('role', 'status');
+    ausgabe.tabIndex = -1;
+    eingabe.append(label, feld, element('p', 'chatLokal', 'hinweis'), starten);
+    wurzel.append(eingabe, ausgabe, neu);
+
+    function zuruecksetzen(text = '') {
+      feld.value = text;
+      eingabe.hidden = false;
+      neu.hidden = true;
+      ausgabe.replaceChildren();
+      delete ausgabe.dataset.risiko;
+    }
+
+    starten.addEventListener('click', () => {
+      const { stufe, gruende } = AC.chatpruefung.pruefe(feld.value);
+      zuruecksetzen();
+      if (stufe === 'Leer') {
+        ausgabe.append(element('p', 'chatLeer', 'fehler'));
+        feld.focus();
+        return;
+      }
+      eingabe.hidden = true;
+      neu.hidden = false;
+      ausgabe.dataset.risiko = stufe;
+      ausgabe.append(element('strong', 'chat' + stufe));
+      for (const id of gruende) ausgabe.append(element('p', 'chat' + id));
+      ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
+      ausgabe.focus();
+    });
+    feld.addEventListener('input', () => ausgabe.replaceChildren());
+    neu.addEventListener('click', () => {
+      zuruecksetzen();
+      feld.focus();
+    });
+    window.addEventListener('pagehide', () => zuruecksetzen());
+    zuruecksetzen();
+    return { zuruecksetzen, feld };
+  }
+
+  AC.chatansicht = { erzeuge };
+})();

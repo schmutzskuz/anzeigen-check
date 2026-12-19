@@ -1,4 +1,67 @@
 {
+  "chatTitel": {
+    "message": "Check chat"
+  },
+  "chatNachricht": {
+    "message": "Paste a chat message here"
+  },
+  "chatLokal": {
+    "message": "TagCheck checks the text and links on this device only. It never opens links, saves or sends your message."
+  },
+  "chatNeu": {
+    "message": "Check another message"
+  },
+  "chatLeer": {
+    "message": "Please paste a message first."
+  },
+  "chatNeutral": {
+    "message": "No common warning signs detected"
+  },
+  "chatVorsicht": {
+    "message": "Caution – suspicious message"
+  },
+  "chatHoch": {
+    "message": "High risk of fraud"
+  },
+  "chatGrenzen": {
+    "message": "An automated assessment cannot prove fraud or guarantee safety. Always check payments directly in the official app or with your bank."
+  },
+  "chatPhishing": {
+    "message": "A link resembles an impersonation or disguises its destination. Do not open it. Go to the service directly."
+  },
+  "chatKurzlink": {
+    "message": "A short link or IP address hides where it leads. Ask for the official address."
+  },
+  "chatDaten": {
+    "message": "You are asked for banking or card details. Never share details or codes in chat or through a link you received."
+  },
+  "chatVorkasse": {
+    "message": "Upfront payments can be hard to recover. Use buyer protection or pay on collection."
+  },
+  "chatFreunde": {
+    "message": "PayPal Friends and Family has no buyer protection. Choose Goods and Services for purchases."
+  },
+  "chatDruck": {
+    "message": "The message pressures you to pay quickly. Take your time and verify the offer independently."
+  },
+  "chatKontakt": {
+    "message": "The conversation moves off the marketplace around a payment. Keep communication and payments on the platform."
+  },
+  "chatKurier": {
+    "message": "You are asked to advance money for collection or delivery. Avoid payment links and check directly with the carrier."
+  },
+  "chatFreigabe": {
+    "message": "A fee is requested to release money. Do not pay upfront. Check your account directly."
+  },
+  "chatRueckzahlung": {
+    "message": "You are asked to return an alleged overpayment. Do not make a separate transfer. Contact your payment provider."
+  },
+  "chatBeleg": {
+    "message": "Payment confirmations can be forged. Only ship after checking the payment in your own account."
+  },
+  "chatZahlungslink": {
+    "message": "An external link is tied to a payment. Open the official app yourself and never confirm through this link."
+  },
   "appName": {
     "message": "TagCheck"
   },

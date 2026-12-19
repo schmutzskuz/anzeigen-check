@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <title data-i18n="appName">TagCheck</title>
   <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="../core/chat.css">
 </head>
 <body>
   <header class="kopf" id="kopf">
@@ -28,6 +29,11 @@
       <p class="hinweis" data-i18n="hinweisKeinBeweis"></p>
     </section>
 
+    <details id="chat-bereich">
+      <summary data-i18n="chatTitel"></summary>
+      <div id="chat"></div>
+    </details>
+
     <footer>
       <button type="button" id="einstellungen" data-i18n="einstellungen"></button>
       <a id="datenschutz" href="https://tagcheck.info/datenschutz.html" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
@@ -37,6 +43,9 @@
 
   <script src="../core/i18n.js"></script>
   <script src="../core/darstellung.js"></script>
+  <script src="../core/linkpruefung.js"></script>
+  <script src="../core/chatpruefung.js"></script>
+  <script src="../core/chatansicht.js"></script>
   <script src="../src/ausgabe.js"></script>
   <script src="popup.js"></script>
 </body>

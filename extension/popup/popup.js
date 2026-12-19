@@ -56,6 +56,11 @@
     darstellung.wendeAn(gespeichert.darstellung);
     await i18n.laden();
     i18n.uebersetzeSeite();
+    const chat = globalThis.AnzeigenCheck.chatansicht.erzeuge(element('chat'));
+    element('chat-bereich').addEventListener('toggle', (ereignis) => {
+      if (ereignis.target.open) chat.feld.focus();
+      else chat.zuruecksetzen();
+    });
     try {
       const [tab] = await api.tabs.query({ active: true, currentWindow: true });
       const status = await api.tabs.sendMessage(tab.id, { typ: 'ac:status' });

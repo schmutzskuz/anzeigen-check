@@ -1,4 +1,67 @@
 {
+  "chatTitel": {
+    "message": "Chat prüfen"
+  },
+  "chatNachricht": {
+    "message": "Chatnachricht hier einfügen"
+  },
+  "chatLokal": {
+    "message": "TagCheck prüft Text und Links nur auf diesem Gerät. Es öffnet keine Links und speichert oder sendet die Nachricht nicht."
+  },
+  "chatNeu": {
+    "message": "Weitere Nachricht prüfen"
+  },
+  "chatLeer": {
+    "message": "Bitte füge zuerst eine Nachricht ein."
+  },
+  "chatNeutral": {
+    "message": "Keine typischen Warnsignale erkannt"
+  },
+  "chatVorsicht": {
+    "message": "Vorsicht – auffällige Nachricht"
+  },
+  "chatHoch": {
+    "message": "Hohes Betrugsrisiko"
+  },
+  "chatGrenzen": {
+    "message": "Automatische Einschätzung – kein Beweis und keine Garantie für Sicherheit. Prüfe Zahlungen immer direkt in der offiziellen App oder bei deiner Bank."
+  },
+  "chatPhishing": {
+    "message": "Ein Link wirkt nachgemacht oder verschleiert sein Ziel. Öffne ihn nicht. Rufe den Dienst selbst auf."
+  },
+  "chatKurzlink": {
+    "message": "Bei einem Kurzlink oder einer IP-Adresse ist das Ziel unklar. Frage nach der offiziellen Adresse."
+  },
+  "chatDaten": {
+    "message": "Du sollst Bank- oder Kartendaten bestätigen oder eingeben. Gib über den Chat oder zugesandte Links keine Daten oder Codes weiter."
+  },
+  "chatVorkasse": {
+    "message": "Eine Zahlung vor der Übergabe kann schwer zurückzuholen sein. Nutze Käuferschutz oder zahle bei Abholung."
+  },
+  "chatFreunde": {
+    "message": "Bei PayPal „Freunde und Familie“ fehlt der Käuferschutz. Wähle für einen Kauf „Waren und Dienstleistungen“."
+  },
+  "chatDruck": {
+    "message": "Die Nachricht drängt auf eine schnelle Zahlung. Lass dir Zeit und prüfe das Angebot unabhängig."
+  },
+  "chatKontakt": {
+    "message": "Beim Bezahlen soll der Kontakt den Marktplatz verlassen. Bleib für Absprachen und Zahlungen auf der Plattform."
+  },
+  "chatKurier": {
+    "message": "Für eine Abholung oder Lieferung sollst du Geld vorstrecken. Zahle nichts über zugesandte Links und frage direkt beim Paketdienst nach."
+  },
+  "chatFreigabe": {
+    "message": "Eine Gebühr soll Geld freigeben. Zahle nichts vorab und prüfe dein Konto direkt."
+  },
+  "chatRueckzahlung": {
+    "message": "Nach einer angeblichen Überzahlung sollst du Geld zurücksenden. Überweise nichts separat und kläre das mit deinem Zahlungsdienst."
+  },
+  "chatBeleg": {
+    "message": "Eine Zahlungsbestätigung kann gefälscht sein. Versende erst, wenn du den Eingang selbst im Konto geprüft hast."
+  },
+  "chatZahlungslink": {
+    "message": "Ein fremder Link soll zu einer Zahlung führen. Öffne die offizielle App selbst und bestätige nichts über diesen Link."
+  },
   "appName": {
     "message": "TagCheck"
   },

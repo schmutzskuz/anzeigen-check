@@ -1,4 +1,13 @@
 {
+  "appChatWahl": {
+    "message": "Would you like to check something else instead of the full chat?"
+  },
+  "appChatLinks": {
+    "message": "Check links only"
+  },
+  "appChatAnzeige": {
+    "message": "Check listing $1 online"
+  },
   "appDatenHinweis": {
     "message": "TagCheck loads the listing directly from your phone. Only checksums and a few details such as price and category go to the server – title and description only when you report an assessment."
   },
@@ -27,7 +36,7 @@
     "message": "Get started"
   },
   "introLinkWartet": {
-    "message": "The shared link will be checked afterwards."
+    "message": "The shared content will be available afterwards."
   },
   "introTeilenTitel": {
     "message": "How to check a listing"
@@ -225,7 +234,7 @@
     "message": "Check a link from the chat"
   },
   "appLinkErklaerung": {
-    "message": "Someone sends you a link to “confirm” a payment? Paste the message here. The link is not opened."
+    "message": "This checks addresses only, without opening them. For the entire message, choose “Check chat”."
   },
   "appLinkLabel": {
     "message": "Message or link"

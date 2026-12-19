@@ -38,8 +38,9 @@ public class TagCheckPlugin extends Plugin {
         CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         String betreff = intent.getStringExtra(Intent.EXTRA_SUBJECT);
         String ergebnis = ((betreff != null ? betreff + "\n" : "") + (text != null ? text : "")).trim();
-        // Länge begrenzen: Es geht nur um einen Link
-        if (ergebnis.length() > 2000) ergebnis = ergebnis.substring(0, 2000);
+        // Vollständige Nachricht einmal übergeben, nicht bei einer Neuerstellung erneut einlesen.
+        intent.removeExtra(Intent.EXTRA_TEXT);
+        intent.removeExtra(Intent.EXTRA_SUBJECT);
         return ergebnis.isEmpty() ? null : ergebnis;
     }
 

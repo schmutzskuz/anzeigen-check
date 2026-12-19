@@ -85,3 +85,17 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 #einstellungen:hover,
 #datenschutz:hover,
 #unterstuetzen:hover { text-decoration-color: currentColor; }
+
+#chat-bereich { margin-top: 16px; --gelb: #8a6000; }
+:root.dunkel #chat-bereich { --gelb: #f2b63c; }
+#chat-bereich summary { cursor: pointer; font-weight: 600; color: var(--akzent); padding: 6px 0; }
+#chat { margin-top: 8px; }
+#chat textarea, #chat button {
+  width: 100%; margin-top: 8px; padding: 8px 10px; font: inherit;
+  background: var(--hinter); color: var(--text); border: 1px solid var(--rand); border-radius: 8px;
+}
+#chat textarea { resize: vertical; }
+#chat button { cursor: pointer; font-weight: 600; color: var(--akzent); }
+#chat .haupt { background: #1e2b3c; color: #fff; }
+#chat .hinweis { color: var(--leise); font-size: 12px; }
+#chat .fehler { color: var(--rot); }

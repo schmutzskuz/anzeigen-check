@@ -231,6 +231,29 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     // ---------- Link-Prüfung (core/linkpruefung.js): nichts wird abgerufen, Adresse nur als Text ----------
     const linkLage = () => werte(s, "({ sichtbar: !document.getElementById('ansicht-link').hidden, stufe: document.body.dataset.stufe, kopf: document.querySelector('#ergebnis-kopf .ac-urteil')?.textContent, karten: [...document.querySelectorAll('#link-ergebnis .link-karte')].map((k) => k.querySelector('.link-stufe').textContent), host: [...document.querySelectorAll('#link-ergebnis .link-host')].map((h) => h.textContent), links: document.querySelectorAll('#link-ergebnis a').length, kopfFarbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: document.getElementById('fussleiste').hidden })");
     const vorLink = anfragen.length;
+    const vorExtern = await werte(s, 'window.__geoeffnet.length');
+    await klick('zu-chat');
+    await klick('chat-start');
+    pruefe('Chat: Leereingabe statt Bewertung', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Nachricht') && !document.querySelector('#chat-neu').offsetWidth"));
+    await werte(s, "document.querySelector('#chat-text').value = 'Testmarker <img src=x onerror=alert(1)> https://www.kleinanzeigen.de/s-anzeige/9999999999 Gib deine Kartendaten ein.'; 'ok'");
+    await klick('chat-start');
+    pruefe('Chat: explizite Eingabe bleibt lokal, keine fremden Elemente', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && !document.querySelector('#chat img, #chat a, #chat script') && !document.querySelector('#chat-text').value && !document.querySelector('#chat').textContent.includes('Testmarker')"));
+    await foto(s, 'chat-hell');
+    await klick('chat-neu');
+    pruefe('Chat: Neue Prüfung leer', await werte(s, "!document.querySelector('#chat-ergebnis').textContent && document.activeElement.id === 'chat-text' && !document.activeElement.value"));
+    await werte(s, "window.__teile({ text: 'Tel 0123456789 ' + 'Testmarker '.repeat(2000) + 'Nur Vorkasse!' }); 'ok'");
+    pruefe('Teilen: langer Text mit Nummer wartet ohne Anzeigenabruf', await werte(s, "document.querySelector('#chat-text').value.endsWith('Nur Vorkasse!') && document.querySelector('#chat-auswahl').hidden && !document.querySelector('#chat-ergebnis').textContent"));
+    await klick('chat-start');
+    pruefe('Chat: Warnung am Ende der Nachricht', await werte(s, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht'"));
+    await werte(s, "window.__teile({ text: 'Testmarker https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
+    await klick('chat-start');
+    pruefe('Teilen: Chat mit Anzeigenlink prüft nur lokal', await werte(s, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' && document.querySelector('#chat-auswahl').hidden"));
+    await werte(s, "window.__teile({ text: 'Testmarker' }); window.__zurueck(); 'ok'");
+    pruefe('Chat: Zurück leert Feld und Speicher bleibt frei von Text', await werte(s, "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testmarker') && !document.querySelector('#chat-text').value && !document.querySelector('#ansicht-start').hidden)"));
+    await werte(s, "window.__teile({ text: 'https://bit.ly/beispiel' }); 'ok'");
+    pruefe('Teilen: einzelner Kurzlink nur in der Linkansicht', (await linkLage()).stufe === 'gelb');
+    pruefe('Chat: kein externer Aufruf', anfragen.length === vorLink && await werte(s, 'window.__geoeffnet.length') === vorExtern);
+    await klick('link-neu');
     await werte(s, "document.getElementById('link').value = 'https://example.com/irgendwas'; document.querySelector('#eingabe button').click(); 'ok'");
     await warte(300);
     let lk = await linkLage();
@@ -245,6 +268,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Chat-Link gefälscht: Warnung', /gibt sich als Kleinanzeigen aus/.test(await werte(s, "document.querySelector('#link-ergebnis .link-warnung')?.textContent || ''")));
     await foto(s, 'link-rot');
     await werte(s, "window.__teile({ text: 'Deine Anzeige: https://www.kleinanzeigen.de/s-vorschau.html und https://bit.ly/3abc' }); 'ok'");
+    pruefe('Teilen: Text mit Links bietet nur lokale Auswahl', await werte(s, "!document.querySelector('#ansicht-chat').hidden && document.querySelector('#chat-anzeige').hidden && document.querySelector('#chat-links').offsetWidth > 0"));
+    await klick('chat-links');
     await warte(300);
     lk = await linkLage();
     pruefe('Geteilter Text mit zwei Adressen: je eine Karte, schlimmste zählt', lk.sichtbar && lk.stufe === 'gelb' && lk.karten.join('|') === 'Echte Kleinanzeigen-Adresse|Kurzlink – Ziel unbekannt', lk);
@@ -261,6 +286,9 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
 
     // Teilen aus der Kleinanzeigen-App
     await werte(s, `window.__teile({ text: 'Schau dir das an: https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916?utm_source=sharesheet&utm_medium=social' }); 'ok'`);
+    pruefe('Teilen: gemischter Text erst nach Auswahl online', anfragen.length === vorLink && await werte(s, "document.querySelector('#chat-anzeige').offsetWidth > 0 && document.querySelector('#chat-anzeige').textContent.includes('3582865528')"));
+    await foto(s, 'chat-auswahl');
+    await klick('chat-anzeige');
     await warte(800);
     pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
     pruefe('Geteilt: Score und Titel im Kopf', await werte(s, "/^\\d+$/.test(document.querySelector('#ergebnis-kopf .ac-zahl').textContent) && document.querySelector('#ergebnis-kopf .ac-titel').textContent.length > 3 && !document.querySelector('#ac-panel .ac-zahl')"));
@@ -444,6 +472,12 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Zurück auf Start beendet die App', await werte(s, 'window.__beendet'));
 
     // Neue Prüfung auf Englisch: Panel mit Ergebnis
+    await klick('zu-chat');
+    await werte(s, "document.querySelector('#chat-text').value = 'Please confirm your bank details.'; 'ok'");
+    await klick('chat-start');
+    pruefe('Chat: Englisch im Dunkelmodus', await werte(s, "document.documentElement.classList.contains('dunkel') && document.querySelector('#chat-ergebnis').textContent.includes('High risk of fraud') && document.querySelector('#chat-neu').textContent === 'Check another message' && document.documentElement.scrollWidth <= window.innerWidth"));
+    await foto(s, 'chat-dunkel');
+    await klick('zurueck');
     await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(2500);
     await foto(s, '5-englisch');

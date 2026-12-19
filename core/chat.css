@@ -1,0 +1,8 @@
+/* Die App und das Popup liefern dieselben Farbvariablen für beide Farbschemata. */
+#chat p { margin: 10px 0 0; }
+#chat-ergebnis:not(:empty) { line-height: 1.5; }
+#chat-ergebnis:focus-visible { outline: 2px solid var(--akzent); outline-offset: 5px; border-radius: 4px; }
+#chat-ergebnis strong { display: block; font-size: 1.15em; }
+#chat-ergebnis[data-risiko="Hoch"] strong { color: var(--rot); }
+#chat-ergebnis[data-risiko="Vorsicht"] strong { color: var(--gelb); }
+#chat button[hidden] { display: none; }

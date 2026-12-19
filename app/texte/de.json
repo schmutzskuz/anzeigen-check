@@ -1,4 +1,13 @@
 {
+  "appChatWahl": {
+    "message": "Möchtest du statt des ganzen Chats etwas anderes prüfen?"
+  },
+  "appChatLinks": {
+    "message": "Nur Links prüfen"
+  },
+  "appChatAnzeige": {
+    "message": "Anzeige $1 online prüfen"
+  },
   "appDatenHinweis": {
     "message": "TagCheck lädt die Anzeige direkt von deinem Handy. An den Server gehen nur Prüfsummen und wenige Angaben wie Preis und Kategorie – Titel und Beschreibung nur, wenn du eine Bewertung meldest."
   },
@@ -27,7 +36,7 @@
     "message": "Los geht’s"
   },
   "introLinkWartet": {
-    "message": "Der geteilte Link wird danach geprüft."
+    "message": "Der geteilte Inhalt wird danach übernommen."
   },
   "introTeilenTitel": {
     "message": "So prüfst du eine Anzeige"
@@ -225,7 +234,7 @@
     "message": "Link aus dem Chat prüfen"
   },
   "appLinkErklaerung": {
-    "message": "Jemand schickt dir einen Link, um eine Zahlung zu „bestätigen“? Füge die Nachricht hier ein. Der Link wird nicht geöffnet."
+    "message": "Hier prüfst du nur Adressen, ohne sie zu öffnen. Für die ganze Nachricht wähle „Chat prüfen“."
   },
   "appLinkLabel": {
     "message": "Nachricht oder Link"

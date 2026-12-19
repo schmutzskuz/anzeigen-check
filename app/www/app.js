@@ -95,9 +95,10 @@
   /* ---------- Ansichten ---------- */
 
   function zeige(name) {
+    if (ansichtJetzt === 'chat' && name !== 'chat') leereChat();
     if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
     ansichtJetzt = name;
-    for (const art of ['start', 'ergebnis', 'link', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
+    for (const art of ['start', 'ergebnis', 'link', 'chat', 'einstellungen']) $(`ansicht-${art}`).hidden = art !== name;
     $('zurueck').hidden = name === 'start';
     // Farbiger Kopf und Fußleiste nur beim Ergebnis bzw. bei der Link-Prüfung
     if (name === 'ergebnis' && zustand.ergebnis) {
@@ -118,7 +119,7 @@
     }
     if (!$('einfuehrung').hidden) return zurueckInEinfuehrung();
     if (ansichtJetzt === 'einstellungen') zeige(ansichtVorher === 'einstellungen' ? 'start' : ansichtVorher);
-    else if (ansichtJetzt === 'ergebnis' || ansichtJetzt === 'link') zeige('start');
+    else if (['ergebnis', 'link', 'chat'].includes(ansichtJetzt)) zeige('start');
     else return false;
     return true;
   }
@@ -159,7 +160,7 @@
     AC.speicher.set({ einfuehrungGesehen: true }).catch(() => {});
     const text = wartenderText;
     wartenderText = null;
-    if (text !== null) pruefe(text);
+    if (text !== null) uebernehme(text);
   }
 
   /** Zurück-Taste: eine Seite zurück; auf der ersten Seite schließen bzw. beim ersten Start die App. */
@@ -180,8 +181,58 @@
       }
       schliesseEinfuehrung();
     }
-    pruefe(text);
+    uebernehme(text);
   }
+
+  /* ---------- Chat und geteilte Inhalte ---------- */
+
+  const chat = AC.chatansicht.erzeuge($('chat'));
+
+  function leereAuswahl() {
+    $('chat-auswahl').hidden = true;
+    $('chat-anzeige').textContent = '';
+  }
+
+  function leereChat() {
+    chat.zuruecksetzen();
+    leereAuswahl();
+  }
+
+  function oeffneChat(text = '') {
+    ++ladeNummer;
+    leereAuswahl();
+    chat.zuruecksetzen(text);
+    zeige('chat');
+    if (!text) chat.feld.focus();
+  }
+
+  function uebernehme(roh) {
+    const text = String(roh ?? '').trim();
+    if (!text) return;
+    // Nur ein eindeutiger Anzeigenlink darf direkt einen Abruf auslösen.
+    // Zahlen im Fließtext können z. B. Telefonnummern sein.
+    const einzeln = !/[\s<>"'„“]/.test(text);
+    const fund = findeAnzeige(text);
+    if (einzeln && /^https?:\/\//i.test(text) && fund) return pruefe(fund.url);
+    const links = AC.linkpruefung.findeAdressen(text).filter(AC.linkpruefung.stufeEin);
+    if (einzeln && links[0] === text && pruefeLink(text)) return;
+    oeffneChat(text);
+    if (links.length || fund) {
+      $('chat-auswahl').hidden = false;
+      $('chat-links').hidden = !links.length;
+      $('chat-anzeige').hidden = !fund;
+      if (fund) $('chat-anzeige').textContent = t('appChatAnzeige', fund.id);
+    }
+  }
+
+  $('zu-chat').addEventListener('click', () => oeffneChat());
+  chat.feld.addEventListener('input', leereAuswahl);
+  $('chat-start').addEventListener('click', leereAuswahl);
+  $('chat-links').addEventListener('click', () => pruefeLink(chat.feld.value));
+  $('chat-anzeige').addEventListener('click', () => {
+    const fund = findeAnzeige(chat.feld.value);
+    if (fund) pruefe(fund.url);
+  });
 
   bahn.addEventListener('scroll', () => {
     const nummer = Math.round(bahn.scrollLeft / (bahn.clientWidth || 1));
@@ -211,14 +262,14 @@
       } catch {
         continue;
       }
-      if (!/^(?:(?:www|m)\.)?(?:ebay-)?kleinanzeigen\.de$/i.test(adresse.hostname)) continue;
+      if (adresse.username || adresse.password || adresse.port || !/^(?:(?:www|m)\.)?(?:ebay-)?kleinanzeigen\.de$/i.test(adresse.hostname)) continue;
       const url = `https://www.kleinanzeigen.de${adresse.pathname}`;
       const id = AC.parser.anzeigenIdAusUrl(url);
       if (id) return { id, url };
     }
     // Nur die Nummer (z. B. "Anzeigennr.: 3123456789")
-    const nummer = text.match(/(?:^|\D)(\d{8,12})(?:\D|$)/);
-    if (nummer && !/https?:\/\//i.test(text)) return { id: nummer[1], url: `https://www.kleinanzeigen.de/s-anzeige/${nummer[1]}` };
+    const nummer = text.trim().match(/^(?:(?:anzeige(?:n(?:nr|nummer))?|id)\.?\s*:?\s*)?(\d{8,12})$/i);
+    if (nummer) return { id: nummer[1], url: `https://www.kleinanzeigen.de/s-anzeige/${nummer[1]}` };
     return null;
   }
 
