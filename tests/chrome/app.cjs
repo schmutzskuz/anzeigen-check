@@ -69,6 +69,11 @@ const server = http.createServer((req, res) => {
 const ERSATZ = `(() => {
   window.__geoeffnet = []; window.__teile = null; window.__zurueck = null; window.__beendet = false; window.__installer = null;
   const tagcheck = { geteilterText: async () => ({ text: null }), addListener: (n, f) => { window.__teile = f; return Promise.resolve({ remove() {} }); }, oeffne: async ({ url }) => { window.__geoeffnet.push(url); }, installer: async () => ({ paket: window.__installer ?? null }) };
+  window.__ausgehend = [];
+  tagcheck.teileErgebnis = async (daten) => {
+    if (window.__teilenGesperrt) throw new Error('Testfehler');
+    window.__ausgehend.push(daten);
+  };
   const app = { getInfo: async () => ({ version: '0.1.0', build: '2' }), addListener: (n, f) => { window.__zurueck = f; return Promise.resolve({ remove() {} }); }, exitApp: () => { window.__beendet = true; } };
   const httpErsatz = { request: async (o) => { const r = await fetch('/proxy', { method: 'POST', body: JSON.stringify(o) }); return r.json(); } };
   let echt;
@@ -231,6 +236,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     // ---------- Link-Prüfung (core/linkpruefung.js): nichts wird abgerufen, Adresse nur als Text ----------
     const linkLage = () => werte(s, "({ sichtbar: !document.getElementById('ansicht-link').hidden, stufe: document.body.dataset.stufe, kopf: document.querySelector('#ergebnis-kopf .ac-urteil')?.textContent, karten: [...document.querySelectorAll('#link-ergebnis .link-karte')].map((k) => k.querySelector('.link-stufe').textContent), host: [...document.querySelectorAll('#link-ergebnis .link-host')].map((h) => h.textContent), links: document.querySelectorAll('#link-ergebnis a').length, kopfFarbe: getComputedStyle(document.querySelector('.kopfleiste')).backgroundColor, fuss: document.getElementById('fussleiste').hidden })");
     const vorLink = anfragen.length;
+    const teileErgebnis = (bereich) => werte(s, "document.querySelector('#" + bereich + " .teilaktion button').click(); 'ok'");
+    pruefe('Teilen: kein altes Ergebnis nach Ladefehler', await werte(s, "!document.querySelector('#anzeige-teilen button')"));
     const vorExtern = await werte(s, 'window.__geoeffnet.length');
     await klick('zu-chat');
     await klick('chat-start');
@@ -239,7 +246,15 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await klick('chat-start');
     pruefe('Chat: explizite Eingabe bleibt lokal, keine fremden Elemente', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && !document.querySelector('#chat img, #chat a, #chat script') && !document.querySelector('#chat-text').value && !document.querySelector('#chat').textContent.includes('Testmarker')"));
     await foto(s, 'chat-hell');
+    pruefe('Teilen: keine automatische Weitergabe', await werte(s, 'window.__ausgehend.length === 0'));
+    await teileErgebnis('chat');
+    pruefe('Teilen: Android erhält nur die Chat-Zusammenfassung', await werte(s, "window.__ausgehend.length === 1 && Object.keys(window.__ausgehend[0]).join() === 'text' && window.__ausgehend[0].text.includes('Hohes Betrugsrisiko') && !/Testmarker|img|9999999999|Score|100|kleinanzeigen/.test(window.__ausgehend[0].text)"));
+    await werte(s, "window.__teilenGesperrt = true");
+    await teileErgebnis('chat');
+    pruefe('Teilen: bei Fehler manuell kopierbarer Kurztext', await werte(s, "document.querySelector('#chat .teilaktion textarea')?.readOnly && document.querySelector('#chat .teilaktion textarea').value === window.__ausgehend[0].text && window.__ausgehend.length === 1"));
+    await werte(s, "window.__teilenGesperrt = false");
     await klick('chat-neu');
+    pruefe('Teilen: neue Chatprüfung verwirft den Kopiertext', await werte(s, "!document.querySelector('#chat .teilaktion')"));
     pruefe('Chat: Neue Prüfung leer', await werte(s, "!document.querySelector('#chat-ergebnis').textContent && document.activeElement.id === 'chat-text' && !document.activeElement.value"));
     await werte(s, "window.__teile({ text: 'Tel 0123456789 ' + 'Testmarker '.repeat(2000) + 'Nur Vorkasse!' }); 'ok'");
     pruefe('Teilen: langer Text mit Nummer wartet ohne Anzeigenabruf', await werte(s, "document.querySelector('#chat-text').value.endsWith('Nur Vorkasse!') && document.querySelector('#chat-auswahl').hidden && !document.querySelector('#chat-ergebnis').textContent"));
@@ -303,6 +318,12 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Zur Anzeige: öffnet die Anzeige extern (Plugin)', JSON.stringify(await werte(s, 'window.__geoeffnet')) === JSON.stringify([`https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916`]) && (await werte(s, 'location.pathname')) === '/index.html', await werte(s, 'window.__geoeffnet'));
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     await warte(7000);
+    const vorTeilen = anfragen.length;
+    pruefe('Teilen: Anzeigenknopf sichtbar und gut bedienbar', await werte(s, "document.querySelector('#anzeige-teilen button').offsetHeight >= 44 && document.querySelector('#anzeige-teilen button').textContent === 'Ergebnis teilen' && window.__ausgehend.length === 1"));
+    pruefe('Teilen: gleich hohe Aktionen ohne Überlauf', await werte(s, "document.querySelector('#anzeige-teilen button').offsetHeight === document.querySelector('#neue-pruefung').offsetHeight && document.documentElement.scrollWidth <= window.innerWidth"));
+    await teileErgebnis('anzeige-teilen');
+    pruefe('Teilen: tatsächlicher Score ohne Titel oder Anzeigen-ID', await werte(s, "(() => { const t = window.__ausgehend[1].text; return t.includes(document.querySelector('#ergebnis-kopf .ac-zahl').textContent + '/100') && t.includes('https://tagcheck.info/') && !t.includes(document.querySelector('#ergebnis-kopf .ac-titel').textContent) && !t.includes('3582865528') && !t.includes('img.kleinanzeigen'); })()"));
+    pruefe('Teilen: kein neuer Abruf', anfragen.length === vorTeilen);
     const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('#ac-panel .ac-zeilen summary')].map((e) => e.textContent) })");
     pruefe('Datenbank-Abgleich fertig', /Datenbank/.test(nachAbgleich.abgleich || '') && !/läuft/.test(nachAbgleich.abgleich || ''), nachAbgleich);
     const suchAnfragen = anfragen.filter((a) => a.url.includes('s-suchanfrage.html'));
@@ -477,10 +498,14 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await klick('chat-start');
     pruefe('Chat: Englisch im Dunkelmodus', await werte(s, "document.documentElement.classList.contains('dunkel') && document.querySelector('#chat-ergebnis').textContent.includes('High risk of fraud') && document.querySelector('#chat-neu').textContent === 'Check another message' && document.documentElement.scrollWidth <= window.innerWidth"));
     await foto(s, 'chat-dunkel');
+    await teileErgebnis('chat');
+    pruefe('Teilen: englischer Chat im Dunkelmodus', await werte(s, "document.querySelector('#chat .teilaktion button').textContent === 'Share result' && window.__ausgehend.at(-1).text.includes('High risk of fraud') && !window.__ausgehend.at(-1).text.includes('Please confirm')"));
     await klick('zurueck');
     await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(2500);
     await foto(s, '5-englisch');
+    await teileErgebnis('anzeige-teilen');
+    pruefe('Teilen: englische Anzeige nach Wechsel', await werte(s, "window.__ausgehend.at(-1).text.includes('Trust score') && window.__ausgehend.at(-1).text.includes('not proof of fraud')"));
     pruefe('Kein waagerechtes Scrollen', await werte(s, 'document.documentElement.scrollWidth <= window.innerWidth'), await werte(s, '[document.documentElement.scrollWidth, window.innerWidth]'));
     // Zurück auf hell; danach ein Update simulieren (ältere Version gesehen)
     await werte(s, "AnzeigenCheck.speicher.set({ darstellung: 'hell', neuGesehen: '0.0.1' }).then(() => 'ok')");

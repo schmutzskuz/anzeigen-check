@@ -1,4 +1,157 @@
 {
+  "teilenTeilen": {
+    "message": "Share result"
+  },
+  "teilenKopieren": {
+    "message": "Copy result"
+  },
+  "teilenKopiert": {
+    "message": "Result copied."
+  },
+  "teilenManuell": {
+    "message": "Please copy the summary manually."
+  },
+  "teilenFehler": {
+    "message": "This result is unavailable."
+  },
+  "teilenScore": {
+    "message": "Trust score $1/100"
+  },
+  "teilenHinweis": {
+    "message": "Automated assessment – not proof of fraud."
+  },
+  "teilenSehrNeu": {
+    "message": "Account less than 30 days old"
+  },
+  "teilenNeu": {
+    "message": "Account less than six months old"
+  },
+  "teilenKontakt": {
+    "message": "External contact details in the listing"
+  },
+  "teilenVorkasse": {
+    "message": "Upfront payment mentioned"
+  },
+  "teilenZeitdruck": {
+    "message": "Pressure to act quickly"
+  },
+  "teilenMitleid": {
+    "message": "Appeal to sympathy"
+  },
+  "teilenLink": {
+    "message": "External link in the listing"
+  },
+  "teilenUebersetzung": {
+    "message": "Signs of machine translation"
+  },
+  "teilenFreunde": {
+    "message": "Payment to friends without buyer protection"
+  },
+  "teilenFormulierung": {
+    "message": "Unusual wording in the listing"
+  },
+  "teilenAbholung": {
+    "message": "Pickup address withheld while delivery is offered"
+  },
+  "teilenProduktfoto": {
+    "message": "Just one product image for an expensive item"
+  },
+  "teilenName": {
+    "message": "Generic profile name"
+  },
+  "teilenPrivat": {
+    "message": "Many listings for a private account"
+  },
+  "teilenPreis": {
+    "message": "Price well below comparable listings"
+  },
+  "teilenKonto": {
+    "message": "Possible account takeover"
+  },
+  "teilenEtabliert": {
+    "message": "Established account with positive feedback"
+  },
+  "teilenLange": {
+    "message": "Listing online for over 30 days"
+  },
+  "teilenGesenkterPreis": {
+    "message": "Asking price was reduced"
+  },
+  "teilenFotos": {
+    "message": "Multiple original photos"
+  },
+  "teilenKombi": {
+    "message": "Several strong warning signs together"
+  },
+  "teilenExtrem": {
+    "message": "Price far below market value"
+  },
+  "teilenJungTeuer": {
+    "message": "New account without ratings for a high-priced item"
+  },
+  "teilenSchutz": {
+    "message": "Low price with reassuring indicators"
+  },
+  "teilenNeuwareAlt": {
+    "message": "Older account with few listings and low-priced new goods"
+  },
+  "teilenNeuware": {
+    "message": "Several expensive new items on a private account"
+  },
+  "teilenGeraete": {
+    "message": "New account offering several expensive devices"
+  },
+  "teilenFremdesFoto": {
+    "message": "Similar photo used by another seller"
+  },
+  "teilenNeueresFoto": {
+    "message": "Similar photo in a newer listing"
+  },
+  "teilenFremderText": {
+    "message": "Nearly identical description from another seller"
+  },
+  "teilenTextbaustein": {
+    "message": "Matching passage in another seller’s listing"
+  },
+  "teilenEigenesFoto": {
+    "message": "Similar photo in another listing from the same account"
+  },
+  "teilenEigenerText": {
+    "message": "Similar text in another listing from the same account"
+  },
+  "teilenChatPhishing": {
+    "message": "Possible impersonation link"
+  },
+  "teilenChatKurzlink": {
+    "message": "Unclear link destination"
+  },
+  "teilenChatDaten": {
+    "message": "Request for sensitive payment details or codes"
+  },
+  "teilenChatVorkasse": {
+    "message": "Request for advance payment"
+  },
+  "teilenChatDruck": {
+    "message": "Pressure to pay quickly"
+  },
+  "teilenChatKontakt": {
+    "message": "Off-platform contact about a payment"
+  },
+  "teilenChatKurier": {
+    "message": "Request for money for collection or delivery"
+  },
+  "teilenChatFreigabe": {
+    "message": "Fee to release a payment"
+  },
+  "teilenChatRueckzahlung": {
+    "message": "Refund request after alleged overpayment"
+  },
+  "teilenChatBeleg": {
+    "message": "Request to ship based on unverified proof of payment"
+  },
+  "teilenChatZahlungslink": {
+    "message": "External payment link"
+  },
   "chatTitel": {
     "message": "Check chat"
   },

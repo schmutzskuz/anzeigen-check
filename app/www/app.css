@@ -179,6 +179,16 @@ button.haupt:active { background: var(--knopf-hover); }
 button.zweit { border: 1px solid var(--rand); background: var(--hinter); color: var(--akzent); }
 .knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
 .knoepfe button { flex: 1 1 150px; }
+#anzeige-teilen:empty { display: none; }
+#anzeige-teilen { flex: 1 1 150px; min-width: 0; }
+#anzeige-teilen .teilaktion { display: flex; flex-direction: column; height: 100%; }
+#anzeige-teilen button { flex: auto; }
+#ansicht-ergebnis .knoepfe button { padding-inline: 8px; }
+.teilaktion button { width: 100%; }
+.teilaktion [role="status"]:not(:empty) { margin-top: 10px; font-size: 14px; }
+.teilaktion label { font-weight: 400; }
+.knoepfe:has(.teilaktion textarea) { flex-direction: column; }
+.knoepfe:has(.teilaktion textarea) > * { flex: auto; }
 .hinweis { margin: 0; color: var(--leise); font-size: 14px; }
 .beta-hinweis { font-size: 13px; }
 .beta-hinweis a { color: var(--akzent); }

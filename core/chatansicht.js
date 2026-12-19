@@ -13,7 +13,7 @@
     return el;
   }
 
-  function erzeuge(wurzel) {
+  function erzeuge(wurzel, nativTeilen) {
     const eingabe = element('div');
     const label = element('label', 'chatNachricht');
     const feld = element('textarea');
@@ -29,17 +29,19 @@
     starten.id = 'chat-start';
     neu.id = 'chat-neu';
     const ausgabe = element('div');
+    const teilen = element('div');
     ausgabe.id = 'chat-ergebnis';
     ausgabe.setAttribute('role', 'status');
     ausgabe.tabIndex = -1;
     eingabe.append(label, feld, element('p', 'chatLokal', 'hinweis'), starten);
-    wurzel.append(eingabe, ausgabe, neu);
+    wurzel.append(eingabe, ausgabe, teilen, neu);
 
     function zuruecksetzen(text = '') {
       feld.value = text;
       eingabe.hidden = false;
       neu.hidden = true;
       ausgabe.replaceChildren();
+      teilen.replaceChildren();
       delete ausgabe.dataset.risiko;
     }
 
@@ -57,6 +59,7 @@
       ausgabe.append(element('strong', 'chat' + stufe));
       for (const id of gruende) ausgabe.append(element('p', 'chat' + id));
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
+      teilen.append(AC.teilen.aktion(() => AC.teilen.chat({ stufe, gruende }), nativTeilen));
       ausgabe.focus();
     });
     feld.addEventListener('input', () => ausgabe.replaceChildren());

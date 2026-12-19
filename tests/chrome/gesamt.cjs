@@ -252,11 +252,16 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   // Nur im Popup, mit synthetischem Text. Keine Übernahme aus der aktiven Seite.
   pruefe('Popup: Chat startet leer und eingeklappt', await werte(popS, "!document.querySelector('#chat-bereich').open && !document.querySelector('#chat-text').value"));
   const vorChat = await werte(popS, "document.querySelector('#zahl').textContent");
+  // Die Systemzwischenablage des Nutzers bleibt unberührt.
+  await werte(popS, "window.__kopien = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.__kopien.push(text) } }); 'ok'");
   await werte(popS, "document.querySelector('#chat-bereich').open = true; document.querySelector('#chat-text').value = '<img src=x onerror=alert(1)> Nur Vorkasse! https://dhl.fake.invalid'; 'ok'");
   pruefe('Popup: vor Bestätigung kein Ergebnis', await werte(popS, "!document.querySelector('#chat-ergebnis').textContent"));
   await werte(popS, "document.querySelector('#chat-start').click(); 'ok'");
   pruefe('Popup: lokales Ergebnis ohne fremdes HTML und ohne Nachricht', await werte(popS, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch' && !document.querySelector('#chat-text').value && !document.querySelector('#chat img, #chat a') && !document.querySelector('#chat').textContent.includes('fake.invalid')"));
   pruefe('Popup: Anzeigen-Score unverändert', await werte(popS, "document.querySelector('#zahl').textContent") === vorChat);
+  pruefe('Popup: keine automatische Kopie', await werte(popS, "window.__kopien.length === 0"));
+  await werte(popS, "document.querySelector('#chat .teilaktion button').click(); 'ok'");
+  pruefe('Popup: Chat nur als Kurztext ohne Nachricht, Linkziel oder Score', await werte(popS, "window.__kopien.length === 1 && window.__kopien[0].includes('Hohes Betrugsrisiko') && window.__kopien[0].includes('https://tagcheck.info/') && !/fake.invalid|onerror|<img|100|Score/.test(window.__kopien[0])"));
   await werte(popS, "document.querySelector('#chat-neu').click(); document.querySelector('#chat-text').value = 'Testnachricht'; document.querySelector('#chat-bereich').open = false; 'ok'");
   await warte(150);
   pruefe('Popup: Zuklappen entfernt Eingabe und Ergebnis', await werte(popS, "!document.querySelector('#chat-text').value && !document.querySelector('#chat-ergebnis').textContent"));

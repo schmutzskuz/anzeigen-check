@@ -1,6 +1,7 @@
 package info.tagcheck.app;
 
 import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
@@ -14,6 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Kleine Brücke zwischen Android und der Web-Oberfläche der App:
  * - nimmt Text aus "Teilen → TagCheck" an (beim Start und während die App läuft),
+ * - öffnet für eine Ergebniszusammenfassung die Android-Auswahl,
  * - öffnet Links im Browser bzw. in der Kleinanzeigen-App statt in der App selbst,
  *   dazu die Kontakt-Adresse im Mailprogramm,
  * - nennt das Paket, über das die App installiert wurde (Google Play: com.android.vending).
@@ -62,6 +64,30 @@ public class TagCheckPlugin extends Plugin {
         antwort.put("text", wartenderText);
         wartenderText = null;
         call.resolve(antwort);
+    }
+
+    /** Nur eine fertige Klartext-Zusammenfassung, ohne Dateien oder vorausgewähltes Ziel. */
+    @PluginMethod
+    public void teileErgebnis(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null || text.isEmpty() || text.length() > 1500) {
+            call.reject("Ungültige Zusammenfassung");
+            return;
+        }
+        Intent senden = new Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text);
+        Intent auswahl = Intent.createChooser(senden, null);
+        // TagCheck ist selbst Teilen-Ziel. Das Ergebnis nicht als neuen Chat übernehmen.
+        auswahl.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, new ComponentName[] { getActivity().getComponentName() });
+        getActivity().runOnUiThread(() -> {
+            try {
+                getActivity().startActivity(auswahl);
+                call.resolve();
+            } catch (ActivityNotFoundException | SecurityException fehler) {
+                call.reject("Teilen nicht verfügbar");
+            }
+        });
     }
 
     /**

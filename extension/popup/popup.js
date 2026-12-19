@@ -44,6 +44,8 @@
     if (!ergebnis.gruende.length) zeilen.push(zeile({ punkte: 0, text: t('keineAuffaelligkeiten') }));
     if (rest > 0) zeilen.push(zeile({ punkte: 0, text: t('popupWeitere', rest) }));
     element('gruende').replaceChildren(...zeilen);
+    const { teilen } = globalThis.AnzeigenCheck;
+    element('anzeige-teilen').replaceChildren(teilen.aktion(() => teilen.anzeige(ergebnis)));
 
     element('meldung').hidden = true;
     element('ergebnis').hidden = false;

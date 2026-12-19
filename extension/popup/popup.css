@@ -90,12 +90,14 @@ footer { display: flex; align-items: center; justify-content: space-between; gap
 :root.dunkel #chat-bereich { --gelb: #f2b63c; }
 #chat-bereich summary { cursor: pointer; font-weight: 600; color: var(--akzent); padding: 6px 0; }
 #chat { margin-top: 8px; }
-#chat textarea, #chat button {
+#chat textarea, #chat button, .teilaktion textarea, .teilaktion button {
   width: 100%; margin-top: 8px; padding: 8px 10px; font: inherit;
   background: var(--hinter); color: var(--text); border: 1px solid var(--rand); border-radius: 8px;
 }
 #chat textarea { resize: vertical; }
-#chat button { cursor: pointer; font-weight: 600; color: var(--akzent); }
+#chat button, .teilaktion button { cursor: pointer; font-weight: 600; color: var(--akzent); }
+.teilaktion button { min-height: 40px; }
+.teilaktion [role="status"]:not(:empty) { margin-top: 8px; }
 #chat .haupt { background: #1e2b3c; color: #fff; }
 #chat .hinweis { color: var(--leise); font-size: 12px; }
 #chat .fehler { color: var(--rot); }

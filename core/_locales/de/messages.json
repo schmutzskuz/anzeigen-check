@@ -1,4 +1,157 @@
 {
+  "teilenTeilen": {
+    "message": "Ergebnis teilen"
+  },
+  "teilenKopieren": {
+    "message": "Ergebnis kopieren"
+  },
+  "teilenKopiert": {
+    "message": "Ergebnis kopiert."
+  },
+  "teilenManuell": {
+    "message": "Bitte kopiere die Zusammenfassung von Hand."
+  },
+  "teilenFehler": {
+    "message": "Dieses Ergebnis ist nicht verfügbar."
+  },
+  "teilenScore": {
+    "message": "Vertrauens-Score $1/100"
+  },
+  "teilenHinweis": {
+    "message": "Automatische Einschätzung – kein Betrugsnachweis."
+  },
+  "teilenSehrNeu": {
+    "message": "Konto jünger als 30 Tage"
+  },
+  "teilenNeu": {
+    "message": "Konto jünger als sechs Monate"
+  },
+  "teilenKontakt": {
+    "message": "Externe Kontaktdaten im Anzeigentext"
+  },
+  "teilenVorkasse": {
+    "message": "Hinweis auf eine Vorauszahlung"
+  },
+  "teilenZeitdruck": {
+    "message": "Zeitdruck im Angebot"
+  },
+  "teilenMitleid": {
+    "message": "Appell an das Mitgefühl"
+  },
+  "teilenLink": {
+    "message": "Externer Link im Anzeigentext"
+  },
+  "teilenUebersetzung": {
+    "message": "Anzeichen für maschinelle Übersetzung"
+  },
+  "teilenFreunde": {
+    "message": "Zahlung an Freunde ohne Käuferschutz"
+  },
+  "teilenFormulierung": {
+    "message": "Auffällige Formulierung im Angebot"
+  },
+  "teilenAbholung": {
+    "message": "Genaue Abholadresse zurückgehalten und Versand angeboten"
+  },
+  "teilenProduktfoto": {
+    "message": "Nur ein Produktfoto bei einem teuren Artikel"
+  },
+  "teilenName": {
+    "message": "Allgemeine Profilbezeichnung"
+  },
+  "teilenPrivat": {
+    "message": "Viele Anzeigen für ein Privatkonto"
+  },
+  "teilenPreis": {
+    "message": "Preis deutlich unter vergleichbaren Angeboten"
+  },
+  "teilenKonto": {
+    "message": "Möglicherweise übernommenes Konto"
+  },
+  "teilenEtabliert": {
+    "message": "Etabliertes Konto mit positiven Bewertungen"
+  },
+  "teilenLange": {
+    "message": "Anzeige seit über 30 Tagen online"
+  },
+  "teilenGesenkterPreis": {
+    "message": "Angebotspreis wurde gesenkt"
+  },
+  "teilenFotos": {
+    "message": "Mehrere eigene Fotos"
+  },
+  "teilenKombi": {
+    "message": "Mehrere starke Warnsignale zusammen"
+  },
+  "teilenExtrem": {
+    "message": "Preis extrem weit unter dem Marktwert"
+  },
+  "teilenJungTeuer": {
+    "message": "Neues Konto ohne Bewertungen bei hohem Preis"
+  },
+  "teilenSchutz": {
+    "message": "Günstiges Angebot mit entlastenden Merkmalen"
+  },
+  "teilenNeuwareAlt": {
+    "message": "Älteres Konto mit wenigen Anzeigen und günstiger Neuware"
+  },
+  "teilenNeuware": {
+    "message": "Mehrere teure Neuartikel bei einem Privatkonto"
+  },
+  "teilenGeraete": {
+    "message": "Neues Konto mit mehreren teuren Geräten"
+  },
+  "teilenFremdesFoto": {
+    "message": "Ähnliches Foto bei einem anderen Anbieter"
+  },
+  "teilenNeueresFoto": {
+    "message": "Ähnliches Foto in einem neueren Angebot"
+  },
+  "teilenFremderText": {
+    "message": "Fast gleicher Anzeigentext bei einem anderen Anbieter"
+  },
+  "teilenTextbaustein": {
+    "message": "Gleiche Textpassage bei einem anderen Anbieter"
+  },
+  "teilenEigenesFoto": {
+    "message": "Ähnliches Foto in einer weiteren Anzeige desselben Kontos"
+  },
+  "teilenEigenerText": {
+    "message": "Ähnlicher Text in einer weiteren Anzeige desselben Kontos"
+  },
+  "teilenChatPhishing": {
+    "message": "Verdacht auf einen nachgemachten Link"
+  },
+  "teilenChatKurzlink": {
+    "message": "Unklares Linkziel"
+  },
+  "teilenChatDaten": {
+    "message": "Anforderung vertraulicher Zahlungsdaten oder Codes"
+  },
+  "teilenChatVorkasse": {
+    "message": "Aufforderung zur Vorauszahlung"
+  },
+  "teilenChatDruck": {
+    "message": "Druck zur schnellen Zahlung"
+  },
+  "teilenChatKontakt": {
+    "message": "Externer Kontakt im Zusammenhang mit einer Zahlung"
+  },
+  "teilenChatKurier": {
+    "message": "Geldforderung für eine Abholung oder Lieferung"
+  },
+  "teilenChatFreigabe": {
+    "message": "Gebühr zur Freigabe einer Zahlung"
+  },
+  "teilenChatRueckzahlung": {
+    "message": "Rückforderung nach angeblicher Überzahlung"
+  },
+  "teilenChatBeleg": {
+    "message": "Versandaufforderung mit unbestätigtem Zahlungsnachweis"
+  },
+  "teilenChatZahlungslink": {
+    "message": "Fremder Link für eine Zahlung"
+  },
   "chatTitel": {
     "message": "Chat prüfen"
   },

@@ -186,7 +186,8 @@
 
   /* ---------- Chat und geteilte Inhalte ---------- */
 
-  const chat = AC.chatansicht.erzeuge($('chat'));
+  const nativTeilen = TagCheck ? (text) => TagCheck.teileErgebnis({ text }) : null;
+  const chat = AC.chatansicht.erzeuge($('chat'), nativTeilen);
 
   function leereAuswahl() {
     $('chat-auswahl').hidden = true;
@@ -279,6 +280,7 @@
   function zeigeMeldung(schluessel, werte) {
     zustand.meldung = { schluessel, werte };
     $('ergebnis').replaceChildren(ansicht.lesefehler(t(schluessel, werte)));
+    $('anzeige-teilen').replaceChildren();
     $('bilder').replaceChildren();
     kopfNeutral();
   }
@@ -435,6 +437,7 @@
       zustand.signatur = signatur;
       const neu = ansicht.panel(zustand);
       $('ergebnis').replaceChildren(neu);
+      $('anzeige-teilen').replaceChildren(AC.teilen.aktion(() => AC.teilen.anzeige(ergebnis), nativTeilen));
       // Urteil, Score und Rückmeldezeile in die feste Kopfleiste verschieben (nicht doppelt bauen)
       if (ansichtJetzt === 'ergebnis') {
         zeigeErgebnisKopf(...neu.querySelectorAll(':scope > .ac-kopf, :scope > .ac-melde-zeile'));

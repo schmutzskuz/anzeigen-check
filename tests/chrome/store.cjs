@@ -70,6 +70,31 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Popup: keine Nachricht gespeichert', await werte(p, "chrome.storage.local.get(null).then(w => !JSON.stringify(w).includes('Testmarker'))"));
     const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
     fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
+
+    // Beim Neuladen die Antwort des aktiven Tabs und die Zwischenablage simulieren.
+    // Weder eine echte Seite noch die Zwischenablage des Nutzers wird benötigt.
+    await cdp('Page.enable', {}, p);
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `
+      window.kopien = [];
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => {
+        if (window.gesperrt) throw new Error('Testfehler');
+        window.kopien.push(text);
+      } } });
+      (globalThis.browser ?? chrome).tabs.sendMessage = async () => ({ anzeigenId: '123456789', titel: 'Testmarker',
+        ergebnis: { vertrauen: 65, ampel: 'gelb', ampelText: 'Vorsicht',
+          gruende: [{ id: 'foto-fremder-verkaeufer', punkte: 35, text: '<img src=x> Testmarker' }] } });
+    ` }, p);
+    await cdp('Page.reload', {}, p);
+    await warte(900);
+    pruefe('Popup: echter Ergebnisbereich ohne automatische Kopie', await werte(p, "!document.querySelector('#ergebnis').hidden && window.kopien.length === 0 && !document.querySelector('#ergebnis img')"), await werte(p, "[typeof window.kopien,document.getElementById('meldung').textContent,typeof browser]"));
+    await werte(p, "window.abrufe = 0; window.fetch = () => { window.abrufe++; throw new Error('Netz'); }; document.querySelector('#anzeige-teilen button').click(); 'ok'");
+    pruefe('Popup: Zwischenablage nur mit Kurztext', await werte(p, "window.kopien.length === 1 && window.kopien[0].includes('65/100') && window.kopien[0].includes('Vorsicht') && window.kopien[0].includes('Ähnliches Foto') && !/Testmarker|img|123456789/.test(window.kopien[0]) && document.querySelector('#anzeige-teilen').textContent.includes('Ergebnis kopiert')"));
+    const kopie = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
+    fs.writeFileSync(path.join(S, 'store-teilen.png'), Buffer.from(kopie.data, 'base64'));
+    await werte(p, "window.gesperrt = true; document.querySelector('#anzeige-teilen button').click(); 'ok'");
+    pruefe('Popup: bei Kopierfehler nur bereinigter Klartext', await werte(p, "document.querySelector('#anzeige-teilen textarea').readOnly && document.querySelector('#anzeige-teilen textarea').value === window.kopien[0] && window.kopien.length === 1 && !document.querySelector('#anzeige-teilen button').disabled && !document.querySelector('#anzeige-teilen img') && window.abrufe === 0"));
+    await werte(p, "window.gesperrt = false; document.querySelector('#anzeige-teilen button').click(); 'ok'");
+    pruefe('Popup: erneutes Kopieren möglich, Fehler entfernt', await werte(p, "window.kopien.length === 2 && !document.querySelector('#anzeige-teilen textarea')"));
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);
