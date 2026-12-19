@@ -27,13 +27,20 @@ let n = 0; let bad = 0;
 const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok    ' : 'FEHLER', name, ok ? '' : JSON.stringify(info)); };
 (async () => {
   try {
+    for (const browser of ['chrome', 'firefox']) {
+      const paket = path.join(HILFE.DIST, 'tagcheck-' + browser + '.zip');
+      // Dateinamen stehen im ZIP-Verzeichnis unkomprimiert, unabhängig vom Kompressionsverfahren.
+      const zip = fs.readFileSync(paket).toString('latin1');
+      pruefe(browser + ': Store-ZIP ohne Chatmodule oder Testdiagnose', zip.includes('popup/popup.html') &&
+        zip.includes('core/linkpruefung.js') && !/chatansicht\.js|chatpruefung\.js|chatbilder\.js|teststand\.js/.test(zip));
+    }
     // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
     for (const ordner of ['firefox', 'store/firefox']) {
-      const m = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'dist', ordner, 'manifest.json'), 'utf8'));
+      const m = JSON.parse(fs.readFileSync(path.join(HILFE.DIST, ordner, 'manifest.json'), 'utf8'));
       const b = m.browser_specific_settings ?? {};
       pruefe(`dist/${ordner}: Desktop ab 140, Android ab 142`, m.version === VERSION && b.gecko?.strict_min_version === '140.0' && b.gecko_android?.strict_min_version === '142.0', b);
     }
-    const { id } = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.WURZEL, 'dist', 'store', 'chrome') });
+    const { id } = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.DIST, 'store', 'chrome') });
     let sw;
     for (let i = 0; i < 40 && !sw; i++) { await warte(250); sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id)); }
     const swS = await verbinde(sw.targetId);
@@ -63,11 +70,9 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     const p = await verbinde(pop.targetId);
     pruefe('Popup: Datenschutz-Link', await werte(p, "document.getElementById('datenschutz').href === 'https://tagcheck.info/datenschutz.html'"));
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
-    await werte(p, "document.querySelector('#chat-bereich').open = true; 'ok'");
-    await warte(150);
-    await werte(p, "document.querySelector('#chat-text').value = 'Testmarker: Ich schicke einen Kurier. Du musst die Versicherung vorstrecken.'; document.querySelector('#chat-start').click(); 'ok'");
-    pruefe('Popup: lokale Kurierwarnung ohne horizontales Scrollen', await werte(p, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && document.documentElement.scrollWidth <= 320"));
-    pruefe('Popup: keine Nachricht gespeichert', await werte(p, "chrome.storage.local.get(null).then(w => !JSON.stringify(w).includes('Testmarker'))"));
+    await werte(p, "document.querySelector('#chat-bereich').click(); 'ok'");
+    pruefe('Popup: Chat gesperrt, keine Chatmodule und kein Überlauf', await werte(p,
+      "document.querySelector('#chat-bereich:disabled').innerText.includes('In Arbeit') && !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
     const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
     fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
 
@@ -77,8 +82,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
         ideenTest.push([url, o.method, o.credentials, JSON.parse(o.body)]);
         return Response.json({ok:true, data:{gespeichert:true}});
       }; 'ok'`);
-    await werte(p, `document.querySelector('#chat-bereich').open = false;
-      document.querySelector('#ideen summary').click();
+    await werte(p, `document.querySelector('#ideen summary').click();
       document.querySelector('#ideen-text').value = 'Entwurf';
       document.querySelector('#ideen .zweit').click(); 'ok'`);
     pruefe('Popup: Abbrechen verwirft ohne Übertragung', await werte(swS, '!ideenTest.length') && await werte(p, "!document.querySelector('#ideen-text').value && !document.querySelector('#ideen').open"));

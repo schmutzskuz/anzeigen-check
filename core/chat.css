@@ -1,5 +1,5 @@
 /* Die App und das Popup liefern dieselben Farbvariablen für beide Farbschemata. */
-.chat-beta { font-size: .85em; font-weight: 500; color: var(--leise); white-space: nowrap; letter-spacing: normal; }
+.chat-status, .chat-beta { font-size: .85em; font-weight: 500; color: var(--leise); white-space: nowrap; letter-spacing: normal; }
 #ansicht-chat h1 .chat-beta { font-size: .65em; }
 #chat p { margin: 10px 0 0; }
 #chat-ergebnis:not(:empty) { line-height: 1.5; }

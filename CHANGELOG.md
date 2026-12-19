@@ -6,8 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
-## Erweiterung 2.0.0, App 2.0.0 (Beta), Backend 1.12.0 – unveröffentlicht
+## Erweiterung 2.0.0, App 2.0.0, Backend 1.12.0 – unveröffentlicht
 
+- Chatprüfung und Screenshot-Erkennung bleiben der separaten Test-App vorbehalten.
+  In App und Erweiterung ist der Menüpunkt deaktiviert. Die Linkprüfung bleibt eigenständig.
 - Gemeinsame Haupt- und Nebenversion, neuer Markenauftritt und zweisprachige Produktpräsentation.
   Die Startseite leitet das Ankündigungsfenster aus dem späteren Veröffentlichungsdatum ab.
 - Eigene Schnittstelle für allgemeine Nachrichten, geschützter Lesezugriff und automatische Löschung.
@@ -19,7 +21,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   eindeutigen Index für das Tageslimit. Die App prüft Downloadziele auch aus dem Cache.
 
 ### Für Nutzer
-- Prüfe einzelne Chatnachrichten als Käufer oder Verkäufer auf typische Betrugsmuster. Der Text bleibt auf deinem Gerät. TagCheck liest keine Chats mit.
+- TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Wir haben auch Fehler behoben.
 - Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
 - App: Teile eine kurze Zusammenfassung der Prüfung und aktiviere auf Wunsch einen lokalen Verlauf für bis zu 50 Anzeigen aus den letzten 30 Tagen.
 - Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
@@ -28,7 +30,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
 
 ### For users
-- Check individual chat messages for common scam patterns whether you are buying or selling. The text stays on your device. TagCheck does not monitor chats.
+- TagCheck has a new logo and a redesigned interface. We also fixed bugs.
 - Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
 - App: Share a short summary of a check and optionally keep up to 50 listings from the last 30 days on your device.
 - Extension: Copy the result from the panel or popup. Listings are still checked automatically.

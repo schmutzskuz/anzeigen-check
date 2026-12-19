@@ -3,7 +3,7 @@
 //   vorstellungsgrafik-1024x500.png   Vorstellungsgrafik im Stil der Webseite
 //   screenshot-1-einfuehrung.png … 4  Handy-Bildschirmfotos der echten App-Oberfläche (1080 × 1920)
 //   screenshot-5-linkpruefung.png     Link-Prüfung mit roter Warnung (nachgemachte Adresse)
-//   screenshot-6-start.png, screenshot-7-chat.png
+//   screenshot-6-start.png (mit gesperrter Chatprüfung)
 // Nur mit --webseite zusätzlich für die Hilfeseite der Webseite website/assets/app-{teilen,ergebnis,daten,link}[-en].webp (720 × 1360)
 //
 //   node tools/playstore-grafiken.cjs [Zielordner] [--webseite]
@@ -113,7 +113,7 @@ const seiten = {
     svg { width: 460px; margin-bottom: 36px; }
     p { margin: 12px 0 0; color: #126840; font-size: 30px; letter-spacing: -.5px; }
   </style>${fs.readFileSync(path.join(HILFE.WURZEL, 'docs/design/tagcheck-horizontal.svg'), 'utf8')}
-  <div>Betrugsrisiken bei Kleinanzeigen erkennen</div><p>Anzeigen, Chats und Links prüfen</p>`,
+  <div>Betrugsrisiken bei Kleinanzeigen erkennen</div><p>Anzeigen und Links prüfen</p>`,
 };
 
 const chrome = spawn(HILFE.chrome(), [
@@ -185,14 +185,10 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
     await werte("document.getElementById('intro-ueberspringen').click(); 'ok'");
     await warte(500);
 
+    if (!await werte("document.querySelector('#zu-chat:disabled')?.innerText.includes('In Arbeit') && !document.querySelector('#beta-schild')")) {
+      throw new Error('Unerwartete Freigabe oder allgemeines Beta-Schild');
+    }
     await handyFoto('screenshot-6-start.png');
-    await werte("document.getElementById('zu-einstellungen').click(); const wahl = document.getElementById('darstellung'); wahl.value = 'dunkel'; wahl.dispatchEvent(new Event('change')); document.getElementById('zurueck').click(); 'ok'");
-    await warte(350);
-    await werte("document.querySelector('#zu-chat').click(); document.querySelector('#chat-text').value = 'Bitte bestätige deine Kreditkartendaten, um das Geld zu erhalten.'; document.querySelector('#chat-start').click(); 'ok'");
-    await warte(400);
-    if (!await werte("document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch'")) throw new Error('Chat-Ergebnis fehlt');
-    await werte("document.querySelector('#chat-ergebnis').blur()");
-    await handyFoto('screenshot-7-chat.png');
 
     // 2–4. Ergebnisse: jeweils frisch geladen, damit der Zwischenspeicher nichts vermischt
     for (const [nr, name, v] of [[2, 'gruen', 'gruen'], [3, 'gelb', 'gelb'], [4, 'rot', 'rot']]) {
@@ -270,12 +266,6 @@ const speichere = (name, data) => { fs.writeFileSync(path.join(ZIEL, name), Buff
       await werte(`document.getElementById('chatlink').value = '${nachricht}https://kleinanzeigen-sicher-bezahlen.example/zahlung'; document.querySelector('#linkform button').click(); 'ok'`);
       await warte(400);
       await webFoto(`app-link${endung}.webp`);
-      await werte("AnzeigenCheck.speicher.set({ darstellung: 'dunkel' }).then(() => 'ok')");
-      await lade(`http://127.0.0.1:${PORT}/index.html`);
-      await werte("document.querySelector('#zu-chat').click(); document.querySelector('#chat-text').value = 'Bitte bestätige deine Kreditkartendaten, um das Geld zu erhalten.'; document.querySelector('#chat-start').click(); document.querySelector('#chat-ergebnis').blur(); 'ok'");
-      await warte(400);
-      if (!await werte("document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch'")) throw new Error('Chat-Ergebnis fehlt');
-      await webFoto(`app-chat${endung}.webp`);
     }
   } catch (fehler) {
     console.error('Fehler:', fehler.message);

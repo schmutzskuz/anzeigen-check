@@ -1,5 +1,8 @@
 # TagCheck 2.0 – Entwicklungsplan
 
+**Aktueller Freigabestand für 2.0.0** siehe M2.8. Die älteren Abschnitte dokumentieren
+den Entwicklungsverlauf. Die Chatprüfung ist ausschließlich in der separaten Test-App aktiv.
+
 ## M2.1 – Chat-Betrugsscan · abgeschlossen
 
 Die App und das Popup verwenden `core/chatpruefung.js` und `core/chatansicht.js`. Der Nutzer startet die Prüfung im Textfeld. Sie läuft ohne Netz, Speicherung, Telemetrie, Hintergrundzugriff oder Einfluss auf den Anzeigen-Score. Die bestehende Linkprüfung liefert die Einordnung der Adressen. Es gibt keine Auflösung von Kurzlinks und keine Prüfung eines tatsächlichen Kontostands.
@@ -61,8 +64,8 @@ App, Panel, Popup und Einstellungen verwenden Systemschrift, neutrale Hintergrü
 
 1. `node tools/marke.cjs` zeichnet die Vektorpfade in `docs/design/tagcheck.svg` und `tagcheck-horizontal.svg`, die Browser- und Store-Symbole sowie Android-Launcher, runde und adaptive Icons und Startgrafiken für beide Ausrichtungen. Die Wortmarke benötigt keine installierte Schrift. Die Browser-Werkzeugleiste startet neutral. Panel und Werkzeugleiste verwenden die zum Ergebnis passende neutrale, grüne, gelbe oder rote Variante. Die PNGs mit 16 und 32 Pixeln haben einen verstärkten Haken und eine etwas kräftigere Schnur.
 2. `node build.mjs` verteilt die Quellen. Bei Aufträgen ohne Webseitenänderungen die Webausgabe isolieren, da der reguläre Build auch Webseiten schreibt.
-3. `node tools/playstore-grafiken.cjs` erzeugt die Vorstellungsgrafik (1024 × 500) und sieben Aufnahmen der App (1080 × 1920) in `docs/playstore/`. Die Testumgebung ersetzt die nativen Plugins und Serverantworten lokal. Titel und Fotos der Beispielseiten dürfen nicht in die Aufnahmen gelangen. Die bisherigen WebP-Ausgaben der Hilfeseite entstehen nur mit der separaten Option `--webseite` nach entsprechender Freigabe. Das Play-Symbol (512 × 512) entsteht in Schritt 1.
-4. `node tools/store-grafiken.cjs` erzeugt die drei echten Panelansichten mit synthetischen Anzeigen und das Chat-Popup (je 1280 × 800) sowie das Werbebild (440 × 280) in `docs/store/`. Der Begleittext steht außerhalb der Oberfläche. Anschließend stellt das Werkzeug die aktuellen Aufnahmen beider Plattformen in `docs/design/tagcheck-2.0-vergleich.png` nebeneinander.
+3. `node tools/playstore-grafiken.cjs` erzeugt die Vorstellungsgrafik (1024 × 500) und sechs Aufnahmen der App (1080 × 1920) in `docs/playstore/`. Die Testumgebung ersetzt die nativen Plugins und Serverantworten lokal. Titel und Fotos der Beispielseiten dürfen nicht in die Aufnahmen gelangen. Die bisherigen WebP-Ausgaben der Hilfeseite entstehen nur mit der separaten Option `--webseite` nach entsprechender Freigabe. Das Play-Symbol (512 × 512) entsteht in Schritt 1.
+4. `node tools/store-grafiken.cjs` erzeugt die drei echten Panelansichten mit synthetischen Anzeigen und das Feedback-Popup (je 1280 × 800) sowie das Werbebild (440 × 280) in `docs/store/`. Der Begleittext steht außerhalb der Oberfläche. Anschließend stellt das Werkzeug die aktuellen Aufnahmen beider Plattformen in `docs/design/tagcheck-2.0-vergleich.png` nebeneinander.
 
 **Offene Praxistests** – Auf Android Launcher-Masken, Startbild, Systemleisten, Schriftvergrößerung, TalkBack, Bildschirmtastatur, Hoch- und Querformat, Teilen in beide Richtungen und Verlauf nach einem Neustart prüfen. Die simulierten App-Prüfungen ersetzen diese Gerätetests nicht. Auf Firefox einschließlich Android die Anzeige, das Popup und den Kopierdialog praktisch prüfen. Vor einer Einreichung die Store-Aufnahmen mit der endgültigen Fassung vergleichen.
 
@@ -480,25 +483,89 @@ Mit `TAGCHECK_TEST_WWW` auf dem entpackten Webordner aus 23 und `TAGCHECK_TEST_A
 
 Kein autorisiertes Android-Gerät erreichbar. Vor dem Update möglichst den bisherigen Code und danach den neuen Code am bereits autorisierten Rechner in PowerShell im SDK-Ordner `platform-tools` prüfen. `.\adb.exe shell dumpsys package info.tagcheck.app.test | Select-String 'versionCode=|lastUpdateTime='` liest nur Paketinformationen. „TagCheck Test“ aktualisieren, vorhandene Testdaten kontrollieren und den Chat direkt öffnen. Erwartet werden „App 23 · Web 23“ und „Lokale Diagnose aktiv“. Android-Installation, native Skripteinbindung, WebView, tatsächlicher Datenerhalt und Tesseract bleiben praktisch zu bestätigen.
 
-## M2.8 – Release 2.0.0 für alle Plattformen · geplant
+## M2.8 – Lokaler Release-Kandidat 2.0.0 · unveröffentlicht
 
-Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.
+### Freigabeumfang
 
-Für M2.8 den Beta-Status der Chatprüfung auf beiden Startseiten (DE/EN), in den Google-Play-Versionshinweisen und in den Beschreibungen der Browser-Stores Chrome, Edge und Firefox nennen. Auf mögliche Erkennungsfehler hinweisen und keine vollständige Zuverlässigkeit versprechen. Die Screenshot-Funktion nur dort ankündigen, wo sie tatsächlich verfügbar und freigegeben ist.
+Die Berichte vom Smartphone (21 unklare Beiträge, fehlende Versionsdiagnose und
+unzuverlässiger Zahlungshinweis) reichen für eine Freigabe der Chatprüfung nicht aus.
+Die letzte vorhandene Test-APK ist `info.tagcheck.app.test`, 2.0.0, Code 23.
+Die Paketprüfung bestätigt die Diagnose im Paket. Ohne autorisiertes ADB-Gerät
+bleiben die installierte Version und die Ursache der Abweichung unbestätigt.
 
-### Google-Play-Versionshinweise · Entwurf in M2.8 abgleichen
+App und Erweiterung zeigen „Chat prüfen · In Arbeit“ bzw. „Check chat · In development“
+als deaktivierten Knopf. Die Pakete enthalten weder Chatlogik noch Screenshot-Import.
+Nur `tools/test-app.mjs` bindet die Chatmodule und den Import in die isolierte Test-App
+ein. Beta steht dort nur bei diesen Funktionen. Die OCR-Regeln bleiben unverändert.
+Android prüft einzeln geteilte Anzeigenlinks weiterhin direkt. Bei Text mit Anzeigenlink
+wird die bereinigte Adresse zur Bestätigung angezeigt. Andere Links werden lokal geprüft.
+Reiner Nachrichtentext startet keine Prüfung.
+
+### Lokal bauen und prüfen
+
+In einer eigenen PowerShell für den lokalen Kandidaten `$env:TAGCHECK_RC = '1'` setzen.
+`node build.mjs`, `node tests/alle.mjs`, `node tests/chrome.mjs` und mit vorhandenem
+Firefox `node tests/firefox.cjs` verwenden. Der Browser-Build arbeitet in
+`dist/rc-build/`. `node release-app.mjs` verwendet dieselbe lokale Signatur und
+getrennte Gradle-Ausgaben. Es legt die vier Dateien einmalig in
+`dist/rc-2.0.0/` ab. Der Modus sperrt Veröffentlichung und Probeschlüssel.
+Vorhandene Kandidaten aufbewahren. Für das spätere Release den regulären Ablauf
+außerhalb dieser Sitzung verwenden.
+
+### Nachweise am lokalen Kandidaten
+
+- Android-Paket und Bundle enthalten `info.tagcheck.app`, Version 2.0.0, Code 14.
+  Die APK und alle 495 Nutzdateien des AAB wurden mit demselben Zertifikat wie 1.7.1
+  verifiziert. Die JDK-Hinweise zum selbstsignierten Zertifikat, zum fehlenden
+  Zeitstempel und zur Manifestreihenfolge beim Lesen als Stream treten auch bei
+  1.7.1 auf. Die Signaturprüfung mit JarFile und jarsigner war erfolgreich.
+- Je 51 Webdateien stimmen mit dem App-Build überein. Beide ZIPs enthalten je
+  59 Dateien aus dem Store-Build. Weder Chatmodule noch Testdiagnose wurden verpackt.
+  Keine neuen Berechtigungen. Die Firefox-Kennung bleibt `tagcheck@schmutzskuz`.
+  Das Chrome-ZIP enthält wie zuvor keinen eigenen Schlüssel. Für Chrome und Edge
+  den bestehenden Chrome-Web-Store-Eintrag `bndojpogdagfkjfcdjjapgdmgllpmllm` verwenden.
+- Nur die in STORE.md und PLAYSTORE.md genannten Aufnahmen einreichen. Die älteren
+  Chat-Entwürfe bleiben ungenutzt. Die Ankündigung und die Produktaufnahmen zeigen
+  den freigegebenen Umfang. Die Bildprüfung der Test-App bleibt eine Simulation.
+
+### Reihenfolge bis zur Veröffentlichung
+
+1. Höchsten verwendeten Code in der Play Console einschließlich aller Testkanäle
+   abgleichen. Lokal ist 1.7.1 mit Code 13 belegt. Code 14 ist vorläufig.
+   Bei Konflikt über `app/version.json` erhöhen und erneut bauen und prüfen.
+   Den regulären Kandidaten auf einem autorisierten Gerät testen.
+2. Erst zur Freigabe Datum im Changelog setzen. Website-Cache, Neuigkeiten,
+   Downloadlinks, Store-Datenschutz und beide Sprachen kontrollieren. Regulär bauen,
+   Tests und Signaturen erneut prüfen, lokal committen. Noch kein Push.
+3. **Separate Datenbankfreigabe abwarten.** Sicherung und Wiederherstellung prüfen.
+   Vor Freischaltung von Feedback und vor dem Backend-Deployment einmal
+   `backend/migrations/1.12.0-ideen.sql` ausführen. Die additive Migration legt
+   `general_feedback` getrennt von Bewertungsrückmeldungen an. Spalten und Indizes
+   prüfen, auch bei bereits vorhandener Tabelle. `IF NOT EXISTS` repariert kein
+   abweichendes Schema. Erforderlich sind u. a. der eindeutige Index auf
+   `daily_slot` und der Zeitindex auf `created_utc`. Bei Abweichung stoppen.
+4. Erst mit Veröffentlichungsfreigabe GitHub-Release `app-v2.0.0` mit der
+   signierten APK als Latest erstellen. Download und Prüfsumme kontrollieren.
+5. Erst nach erfolgreichem GitHub-Release und ausdrücklicher Push-Freigabe
+   `main` pushen. Plesk stellt Backend und Website bereit. Health 1.12.0,
+   Feedback-Tabelle, Datenschutzseiten und Downloadziele prüfen.
+6. Mit jeweiliger Freigabe passendes AAB bei Google Play und ZIPs für Chrome/Edge
+   und Firefox gemäß Store-Ablauf einreichen. Testzugang und Store-Link erst
+   bei tatsächlicher Verfügbarkeit umstellen.
+
+### Google-Play-Versionshinweise
 
 ```text
 <de-DE>
-Chatprüfung (Beta) auf deinem Gerät. Die Erkennung kann Fehler machen. TagCheck liest keine Chats mit.
-Neues Logo und übersichtlichere Ergebnisse. Teile eine Kurzfassung oder aktiviere den freiwilligen lokalen Verlauf für bis zu 50 Anzeigen.
-Bewerte die Einschätzung direkt unter dem Score. Unter „Feedback & Ideen“ kannst du Vorschläge senden. Auch die englischen Texte wurden verbessert.
+TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Teile das Prüfergebnis oder speichere auf Wunsch bis zu 50 Anzeigen für 30 Tage auf deinem Gerät.
+Bewerte die Einschätzung direkt unter dem Score und schicke uns Vorschläge über „Feedback & Ideen“.
+TagCheck erkennt mehr Schreibweisen für PayPal-Zahlungen ohne Käuferschutz. Wir haben die englischen Texte verbessert und Fehler behoben.
 </de-DE>
 
 <en-US>
-Check chats on your device (beta). Results can be wrong. TagCheck never monitors your chats.
-Explore the new logo and clearer results. Share a summary or turn on optional on-device history for up to 50 listings.
-Rate the assessment just below the score. Send suggestions under “Feedback & ideas”. English wording has also been improved.
+TagCheck has a new logo and a redesigned interface. Share your results or choose to keep up to 50 listings on your device for 30 days.
+Rate the assessment below the score and send suggestions through “Feedback & ideas”.
+TagCheck recognises more ways of asking for PayPal payments without buyer protection. We also improved the English translations and fixed bugs.
 </en-US>
 ```
 

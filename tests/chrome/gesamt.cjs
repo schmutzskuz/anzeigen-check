@@ -270,28 +270,15 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(800);
   const popS = await verbinde(popup.targetId);
   pruefe('Popup lädt', (await werte(popS, 'document.body.innerText')).includes('TagCheck'));
-  // Nur im Popup, mit synthetischem Text. Keine Übernahme aus der aktiven Seite.
-  pruefe('Popup: Chat startet leer und eingeklappt', await werte(popS, "!document.querySelector('#chat-bereich').open && !document.querySelector('#chat-text').value"));
-  pruefe('Popup hell: Beta nur am Chat', await werte(popS, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Chat prüfen · Beta'"));
-  const vorChat = await werte(popS, "document.querySelector('#zahl').textContent");
-  // Die Systemzwischenablage des Nutzers bleibt unberührt.
-  await werte(popS, "window.__kopien = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async text => window.__kopien.push(text) } }); 'ok'");
-  await werte(popS, "document.querySelector('#chat-bereich').open = true; document.querySelector('#chat-text').value = '<img src=x onerror=alert(1)> Nur Vorkasse! https://dhl.fake.invalid'; 'ok'");
-  pruefe('Popup: vor Bestätigung kein Ergebnis', await werte(popS, "!document.querySelector('#chat-ergebnis').textContent"));
-  await werte(popS, "document.querySelector('#chat-start').click(); 'ok'");
-  pruefe('Popup: lokales Ergebnis ohne fremdes HTML und ohne Nachricht', await werte(popS, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch' && !document.querySelector('#chat-text').value && !document.querySelector('#chat img, #chat a') && !document.querySelector('#chat').textContent.includes('fake.invalid')"));
-  pruefe('Popup: Anzeigen-Score unverändert', await werte(popS, "document.querySelector('#zahl').textContent") === vorChat);
-  pruefe('Popup: keine automatische Kopie', await werte(popS, "window.__kopien.length === 0"));
-  await werte(popS, "document.querySelector('#chat .teilaktion button').click(); 'ok'");
-  pruefe('Popup: Chat nur als Kurztext ohne Nachricht, Linkziel oder Score', await werte(popS, "window.__kopien.length === 1 && window.__kopien[0].includes('Hohes Betrugsrisiko') && window.__kopien[0].includes('https://tagcheck.info/') && !/fake.invalid|onerror|<img|100|Score/.test(window.__kopien[0])"));
-  await werte(popS, "document.querySelector('#chat-neu').click(); document.querySelector('#chat-text').value = 'Testnachricht'; document.querySelector('#chat-bereich').open = false; 'ok'");
-  await warte(150);
-  pruefe('Popup: Zuklappen entfernt Eingabe und Ergebnis', await werte(popS, "!document.querySelector('#chat-text').value && !document.querySelector('#chat-ergebnis').textContent"));
-  await werte(popS, "document.querySelector('#chat-bereich').open = true; document.querySelector('#chat-text').value = 'Die Kauffunktion ist nicht eingerichtet.'; document.querySelector('#chat-start').click(); 'ok'");
-  pruefe('Popup: Klärung und Beta trotz neutraler Stufe sichtbar', await werte(popS,
-    "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral' && document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && document.querySelector('#chat-ergebnis strong').offsetHeight>0 && document.querySelector('#chat-bereich .chat-beta').offsetWidth>0"));
-  await werte(popS, "document.querySelector('#chat-bereich').open = false; 'ok'");
-  await warte(150);
+  // Auch ein künstlicher Klick darf die gesperrte Funktion nicht aktivieren.
+  const chatGesperrt = (s, titel) => werte(s, `(() => {
+    const b = document.querySelector('#chat-bereich:disabled');
+    if (!b || !b.offsetHeight || b.innerText.trim() !== ${JSON.stringify(titel)}) return false;
+    b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return !document.querySelector('#chat-text, #chat-start, .chat-beta') &&
+      !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht && !document.body.innerText.includes('Beta');
+  })()`);
+  pruefe('Popup hell: Chat gesperrt', await chatGesperrt(popS, 'Chat prüfen · In Arbeit'));
 
   // Datenbank meldet: diese Anzeige war zuerst da
   const server2 = require('http').createServer((q, a) => {
@@ -508,7 +495,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p3 = await verbinde(pop3.targetId);
   pruefe('Popup englisch', (await werte(p3, "document.getElementById('einstellungen').textContent")) === 'Settings');
-  pruefe('Popup englisch: Beta nur am Chat', await werte(p3, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Check chat · Beta'"));
+  pruefe('Popup englisch: Chat gesperrt', await chatGesperrt(p3, 'Check chat · In development'));
   await schnappschuss(p3, 'popup-englisch.png', 320, 260);
   await pruefeFusszeile(p3, 'englisch', '☕ TagCheck is free.');
   pruefe('Popup: englisches grünes Urteil und Score-Hinweis', await werte(p3,
@@ -536,7 +523,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p4 = await verbinde(pop4.targetId);
   pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
-  pruefe('Popup dunkel: Beta nur am Chat', await werte(p4, "document.querySelectorAll('.chat-beta').length === 1 && document.querySelector('#chat-bereich summary .chat-beta').offsetWidth > 0 && document.querySelector('#chat-bereich summary').textContent.trim() === 'Chat prüfen · Beta'"));
+  pruefe('Popup dunkel: Chat gesperrt', await chatGesperrt(p4, 'Chat prüfen · In Arbeit'));
   await schnappschuss(p4, 'popup-dunkel.png', 320, 260);
   await pruefeFusszeile(p4, 'dunkel', '☕ TagCheck ist kostenlos.');
   await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");

@@ -81,7 +81,7 @@ const gradle = ersetze(lesen(modul + 'build.gradle'), '    buildTypes {', `    b
             applicationIdSuffix ".test"
             signingConfig signingConfigs.debug
         }`);
-schreibe(modul + 'build.gradle', gradle + `
+schreibe(modul + 'build.gradle', ersetze(gradle, ':!chatansicht.js:!chatpruefung.js', '') + `
 android.applicationVariants.all { variante ->
     if (variante.buildType.name == 'debug') {
         variante.outputs.all { versionCodeOverride = ${testCode} }
@@ -126,6 +126,11 @@ let html = lesen('app/www/index.html').replaceAll('>TagCheck<', '>TagCheck Test<
 for (const vor of ['<div class="karte start-menue">', '<div id="ergebnis"></div>']) {
   html = ersetze(html, vor, '<p class="hinweis" data-i18n="testModus"></p>\n      ' + vor);
 }
+// Nur diese getrennte App erhält die Freigabe durch Einbindung der Chatmodule.
+html = ersetze(html, '<script src="core/teilen.js"></script>',
+  '<script src="core/chatpruefung.js"></script>\n  <script src="core/teilen.js"></script>\n  <script src="core/chatansicht.js"></script>');
+html = ersetze(html, '<span class="chat-status" data-i18n="chatInArbeit"></span></strong>',
+  '<span class="chat-beta" data-i18n="chatBeta"></span></strong><small data-i18n="appStartChat"></small>');
 html = ersetze(html, '</head>', '  <link rel="stylesheet" href="chatbilder.css">\n</head>');
 html = ersetze(html, '<script src="app.js"></script>',
   '<script src="schutz.js"></script>\n  <script src="chatbilder.js"></script>\n  <script src="app.js"></script>');

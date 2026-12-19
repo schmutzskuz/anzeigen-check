@@ -1,6 +1,6 @@
 {
   "appStartTitel": {
-    "message": "Anzeige, Link oder Chat prüfen"
+    "message": "Anzeige oder Link prüfen"
   },
   "appStartInfo": {
     "message": "Erkenne Betrugsrisiken bei Kleinanzeigen."
@@ -333,7 +333,7 @@
     "message": "Link aus dem Chat prüfen"
   },
   "appLinkErklaerung": {
-    "message": "Hier prüfst du nur Adressen, ohne sie zu öffnen. Für die ganze Nachricht wähle „Chat prüfen“."
+    "message": "Hier prüfst du nur Adressen, ohne sie zu öffnen."
   },
   "appLinkLabel": {
     "message": "Nachricht oder Link"

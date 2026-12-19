@@ -15,7 +15,7 @@ window.ocr = {
 exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, wechsel, standSkript }) => {
   const q = exp => werte(s,exp);
   const click = id => q("document.getElementById('"+id+"').click();true");
-  pruefe('Testname und Beta 2.0.0',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.0' && AnzeigenCheck.appFassung.beta"));
+  pruefe('Testname und Version ohne allgemeines Beta',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.0' && !AnzeigenCheck.appFassung.beta && !document.querySelector('.beta-schild')"));
   pruefe('Einführung mit Testbezeichnung',await q("!document.querySelector('#einfuehrung').hidden && document.querySelector('#einfuehrung').innerText.includes('TagCheck Test')"));
   await click('intro-ueberspringen');await warte(450);
   pruefe('Bild beim Kaltstart wartet auf Bestätigung', await q("!document.querySelector('#ansicht-chat').hidden && ocr.gelesen===0 && !!document.querySelector('[data-i18n=ocrLesen]')"));
@@ -368,7 +368,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   await importKlick('ocrWahl');
   await check('Englische Vorschau auf kleinem Gerät', `document.querySelector('[data-i18n=ocrAnalyse]').textContent==='Analyse chat' &&
     document.documentElement.scrollWidth <= innerWidth && document.documentElement.classList.contains('dunkel')`);
-  await check('Beta-Schild einzeilig', "document.querySelector('.beta-schild').offsetHeight < 25");
+  await check('Beta nur am aktiven Chat', "document.querySelector('#zu-chat:enabled .chat-beta').textContent.includes('Beta') && !document.querySelector('.kopf-zeile .beta-schild')");
   await check('Nur die drei tatsächlichen Nachrichten werden angezeigt', "document.querySelectorAll('.ocr-blase').length===3 && document.querySelector('.ocr-blase').textContent==='Can I pick this up tomorrow?'");
   await check('Beide Hinweise auf kleinem Gerät', "document.querySelectorAll('.ocr-sprung').length===2 && document.querySelectorAll('.ocr-blase')[2].textContent.includes('Check sender and text')");
   await check('Screenshot-Beta und Lesehinweis auf Englisch', "document.querySelector('.ocr-titel').textContent==='Screenshot recognition · Beta' && document.querySelector('[data-i18n=ocrLesegrenzen]').innerText.includes('wrong sender')");

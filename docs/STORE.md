@@ -4,7 +4,8 @@ Alles zum Reinkopieren in den Chrome Web Store und bei addons.mozilla.org (AMO).
 hinkommt, steht in [VEROEFFENTLICHEN.md](VEROEFFENTLICHEN.md).
 
 Datenschutzerklärung (Webseite): https://tagcheck.info/datenschutz.html
-Screenshots (1280 × 800): `docs/store/1-gruen.png`, `2-gelb.png`, `3-rot.png`. Die Anzeigen darauf
+Screenshots (1280 × 800): `docs/store/1-gruen.png`, `2-gelb.png`, `3-rot.png` und `4-feedback.png`.
+Die frühere Chat-Vorschau gehört nicht zur Einreichung für 2.0.0. Die Beispielanzeigen
 sind unkenntlich gemacht (Fotos, Titel, Orte, Anzeigennummern, Verkäufer), damit kein echter
 Verkäufer öffentlich als verdächtig erscheint.
 
@@ -43,7 +44,7 @@ Was TagCheck prüft:
 • Verkäufer: sehr junge Konten, fehlende Bewertungen, allgemeine Namen wie „Privat“, möglicherweise gehackte Konten und neue Konten mit mehreren teuren Geräten.
 • Entlastend: lange online, gesenkter Preis, viele eigene Fotos, etablierte Verkäufer, Abholung mit „Sicher bezahlen“.
 
-Du kannst im Erweiterungsmenü einzelne Chatnachrichten beim Kaufen oder Verkaufen anhand fester Regeln prüfen. TagCheck liest keine Chats mit und speichert oder überträgt den eingegebenen Text nicht. Eine Kurzfassung des Ergebnisses kannst du kopieren. „Feedback & Ideen“ sendet nur nach deinem Klick die Kategorie und deine Nachricht an TagCheck, unabhängig von einer Anzeige. Speicherung für höchstens 180 Tage.
+Im neuen Design findest du die Gründe direkt beim Score. Das grüne Preisschild ist das neue TagCheck-Logo. Kopiere eine Kurzfassung der Anzeigenprüfung im Panel oder im Erweiterungsmenü. „Feedback & Ideen“ sendet nur nach deinem Klick die Kategorie und deine Nachricht an TagCheck, unabhängig von einer Anzeige. Speicherung für höchstens 180 Tage.
 
 Unter jedem Foto: Rückwärts-Bildersuche bei Google Lens, TinEye und Bing mit einem Klick.
 
@@ -64,7 +65,7 @@ What TagCheck checks:
 • Seller: very new accounts, missing ratings, generic names such as "Privat", possibly hacked accounts and new accounts with several expensive devices.
 • In favour: online for a long time, reduced price, many own photos, established sellers, pickup with "Sicher bezahlen" (secure payment).
 
-Paste an individual message into the extension menu to check it for common scam patterns when buying or selling. TagCheck does not monitor chats, store the message or send it to a server. You can copy a short summary. “Feedback & ideas” sends only the category and message you submit to TagCheck, independently of any listing. Messages are kept for up to 180 days.
+The redesigned panel shows the reasons behind the score. Look for the new green price tag logo. Copy a short summary of the listing check in the panel or extension menu. “Feedback & ideas” sends only the category and message you submit to TagCheck, independently of any listing. Messages are kept for up to 180 days.
 
 Below every photo: reverse image search on Google Lens, TinEye and Bing with one click.
 
@@ -125,7 +126,7 @@ TagCheck helps users spot signs of fraud on Kleinanzeigen. It checks the listing
 berücksichtigen. Bei einer Anzeigenrückmeldung gehen auch die Momentaufnahme und gegebenenfalls
 ein Kommentar an TagCheck. Bei „Feedback & Ideen“ sind es ausschließlich Kategorie und Nachricht.
 Die Einordnung dieser Nachrichten im aktuellen Portal insbesondere unter persönlicher Kommunikation
-prüfen. Die lokale Chatprüfung sendet keine Chattexte. Die PLZ-Ziffern beziehen sich auf die Anzeige.
+prüfen. Die PLZ-Ziffern beziehen sich auf die Anzeige.
 
 **Bestätigungen** – alle drei ankreuzen:
 - Ich verkaufe oder übertrage keine Nutzerdaten an Dritte, außer in den zulässigen Fällen.
@@ -138,7 +139,7 @@ prüfen. Die lokale Chatprüfung sendet keine Chattexte. Die PLZ-Ziffern beziehe
 
 Falls ein Freitext zur Datennutzung verlangt wird:
 ```
-Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" at the top of a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums, numbers of listings with identical photos or texts; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. The separate Feedback & ideas form sends only the category and message submitted by the user, retained for up to 180 days. A daily salted limit prevents spam. Pasted chat text is processed locally and never attached to feedback. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
+Only checksums (hashes) derived from the opened listing (photos, title words, sentences of the description, a hash of the seller's name and user number), the listing number, price, category and the first two postcode digits are sent to the TagCheck server to find identical photos and texts used by other sellers and to compare prices. Photos and seller names never leave the browser. Only when the user actively clicks "Looks right" or "Wrong assessment" at the top of a result, a snapshot of the public listing (title, description, price, category, account age, badges, photo checksums, numbers of listings with identical photos or texts; no seller name, user number or photos) and an optional comment are sent so the developer can review the assessment; such feedback is deleted after 180 days and never changes scores automatically. The separate Feedback & ideas form sends only the category and message submitted by the user, retained for up to 180 days. A daily salted limit prevents spam. Data is not sold, not shared with third parties and not used for advertising. Users can switch off storing in the settings ("share anonymous hashes"). Stored entries are deleted after 365 days without a new check.
 ```
 
 ## Datenerhebung bei Firefox (AMO)

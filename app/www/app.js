@@ -105,6 +105,7 @@
   /* ---------- Ansichten ---------- */
 
   function zeige(name) {
+    if (name === 'chat' && !chat) return;
     if ($('verlauf-dialog').open) schliesseFrage();
     if (ansichtJetzt === 'chat' && name !== 'chat') leereChat();
     if (name !== ansichtJetzt) ansichtVorher = ansichtJetzt;
@@ -208,7 +209,8 @@
   /* ---------- Chat und geteilte Inhalte ---------- */
 
   const nativTeilen = TagCheck ? (text) => TagCheck.teileErgebnis({ text }) : null;
-  const chat = AC.chatansicht.erzeuge($('chat'), nativTeilen);
+  // Nur der isolierte Test-Build bindet die Chatmodule ein.
+  const chat = AC.chatansicht?.erzeuge($('chat'), nativTeilen);
 
   function leereAuswahl() {
     $('chat-auswahl').hidden = true;
@@ -221,6 +223,7 @@
   }
 
   function oeffneChat(text = '') {
+    if (!chat) return;
     ++ladeNummer;
     leereAuswahl();
     chat.zuruecksetzen(text);
@@ -238,6 +241,19 @@
     if (einzeln && /^https?:\/\//i.test(text) && fund) return pruefe(fund.url);
     const links = AC.linkpruefung.findeAdressen(text).filter(AC.linkpruefung.stufeEin);
     if (einzeln && links[0] === text && pruefeLink(text)) return;
+    if (!chat) {
+      // Bei gemischtem Inhalt nur die geprüfte Adresse übernehmen. Erst der Nutzer startet den Abruf.
+      if (fund) {
+        zeige('start');
+        $('link').value = fund.url;
+        zeigeEingabe('eingabe');
+      } else if (links.length) {
+        pruefeLink(text);
+      } else {
+        zeige('start');
+      }
+      return;
+    }
     oeffneChat(text);
     if (links.length || fund) {
       $('chat-auswahl').hidden = false;
@@ -247,14 +263,17 @@
     }
   }
 
-  $('zu-chat').addEventListener('click', () => oeffneChat());
-  chat.feld.addEventListener('input', leereAuswahl);
-  $('chat-start').addEventListener('click', leereAuswahl);
-  $('chat-links').addEventListener('click', () => pruefeLink(chat.feld.value));
-  $('chat-anzeige').addEventListener('click', () => {
-    const fund = findeAnzeige(chat.feld.value);
-    if (fund) pruefe(fund.url);
-  });
+  if (chat) {
+    $('zu-chat').disabled = false;
+    $('zu-chat').addEventListener('click', () => oeffneChat());
+    chat.feld.addEventListener('input', leereAuswahl);
+    $('chat-start').addEventListener('click', leereAuswahl);
+    $('chat-links').addEventListener('click', () => pruefeLink(chat.feld.value));
+    $('chat-anzeige').addEventListener('click', () => {
+      const fund = findeAnzeige(chat.feld.value);
+      if (fund) pruefe(fund.url);
+    });
+  }
 
   bahn.addEventListener('scroll', () => {
     const nummer = Math.round(bahn.scrollLeft / (bahn.clientWidth || 1));
@@ -891,7 +910,6 @@
     AC.ideen.erzeuge($('ideen'), daten => dienst.sendeIdee(daten));
     appVersion = version;
     uebersetze();
-    for (const el of [$('beta-schild'), document.querySelector('.beta-hinweis')]) el.hidden = AC.appFassung?.beta !== true;
     zeige('start');
     if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
     pruefeNeuigkeiten(AC.appFassung?.version || version, gemerkt ?? {});

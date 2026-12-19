@@ -95,10 +95,11 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #datenschutz:hover,
 #unterstuetzen:hover { text-decoration-color: currentColor; }
 
-#chat-bereich { margin-top: 16px; --gelb: #8a6000; }
-:root.dunkel #chat-bereich { --gelb: #f2b63c; }
-#chat-bereich summary { cursor: pointer; font-weight: 600; color: var(--akzent); padding: 11px 12px; border: 1px solid var(--rand); border-radius: 10px; font-size: 14px; }
-#chat { margin-top: 8px; }
+#chat-bereich {
+  margin-top: 16px; width: 100%; text-align: left; font: inherit; font-size: 14px;
+  padding: 11px 12px; border: 1px solid var(--rand); border-radius: 10px;
+  font-weight: 600; background: transparent; color: var(--leise); cursor: default;
+}
 #chat textarea, #chat button, .teilaktion textarea, .teilaktion button {
   width: 100%; margin-top: 8px; padding: 8px 10px; font: inherit;
   background: var(--hinter); color: var(--text); border: 1px solid var(--rand); border-radius: 8px;

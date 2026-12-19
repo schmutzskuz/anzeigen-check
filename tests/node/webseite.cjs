@@ -183,7 +183,8 @@ for (const seite of ['index.html', 'en/index.html']) {
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
   const soll = [['gemeinsam', manifest.version.split('.').slice(0, 2).join('.')]];
   pruefe(`${seite}: gemeinsame Versionszeile mit Link auf neu.html`, [nummern(zeile), zeile.startsWith('TagCheck '), zeile.includes('href="neu.html"')], [soll, true, true]);
-  pruefe(`${seite}: Marke, Chat und echtes Panel`, ['tagcheck-horizontal.svg','app-chat','panel-gelb.png'].every(name => html.includes(name)), true);
+  pruefe(`${seite}: Marke, Ergebnis und echtes Panel`, ['tagcheck-horizontal.svg','app-ergebnis','panel-gelb.png'].every(name => html.includes(name)), true);
+  pruefe(`${seite}: keine Werbung für Chatprüfung`, /app-chat|Chat-Betrugsscan|paste a message to check/i.test(html), false);
   const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
   pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, soll, true]);
 }

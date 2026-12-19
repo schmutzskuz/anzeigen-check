@@ -95,6 +95,12 @@ const lies = (datei) => fs.readFileSync(path.join(HILFE.WURZEL, datei), 'utf8');
   const ohne = R.releaseNotizen({ versionName: '2.0.0', beta: false, testerBanner: false, playStoreUrl: '' }, clog);
   pruefe('ohne Test und Store: kein Google-Play-Absatz', [ohne.includes('Google Play'), ohne.startsWith('Android-App TagCheck')], [false, true]);
   pruefe('Absatz als Funktion', [R.googlePlayAbsatz({}).length, R.googlePlayAbsatz({ testerBanner: true }).length > 0], [0, true]);
+  const hinweise = lies('docs/TAGCHECK-2.0.md').split('### Google-Play-Versionshinweise').at(-1);
+  for (const sprache of ['de-DE', 'en-US']) {
+    const text = hinweise.split('<' + sprache + '>')[1]?.split('</' + sprache + '>')[0].trim() || '';
+    pruefe(sprache + ': Play-Text zu 2.0 ohne Beta oder Chatwerbung',
+      text.length <= 500 && /Feedback/.test(text) && /50/.test(text) && !/Chat|Beta|Screenshot/i.test(text), true);
+  }
   const skript = lies('release-app.mjs');
   pruefe('Release ist kein Pre-release (sonst geht der latest-Link nicht)', [skript.includes("'--prerelease'"), skript.includes("'--latest'")], [false, true]);
   pruefe('Release: erst nur den Tag schieben, nie main', [skript.includes("'push', 'origin', `HEAD:refs/tags/${tag}`"), /'push', 'origin', '(main|HEAD)'/.test(skript), skript.includes("'--verify-tag'")], [true, false, true]);

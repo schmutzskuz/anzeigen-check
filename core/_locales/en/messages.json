@@ -203,6 +203,9 @@
   "chatBeta": {
     "message": "· Beta"
   },
+  "chatInArbeit": {
+    "message": "· In development"
+  },
   "chatTitel": {
     "message": "Check chat"
   },

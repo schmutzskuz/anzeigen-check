@@ -19,7 +19,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -281,6 +281,12 @@ function hauptprogramm(argumente) {
     return;
   }
 
+  const kandidat = process.env.TAGCHECK_RC === '1';
+  if (kandidat && (github || probe)) abbrechen('Release-Kandidaten nur lokal mit der regulären Signatur bauen.');
+  const dist = join(WURZEL, 'dist');
+  const zielOrdner = kandidat ? join(dist, 'rc-' + version.versionName) : dist;
+  if (kandidat && existsSync(zielOrdner)) abbrechen('Release-Kandidat bereits vorhanden. Nichts überschrieben.');
+  const ausgabe = join(ANDROID, 'app', 'build', kandidat ? 'rc' : '', 'outputs');
   const start = Date.now();
   fuehreAus(process.execPath, ['build.mjs'], { cwd: WURZEL }, 'node build.mjs');
   fuehreAus(process.execPath, [capacitor, 'sync', 'android'], { cwd: APP }, 'Capacitor sync');
@@ -289,7 +295,7 @@ function hauptprogramm(argumente) {
   fuehreAus(WINDOWS ? 'cmd.exe' : './gradlew', WINDOWS ? ['/d', '/c', '.\\gradlew.bat', ...gradleArgumente] : gradleArgumente,
     { cwd: ANDROID, env: umgebung }, 'Gradle assembleRelease bundleRelease');
 
-  const gebaut = join(ANDROID, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
+  const gebaut = join(ausgabe, 'apk', 'release', 'app-release.apk');
   if (!existsSync(gebaut) || statSync(gebaut).mtimeMs < start - 24 * 60 * 60 * 1000) abbrechen(`Keine signierte APK gefunden: ${gebaut}`);
   const meta = JSON.parse(readFileSync(join(dirname(gebaut), 'output-metadata.json'), 'utf8')).elements?.[0];
   if (meta?.versionName !== version.versionName || meta?.versionCode !== version.versionCode) {
@@ -307,16 +313,16 @@ function hauptprogramm(argumente) {
   if (!probe && /CN=Android Debug/i.test(zertifikat)) abbrechen('Die APK ist mit dem Debug-Schlüssel unterschrieben – so nicht weitergeben.');
   const fingerabdruck = zertifikat.match(/certificate SHA-256 digest:\s*([0-9a-f]+)/i)?.[1] ?? 'unbekannt';
 
-  const ziel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.apk') : join(WURZEL, 'dist', apkName(version.versionName));
+  const ziel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.apk') : join(zielOrdner, apkName(version.versionName));
   mkdirSync(dirname(ziel), { recursive: true });
-  copyFileSync(gebaut, ziel);
+  copyFileSync(gebaut, ziel, kandidat ? constants.COPYFILE_EXCL : 0);
   const inhalt = readFileSync(ziel);
   console.log(`\nSignierte APK: ${ziel} (${(inhalt.length / 1048576).toFixed(1)} MB)`);
   console.log(`  SHA-256 der Datei:       ${createHash('sha256').update(inhalt).digest('hex')}`);
   console.log(`  Fingerabdruck Schlüssel: ${fingerabdruck}`);
 
   // App Bundle für Google Play (gleicher Schlüssel, gleicher versionCode); die APK bleibt für GitHub
-  const bundle = join(ANDROID, 'app', 'build', 'outputs', 'bundle', 'release', 'app-release.aab');
+  const bundle = join(ausgabe, 'bundle', 'release', 'app-release.aab');
   if (!existsSync(bundle) || statSync(bundle).mtimeMs < start - 24 * 60 * 60 * 1000) abbrechen(`Kein App Bundle gefunden: ${bundle}`);
   let bundleZertifikat;
   try {
@@ -328,11 +334,18 @@ ${fehler.stderr || fehler.message}`);
   if (!probe && /CN=Android Debug/i.test(bundleZertifikat)) abbrechen('Das App Bundle ist mit dem Debug-Schlüssel unterschrieben – so nicht hochladen.');
   const bundleFinger = bundleZertifikat.match(/SHA256:\s*([0-9A-F:]+)/i)?.[1]?.replace(/:/g, '').toLowerCase();
   if (bundleFinger !== fingerabdruck.toLowerCase()) abbrechen('APK und App Bundle sind mit unterschiedlichen Schlüsseln signiert.');
-  const bundleZiel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.aab') : join(WURZEL, 'dist', aabName(version.versionName));
-  copyFileSync(bundle, bundleZiel);
+  const bundleZiel = probe ? join(dirname(signaturDatei), 'tagcheck-probe.aab') : join(zielOrdner, aabName(version.versionName));
+  copyFileSync(bundle, bundleZiel, kandidat ? constants.COPYFILE_EXCL : 0);
   console.log(`Signiertes App Bundle (Google Play): ${bundleZiel} (${(statSync(bundleZiel).size / 1048576).toFixed(1)} MB)`);
   console.log('  Gleicher Schlüssel und gleicher versionCode wie die APK; versionCode muss bei jedem Upload steigen.');
 
+  if (kandidat) {
+    for (const datei of ['tagcheck-chrome.zip', 'tagcheck-firefox.zip']) {
+      copyFileSync(join(dist, 'rc-build', datei), join(zielOrdner, datei), constants.COPYFILE_EXCL);
+    }
+    console.log('Lokaler Release-Kandidat: ' + zielOrdner);
+    return;
+  }
   if (github) veroeffentliche(version, ziel);
   else if (!probe) console.log(`\nVeröffentlichen: node release-app.mjs --github (oder siehe docs/APP.md)`);
 }

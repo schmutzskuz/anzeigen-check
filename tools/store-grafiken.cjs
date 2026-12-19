@@ -95,24 +95,20 @@ zeichne(async (werte, sende) => {
       return { json: async () => (${lies('core/_locales/de/messages.json')}) };
     };` });
   await sende('Page.navigate', { url: lokal('popup/popup.html') });
-  for (let i = 0; i < 50 && !await werte("!!document.querySelector('#chat-text')"); i++) {
+  for (let i = 0; i < 50 && !await werte("!!document.querySelector('#ideen .haupt')"); i++) {
     await new Promise(ok => setTimeout(ok, 60));
   }
-  await werte(`document.querySelector('#chat-bereich').open = true;
-    document.querySelector('#chat-text').value = 'Ich schicke einen Kurier. Du musst die Versicherung vorstrecken.';
-    document.querySelector('#chat-start').click();
-    document.querySelector('#chat-ergebnis').blur();
-    true`);
-  if (!await werte("document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch'")) throw Error('Chat-Ergebnis fehlt');
-  await werte(`document.head.appendChild(document.createElement('style')).textContent = 'html{background:#f7f9f8}body{position:absolute;right:110px;top:50%;transform:translateY(-50%) scale(1.3);border-radius:16px;box-shadow:0 6px 24px #172f281c}';
+  await werte("document.querySelector('#ideen summary').click(); true");
+  if (!await werte("document.querySelector('#ideen .haupt').offsetHeight && document.querySelector('#chat-bereich:disabled')")) throw Error('Feedback oder Freigabestatus fehlt');
+  await werte(`document.head.appendChild(document.createElement('style')).textContent = 'html{background:#f7f9f8}body{position:absolute;right:110px;top:50%;transform:translateY(-50%);border-radius:16px;box-shadow:0 6px 24px #172f281c}';
     const hinweis = document.createElement('aside');
     hinweis.style.cssText = 'position:absolute;top:50%;left:92px;width:530px;transform:translateY(-50%);color:#121b22;font:24px/1.45 system-ui';
     hinweis.innerHTML = ${JSON.stringify(lies('docs/design/tagcheck-horizontal.svg').replace('<svg ', '<svg style="width:270px;display:block;margin-bottom:70px" ') +
-      '<b style="color:#126840;font-size:19px">Chat-Prüfung im Popup</b><h1 style="font-size:55px;line-height:1.12;letter-spacing:-1.7px;margin:14px 0 24px">Verdächtige Nachrichten prüfen</h1><div style="color:#47545d">Füge den Text selbst ein. Die Prüfung läuft auf deinem Gerät und speichert den Chat nicht.</div>')};
+      '<b style="color:#126840;font-size:19px">Feedback &amp; Ideen</b><h1 style="font-size:55px;line-height:1.12;letter-spacing:-1.7px;margin:14px 0 24px">Deine Idee für TagCheck</h1><div style="color:#47545d">Schlage eine Verbesserung vor oder melde ein technisches Problem direkt im Erweiterungsmenü.</div>')};
     document.documentElement.append(hinweis);
     true`.trim());
-  if (!await werte("document.body.getBoundingClientRect().top > 0 && document.documentElement.scrollWidth <= innerWidth")) throw Error('Popup passt nicht ins Bild');
-  await foto('4-chat.png');
+  if (!await werte("document.body.getBoundingClientRect().top > 0 && document.body.getBoundingClientRect().bottom < innerHeight && document.documentElement.scrollWidth <= innerWidth")) throw Error('Popup passt nicht ins Bild');
+  await foto('4-feedback.png');
 
   await format(440, 280);
   await werte("document.querySelector('aside').remove(); document.querySelectorAll('style, link').forEach(el => el.remove()); document.body.style.cssText = 'margin:0;display:grid;align-items:center;height:100vh;background:#f7f9f8;color:#121b22;font:24px/1.45 system-ui'; true");
@@ -127,7 +123,7 @@ zeichne(async (werte, sende) => {
     ['App · Start', 'playstore/screenshot-6-start.png'],
     ['App · Ergebnis', 'playstore/screenshot-3-gelb.png'],
     ['Panel · Ergebnis', 'store/2-gelb.png'],
-    ['Popup · Chat', 'store/4-chat.png'],
+    ['Popup · Feedback', 'store/4-feedback.png'],
   ];
   await format(1640, 820);
   await werte(`document.body.style.cssText = 'margin:0;display:flex;justify-content:space-evenly;align-items:center;height:100vh;background:#e8eeed;color:#121b22;font:600 19px/1.5 system-ui';

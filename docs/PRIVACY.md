@@ -190,9 +190,9 @@ the server accepts up to five messages per IP address per UTC day. A hash derive
 day, slot and a secret value is removed during the next daily cleanup after the day ends.
 The usual request limit described under “IP address” also applies.
 
-## Chat checks, sharing and history
+## Link checks, sharing and history
 
-TagCheck checks the message you enter on your device without storing or uploading it.
+The Android app checks links locally without opening them. Chat checks are disabled.
 You choose where to share or copy the summary. It contains no chat text, images or listing IDs.
 If you enable history in the Android app, up to 50 checks with listing ID, short title, time,
 score, risk level and brief reasons stay on your device for up to 30 days.

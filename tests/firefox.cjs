@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const firefox = process.env.TAGCHECK_FIREFOX;
 if (!firefox || !fs.existsSync(firefox)) H.ueberspringe('TAGCHECK_FIREFOX auf eine vorhandene Firefox-Datei setzen');
 const profil = H.tempOrdner('firefox');
-const paket = path.join(H.WURZEL, 'dist', 'store', 'firefox');
+const paket = path.join(H.DIST, 'store', 'firefox');
 const manifest = JSON.parse(fs.readFileSync(path.join(paket, 'manifest.json'), 'utf8'));
 const id = manifest.browser_specific_settings.gecko.id;
 const prefs = {

@@ -201,10 +201,10 @@ möglich. Ein dafür gebildeter Hash mit Tagesdatum, laufendem Platz und geheime
 wird beim nächsten täglichen Aufräumen nach Tageswechsel entfernt. Für das allgemeine
 Anfragelimit gilt der Abschnitt „IP-Adresse“.
 
-## Chatprüfung, Teilen und Verlauf
+## Linkprüfung, Teilen und Verlauf
 
-Ein von dir eingefügter Chattext wird auf deinem Gerät analysiert und von TagCheck
-weder gespeichert noch hochgeladen. Beim Teilen oder Kopieren bestimmst du, wohin die
+Die Android-App prüft Links lokal, ohne sie zu öffnen. Die Chatprüfung ist deaktiviert.
+Beim Teilen oder Kopieren bestimmst du, wohin die
 Kurzfassung gelangt. Sie enthält keine Chattexte, Bilder oder Anzeigennummern.
 Wenn du in der Android-App den Verlauf einschaltest, bleiben bis zu 50 Prüfungen
 mit Anzeigennummer, Kurztitel, Zeitpunkt, Score, Ampel und Kurzgründen lokal auf dem

@@ -81,15 +81,6 @@ html:has(body[data-stufe]) { scroll-padding-top: calc(235px + env(safe-area-inse
   html, html:has(body[data-stufe]) { scroll-padding-top: 8px; }
 }
 
-.beta-schild {
-  padding: 0 5px;
-  border: 1px solid var(--rand);
-  border-radius: 4px;
-  color: var(--leise);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 18px;
-}
 .hilfe {
   display: grid; place-items: center; padding: 0; border: 0; background: none;
   font: 600 15px/1 system-ui;
@@ -151,6 +142,8 @@ h1 { margin: 4px 0 0; font-size: 24px; line-height: 1.2; letter-spacing: -.5px; 
   width: 100%; padding: 14px 2px; background: transparent; border: none;
   font: inherit; text-align: left; color: var(--text); cursor: pointer;
 }
+.start-aktion:disabled, .start-aktion:disabled svg { color: var(--leise); cursor: default; }
+.start-aktion:disabled::after { display: none; }
 .start-aktion + form { padding: 2px 0 18px; }
 .start-aktion:not(:first-child) { border-top: 1px solid var(--rand); }
 .start-aktion svg { width: 26px; color: var(--akzent); }
@@ -210,8 +203,6 @@ button.zweit { border: 1px solid var(--rand); background: var(--hinter); color: 
 .knoepfe:has(.teilaktion textarea) { flex-direction: column; }
 .knoepfe:has(.teilaktion textarea) > * { flex: auto; }
 .hinweis { margin: 0; color: var(--leise); font-size: 14px; }
-.beta-hinweis { font-size: 13px; }
-.beta-hinweis a { color: var(--akzent); }
 .projekt-hinweis {
   display: block;
   padding-block: 8px;

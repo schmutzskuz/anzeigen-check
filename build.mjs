@@ -36,7 +36,8 @@ import { apkName, downloadUrl, leseVersion } from './release-app.mjs';
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
 const APP_WWW = join(WURZEL, 'app', 'www');
-const DIST = join(WURZEL, 'dist');
+// Lokale Prüfläufe dürfen vorhandene Store-Pakete nicht überschreiben.
+const DIST = join(WURZEL, 'dist', process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
 
 // Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten.
 const STORE_BACKEND = 'https://api.tagcheck.info';
@@ -54,8 +55,8 @@ const GECKO = {
 // Firefox für Android kennt data_collection_permissions erst ab 142 (sonst Warnung bei AMO)
 const GECKO_ANDROID = { strict_min_version: '142.0' };
 
-// Betriebssystem-Dateien gehören nicht in die Erweiterung
-const AUSGESCHLOSSEN = /(^|[\\/])(\.DS_Store|Thumbs\.db|desktop\.ini)$/i;
+// Chatmodule bleiben nur im Quellbaum und in der separaten Android-Test-App.
+const AUSGESCHLOSSEN = /(^|[\\/])(\.DS_Store|Thumbs\.db|desktop\.ini|chatansicht\.js|chatpruefung\.js)$/i;
 
 function abbrechen(meldung) {
   console.error(`Build abgebrochen: ${meldung}`);
@@ -273,7 +274,7 @@ function baue(ziel, zielManifest, { store }) {
   writeFileSync(join(ziel, 'manifest.json'), `${JSON.stringify(zielManifest, null, 2)}\n`);
   if (store) writeFileSync(join(ziel, 'src', 'ausgabe.js'), STORE_AUSGABE);
   // Es wird nichts gelöscht: Dateien, die es in extension/ nicht mehr gibt, nur melden
-  const quellDateien = new Set(dateien(QUELLE));
+  const quellDateien = new Set(dateien(QUELLE).filter(datei => !AUSGESCHLOSSEN.test(datei)));
   const veraltet = dateien(ziel).filter((datei) => !quellDateien.has(datei));
   if (veraltet.length) {
     console.warn(`Hinweis: In ${relative(WURZEL, ziel)} liegen Dateien, die es in extension/ nicht mehr gibt:\n  ${veraltet.join('\n  ')}`);

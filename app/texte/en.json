@@ -1,6 +1,6 @@
 {
   "appStartTitel": {
-    "message": "Check a listing, link or chat"
+    "message": "Check a listing or link"
   },
   "appStartInfo": {
     "message": "Spot signs of fraud on Kleinanzeigen."
@@ -333,7 +333,7 @@
     "message": "Check a link from the chat"
   },
   "appLinkErklaerung": {
-    "message": "This checks addresses only, without opening them. For the entire message, choose “Check chat”."
+    "message": "This checks addresses only, without opening them."
   },
   "appLinkLabel": {
     "message": "Message or link"

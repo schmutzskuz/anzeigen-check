@@ -34,10 +34,9 @@
       <div id="anzeige-teilen"></div>
     </section>
 
-    <details id="chat-bereich">
-      <summary><span data-i18n="chatTitel"></span> <span class="chat-beta" data-i18n="chatBeta"></span></summary>
-      <div id="chat"></div>
-    </details>
+    <button type="button" id="chat-bereich" disabled>
+      <span data-i18n="chatTitel"></span> <span class="chat-status" data-i18n="chatInArbeit"></span>
+    </button>
 
     <details id="ideen"><summary data-i18n="ideenTitel"></summary></details>
     <footer>
@@ -49,10 +48,8 @@
   <script src="../core/i18n.js"></script>
   <script src="../core/darstellung.js"></script>
   <script src="../core/linkpruefung.js"></script>
-  <script src="../core/chatpruefung.js"></script>
   <script src="../core/teilen.js"></script>
   <script src="../core/ideen.js"></script>
-  <script src="../core/chatansicht.js"></script>
   <script src="../src/ausgabe.js"></script>
   <script src="popup.js"></script>
 </body>

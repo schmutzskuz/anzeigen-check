@@ -202,11 +202,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.querySelector('.projekt-hinweis').click(); 'ok'");
     pruefe('Unterstützung: nur nach Antippen einmal extern über das Plugin', await werte(s, "location.pathname === '/index.html'") &&
       (await werte(s, 'window.__geoeffnet')).filter(url => url === koFi).length === 1);
-    pruefe('Beta: Schild in der Kopfzeile', await werte(s, "!document.getElementById('beta-schild').hidden && document.getElementById('beta-schild').textContent === 'Beta'"));
-    pruefe('Beta: Hinweissatz mit Adresse', await werte(s, "(() => { const p = document.querySelector('.beta-hinweis'); return !p.hidden && p.textContent.replace(/\\s+/g, ' ').trim() === 'Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.'; })()"), await werte(s, "document.querySelector('.beta-hinweis').textContent"));
-    await werte(s, "document.querySelector('.beta-hinweis a').click(); 'ok'");
-    await warte(200);
-    pruefe('Beta: Adresse öffnet das Mailprogramm', (await werte(s, 'window.__geoeffnet')).includes('mailto:info@tagcheck.info'));
+    pruefe('Kein allgemeines Beta', await werte(s, "!document.querySelector('#beta-schild,.beta-hinweis') && !document.body.innerText.includes('Beta')"));
     for (const breite of [320, 360, 390]) {
       await cdp('Emulation.setDeviceMetricsOverride', { width: breite, height: 740, deviceScaleFactor: 2, mobile: true }, s);
       await warte(200);
@@ -215,7 +211,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
       pruefe(`Unterstützung: lesbar und ohne Überlauf bei ${breite} px`, await werte(s,
         "(() => { const a = document.querySelector('.projekt-hinweis'); return a.offsetHeight >= 44 && a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= innerWidth; })()"));
       await foto(s, `kopf-${breite}`);
-      pruefe('Vier direkt erreichbare Startaktionen bei ' + breite, await werte(s,
+      pruefe('Vier sichtbare Menüpunkte bei ' + breite, await werte(s,
         "[...document.querySelectorAll('.start-aktion')].filter(k => k.innerText && k.offsetHeight >= 48 && k.scrollWidth <= k.clientWidth).length === 4"));
     }
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 2, mobile: true }, s);
@@ -312,36 +308,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const teileErgebnis = (bereich) => werte(s, "document.querySelector('#" + bereich + " .teilaktion button').click(); 'ok'");
     pruefe('Teilen: kein altes Ergebnis nach Ladefehler', await werte(s, "!document.querySelector('#anzeige-teilen button')"));
     const vorExtern = await werte(s, 'window.__geoeffnet.length');
-    pruefe('Start: Beta nur an der Chat-Aktion', await werte(s, "document.querySelectorAll('.start-aktion .chat-beta').length===1 && document.querySelector('#zu-chat strong').textContent==='Chat prüfen · Beta'"));
-    await klick('zu-chat');
-    pruefe('Chat: Beta im Titel', await werte(s, "document.querySelector('#ansicht-chat h1').innerText==='Chat prüfen · Beta'"));
-    pruefe('Reguläre App ohne Bildimport und Testdiagnose', await werte(s, "!document.querySelector('#ocr-diagnose,#chat-import,#teststand,[data-test-web],script[src*=teststand]') && !AnzeigenCheck.testWeb"));
-    await klick('chat-start');
-    pruefe('Chat: Leereingabe statt Bewertung', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Nachricht') && !document.querySelector('#chat-neu').offsetWidth"));
-    await werte(s, "document.querySelector('#chat-text').value = 'Testmarker <img src=x onerror=alert(1)> https://www.kleinanzeigen.de/s-anzeige/9999999999 Gib deine Kartendaten ein.'; 'ok'");
-    await klick('chat-start');
-    pruefe('Chat: explizite Eingabe bleibt lokal, keine fremden Elemente', await werte(s, "document.querySelector('#chat-ergebnis').textContent.includes('Hohes Betrugsrisiko') && !document.querySelector('#chat img, #chat a, #chat script') && !document.querySelector('#chat-text').value && !document.querySelector('#chat').textContent.includes('Testmarker')"));
-    await foto(s, 'chat-hell');
-    pruefe('Chat: kein Unterstützen-Link in der Warnung', !(await sichtbareUnterstuetzung()).length);
-    pruefe('Teilen: keine automatische Weitergabe', await werte(s, 'window.__ausgehend.length === 0'));
-    await teileErgebnis('chat');
-    pruefe('Teilen: Android erhält nur die Chat-Zusammenfassung', await werte(s, "window.__ausgehend.length === 1 && Object.keys(window.__ausgehend[0]).join() === 'text' && window.__ausgehend[0].text.includes('Hohes Betrugsrisiko') && !/Testmarker|img|9999999999|Score|100|kleinanzeigen/.test(window.__ausgehend[0].text)"));
-    await werte(s, "window.__teilenGesperrt = true");
-    await teileErgebnis('chat');
-    pruefe('Teilen: bei Fehler manuell kopierbarer Kurztext', await werte(s, "document.querySelector('#chat .teilaktion textarea')?.readOnly && document.querySelector('#chat .teilaktion textarea').value === window.__ausgehend[0].text && window.__ausgehend.length === 1"));
-    await werte(s, "window.__teilenGesperrt = false");
-    await klick('chat-neu');
-    pruefe('Teilen: neue Chatprüfung verwirft den Kopiertext', await werte(s, "!document.querySelector('#chat .teilaktion')"));
-    pruefe('Chat: Neue Prüfung leer', await werte(s, "!document.querySelector('#chat-ergebnis').textContent && document.activeElement.id === 'chat-text' && !document.activeElement.value"));
-    await werte(s, "window.__teile({ text: 'Tel 0123456789 ' + 'Testmarker '.repeat(2000) + 'Nur Vorkasse!' }); 'ok'");
-    pruefe('Teilen: langer Text mit Nummer wartet ohne Anzeigenabruf', await werte(s, "document.querySelector('#chat-text').value.endsWith('Nur Vorkasse!') && document.querySelector('#chat-auswahl').hidden && !document.querySelector('#chat-ergebnis').textContent"));
-    await klick('chat-start');
-    pruefe('Chat: Warnung am Ende der Nachricht', await werte(s, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht'"));
-    await werte(s, "window.__teile({ text: 'Testmarker https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
-    await klick('chat-start');
-    pruefe('Teilen: Chat mit Anzeigenlink prüft nur lokal', await werte(s, "document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' && document.querySelector('#chat-auswahl').hidden"));
-    await werte(s, "window.__teile({ text: 'Testmarker' }); window.__zurueck(); 'ok'");
-    pruefe('Chat: Zurück leert Feld und Speicher bleibt frei von Text', await werte(s, "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testmarker') && !document.querySelector('#chat-text').value && !document.querySelector('#ansicht-start').hidden)"));
+    pruefe('Start: Chat gesperrt', await werte(s, "document.querySelector('#zu-chat:disabled strong').innerText === 'Chat prüfen · In Arbeit'"));
+    await werte(s, "document.querySelector('#zu-chat').dispatchEvent(new MouseEvent('click')); location.hash='ansicht-chat'; window.__teile({ text: 'Testmarker Nur Vorkasse!' }); 'ok'");
+    pruefe('Keine Chatansicht über Teilen, Fragment oder Klick', await werte(s,
+      "!document.querySelector('#ansicht-start').hidden && document.querySelector('#ansicht-chat').hidden && !AnzeigenCheck.chatansicht && !AnzeigenCheck.chatpruefung && !document.querySelector('#chat-text,#chat-start,#ocr-diagnose,#chat-import,#teststand,[data-test-web],script[src*=teststand]') && !AnzeigenCheck.testWeb"));
+    pruefe('Keine Weitergabe oder Speicherung', await werte(s, "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testmarker') && !document.body.textContent.includes('Testmarker') && !window.__ausgehend.length)"));
     await werte(s, "window.__teile({ text: 'https://bit.ly/beispiel' }); 'ok'");
     pruefe('Teilen: einzelner Kurzlink nur in der Linkansicht', (await linkLage()).stufe === 'gelb');
     pruefe('Chat: kein externer Aufruf', anfragen.length === vorLink && await werte(s, 'window.__geoeffnet.length') === vorExtern);
@@ -360,8 +331,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Chat-Link gefälscht: Warnung', /gibt sich als Kleinanzeigen aus/.test(await werte(s, "document.querySelector('#link-ergebnis .link-warnung')?.textContent || ''")));
     await foto(s, 'link-rot');
     await werte(s, "window.__teile({ text: 'Deine Anzeige: https://www.kleinanzeigen.de/s-vorschau.html und https://bit.ly/3abc' }); 'ok'");
-    pruefe('Teilen: Text mit Links bietet nur lokale Auswahl', await werte(s, "!document.querySelector('#ansicht-chat').hidden && document.querySelector('#chat-anzeige').hidden && document.querySelector('#chat-links').offsetWidth > 0"));
-    await klick('chat-links');
+    pruefe('Teilen: Text mit Links bleibt lokal', await werte(s, "document.querySelector('#ansicht-chat').hidden && !document.querySelector('#ansicht-link').hidden") && anfragen.length === vorLink);
     await warte(300);
     lk = await linkLage();
     pruefe('Geteilter Text mit zwei Adressen: je eine Karte, schlimmste zählt', lk.sichtbar && lk.stufe === 'gelb' && lk.karten.join('|') === 'Echte Kleinanzeigen-Adresse|Kurzlink – Ziel unbekannt', lk);
@@ -378,9 +348,9 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
 
     // Teilen aus der Kleinanzeigen-App
     await werte(s, `window.__teile({ text: 'Schau dir das an: https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916?utm_source=sharesheet&utm_medium=social' }); 'ok'`);
-    pruefe('Teilen: gemischter Text erst nach Auswahl online', anfragen.length === vorLink && await werte(s, "document.querySelector('#chat-anzeige').offsetWidth > 0 && document.querySelector('#chat-anzeige').textContent.includes('3582865528')"));
-    await foto(s, 'chat-auswahl');
-    await klick('chat-anzeige');
+    pruefe('Teilen: nur Anzeigenadresse nach Bestätigung online', anfragen.length === vorLink && await werte(s,
+      "document.querySelector('#ansicht-chat').hidden && document.querySelector('#link').offsetWidth > 0 && document.querySelector('#link').value === 'https://www.kleinanzeigen.de/s-anzeige/test/3582865528-227-1916'"));
+    await werte(s, "document.querySelector('#eingabe button').click(); 'ok'");
     await warte(800);
     pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
     pruefe('Geteilt: Score und Titel im Kopf', await werte(s, "/^\\d+$/.test(document.querySelector('#ergebnis-kopf .ac-zahl').textContent) && document.querySelector('#ergebnis-kopf .ac-titel').textContent.length > 3 && !document.querySelector('#ac-panel .ac-zahl')"));
@@ -396,10 +366,17 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "window.__geoeffnet.length = 0; 'ok'");
     await warte(7000);
     const vorTeilen = anfragen.length;
-    pruefe('Teilen: Anzeigenknopf sichtbar und gut bedienbar', await werte(s, "document.querySelector('#anzeige-teilen button').offsetHeight >= 44 && document.querySelector('#anzeige-teilen button').textContent === 'Ergebnis teilen' && window.__ausgehend.length === 1"));
+    pruefe('Teilen: Anzeigenknopf sichtbar und gut bedienbar', await werte(s, "document.querySelector('#anzeige-teilen button').offsetHeight >= 44 && document.querySelector('#anzeige-teilen button').textContent === 'Ergebnis teilen' && window.__ausgehend.length === 0"));
     pruefe('Teilen: gleich hohe Aktionen ohne Überlauf', await werte(s, "document.querySelector('#anzeige-teilen button').offsetHeight === document.querySelector('#neue-pruefung').offsetHeight && document.documentElement.scrollWidth <= window.innerWidth"));
     await teileErgebnis('anzeige-teilen');
-    pruefe('Teilen: tatsächlicher Score ohne Titel oder Anzeigen-ID', await werte(s, "(() => { const t = window.__ausgehend[1].text; return t.includes(document.querySelector('#ergebnis-kopf .ac-zahl').textContent + '/100') && t.includes('https://tagcheck.info/') && !t.includes(document.querySelector('#ergebnis-kopf .ac-titel').textContent) && !t.includes('3582865528') && !t.includes('img.kleinanzeigen'); })()"));
+    pruefe('Teilen: tatsächlicher Score ohne Titel oder Anzeigen-ID', await werte(s, "(() => { const t = window.__ausgehend[0].text; return t.includes(document.querySelector('#ergebnis-kopf .ac-zahl').textContent + '/100') && t.includes('https://tagcheck.info/') && !t.includes(document.querySelector('#ergebnis-kopf .ac-titel').textContent) && !t.includes('3582865528') && !t.includes('img.kleinanzeigen'); })()"));
+    await werte(s, "window.__teilenGesperrt = true");
+    await teileErgebnis('anzeige-teilen');
+    pruefe('Teilen: bei Fehler nur Kurztext zum manuellen Kopieren', await werte(s,
+      "document.querySelector('#anzeige-teilen textarea:read-only')?.value === window.__ausgehend[0].text && window.__ausgehend.length === 1"));
+    await werte(s, "window.__teilenGesperrt = false");
+    await teileErgebnis('anzeige-teilen');
+    pruefe('Teilen: nach erfolgreichem Versuch kein Kopierfeld', await werte(s, "!document.querySelector('#anzeige-teilen textarea')"));
     pruefe('Teilen: kein neuer Abruf', anfragen.length === vorTeilen);
     const nachAbgleich = await werte(s, "({ abgleich: document.querySelector('.ac-abgleich p')?.textContent, kurz: [...document.querySelectorAll('#ac-panel .ac-zeilen summary')].map((e) => e.textContent) })");
     pruefe('Datenbank-Abgleich fertig', /Datenbank/.test(nachAbgleich.abgleich || '') && !/läuft/.test(nachAbgleich.abgleich || ''), nachAbgleich);
@@ -604,15 +581,8 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await foto(s, 'start-englisch-dunkel');
 
     // Neue Prüfung auf Englisch: Panel mit Ergebnis
-    await klick('zu-chat');
-    await werte(s, "document.querySelector('#chat-text').value = 'Please confirm your bank details.'; 'ok'");
-    await klick('chat-start');
-    pruefe('Chat: Englisches Beta im Dunkelmodus', await werte(s, "document.querySelector('#ansicht-chat h1').innerText==='Check chat · Beta'"));
-    pruefe('Chat: Englisch im Dunkelmodus', await werte(s, "document.documentElement.classList.contains('dunkel') && document.querySelector('#chat-ergebnis').textContent.includes('High risk of fraud') && document.querySelector('#chat-neu').textContent === 'Check another message' && document.documentElement.scrollWidth <= window.innerWidth"));
-    await foto(s, 'chat-dunkel');
-    await teileErgebnis('chat');
-    pruefe('Teilen: englischer Chat im Dunkelmodus', await werte(s, "document.querySelector('#chat .teilaktion button').textContent === 'Share result' && window.__ausgehend.at(-1).text.includes('High risk of fraud') && !window.__ausgehend.at(-1).text.includes('Please confirm')"));
-    await klick('zurueck');
+    pruefe('Englisch dunkel: Chat gesperrt, kein Beta', await werte(s,
+      "document.querySelector('#zu-chat:disabled strong').innerText === 'Check chat · In development' && !document.body.innerText.includes('Beta') && document.documentElement.scrollWidth <= innerWidth"));
     await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(2500);
     await foto(s, '5-englisch');
@@ -683,10 +653,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Verlauf: kein Nachtrag, leerer Zustand', !(await verlaufDaten()).length && await werte(s,
       "document.querySelector('#verlauf-leer').innerText === 'No saved listings' && document.querySelector('#verlauf-alle').hidden"));
     await klick('zurueck');
-    await klick('zu-chat');
-    await werte(s, "document.querySelector('#chat-text').value = 'Testverlauf Nur Vorkasse!'; 'ok'");
-    await klick('chat-start');
-    await klick('zurueck');
+    await werte(s, "window.__teile({ text: 'Testverlauf Nur Vorkasse!' }); 'ok'");
     pruefe('Verlauf: kein Chat gespeichert', !(await verlaufDaten()).length && await werte(s,
       "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testverlauf'))"));
     // Ein frischer Abgleich muss die Freigabe zum Teilen unabhängig vom Verlauf beachten.

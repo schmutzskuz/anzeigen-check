@@ -61,4 +61,5 @@ const tempOrdner = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `tagcheck-${n
 const erweiterungsVersion = () => JSON.parse(fs.readFileSync(`${WURZEL}/extension/manifest.json`, 'utf8')).version;
 const backendVersion = () => fs.readFileSync(`${WURZEL}/backend/public/api.php`, 'utf8').match(/const VERSION = '([^']+)'/)[1];
 
-module.exports = { WURZEL, SAMPLES, UEBERSPRUNGEN, beispiel, ueberspringe, brauche, chrome, tempOrdner, erweiterungsVersion, backendVersion };
+const DIST = path.join(WURZEL, 'dist', process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
+module.exports = { WURZEL, DIST, SAMPLES, UEBERSPRUNGEN, beispiel, ueberspringe, brauche, chrome, tempOrdner, erweiterungsVersion, backendVersion };
