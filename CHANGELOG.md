@@ -8,8 +8,10 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.0, App 2.0.0, Backend 1.12.0 – unveröffentlicht
 
-- Chatprüfung und Screenshot-Erkennung bleiben der separaten Test-App vorbehalten.
-  In App und Erweiterung ist der Menüpunkt deaktiviert. Die Linkprüfung bleibt eigenständig.
+- Android übernimmt eindeutige Anzeigenlinks auch mit Betreff und Begleittext direkt.
+  Geteilte Inhalte starten die Chatprüfung nur nach bewusster Auswahl.
+- Test-App 24 und der separate Android-Kandidat enthalten die lokale Chat-Beta.
+  Bis zur Freigabe bleiben die reguläre Fassung und die Erweiterung ohne Chatprüfung.
 - Gemeinsame Haupt- und Nebenversion, neuer Markenauftritt und zweisprachige Produktpräsentation.
   Die Startseite leitet das Ankündigungsfenster aus dem späteren Veröffentlichungsdatum ab.
 - Eigene Schnittstelle für allgemeine Nachrichten, geschützter Lesezugriff und automatische Löschung.

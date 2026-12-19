@@ -29,6 +29,18 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
 
+            <!-- Nur Anzeigenpfade, keine allgemeine Zuständigkeit für Weblinks. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:scheme="http" />
+                <data android:host="www.kleinanzeigen.de" />
+                <data android:host="kleinanzeigen.de" />
+                <data android:host="m.kleinanzeigen.de" />
+                <data android:pathPrefix="/s-anzeige/" />
+            </intent-filter>
         </activity>
 
         <provider

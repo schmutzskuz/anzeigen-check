@@ -365,7 +365,7 @@ test('Entfernte Bruchstücke bleiben',sichtbar(nachrichten([
 
 const de = JSON.parse(lesen('app/test/texte/de.json')), en = JSON.parse(lesen('app/test/texte/en.json'));
 test('Übersetzungen', Object.keys(de).sort().join() === Object.keys(en).sort().join());
-for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/\b(ocr[A-Z]\w+)(?='|:)/g), m => m[1]))) {
+for (const key of new Set(Array.from((lesen('app/test/chatbilder.js') + '\n' + lesen('app/test/bildstatus.js')).matchAll(/\b(ocr[A-Z]\w+)(?='|:)/g), m => m[1]))) {
   test('Text ' + key, de[key]?.message && en[key]?.message);
 }
 for (const [,key] of lesen('app/test/teststand.js').matchAll(/\bt\.(testStand\w+)/g)) {

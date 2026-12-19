@@ -31,11 +31,6 @@ public class ChatBilderPlugin extends Plugin {
     private boolean zuViele;
     private volatile int auswahlStand;
 
-    // Direkt aus den APK-Assets laden, auch wenn eine ältere HTML-Seite geöffnet wird.
-    @Override public void load() {
-        bridge.injectScriptBeforeLoad("teststand.js");
-    }
-
     // BridgeActivity ruft onNewIntent auch beim Kaltstart mit dem Start-Intent auf.
     // Ein zweites Lesen in load() würde die bereits übernommenen Bilder wieder leeren.
     @Override protected void handleOnNewIntent(Intent intent) { empfange(intent); }

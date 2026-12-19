@@ -8,9 +8,9 @@ const ordner = HILFE.tempOrdner('web-build');
 const ziel = datei => path.join(ordner, datei);
 const lesen = datei => fs.readFileSync(ziel(datei), 'utf8');
 const schreiben = (datei, wert) => fs.writeFileSync(ziel(datei), wert);
-const build = () => execFileSync(process.execPath, ['build.mjs'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
+const build = () => execFileSync(process.execPath, ['build.mjs', '--webseite'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
 const html = ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html'];
-for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'CHANGELOG.md',
+for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'tools/chat-android.mjs', 'CHANGELOG.md',
   'app/version.json', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
   ...html.map(datei => 'website/' + datei)]) {
   fs.cpSync(path.join(HILFE.WURZEL, datei), ziel(datei), { recursive: true });

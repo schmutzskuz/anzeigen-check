@@ -13,9 +13,10 @@ const fs = require('fs');
 const S = HILFE.tempOrdner('chrome');
 // Separater Lauf mit den tatsächlich für die Test-APK vorbereiteten Webdateien.
 const testfassung = process.argv.includes('--chatbilder');
-const WWW = testfassung ? path.resolve(process.env.TAGCHECK_TEST_WWW) : `${HILFE.WURZEL}/app/www`;
+const chatRC = process.argv.includes('--android-chat-rc');
+const WWW = testfassung || chatRC ? path.resolve(process.env.TAGCHECK_TEST_WWW) : `${HILFE.WURZEL}/app/www`;
 const SAMPLES = HILFE.SAMPLES;
-const PORT = testfassung ? 3938 : 3917;
+const PORT = chatRC ? 3941 : testfassung ? 3938 : 3917;
 // TAGCHECK_SCHOTS=<ordner> legt die Bildschirmfotos dort ab
 const SCHOTS = process.env.TAGCHECK_SCHOTS || path.join(S, 'app-shots');
 fs.mkdirSync(SCHOTS, { recursive: true });
@@ -124,11 +125,21 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await cdp('Runtime.enable', {}, s);
     await cdp('Page.enable', {}, s);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
-    const ersatz = testfassung ? ERSATZ.replace("name === 'TagCheck' ? tagcheck", "name === 'ChatBilder' ? window.ocr : name === 'TagCheck' ? tagcheck") + require('./chatbilder.cjs').bruecke : ERSATZ;
+    let ersatz = testfassung || chatRC ? ERSATZ.replace("name === 'TagCheck' ? tagcheck", "name === 'ChatBilder' ? window.ocr : name === 'TagCheck' ? tagcheck") + require('./chatbilder.cjs').bruecke : ERSATZ;
+    let startKennung;
+    if (chatRC) {
+      ersatz = ersatz.replace('text: null', 'text: window.startAnzeige') +
+        '\nwindow.ocr.anzahl=0; window.testInfo=undefined;';
+      const start = await cdp('Page.addScriptToEvaluateOnNewDocument', {
+        source: "window.startAnzeige='Titel\\nhttps://kleinanzeigen.de/s-anzeige/9999999999?utm_source=teilen';"
+      }, s);
+      startKennung = start.identifier;
+    }
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ersatz }, s);
     await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
     await warte(1500);
 
+    if (chatRC) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: startKennung }, s);
     if (testfassung) {
       const vorgaenger = process.env.TAGCHECK_TEST_ALT;
       const wechsel = vorgaenger ? alt => { webOrdner = alt ? path.resolve(vorgaenger) : WWW; } : null;
@@ -147,7 +158,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Einführung: keine leeren Texte', await werte(s, "[...document.querySelectorAll('#einfuehrung [data-i18n]')].every((el) => el.textContent.trim() && !/^[a-z]+[A-Z]\\w+$/.test(el.textContent))"));
     await foto(s, 'intro-1');
     // Geteilter Link während des ersten Starts: wartet, nichts wird abgerufen
-    await werte(s, "window.__teile({ text: 'https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
+    if (!chatRC) await werte(s, "window.__teile({ text: 'https://www.kleinanzeigen.de/s-anzeige/9999999999' }); 'ok'");
     await warte(700);
     pruefe('Einführung: geteilter Link wartet', anfragen.filter((a) => !a.url.includes('app-version.json')).length === 0 && await werte(s, "!document.getElementById('intro-wartet').hidden"), anfragen.map((a) => a.url));
     await werte(s, 'window.__zurueck(); "ok"');
@@ -202,7 +213,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await werte(s, "document.querySelector('.projekt-hinweis').click(); 'ok'");
     pruefe('Unterstützung: nur nach Antippen einmal extern über das Plugin', await werte(s, "location.pathname === '/index.html'") &&
       (await werte(s, 'window.__geoeffnet')).filter(url => url === koFi).length === 1);
-    pruefe('Kein allgemeines Beta', await werte(s, "!document.querySelector('#beta-schild,.beta-hinweis') && !document.body.innerText.includes('Beta')"));
+    pruefe('Kein allgemeines Beta', await werte(s, "!document.querySelector('#beta-schild,.beta-hinweis') && !document.querySelector('.kopf-zeile').innerText.includes('Beta')"));
     for (const breite of [320, 360, 390]) {
       await cdp('Emulation.setDeviceMetricsOverride', { width: breite, height: 740, deviceScaleFactor: 2, mobile: true }, s);
       await warte(200);
@@ -308,10 +319,35 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const teileErgebnis = (bereich) => werte(s, "document.querySelector('#" + bereich + " .teilaktion button').click(); 'ok'");
     pruefe('Teilen: kein altes Ergebnis nach Ladefehler', await werte(s, "!document.querySelector('#anzeige-teilen button')"));
     const vorExtern = await werte(s, 'window.__geoeffnet.length');
-    pruefe('Start: Chat gesperrt', await werte(s, "document.querySelector('#zu-chat:disabled strong').innerText === 'Chat prüfen · In Arbeit'"));
-    await werte(s, "document.querySelector('#zu-chat').dispatchEvent(new MouseEvent('click')); location.hash='ansicht-chat'; window.__teile({ text: 'Testmarker Nur Vorkasse!' }); 'ok'");
-    pruefe('Keine Chatansicht über Teilen, Fragment oder Klick', await werte(s,
-      "!document.querySelector('#ansicht-start').hidden && document.querySelector('#ansicht-chat').hidden && !AnzeigenCheck.chatansicht && !AnzeigenCheck.chatpruefung && !document.querySelector('#chat-text,#chat-start,#ocr-diagnose,#chat-import,#teststand,[data-test-web],script[src*=teststand]') && !AnzeigenCheck.testWeb"));
+    if (chatRC) {
+      const check = async (name, ausdruck) => pruefe(name, await werte(s, ausdruck));
+      await check('Chat-Beta nur am Einstieg', "document.querySelector('#zu-chat:enabled strong').innerText === 'Chat prüfen · Beta' && !document.querySelector('#ocr-diagnose,#teststand,[data-test-web]') && !AnzeigenCheck.testWeb");
+      await werte(s, "window.__teile({text:'Testmarker Nur Vorkasse!'});true");
+      await check('Text öffnet keinen Chat', "document.querySelector('#ansicht-chat').hidden && !document.querySelector('#chat-text').value");
+      await klick('zu-chat');
+      await check('Bewusste Auswahl mit lokalem Import und Lesehinweis',
+        "!document.querySelector('#ansicht-chat').hidden && document.querySelector('.ocr-titel').innerText==='Screenshot-Erkennung · Beta' && !!document.querySelector('[data-i18n=ocrLesegrenzen]')");
+      await foto(s, 'chat-beta');
+      await werte(s, `document.querySelector('#chat-text').value='Bitte schicke deine Kreditkartendaten und PIN.';
+        document.querySelector('#chat-start').click();true`);
+      await check('Manuelle Analyse mit Ergebnis', "!!document.querySelector('#chat-ergebnis strong')?.offsetWidth");
+      await klick('chat-neu');
+      await werte(s,`const blase=(text,y,ich)=>({...zeile(text,y),links:ich ? .55 : .15,rechts:ich ? .94 : .63,
+        blase:{farbe:ich?'gruen':'grau',links:ich ? .51 : .13,rechts:ich ? .97 : .66,oben:y-.02,unten:y+.07,sicherheit:100}});
+        ocr.wahl={originale:[1,2],seiten:[[blase('Wir können die Kauffunktion nutzen.',.4,true)],[blase('Habe ich nicht eingerichtet.',.72,false)]]};
+        document.querySelector('[data-i18n=ocrWahl]').click();true`);
+      await warte(180);
+      await check('Zwei Bilder mit zwei zugeordneten Sprechern', "document.querySelectorAll('.ocr-blase').length===2 && !document.querySelector('[data-i18n=ocrVonOffen]')");
+      await werte(s,"document.querySelector('.ocr-layout input').click();document.querySelector('[data-i18n=ocrAnalyse]').click();true");
+      await check('Zahlungshinweis ohne Testdiagnose', "document.querySelector('#chat-ergebnis strong').innerText==='Zahlungsweise klären' && !document.querySelector('#ocr-diagnose,#teststand')");
+      await foto(s, 'zahlung-beta');
+      await werte(s,"window.__zurueck();true");
+    } else {
+      pruefe('Start: Chat gesperrt', await werte(s, "document.querySelector('#zu-chat:disabled strong').innerText === 'Chat prüfen · In Arbeit'"));
+      await werte(s, "document.querySelector('#zu-chat').dispatchEvent(new MouseEvent('click')); location.hash='ansicht-chat'; window.__teile({ text: 'Testmarker Nur Vorkasse!' }); 'ok'");
+      pruefe('Keine Chatansicht über Teilen, Fragment oder Klick', await werte(s,
+        "!document.querySelector('#ansicht-start').hidden && document.querySelector('#ansicht-chat').hidden && !AnzeigenCheck.chatansicht && !AnzeigenCheck.chatpruefung && !document.querySelector('#chat-text,#chat-start,#ocr-diagnose,#chat-import,#teststand,[data-test-web],script[src*=teststand]') && !AnzeigenCheck.testWeb"));
+    }
     pruefe('Keine Weitergabe oder Speicherung', await werte(s, "AnzeigenCheck.speicher.get(null).then(w => !JSON.stringify(w).includes('Testmarker') && !document.body.textContent.includes('Testmarker') && !window.__ausgehend.length)"));
     await werte(s, "window.__teile({ text: 'https://bit.ly/beispiel' }); 'ok'");
     pruefe('Teilen: einzelner Kurzlink nur in der Linkansicht', (await linkLage()).stufe === 'gelb');
@@ -348,10 +384,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
 
     // Teilen aus der Kleinanzeigen-App
     await werte(s, `window.__teile({ text: 'Schau dir das an: https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916?utm_source=sharesheet&utm_medium=social' }); 'ok'`);
-    pruefe('Teilen: nur Anzeigenadresse nach Bestätigung online', anfragen.length === vorLink && await werte(s,
-      "document.querySelector('#ansicht-chat').hidden && document.querySelector('#link').offsetWidth > 0 && document.querySelector('#link').value === 'https://www.kleinanzeigen.de/s-anzeige/test/3582865528-227-1916'"));
-    await werte(s, "document.querySelector('#eingabe button').click(); 'ok'");
+    pruefe('Teilen: eingebettete Anzeige ohne Umweg, nur bereinigte URL', await werte(s,
+      "document.querySelector('#ansicht-chat').hidden && !document.querySelector('#ansicht-ergebnis').hidden"));
     await warte(800);
+    pruefe('Abruf enthält weder Betreff noch Tracking', anfragen.slice(vorLink).some(a => a.url === 'https://www.kleinanzeigen.de/s-anzeige/test/' + ID + '-227-1916') &&
+      !JSON.stringify(anfragen.slice(vorLink)).includes('utm_source=sharesheet'));
     pruefe('Geteilt: Ergebnis sichtbar', await werte(s, "!document.getElementById('ansicht-ergebnis').hidden && !!document.querySelector('#ergebnis #ac-panel')"));
     pruefe('Geteilt: Score und Titel im Kopf', await werte(s, "/^\\d+$/.test(document.querySelector('#ergebnis-kopf .ac-zahl').textContent) && document.querySelector('#ergebnis-kopf .ac-titel').textContent.length > 3 && !document.querySelector('#ac-panel .ac-zahl')"));
     pruefe('Bildersuche-Buttons', await werte(s, "document.querySelectorAll('#bilder .ac-knoepfe a').length >= 3"));
@@ -581,7 +618,10 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await foto(s, 'start-englisch-dunkel');
 
     // Neue Prüfung auf Englisch: Panel mit Ergebnis
-    pruefe('Englisch dunkel: Chat gesperrt, kein Beta', await werte(s,
+    if (chatRC) {
+      pruefe('Englisch dunkel: Beta nur beim Chat', await werte(s,
+        "document.querySelector('#zu-chat:enabled strong').innerText === 'Check chat · Beta' && !document.querySelector('.kopf-zeile').innerText.includes('Beta')"));
+    } else pruefe('Englisch dunkel: Chat gesperrt, kein Beta', await werte(s,
       "document.querySelector('#zu-chat:disabled strong').innerText === 'Check chat · In development' && !document.body.innerText.includes('Beta') && document.documentElement.scrollWidth <= innerWidth"));
     await werte(s, `document.getElementById('link').value = 'https://www.kleinanzeigen.de/s-anzeige/test/${ID}-227-1916'; document.querySelector('#eingabe button').click(); 'ok'`);
     await warte(2500);

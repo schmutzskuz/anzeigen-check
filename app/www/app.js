@@ -130,6 +130,7 @@
   }
 
   function zurueck() {
+    if (importChat?.zurueck()) return true;
     if ($('verlauf-dialog').open) {
       schliesseFrage();
       return true;
@@ -209,69 +210,42 @@
   /* ---------- Chat und geteilte Inhalte ---------- */
 
   const nativTeilen = TagCheck ? (text) => TagCheck.teileErgebnis({ text }) : null;
-  // Nur der isolierte Test-Build bindet die Chatmodule ein.
+  // Ausschließlich die Test-App und der getrennte Android-Kandidat laden die Chatmodule.
   const chat = AC.chatansicht?.erzeuge($('chat'), nativTeilen);
-
-  function leereAuswahl() {
-    $('chat-auswahl').hidden = true;
-    $('chat-anzeige').textContent = '';
-  }
+  const importChat = chat && AC.chatbilder.erzeuge(chat, cap.registerPlugin('ChatBilder'), () => ansichtJetzt === 'chat');
 
   function leereChat() {
+    importChat.leere();
     chat.zuruecksetzen();
-    leereAuswahl();
-  }
-
-  function oeffneChat(text = '') {
-    if (!chat) return;
-    ++ladeNummer;
-    leereAuswahl();
-    chat.zuruecksetzen(text);
-    zeige('chat');
-    if (!text) chat.feld.focus();
   }
 
   function uebernehme(roh) {
     const text = String(roh ?? '').trim();
     if (!text) return;
-    // Nur ein eindeutiger Anzeigenlink darf direkt einen Abruf auslösen.
-    // Zahlen im Fließtext können z. B. Telefonnummern sein.
-    const einzeln = !/[\s<>"'„“]/.test(text);
-    const fund = findeAnzeige(text);
-    if (einzeln && /^https?:\/\//i.test(text) && fund) return pruefe(fund.url);
-    const links = AC.linkpruefung.findeAdressen(text).filter(AC.linkpruefung.stufeEin);
-    if (einzeln && links[0] === text && pruefeLink(text)) return;
-    if (!chat) {
-      // Bei gemischtem Inhalt nur die geprüfte Adresse übernehmen. Erst der Nutzer startet den Abruf.
-      if (fund) {
-        zeige('start');
-        $('link').value = fund.url;
-        zeigeEingabe('eingabe');
-      } else if (links.length) {
-        pruefeLink(text);
-      } else {
-        zeige('start');
-      }
-      return;
+    // Titel, Betreff und Begleittext sind keine Chatfreigabe. Nur den validierten
+    // Anzeigenpfad abrufen. Mehrere verschiedene Ziele bleiben in der lokalen Linkprüfung.
+    const links = AC.linkpruefung.findeAdressen(text);
+    if (links.length === 1 && text.length <= 20000 && /^https?:\/\//i.test(links[0])) {
+      const fund = findeAnzeige(links[0]);
+      if (fund) return pruefe(fund.url);
     }
-    oeffneChat(text);
-    if (links.length || fund) {
-      $('chat-auswahl').hidden = false;
-      $('chat-links').hidden = !links.length;
-      $('chat-anzeige').hidden = !fund;
-      if (fund) $('chat-anzeige').textContent = t('appChatAnzeige', fund.id);
+    if (links.length && pruefeLink(text)) return;
+    zeige('start');
+    // Eine reine Zahl kann auch eine Telefonnummer sein. Kein automatischer Abruf.
+    if (/^\d{8,12}$/.test(text)) {
+      $('link').value = text;
+      zeigeEingabe('eingabe');
     }
   }
 
   if (chat) {
     $('zu-chat').disabled = false;
-    $('zu-chat').addEventListener('click', () => oeffneChat());
-    chat.feld.addEventListener('input', leereAuswahl);
-    $('chat-start').addEventListener('click', leereAuswahl);
-    $('chat-links').addEventListener('click', () => pruefeLink(chat.feld.value));
-    $('chat-anzeige').addEventListener('click', () => {
-      const fund = findeAnzeige(chat.feld.value);
-      if (fund) pruefe(fund.url);
+    $('zu-chat').addEventListener('click', () => {
+      ++ladeNummer;
+      leereChat();
+      zeige('chat');
+      chat.feld.focus({ preventScroll: true });
+      importChat.angebot();
     });
   }
 
@@ -915,6 +889,7 @@
     pruefeNeuigkeiten(AC.appFassung?.version || version, gemerkt ?? {});
     appBuild = Number.parseInt(info?.build, 10) || null;
     pruefeUpdate();
+    importChat?.start();
 
     // Zurück-Taste von Android: erst zur vorigen Ansicht, auf der Startseite App schließen
     App?.addListener('backButton', () => {

@@ -64,7 +64,7 @@ Zu jedem Grund gibt es, wenn möglich, einen Link zur Anzeige, die denselben Tex
 
 In der neu gestalteten App mit dem grünen Preisschild kannst du eine Kurzfassung der Anzeigenprüfung teilen. Der freiwillige Verlauf speichert bis zu 50 Anzeigenprüfungen für 30 Tage auf deinem Gerät. Unter „Feedback & Ideen“ kannst du unabhängig von einer Anzeige eine Kategorie und eine eigene Nachricht schicken. Sie wird höchstens 180 Tage gespeichert.
 
-Link aus dem Chat prüfen: Schreibt dir jemand „Zahlung erhalten – hier bestätigen“ mit einem Link? Teile die Nachricht an TagCheck oder füge sie ein. TagCheck zeigt sofort, ob die Adresse wirklich zu Kleinanzeigen gehört, nur so aussieht oder ein Kurzlink mit unbekanntem Ziel ist – ohne den Link zu öffnen und ohne etwas zu senden.
+Link aus dem Chat prüfen: Schreibt dir jemand „Zahlung erhalten – hier bestätigen“ mit einem Link? Füge die Nachricht unter „Link prüfen“ ein. TagCheck zeigt sofort, ob die Adresse wirklich zu Kleinanzeigen gehört, nur so aussieht oder ein Kurzlink mit unbekanntem Ziel ist – ohne den Link zu öffnen und ohne etwas zu senden.
 
 Wichtig:
 • Das ist nur eine erste Einschätzung, kein Urteil und kein Beweis. Auch seriöse Anzeigen können auffallen, und Betrüger können durchrutschen. Verlass dich nie allein auf die Ampel.
@@ -93,7 +93,7 @@ Where possible, each reason links to the listing that uses the same text or phot
 
 Look for the green price tag in the redesigned app. Share a short summary of a listing check or enable optional on-device history for up to 50 listings over 30 days. “Feedback & ideas” lets you submit a category and a message without checking a listing. Messages are kept for up to 180 days.
 
-Check a link from the chat: someone writes “Payment received – confirm here” and sends a link? Share the message with TagCheck or paste it. TagCheck instantly shows whether the address really belongs to Kleinanzeigen, only looks like it, or is a short link with an unknown destination – without opening the link and without sending anything.
+Check a link from the chat: someone writes “Payment received – confirm here” and sends a link? Paste the message into “Check link”. TagCheck instantly shows whether the address really belongs to Kleinanzeigen, only looks like it, or is a short link with an unknown destination – without opening the link and without sending anything.
 
 Important:
 • This is only a first impression, not a verdict and not proof. Honest listings can stand out, and scammers can slip through. Never rely on the traffic light alone.
@@ -357,7 +357,9 @@ Sobald Google den Test freigegeben hat:
   leeren.
 - Banner abschalten: in `app/version.json` `"testerBanner": false`, `node build.mjs`, Version erhöhen, pushen.
 
-Die zweisprachigen Versionshinweise für 2.0.0 stehen in [M2.8](TAGCHECK-2.0.md#google-play-versionshinweise).
+Die zweisprachigen Versionshinweise für 2.0.0 stehen in [M2.8a](TAGCHECK-2.0.md#google-play-versionshinweise).
+Für den lokalen Android-Kandidaten mit Chat ist eine zusätzliche Freigabe erforderlich.
+Die beiden AAB-Varianten haben denselben Code 14. Nur das freigegebene AAB auswählen.
 
 ### Spätere Updates
 

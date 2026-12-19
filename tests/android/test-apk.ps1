@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27h-debug.apk'
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27i-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -17,11 +17,11 @@ function Get-TagCheckZertifikat([string]$pfad) {
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
     return $zeilen[0]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '7BCDA38D255A9606C642A900ADA8E3F020729E5B86BB79B0EFD7A3020657B07E') 'Bisherige Test-APK'
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq 'CB66952F2285254EAC156F3013C106CB11FA5B514119BB65AB2E7F70C1F7E4D8') 'Bisherige Test-APK'
 Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {22} else {23}
+    $code = if ($pfad -eq $alt) {23} else {24}
     Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
@@ -29,7 +29,7 @@ foreach ($pfad in $alt, $Apk) {
 }
 $manifest = (& "$bt/aapt.exe" dump xmltree $Apk AndroidManifest.xml) -join ' '
 Test-TagCheckNachweis ($manifest -notmatch 'testOnly|sharedUserId|taskAffinity|android:process' -and $manifest -match 'allowBackup.*?0x0') 'Isolierung'
-foreach ($wert in 'info.tagcheck.app.test.fileprovider','info.tagcheck.app.test.androidx-startup','android.intent.action.SEND_MULTIPLE','image/*','text/plain') {
+foreach ($wert in 'info.tagcheck.app.test.fileprovider','info.tagcheck.app.test.androidx-startup','android.intent.action.VIEW','android.intent.action.SEND_MULTIPLE','image/*','text/plain') {
     Test-TagCheckNachweis ($manifest.Contains($wert)) $wert
 }
 & "$bt/zipalign.exe" -c -P 16 4 $Apk
@@ -53,7 +53,7 @@ try {
     }
     Test-TagCheckNachweis ((Get-TestHash 'assets/tessdata/deu.traineddata') -eq '19D219BBB6672C869D20A9636C6816A81EB9A71796CB93EBE0CB1530E2CDB22D') 'Deutsch'
     Test-TagCheckNachweis ((Get-TestHash 'assets/tessdata/eng.traineddata') -eq '7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2') 'Englisch'
-    foreach ($datei in 'chatbilder.css','schutz.js') {
+    foreach ($datei in 'chatbilder.css','schutz.js','bildstatus.js','bildstatus.css') {
         Test-TagCheckNachweis ((Get-TestHash "assets/public/$datei") -eq (Get-FileHash (Join-Path $wurzel "app/test/$datei")).Hash) $datei
     }
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrZahlung')) 'Systemkarten'
@@ -64,13 +64,13 @@ try {
     $quelle = [IO.File]::ReadAllText((Join-Path $wurzel 'app/test/chatbilder.js')).Replace("`r",'')
     Test-TagCheckNachweis ($bilder -ceq ($quelle + "`nAnzeigenCheck.chatbilder.stand = $code;`n")) 'Bildimport und Buildkennung'
     Test-TagCheckNachweis ($html.Contains("data-test-web=`"$code`"") -and $start.Contains("AnzeigenCheck.testWeb = $code;")) 'HTML und Startskript'
-    Test-TagCheckNachweis ($html.Contains("teststand.js?test=$code") -and $start.Contains('importChat.start()')) 'Diagnose beim Start'
+    Test-TagCheckNachweis ($html.Contains("teststand.js?test=$code") -and $start.Contains('importChat?.start()')) 'Diagnose beim Start'
     Test-TagCheckNachweis ($stand.Contains('getInfo()') -and $stand.Contains('info?.build') -and $stand.Contains('testStandAbweichung')) 'Unabhängige Paketabfrage'
     Test-TagCheckNachweis ($stand.Contains('Lokale Diagnose aktiv') -and $stand.Contains('Local diagnostics active')) 'Zweisprachige Diagnose'
     foreach ($treffer in [regex]::Matches($html, '(?:src|href)="([\w./-]+\.(?:css|js))(.*?)"')) {
         Test-TagCheckNachweis ($treffer.Groups[2].Value -eq "?test=$code" -and $archiv.GetEntry('assets/public/' + $treffer.Groups[1].Value)) $treffer.Groups[1].Value
     }
-    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrGerendert')) 'Lokale Diagnose'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/bildstatus.js').Contains('ocrGerendert')) 'Lokale Diagnose'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('linkHinweise')) 'Lokale Linkvorschau'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('bildhoehe')) 'Bildschirmbereiche'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('zahlungsabsprache')) 'Zahlungsabsprachen'

@@ -1,6 +1,6 @@
 // Synthetische Inhalte, optional mit Windows-OCR aus dem Bildtest. Android-Brücke simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'23' };
+window.testInfo = { version:'2.0.0', build:'24' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -18,6 +18,8 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   pruefe('Testname und Version ohne allgemeines Beta',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.0' && !AnzeigenCheck.appFassung.beta && !document.querySelector('.beta-schild')"));
   pruefe('Einführung mit Testbezeichnung',await q("!document.querySelector('#einfuehrung').hidden && document.querySelector('#einfuehrung').innerText.includes('TagCheck Test')"));
   await click('intro-ueberspringen');await warte(450);
+  pruefe('Kaltstart öffnet keinen Chat', await q("document.querySelector('#ansicht-chat').hidden && ocr.gelesen===0"));
+  await click('zu-chat');await warte(120);
   pruefe('Bild beim Kaltstart wartet auf Bestätigung', await q("!document.querySelector('#ansicht-chat').hidden && ocr.gelesen===0 && !!document.querySelector('[data-i18n=ocrLesen]')"));
   await q("document.querySelector('[data-i18n=ocrAbbruch]').click(); window.__zurueck();true");
   await warte(160);
@@ -44,7 +46,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   const direkt = `(e=>e.getBoundingClientRect().top>=document.querySelector('.kopfleiste').getBoundingClientRect().bottom &&
     e.getBoundingClientRect().bottom<=innerHeight && e.offsetWidth>0)(${stand})`;
   await check('Diagnose schon vor der ersten Bildwahl sichtbar',
-    `${direkt} && ${stand}.innerText.includes('App 23 · Web 23') && ${stand}.innerText.includes('Lokale Diagnose aktiv') && !${stand}.querySelector('.stand-fehler')`);
+    `${direkt} && ${stand}.innerText.includes('App 24 · Web 24') && ${stand}.innerText.includes('Lokale Diagnose aktiv') && !${stand}.querySelector('.stand-fehler')`);
   await foto(s,'stand-de');
   await q(`window.scans=0; const scan=AnzeigenCheck.chatpruefung.pruefe;
     AnzeigenCheck.chatpruefung.pruefe=(t,k)=>{scans++;return scan(t,k)};
@@ -140,6 +142,8 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   await importKlick('ocrAbbruch');
   await q("window.__zurueck(); ocr.anzahl=1; ocr.wahl={seiten:[[zeile('Gib deine Kartendaten ein.',0)]]};bildEingang();true");
   await warte(160);
+  await check('Bildfreigabe öffnet keinen Chat', "document.querySelector('#ansicht-chat').hidden && !ocr.gelesen");
+  await click('zu-chat');await warte(120);
   await check('Bildfreigabe startet keine OCR', "ocr.gelesen===0 && !!document.querySelector('[data-i18n=ocrLesen]')");
   await importKlick('ocrLesen');
   await check('Bestätigung liest, analysiert noch nicht', "ocr.gelesen===1 && scans===3");
@@ -277,7 +281,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   await diagnose();
   await q("window.zahl=key=>document.querySelector('#ocr-diagnose [data-i18n='+key+'] + dd')?.innerText;true");
   await check('Lokale Diagnose mit beiden Buildständen, ohne Chattext',
-    "document.querySelector('#ocr-diagnose summary strong').innerText==='App 23 · Web 23' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
+    "document.querySelector('#ocr-diagnose summary strong').innerText==='App 24 · Web 24' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
   await check('Duplikat und bestätigten Eigenbeitrag getrennt gezählt',
     "zahl('ocrBilder')==='1' && zahl('ocrBeitraege')==='2' && zahl('ocrGeprueft')==='1'");
   await check('Antwortbezug, Berechnung und Anzeige bestätigt',
@@ -335,7 +339,10 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   await click('zu-verlauf');await warte(250);await click('verlauf-ein');await warte(350);
   pruefe('Lokaler Verlauf aktivierbar',await q("AnzeigenCheck.speicher.get(null).then(x=>x.verlaufAktiv===true && !JSON.stringify(x).includes('Testmarker'))"));
   await q("window.__zurueck();true");await warte(250);
-  await q("window.__teile({text:'https://www.kleinanzeigen.de/s-anzeige/test/"+ID+"-227-1916'});true");
+  await q("window.__teile({text:'Testmarker Nur Vorkasse!'});true");
+  await check('Geteilter Text startet keine Chatprüfung', "document.querySelector('#ansicht-chat').hidden && !document.querySelector('#chat-text').value");
+  await q("window.__teile({text:'Testartikel\\nGerade bei Kleinanzeigen gefunden. Wie findest du das?\\nhttps://www.kleinanzeigen.de/s-anzeige/test/"+ID+"-227-1916?utm_source=sharesheet'});true");
+  await check('Betreff und Anzeigenlink führen direkt zur Anzeige', "document.querySelector('#ansicht-chat').hidden && !document.querySelector('#ansicht-ergebnis').hidden");
   await warte(6400);
   pruefe('Anzeige empfangen, bewertet und dargestellt',await q("!document.querySelector('#ansicht-ergebnis').hidden && !!document.querySelector('#ac-panel .ac-melde-passt')"));
   pruefe('Testhinweis im Ergebnis',await q("document.querySelector('#ansicht-ergebnis .hinweis[data-i18n=testModus]').innerText.includes('ohne TagCheck-Server')"));
@@ -426,25 +433,24 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
     await warte(100);
   };
   await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:740,deviceScaleFactor:2,mobile:true},s);
-  await neuLaden('24');
+  await neuLaden('25');
   await check('Abweichender nativer Stand mit Warnung',
-    `${direkt} && ${stand}.innerText.includes('App 24 · Web 23') && ${stand}.innerText.includes('Versions do not match')`);
+    `${direkt} && ${stand}.innerText.includes('App 25 · Web 24') && ${stand}.innerText.includes('Versions do not match')`);
   await foto(s,'stand-abweichung');
   await neuLaden(null);
-  await check('Keine erfundene Paketversion', `${stand}.innerText.includes('App ? · Web 23') && ${stand}.innerText.includes('Version information incomplete')`);
+  await check('Keine erfundene Paketversion', `${stand}.innerText.includes('App ? · Web 24') && ${stand}.innerText.includes('Version information incomplete')`);
   if (wechsel) {
     wechsel(true);
-    await neuLaden('23');
-    await check('Ältere Oberfläche ohne Buildkennung wird erkannt',
-      `${stand}.innerText.includes('App 23 · Web ?') && ${stand}.innerText.includes('Local diagnostics inactive')`);
-    // Noch ältere Chatseiten enthalten nicht einmal den aufklappbaren Bereich.
+    await neuLaden('24');
+    await check('Ältere Weboberfläche 23 bei Paket 24 erkannt',
+      `${direkt} && ${stand}.innerText.includes('App 24 · Web 23') && ${stand}.innerText.includes('Versions do not match')`);
     await q("window.__zurueck(); document.querySelector('#ocr-diagnose').remove();true");
     await click('zu-chat');
     await check('Versionsanzeige auch ohne Diagnoseelement im alten HTML',
-      "document.querySelector('#teststand').textContent.includes('App 23 · Web ? Local diagnostics inactive Version information incomplete') && document.querySelector('#teststand').offsetHeight>0");
+      "document.querySelector('#teststand').textContent.includes('App 24 · Web 23') && document.querySelector('#teststand').offsetHeight>0");
     await q("AnzeigenCheck.speicher.set({verlaufAktiv:true,sprache:'de',darstellung:'hell'})");
     wechsel(false);
-    await neuLaden('23');
+    await neuLaden('24');
     await check('Einstellungen und Verlauf beim Wechsel der Webdateien erhalten',
       "AnzeigenCheck.speicher.get(null).then(d=>d.verlaufAktiv && d.sprache==='de' && d.darstellung==='hell' && !!d.anzeigenVerlauf?.length)");
     await check('Stand nach Wechsel einmalig und direkt sichtbar',

@@ -35,6 +35,7 @@ import { apkName, downloadUrl, leseVersion } from './release-app.mjs';
 
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
+const nurAndroid = process.argv.includes('--android');
 const APP_WWW = join(WURZEL, 'app', 'www');
 // Lokale Prüfläufe dürfen vorhandene Store-Pakete nicht überschreiben.
 const DIST = join(WURZEL, 'dist', process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
@@ -101,6 +102,7 @@ function kopiereKern() {
   const kernDateien = readdirSync(kern, { withFileTypes: true }).filter((e) => e.isFile() && /\.(js|css)$/.test(e.name)).map((e) => e.name);
   if (!kernDateien.length) abbrechen('core/ enthält keine Dateien.');
   for (const { ordner, locales } of ziele) {
+    if (nurAndroid && !ordner.startsWith(APP_WWW)) continue;
     if (ordner.startsWith(APP_WWW) && !existsSync(APP_WWW)) continue;
     mkdirSync(ordner, { recursive: true });
     for (const datei of kernDateien) {
@@ -114,7 +116,7 @@ function kopiereKern() {
   if (existsSync(APP_WWW)) {
     ergaenzeAppTexte();
     schreibeAppFassung();
-    schreibeAppVersionDatei();
+    if (!nurAndroid) schreibeAppVersionDatei();
   }
   // Status- und App-Icons der Erweiterung auch für die App
   if (existsSync(APP_WWW)) {
@@ -238,6 +240,10 @@ if (!gemeinsam || gemeinsam !== kurz(APP_VERSION.versionName)) {
   abbrechen('App und Erweiterung brauchen dieselbe Haupt- und Nebenversion.');
 }
 const anzahlKern = kopiereKern();
+if (nurAndroid) {
+  console.log('Android-Webdateien aktualisiert.');
+  process.exit(0);
+}
 const serviceWorker = manifest.background?.service_worker;
 if (!serviceWorker) abbrechen('extension/manifest.json enthält kein background.service_worker.');
 const skripte = hintergrundSkripte(serviceWorker);
@@ -742,12 +748,16 @@ ${anschrift(a.land === 'Deutschland' ? 'Germany' : a.land)}
 
 /* ---------- Ablauf ---------- */
 
-const firefox = firefoxManifest();
-baue(join(DIST, 'firefox'), firefox, { store: false });
-const listeChrome = baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
-const listeFirefox = baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
-const anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'), listeChrome);
-const anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'), listeFirefox);
+// Der isolierte Webseitentest benötigt keine Browser-Pakete.
+let anzahlChrome, anzahlFirefox;
+if (!process.argv.includes('--webseite')) {
+  const firefox = firefoxManifest();
+  baue(join(DIST, 'firefox'), firefox, { store: false });
+  const listeChrome = baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
+  const listeFirefox = baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
+  anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'), listeChrome);
+  anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'), listeFirefox);
+}
 schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
 schreibeAnbieter('PRIVACY.md', 'Email');
 const seite = datenschutzSeite();
@@ -861,8 +871,10 @@ for (const datei of [...SEITEN.map(([d]) => d), 'datenschutz.html', 'impressum.h
 
 console.log(`TagCheck ${manifest.version}`);
 console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);
-console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
-console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
-console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
+if (anzahlChrome != null) {
+  console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
+  console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
+  console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
+}
 console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'website', 'datenschutz.html')} (und backend/public/)`);
 console.log(`  Impressum:               ${join(WURZEL, 'website', 'impressum.html')}`);

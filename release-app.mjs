@@ -19,7 +19,8 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { vorbereiten } from './tools/chat-android.mjs';
+import { constants, mkdtempSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -259,7 +260,9 @@ function hauptprogramm(argumente) {
   const github = argumente.includes('--github');
   const i = argumente.indexOf('--signatur');
   const probe = i >= 0;
-  const bekannt = new Set(['--pruefen', '--github', '--signatur']);
+  const chat = argumente.includes('--android-chat-rc');
+  if (chat && (github || probe)) abbrechen('Chat-Kandidat nur lokal und mit der regulären Signatur.');
+  const bekannt = new Set(['--android-chat-rc', '--pruefen', '--github', '--signatur']);
   const unbekannt = argumente.filter((a, n) => !bekannt.has(a) && !(probe && n === i + 1));
   if (unbekannt.length) abbrechen(`Unbekannte Angabe: ${unbekannt.join(' ')}`);
   if (probe && !argumente[i + 1]) abbrechen('Hinter --signatur fehlt die Datei.');
@@ -281,16 +284,21 @@ function hauptprogramm(argumente) {
     return;
   }
 
-  const kandidat = process.env.TAGCHECK_RC === '1';
+  const kandidat = chat || process.env.TAGCHECK_RC === '1';
   if (kandidat && (github || probe)) abbrechen('Release-Kandidaten nur lokal mit der regulären Signatur bauen.');
   const dist = join(WURZEL, 'dist');
-  const zielOrdner = kandidat ? join(dist, 'rc-' + version.versionName) : dist;
+  const zielOrdner = kandidat ? join(dist, 'rc-' + version.versionName + (chat ? '-android-chat' : '')) : dist;
   if (kandidat && existsSync(zielOrdner)) abbrechen('Release-Kandidat bereits vorhanden. Nichts überschrieben.');
-  const ausgabe = join(ANDROID, 'app', 'build', kandidat ? 'rc' : '', 'outputs');
+  const ausgabe = join(ANDROID, 'app', 'build', chat ? 'rc-chat' : kandidat ? 'rc' : '', 'outputs');
   const start = Date.now();
-  fuehreAus(process.execPath, ['build.mjs'], { cwd: WURZEL }, 'node build.mjs');
+  fuehreAus(process.execPath, chat ? ['build.mjs', '--android'] : ['build.mjs'], { cwd: WURZEL }, 'node build.mjs');
   fuehreAus(process.execPath, [capacitor, 'sync', 'android'], { cwd: APP }, 'Capacitor sync');
   const gradleArgumente = ['assembleRelease', 'bundleRelease', `-PtagcheckSignatur=${signaturDatei}`, '--console=plain'];
+  if (chat) {
+    const ordner = mkdtempSync(join(ANDROID, 'app', 'build', 'chat-'));
+    vorbereiten(ordner);
+    gradleArgumente.push('-PtagcheckChatOrdner=' + ordner, '--offline');
+  }
   const umgebung = { ...process.env, JAVA_HOME: jdk };
   fuehreAus(WINDOWS ? 'cmd.exe' : './gradlew', WINDOWS ? ['/d', '/c', '.\\gradlew.bat', ...gradleArgumente] : gradleArgumente,
     { cwd: ANDROID, env: umgebung }, 'Gradle assembleRelease bundleRelease');
@@ -339,6 +347,10 @@ ${fehler.stderr || fehler.message}`);
   console.log(`Signiertes App Bundle (Google Play): ${bundleZiel} (${(statSync(bundleZiel).size / 1048576).toFixed(1)} MB)`);
   console.log('  Gleicher Schlüssel und gleicher versionCode wie die APK; versionCode muss bei jedem Upload steigen.');
 
+  if (chat) {
+    console.log('Lokaler Android-Kandidat mit Chat-Beta: ' + zielOrdner);
+    return;
+  }
   if (kandidat) {
     for (const datei of ['tagcheck-chrome.zip', 'tagcheck-firefox.zip']) {
       copyFileSync(join(dist, 'rc-build', datei), join(zielOrdner, datei), constants.COPYFILE_EXCL);

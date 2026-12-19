@@ -1,7 +1,8 @@
 # TagCheck 2.0 – Entwicklungsplan
 
-**Aktueller Freigabestand für 2.0.0** siehe M2.8. Die älteren Abschnitte dokumentieren
-den Entwicklungsverlauf. Die Chatprüfung ist ausschließlich in der separaten Test-App aktiv.
+**Aktueller Stand für Android 2.0.0** siehe M2.8a. Die Chat-Beta ist in Test 24
+und einem getrennten lokalen Android-Kandidaten aktiv. Die Entscheidung über die
+Auslieferung steht aus. M2.8 bleibt die Rückfalloption ohne Chat.
 
 ## M2.1 – Chat-Betrugsscan · abgeschlossen
 
@@ -553,17 +554,125 @@ außerhalb dieser Sitzung verwenden.
    und Firefox gemäß Store-Ablauf einreichen. Testzugang und Store-Link erst
    bei tatsächlicher Verfügbarkeit umstellen.
 
+## M2.8a – Android und Teilen · unveröffentlicht
+
+### Befund und Korrektur
+
+Der Projektinhaber bestätigte auf dem Smartphone App 23 / Web 23, vier Originalbilder,
+zwölf Nachrichten, keine unklaren Absender oder unsicheren Texte und „Zahlungsweise
+klären“. Diese Beobachtung korrigiert die frühere Einschätzung zur Erkennung.
+Sie ist keine Freigabe für die neue Version. Die OCR-Regeln bleiben unverändert.
+
+Der native Teilen-Empfänger fügt Betreff und Nachricht zusammen. Die frühere
+Chatfassung verlangte für den direkten Abruf eine alleinstehende URL. Bereits ein
+Begleittext führte zur Chatansicht. Der tatsächliche Intent vom Gerät lag nicht vor.
+Jetzt erhält die Anzeigenprüfung bei einem eindeutigen Anzeigenlink nur den
+validierten HTTPS-Pfad ohne Betreff, Parameter oder Fragment. Mehrere verschiedene
+Ziele bleiben in der lokalen Linkprüfung. Reiner Text startet keine Chatprüfung.
+Eine alleinstehende Nummer erfordert die Bestätigung des Nutzers.
+
+ACTION_SEND übernimmt Text oder ersatzweise einen einzelnen Clip ohne Öffnen von
+Dateien. ACTION_VIEW ist auf Anzeigenpfade beschränkt. Der Start-Intent wird einmal
+verbraucht. Bei laufender App liefert Capacitor das Ereignis an denselben Verteiler.
+Beim ersten Start wartet die Prüfung bis nach der Einführung. Chat und Bildimport
+erfordern die bewusste Auswahl des Chatmenüs. In der Test-App müssen auch von außen
+geteilte Bilder bestätigt werden. Der Release-Kandidat nutzt die Systembildauswahl
+im Chat. „Beta“ steht nur an den drei Chat-Einstiegen in beiden Sprachen.
+
+### Lokale Pakete und Prüfung
+
+- `node build.mjs --android` aktualisiert nur die App. Für die isolierte Test-App
+  den in M2.7a beschriebenen Debug-Ablauf mit dem bisherigen Android-Benutzer verwenden.
+  `dist/tagcheck-test-2.0.0-m28a-debug.apk` hat die Kennung `info.tagcheck.app.test`,
+  Code 24 und dasselbe Zertifikat wie 23. Nur diese Variante enthält die lokale
+  Diagnose. Prüfung mit `tests/android/test-apk.ps1` und dem Webtest `--chatbilder`.
+- `node release-app.mjs --android-chat-rc` verwendet die vorhandenen, per SHA-256
+  geprüften lokalen OCR-Dateien aus `TAGCHECK_OCR` und die reguläre Signatur.
+  Getrennte Gradle-Ausgabe, keine Browser-Pakete, kein Upload, kein Überschreiben.
+  Ein regulärer Build ohne diesen Schalter enthält die Chat-Beta nicht.
+- Die APK und das AAB unter `dist/rc-2.0.0-android-chat/` haben die Paketkennung
+  `info.tagcheck.app`, Version 2.0.0 und Code 14. Der Projektinhaber bestätigte,
+  dass 14 bei Google Play frei ist. Signatur wie 1.7.1, unveränderte Berechtigungen.
+  Alle 520 AAB-Nutzdateien verifiziert. Die JDK-Warnungen entsprechen M2.8.
+  Je 64 Assets einschließlich der Sprachmodelle und der Capacitor-Brücke geprüft.
+  Die acht 64-Bit-Bibliotheken unterstützen die 16-KiB-Ausrichtung.
+- SHA-256 der Chat-APK `3e358d059c4c74c5891be04afafaf41531eab51cc66a57c7977d64cf28b74315`
+- SHA-256 des Chat-AAB `df1466a96adc314ca9ed373b87618fa513792029a141278830988b97732b51f0`
+- Prüfläufe mit `node tests/alle.mjs --ohne-build` und vorhandenen Browserpaketen,
+  `node tests/android/intent.cjs`, `node tests/android/chatbilder.cjs` sowie
+  `node tests/chrome/app.cjs --android-chat-rc` mit `TAGCHECK_TEST_WWW` auf dem
+  entpackten Webordner. Die Brücke, der Versionswechsel und die Bilddaten sind
+  dabei simuliert. Kein Android-Gerät war per ADB erreichbar.
+
+### Freigabe vor dem Play-Upload
+
+1. Test 24 über 23 installieren. Daten, App 24 / Web 24, Teilen bei Kaltstart
+   und laufender App sowie die vier Originalbilder samt Zahlungsergebnis prüfen.
+   Auch „Zur Anzeige“, manuelle Eingabe, Bildauswahl, Abbruch und lokale
+   Linkprüfung kontrollieren. Die reguläre APK separat als Update von 1.7.1
+   auf einem passenden Gerät prüfen. Kein automatischer Installationsversuch.
+2. Chat-Beta und ausgewähltes AAB müssen ausdrücklich freigegeben werden.
+   Ohne Chatfreigabe gilt das unveränderte Paket unter `dist/rc-2.0.0/`.
+   Es bietet bei einem eingebetteten Link noch die Bestätigung vor dem Abruf an.
+   Beide Varianten haben Code 14. Nur die gewählte Variante hochladen.
+3. **Blocker für beide Varianten** – der öffentliche Health-Endpunkt meldet am
+   19.12.2026 noch 1.11.0. Die produktive Tabelle wurde nicht geprüft.
+   Erst nach getrennter Datenbankfreigabe sichern, `backend/migrations/1.12.0-ideen.sql`
+   ausführen und die Indizes wie unter M2.8 prüfen. Backend 1.12.0 und die
+   Feedback-Funktion müssen vor der Auslieferung bereitstehen.
+4. Bei Chatfreigabe vor Auslieferung die derzeitige Aussage „Chatprüfung ist
+   deaktiviert“ in den Datenschutztexten DE/EN ersetzen. Die lokale Bildauswahl,
+   Verarbeitung und Löschung sowie die freiwillige Ergebnisweitergabe erläutern.
+   Keine Bild- oder Chatübertragung durch den Scan. Store-Angaben abgleichen.
+   Die Homepage und die Browser-Erweiterungen bleiben in dieser Phase unverändert.
+5. Veröffentlichungen weiterhin nur gemäß M2.8 nach Einzelfreigabe. Die freigegebene
+   APK muss zum AAB passen. Der gewöhnliche Release-Befehl baut die Fassung ohne Chat.
+   Den ausgewählten Paketstand vor jeder Weitergabe anhand der Prüfsummen abgleichen.
+   Kein automatischer Upload. Die Browser-Stores folgen separat.
+
+### Datenschutztexte bei Freigabe der Android-Beta
+
+Die folgenden Absätze sind für die Datenschutzseiten vorbereitet. Nur für die
+gewählte Variante übernehmen. Vor dem Rollout die App-Angaben in der Play Console
+und die veröffentlichten Texte auf Übereinstimmung prüfen.
+
+**Deutsch**
+
+Die Linkprüfung untersucht Adressen lokal, ohne sie zu öffnen. Teilst du eine
+eindeutig erkennbare Anzeige mit TagCheck, ruft die App die Anzeige bei Kleinanzeigen
+ab. Dabei übernimmt sie weder den Begleittext noch die Trackingparameter des Links.
+
+In der Chatprüfung verarbeitet TagCheck eingegebene Texte und ausgewählte Screenshots
+auf deinem Gerät. Die App sendet diese Inhalte nicht an einen Server und legt keinen
+Chatverlauf an. Beim Verlassen der Chatprüfung verwirft sie die Vorschau. Die
+Originalbilder bleiben an ihrem bisherigen Speicherort. Wenn du das Ergebnis teilst,
+bestimmst du das Ziel. Die Kurzfassung enthält keine Originalnachrichten oder Bilder.
+
+**English**
+
+The link checker examines addresses locally without opening them. If you share
+a clearly identifiable listing with TagCheck, the app requests the listing from
+Kleinanzeigen without including the surrounding text or tracking parameters.
+
+The chat checker processes pasted messages and selected screenshots on your device.
+TagCheck does not send this content to a server or keep a chat history. Leaving
+the chat checker clears the preview. Your original images stay where you saved
+them. If you share the result, you choose the destination. The summary contains
+no original messages or images.
+
 ### Google-Play-Versionshinweise
+
+Für beide Varianten verwendbar. Die Chat-Beta wird vor der Entscheidung nicht beworben.
 
 ```text
 <de-DE>
-TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Teile das Prüfergebnis oder speichere auf Wunsch bis zu 50 Anzeigen für 30 Tage auf deinem Gerät.
+TagCheck 2.0 hat ein neues Logo und ein vollständig überarbeitetes Design. Teile dein Prüfergebnis oder merke dir auf Wunsch bis zu 50 Anzeigen für 30 Tage auf deinem Gerät.
 Bewerte die Einschätzung direkt unter dem Score und schicke uns Vorschläge über „Feedback & Ideen“.
 TagCheck erkennt mehr Schreibweisen für PayPal-Zahlungen ohne Käuferschutz. Wir haben die englischen Texte verbessert und Fehler behoben.
 </de-DE>
 
 <en-US>
-TagCheck has a new logo and a redesigned interface. Share your results or choose to keep up to 50 listings on your device for 30 days.
+TagCheck 2.0 has a new logo and a redesigned interface. Share your results or choose to keep up to 50 listings on your device for 30 days.
 Rate the assessment below the score and send suggestions through “Feedback & ideas”.
 TagCheck recognises more ways of asking for PayPal payments without buyer protection. We also improved the English translations and fixed bugs.
 </en-US>

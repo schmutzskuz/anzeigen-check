@@ -34,11 +34,29 @@ public class TagCheckPlugin extends Plugin {
         wartenderText = textAus(getActivity().getIntent());
     }
 
-    /** Text (und ggf. Betreff) eines ACTION_SEND-Intents, sonst null. */
+    /** Eingehende Links einmal übernehmen. Die strikte Zielprüfung erfolgt in der Webansicht. */
     private static String textAus(Intent intent) {
-        if (intent == null || !Intent.ACTION_SEND.equals(intent.getAction())) return null;
+        if (intent == null) return null;
+        if (Intent.ACTION_VIEW.equals(intent.getAction())) {
+            Uri ziel = intent.getData();
+            if (ziel == null || !("https".equalsIgnoreCase(ziel.getScheme()) || "http".equalsIgnoreCase(ziel.getScheme()))) return null;
+            intent.setData(null);
+            return ziel.toString();
+        }
+        if (!Intent.ACTION_SEND.equals(intent.getAction()) ||
+            (intent.getType() != null && !intent.getType().startsWith("text/"))) return null;
         CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         String betreff = intent.getStringExtra(Intent.EXTRA_SUBJECT);
+        // Manche Apps befüllen nur ClipData. Keine Content-URIs öffnen oder auflösen.
+        if (text == null || text.length() == 0) {
+            android.content.ClipData clip = intent.getClipData();
+            if (clip != null && clip.getItemCount() == 1) {
+                android.content.ClipData.Item eintrag = clip.getItemAt(0);
+                text = eintrag.getText();
+                if (text == null && eintrag.getUri() != null) text = eintrag.getUri().toString();
+            }
+        }
+        intent.setClipData(null);
         String ergebnis = ((betreff != null ? betreff + "\n" : "") + (text != null ? text : "")).trim();
         // Vollständige Nachricht einmal übergeben, nicht bei einer Neuerstellung erneut einlesen.
         intent.removeExtra(Intent.EXTRA_TEXT);
