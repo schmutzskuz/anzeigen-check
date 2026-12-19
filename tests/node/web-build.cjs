@@ -43,7 +43,22 @@ function pruefe(ok, name) {
   n++;
 }
 
-build();
+// Nur in der Kopie: Auch gültig benannte lokale Skripte und Altlasten dürfen nicht ins ZIP.
+schreiben('extension/src/lokal.js', '/* Test */');
+const dist = ziel(process.env.TAGCHECK_RC === '1' ? 'dist/rc-build' : 'dist');
+for (const browser of ['chrome', 'firefox']) {
+  fs.mkdirSync(path.join(dist, 'store', browser), { recursive: true });
+  fs.writeFileSync(path.join(dist, 'store', browser, 'veraltet.js'), '/* Test */');
+}
+execFileSync(process.execPath, ['build.mjs'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
+for (const browser of ['chrome', 'firefox']) {
+  const zip = fs.readFileSync(path.join(dist, 'tagcheck-' + browser + '.zip')).toString('latin1');
+  pruefe(!/lokal\.js|veraltet\.js|icons\/\w+\.svg/.test(zip), browser + ': keine lokalen Dateien');
+  for (const datei of ['src/background.js', 'core/ideen.js', 'core/teilen.js', 'popup/popup.css',
+    'options/options.js', 'icons/icon-128.png', '_locales/de/messages.json', '_locales/en/messages.json']) {
+    pruefe(zip.includes(datei), browser + ': ' + datei);
+  }
+}
 for (const sprache of ['', 'en/']) {
   const seite = lesen('website/' + sprache + 'index.html');
   const sichtbar = seite.replace(/<template data-tester>[\s\S]*?<\/template>/g, '');

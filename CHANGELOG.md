@@ -27,6 +27,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.0 – unveröffentlicht
 
+- Die Browser-ZIPs enthalten nur die benötigten Laufzeitdateien. Lokale Zusatzdateien und SVG-Vorlagen bleiben draußen.
 - Neues Design, Logo, Ergebnis kopieren und Feedback im Erweiterungsmenü
   vorbereitet. Die Store-Fassung bleibt bis zur eigenen Freigabe zurückgestellt.
 

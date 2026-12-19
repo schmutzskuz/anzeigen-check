@@ -273,20 +273,48 @@ const STORE_AUSGABE = `/** Store-Fassung (erzeugt von build.mjs): Server-Adresse
 })();
 `;
 
+/** Nur Laufzeitdateien zulassen, auch wenn im Arbeitsbaum lokale Dateien liegen. */
+function storeDateien() {
+  const pfade = new Set([
+    'manifest.json', '_locales/de/messages.json', '_locales/en/messages.json',
+    ...skripte, ...manifest.content_scripts.flatMap(e => [...e.js, ...e.css]),
+    ...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon),
+  ]);
+  for (const farbe of ['gruen', 'gelb', 'rot', 'neutral']) {
+    for (const groesse of [16, 32, 48, 128]) pfade.add(`icons/${farbe}-${groesse}.png`);
+  }
+  for (const seite of [manifest.action.default_popup, manifest.options_ui.page]) {
+    pfade.add(seite);
+    const html = readFileSync(join(QUELLE, seite), 'utf8');
+    for (const [, ziel] of html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)) {
+      pfade.add(posix.join(posix.dirname(seite), ziel));
+    }
+  }
+  for (const pfad of pfade) {
+    if (!/^[\w/-]+\.(?:js|css|html|json|png)$/.test(pfad) || pfad.startsWith('/') || AUSGESCHLOSSEN.test(pfad)) {
+      abbrechen('Unzulässige Store-Datei: ' + pfad);
+    }
+  }
+  return [...pfade].map(pfad => pfad.split('/').join(sep));
+}
+
 /** Kopiert extension/ nach ziel, schreibt das Manifest und meldet veraltete Dateien. */
 function baue(ziel, zielManifest, { store }) {
   mkdirSync(ziel, { recursive: true });
-  cpSync(QUELLE, ziel, { recursive: true, force: true, filter: (pfad) => !AUSGESCHLOSSEN.test(pfad) });
+  const quellDateien = new Set(store ? storeDateien() : dateien(QUELLE).filter(datei => !AUSGESCHLOSSEN.test(datei)));
+  for (const datei of quellDateien) {
+    if (datei === 'manifest.json' || (store && datei === join('src', 'ausgabe.js'))) continue;
+    cpSync(join(QUELLE, datei), join(ziel, datei));
+  }
   writeFileSync(join(ziel, 'manifest.json'), `${JSON.stringify(zielManifest, null, 2)}\n`);
   if (store) writeFileSync(join(ziel, 'src', 'ausgabe.js'), STORE_AUSGABE);
-  // Es wird nichts gelöscht: Dateien, die es in extension/ nicht mehr gibt, nur melden
-  const quellDateien = new Set(dateien(QUELLE).filter(datei => !AUSGESCHLOSSEN.test(datei)));
+  // Kein Löschen im Ausgabeordner. Die ZIP-Datei enthält nur die gewählte Liste.
   const veraltet = dateien(ziel).filter((datei) => !quellDateien.has(datei));
   if (veraltet.length) {
-    console.warn(`Hinweis: In ${relative(WURZEL, ziel)} liegen Dateien, die es in extension/ nicht mehr gibt:\n  ${veraltet.join('\n  ')}`);
+    console.warn(`Hinweis: In ${relative(WURZEL, ziel)} liegen weitere Dateien außerhalb des Builds:\n  ${veraltet.join('\n  ')}`);
     console.warn('Für einen sauberen Stand den Ordner löschen und neu bauen. In die ZIP-Datei kommen sie nicht.');
   }
-  return dateien(ziel).filter((datei) => quellDateien.has(datei));
+  return [...quellDateien];
 }
 
 /* ---------- ZIP (ohne Abhängigkeiten) ---------- */
