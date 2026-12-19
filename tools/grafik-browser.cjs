@@ -2,10 +2,10 @@
 const { spawn } = require('node:child_process');
 const HILFE = require('../tests/hilfe.cjs');
 
-module.exports = async function zeichne(aufgabe) {
+module.exports = async function zeichne(aufgabe, lokal = false) {
   const chrome = spawn(HILFE.chrome(), [
     '--headless=new', '--disable-gpu', '--no-first-run', '--disable-background-networking',
-    '--disable-component-update', '--host-resolver-rules=MAP * ~NOTFOUND',
+    '--disable-component-update', '--host-resolver-rules=MAP * ~NOTFOUND' + (lokal ? ', EXCLUDE 127.0.0.1' : ''),
     '--user-data-dir=' + HILFE.tempOrdner('grafik'), '--remote-debugging-pipe', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
   const offen = new Map();

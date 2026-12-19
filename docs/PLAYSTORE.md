@@ -1,6 +1,11 @@
 # TagCheck im Google Play Store
 
-Alles zum Reinkopieren für die Play Console plus eine Schritt-für-Schritt-Anleitung. Die App ist dort
+**Android 2.0.0 mit Chat-Beta** – [Texte, Datenschutz und Freigabe](GOOGLE-PLAY-2.0.md).
+`node tools/google-play-2.cjs` erzeugt das Paket mit `UPLOAD.md` und allen
+Dateipfaden in `dist/google-play-2.0.0/`. Der ältere Grafikgenerator und die
+Beispieltexte unten gelten für den früheren Stand.
+
+Die App ist dort
 bereits als **„TagCheck – Betrugswarnung“** (Paketname `info.tagcheck.app`) angelegt, der geschlossene
 Test „Alpha“ mit Tester-Liste ist eingerichtet.
 

@@ -10,8 +10,9 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 - Android übernimmt eindeutige Anzeigenlinks auch mit Betreff und Begleittext direkt.
   Geteilte Inhalte starten die Chatprüfung nur nach bewusster Auswahl.
-- Test-App 24 und der separate Android-Kandidat enthalten die lokale Chat-Beta.
-  Bis zur Freigabe bleiben die reguläre Fassung und die Erweiterung ohne Chatprüfung.
+- Der für Google Play ausgewählte Android-Kandidat enthält die lokale Chat-Beta.
+  Store-Grafiken, Texte und Datenschutz für diesen Stand vorbereitet.
+  Die Erweiterung und der Standardbuild bleiben ohne Chatprüfung.
 - Gemeinsame Haupt- und Nebenversion, neuer Markenauftritt und zweisprachige Produktpräsentation.
   Die Startseite leitet das Ankündigungsfenster aus dem späteren Veröffentlichungsdatum ab.
 - Eigene Schnittstelle für allgemeine Nachrichten, geschützter Lesezugriff und automatische Löschung.

@@ -662,7 +662,15 @@ no original messages or images.
 
 ### Google-Play-Versionshinweise
 
-Für beide Varianten verwendbar. Die Chat-Beta wird vor der Entscheidung nicht beworben.
+**Stand 19.12.2026 nach dem Gerätetest.** Der Projektinhaber bestätigt
+Anzeigenprüfung, Android-Teilen, Chat, Screenshot-Erkennung, Zahlungshinweis,
+Kennzeichnung und Design. Für Google Play ist der signierte Chat-Kandidat
+mit Code 14 ausgewählt. [Store-Texte und Freigabe](GOOGLE-PLAY-2.0.md)
+sowie `dist/google-play-2.0.0/versionshinweise.txt` verwenden. Die Datenschutzseiten
+sind lokal angepasst. Der produktive Stand und die Migration stehen noch aus.
+Browser-Erweiterungen folgen separat.
+
+Die folgenden Hinweise bleiben ausschließlich als Rückfall für die Variante ohne Chat erhalten.
 
 ```text
 <de-DE>

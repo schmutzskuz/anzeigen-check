@@ -190,10 +190,21 @@ the server accepts up to five messages per IP address per UTC day. A hash derive
 day, slot and a secret value is removed during the next daily cleanup after the day ends.
 The usual request limit described under “IP address” also applies.
 
-## Link checks, sharing and history
+## Link checks, chat checks, sharing and history
 
-The Android app checks links locally without opening them. Chat checks are disabled.
-You choose where to share or copy the summary. It contains no chat text, images or listing IDs.
+The link checker examines addresses locally without opening them. If you share
+a clearly identifiable listing with TagCheck, the app requests the listing from
+Kleinanzeigen without including the surrounding text or tracking parameters.
+
+The Android app processes chat messages and screenshots locally on your device.
+For text recognition (beta), you select images or share them with TagCheck.
+The chat checker (beta) does not send this content to a server or keep a chat
+history. Leaving the chat checker clears the preview. Your original images
+stay where you saved them.
+
+You choose where to share or copy the summary. It contains no chat text,
+images or listing IDs.
+
 If you enable history in the Android app, up to 50 checks with listing ID, short title, time,
 score, risk level and brief reasons stay on your device for up to 30 days.
 If the app is closed, it removes expired entries the next time it starts.
