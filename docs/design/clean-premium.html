@@ -177,8 +177,55 @@
 .auswertung nav { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-bottom: 20px; }
 .anleitung { margin-top: 26px; }
 .anleitung .zwei { margin-top: 12px; }
-#installieren .testlink { display: inline-block; margin: 4px 18px 6px 0; }
-#installieren .versionen { margin-top: 8px; }
+html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+#installieren { scroll-margin-top: 24px; }
+.angebot .versionen { margin-top: 14px; font-size: 13px; line-height: 1.6; }
+.angebot .versionen a { white-space: nowrap; }
+.angebot .versionen + small { margin-top: 0; }
+#faq .anleitung { margin-top: 0; border-top: 0; }
+#faq .anleitung summary { min-height: 0; padding-block: 0; }
+#faq .anleitung .testlink { margin-bottom: 0; }
+#faq .anleitung p { font-size: 15px; }
+#faq .anleitung .zwei { gap: 24px; }
+@media (max-width: 560px) {
+  .angebot .versionen { font-size: 12px; }
+}
+button.nach-oben {
+  right: max(12px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; padding: 0; cursor: pointer;
+  animation: none; opacity: 1; visibility: visible;
+  border: 1px solid #ffffffab; box-shadow: 0 2px 8px #19293a1f;
+}
+button.nach-oben:disabled { visibility: hidden; opacity: 0; pointer-events: none; }
+button.nach-oben svg { width: 20px; height: 20px; }
+button.nach-oben:hover { background: #30455d; }
+button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  button.nach-oben { transition: opacity .22s, background-color .18s, visibility .22s; }
+  button.nach-oben:enabled { transition-delay: 0s; }
+}
+/* Wo der Seitenrand zu schmal ist, bleiben die rechten Bedienflächen erreichbar. */
+@media (max-width: 1250px) {
+  body { --frei: max(0px, 60px - var(--rand) + env(safe-area-inset-right)); }
+  main summary, .auswertung nav, .schrittwahl, .wiedergabe, .fuss nav,
+  #faq details p, #neu details p, .tester-form, .freigeschaltet { margin-right: var(--frei); }
+  .tester-rechts { min-width: 0; }
+}
+@media (max-width: 900px) {
+  #datenschutz .nachsatz { padding-right: var(--frei); }
+  .plattform, .auswahl { margin-right: var(--frei); }
+  .themen { padding-right: var(--frei); }
+}
+@media (max-width: 560px) {
+  button.nach-oben { width: 40px; height: 40px; right: max(10px, env(safe-area-inset-right)); }
+  body { --frei: max(0px, 54px - var(--rand) + env(safe-area-inset-right)); }
+  .plattform { width: calc(100% - var(--frei)); }
+  .themen { padding-right: 0; }
+  .auswahl { width: calc(100% - var(--frei)); }
+}
+@media (max-width: 1200px) {
+  .fuss { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+}
 #pruefungen { border-bottom: 0; }
 #link { padding-top: 0; }
 .chat { padding: 0; background: transparent; }
@@ -404,11 +451,12 @@
       <div class="angebot">
         <h1>Wie seriös ist<br>diese Anzeige?</h1>
         <p>TagCheck hilft dir, Betrugsmerkmale auf Kleinanzeigen zu erkennen. Öffne eine Anzeige im Browser oder teile sie mit der Android-App.</p>
-        <div class="start">
+        <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
         <a class="knopf hell" href="#tester">Android-App</a>
       </div>
+        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> Beta<!-- /beta:wort --></span> · <a href="../../website/neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
         <small>Kostenlos · Ohne Konto · Kein Tracking　<a href="#so-gehts">So funktioniert’s</a></small>
       </div>
       <figure class="vorschau">
@@ -613,40 +661,6 @@
         </details>
       </div>
     </section>
-    <section id="installieren" class="abschnitt">
-      <h2>TagCheck installieren</h2>
-      <p class="einleitung-klein">Am Computer als Browser-Erweiterung, unterwegs als Android-App.</p>
-      <div class="knoepfe">
-        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Für Chrome &amp; Edge</a>
-        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
-        <a class="knopf hell" href="#tester">Android-App</a>
-      </div>
-      <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a></p>
-      <p class="testlink"><a href="#tester">Android-App im Play Store testen</a></p>
-      <p class="versionen">Erweiterung 1.6.1 · App 1.7.1 · <a href="#neu">Was ist neu?</a></p>
-      <details class="anleitung">
-        <summary>Installation Schritt für Schritt</summary>
-        <div class="zwei">
-        <div class="karte gross">
-          <h3 class="mit-symbol">Browser-Erweiterung</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Store öffnen</b><span>Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Anzeige öffnen</b><span>Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li>
-          </ol>
-        </div>
-        <div class="karte gross">
-          <h3 class="mit-symbol">Android-App</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span>Während des Tests über den Play-Store-Test weiter unten, danach direkt im Play Store.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Anzeige teilen</b><span>In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>TagCheck wählen</b><span>In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li>
-          </ol>
-        </div>
-      </div>
-      <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="../../website/app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
-      </details>
-    </section>
     <section id="pruefungen" class="abschnitt">
       <div><h2>Was TagCheck prüft</h2>
       <p class="einleitung-klein">Die Regeln stammen aus echten Betrugsfällen und decken fünf Bereiche ab.</p>
@@ -733,6 +747,31 @@
     <section id="faq" class="abschnitt schmal">
       <span id="fragen" class="anker"></span>
       <h2>Häufige Fragen</h2>
+      <details class="anleitung">
+        <summary>Installation Schritt für Schritt</summary>
+        <p class="einleitung-klein">Am Computer als Browser-Erweiterung, unterwegs als Android-App.</p>
+        <div class="zwei">
+        <div class="karte gross">
+          <h3 class="mit-symbol">Browser-Erweiterung</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Store öffnen</b><span>Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>Anzeige öffnen</b><span>Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li>
+          </ol>
+        </div>
+        <div class="karte gross">
+          <h3 class="mit-symbol">Android-App</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>App installieren</b><span>Während des Tests über den Play-Store-Test weiter oben, danach direkt im Play Store.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Anzeige teilen</b><span>In der Kleinanzeigen-App eine Anzeige öffnen und auf „Teilen“ tippen.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>TagCheck wählen</b><span>In der Liste „TagCheck“ antippen – die Prüfung startet sofort. Links aus dem Chat gehen genauso.</span></div></li>
+          </ol>
+        </div>
+      </div>
+        <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a> · <a href="#tester">Android-App im Play Store testen</a></p>
+        <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="../../website/app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
+        <p><a href="#neu">Aktuelle Änderungen im Überblick</a></p>
+      </details>
       <details>
         <summary>Kostet das was?</summary>
         <p>Nein. TagCheck ist kostenlos, ohne Werbung und ohne Abo. Wer mag, kann das Projekt mit einem <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer">Kaffee unterstützen</a>.</p>
@@ -768,7 +807,7 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">Was ist neu?<small>Erweiterung 1.6.1 · App 1.7.1</small></span></summary>
+        <summary><span class="neu-titel">Was ist neu?<small></small></span></summary>
         <ul>
           <li>Die Suche unterscheidet die Modelle ROG Ally, Ally X, Xbox Ally und Xbox Ally X auch bei unterschiedlichen Schreibweisen besser.</li>
           <li>Bei diesen Modellen berücksichtigt der Preisvergleich Prozessor und Zubehör genauer. Ist die Größe der internen SSD bekannt, zählen nur Angebote mit derselben bestätigten Größe. Speicherkarten zählen dabei nicht mit.</li>
@@ -792,7 +831,34 @@
       <a href="#oben">Nach oben ↑</a>
     </nav>
   </footer>
+  <button class="nach-oben" type="button" aria-label="Nach oben" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
   <script>
+// Die lokale Vorschau nutzt für beide Anzeigen dieselbe Versionszeile mit den Markierungen aus build.mjs.
+(() => {
+  document.querySelector('.neu-titel small').textContent = document.querySelector('.versionen span').textContent;
+  // Nach dem Sprung darf das ausgeklappte Menü die oberen Downloads nicht überdecken.
+  const menue = document.querySelector('.menue-klapp');
+  menue.addEventListener('click', ereignis => {
+    if (ereignis.target.closest('a[href^="#"]')) menue.open = false;
+  });
+  const oben = document.querySelector('button.nach-oben');
+  const bewegung = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function sichtbarkeit() {
+    const aus = window.scrollY < 480;
+    if (oben.disabled !== aus) oben.disabled = aus;
+  }
+
+  window.addEventListener('scroll', sichtbarkeit, { passive: true });
+  oben.addEventListener('click', () => {
+    document.querySelector('.marke').focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: bewegung.matches ? 'instant' : 'smooth' });
+  });
+  sichtbarkeit();
+})();
+
 // Nur die lokale Vorschau steuern. Eine manuelle Pause übersteht Tab- und Sichtbarkeitswechsel.
 (() => {
   const film = document.querySelector('.vorschau');

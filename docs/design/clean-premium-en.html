@@ -177,8 +177,55 @@
 .auswertung nav { display: flex; flex-wrap: wrap; gap: 10px 24px; padding-bottom: 20px; }
 .anleitung { margin-top: 26px; }
 .anleitung .zwei { margin-top: 12px; }
-#installieren .testlink { display: inline-block; margin: 4px 18px 6px 0; }
-#installieren .versionen { margin-top: 8px; }
+html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+#installieren { scroll-margin-top: 24px; }
+.angebot .versionen { margin-top: 14px; font-size: 13px; line-height: 1.6; }
+.angebot .versionen a { white-space: nowrap; }
+.angebot .versionen + small { margin-top: 0; }
+#faq .anleitung { margin-top: 0; border-top: 0; }
+#faq .anleitung summary { min-height: 0; padding-block: 0; }
+#faq .anleitung .testlink { margin-bottom: 0; }
+#faq .anleitung p { font-size: 15px; }
+#faq .anleitung .zwei { gap: 24px; }
+@media (max-width: 560px) {
+  .angebot .versionen { font-size: 12px; }
+}
+button.nach-oben {
+  right: max(12px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
+  width: 44px; height: 44px; padding: 0; cursor: pointer;
+  animation: none; opacity: 1; visibility: visible;
+  border: 1px solid #ffffffab; box-shadow: 0 2px 8px #19293a1f;
+}
+button.nach-oben:disabled { visibility: hidden; opacity: 0; pointer-events: none; }
+button.nach-oben svg { width: 20px; height: 20px; }
+button.nach-oben:hover { background: #30455d; }
+button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  button.nach-oben { transition: opacity .22s, background-color .18s, visibility .22s; }
+  button.nach-oben:enabled { transition-delay: 0s; }
+}
+/* Wo der Seitenrand zu schmal ist, bleiben die rechten Bedienflächen erreichbar. */
+@media (max-width: 1250px) {
+  body { --frei: max(0px, 60px - var(--rand) + env(safe-area-inset-right)); }
+  main summary, .auswertung nav, .schrittwahl, .wiedergabe, .fuss nav,
+  #faq details p, #neu details p, .tester-form, .freigeschaltet { margin-right: var(--frei); }
+  .tester-rechts { min-width: 0; }
+}
+@media (max-width: 900px) {
+  #datenschutz .nachsatz { padding-right: var(--frei); }
+  .plattform, .auswahl { margin-right: var(--frei); }
+  .themen { padding-right: var(--frei); }
+}
+@media (max-width: 560px) {
+  button.nach-oben { width: 40px; height: 40px; right: max(10px, env(safe-area-inset-right)); }
+  body { --frei: max(0px, 54px - var(--rand) + env(safe-area-inset-right)); }
+  .plattform { width: calc(100% - var(--frei)); }
+  .themen { padding-right: 0; }
+  .auswahl { width: calc(100% - var(--frei)); }
+}
+@media (max-width: 1200px) {
+  .fuss { padding-bottom: calc(74px + env(safe-area-inset-bottom)); }
+}
 #pruefungen { border-bottom: 0; }
 #link { padding-top: 0; }
 .chat { padding: 0; background: transparent; }
@@ -404,11 +451,12 @@
       <div class="angebot">
         <h1>Can I trust<br>this listing?</h1>
         <p>TagCheck checks listings on Kleinanzeigen and explains potential signs of fraud. Open a listing in your browser or share it with TagCheck on Android.</p>
-        <div class="start">
+        <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">For Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
         <a class="knopf hell" href="#tester">Android app</a>
       </div>
+        <div class="versionen"><span>Extension <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->1.7.1<!-- /version:app --><!-- beta:wort --> Beta<!-- /beta:wort --></span> · <a href="../../website/en/neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
         <small>Free · No account · No tracking　<a href="#so-gehts">How it works</a></small>
       </div>
       <figure class="vorschau">
@@ -613,40 +661,6 @@
         </details>
       </div>
     </section>
-    <section id="installieren" class="abschnitt">
-      <h2>Install TagCheck</h2>
-      <p class="einleitung-klein">As a browser extension on your computer, as an Android app on the go.</p>
-      <div class="knoepfe">
-        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">For Chrome &amp; Edge</a>
-        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
-        <a class="knopf hell" href="#tester">Android app</a>
-      </div>
-      <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Extension for Firefox on Android</a></p>
-      <p class="testlink"><a href="#tester">Test the Android app on Google Play</a></p>
-      <p class="versionen">Extension 1.6.1 · App 1.7.1 · <a href="#neu">What’s new?</a></p>
-      <details class="anleitung">
-        <summary>Step-by-step installation</summary>
-        <div class="zwei">
-        <div class="karte gross">
-          <h3 class="mit-symbol">Browser extension</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Open the store</b><span>Click “For Chrome &amp; Edge” or “For Firefox” above.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Add it</b><span>Click “Add to Chrome” or “Add to Firefox” in the store. No account, nothing to set up.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Open a listing</b><span>Open any listing on kleinanzeigen.de – the result appears in the top right corner.</span></div></li>
-          </ol>
-        </div>
-        <div class="karte gross">
-          <h3 class="mit-symbol">Android app</h3>
-          <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Install the app</b><span>During the test via the Play Store test below, afterwards straight from Google Play.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Share a listing</b><span>Open a listing in the Kleinanzeigen app and tap “Share”.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Pick TagCheck</b><span>Tap “TagCheck” in the list – the check starts right away. Links from the chat work the same way.</span></div></li>
-          </ol>
-        </div>
-      </div>
-      <p class="randnotiz">Chrome shows a warning during installation? That is normal for new extensions – more in the <a href="#frage-chrome">FAQ</a>. Detailed guide for the app: <a href="../../website/en/app.html" target="_blank" rel="noopener noreferrer">Android app step by step</a>.</p>
-      </details>
-    </section>
     <section id="pruefungen" class="abschnitt">
       <div><h2>What TagCheck checks</h2>
       <p class="einleitung-klein">The rules are based on real scam cases and cover five areas.</p>
@@ -733,6 +747,31 @@
     <section id="faq" class="abschnitt schmal">
       <span id="fragen" class="anker"></span>
       <h2>Frequently asked questions</h2>
+      <details class="anleitung">
+        <summary>Step-by-step installation</summary>
+        <p class="einleitung-klein">As a browser extension on your computer, as an Android app on the go.</p>
+        <div class="zwei">
+        <div class="karte gross">
+          <h3 class="mit-symbol">Browser extension</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Open the store</b><span>Click “For Chrome &amp; Edge” or “For Firefox” above.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Add it</b><span>Click “Add to Chrome” or “Add to Firefox” in the store. No account, nothing to set up.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>Open a listing</b><span>Open any listing on kleinanzeigen.de – the result appears in the top right corner.</span></div></li>
+          </ol>
+        </div>
+        <div class="karte gross">
+          <h3 class="mit-symbol">Android app</h3>
+          <ol class="nummern">
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Install the app</b><span>During the test via the Play Store test above, afterwards straight from Google Play.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Share a listing</b><span>Open a listing in the Kleinanzeigen app and tap “Share”.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>Pick TagCheck</b><span>Tap “TagCheck” in the list – the check starts right away. Links from the chat work the same way.</span></div></li>
+          </ol>
+        </div>
+      </div>
+        <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Extension for Firefox on Android</a> · <a href="#tester">Test the Android app on Google Play</a></p>
+        <p class="randnotiz">Chrome shows a warning during installation? That is normal for new extensions – more in the <a href="#frage-chrome">FAQ</a>. Detailed guide for the app: <a href="../../website/en/app.html" target="_blank" rel="noopener noreferrer">Android app step by step</a>.</p>
+        <p><a href="#neu">Latest changes at a glance</a></p>
+      </details>
       <details>
         <summary>Does it cost anything?</summary>
         <p>No. TagCheck is free, without ads and without a subscription. If you like, you can <a href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer">support the project with a coffee</a>.</p>
@@ -768,7 +807,7 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">What’s new?<small>Extension 1.6.1 · App 1.7.1</small></span></summary>
+        <summary><span class="neu-titel">What’s new?<small></small></span></summary>
         <ul>
           <li>Search now distinguishes the ROG Ally, Ally X, Xbox Ally and Xbox Ally X more reliably, even when sellers spell the names differently.</li>
           <li>For these models, price comparisons take better account of the processor and accessories. When the internal SSD capacity is known, only listings with the same confirmed capacity count. Memory cards are excluded.</li>
@@ -792,7 +831,34 @@
       <a href="#oben">Back to top ↑</a>
     </nav>
   </footer>
+  <button class="nach-oben" type="button" aria-label="Back to top" disabled>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
   <script>
+// Die lokale Vorschau nutzt für beide Anzeigen dieselbe Versionszeile mit den Markierungen aus build.mjs.
+(() => {
+  document.querySelector('.neu-titel small').textContent = document.querySelector('.versionen span').textContent;
+  // Nach dem Sprung darf das ausgeklappte Menü die oberen Downloads nicht überdecken.
+  const menue = document.querySelector('.menue-klapp');
+  menue.addEventListener('click', ereignis => {
+    if (ereignis.target.closest('a[href^="#"]')) menue.open = false;
+  });
+  const oben = document.querySelector('button.nach-oben');
+  const bewegung = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function sichtbarkeit() {
+    const aus = window.scrollY < 480;
+    if (oben.disabled !== aus) oben.disabled = aus;
+  }
+
+  window.addEventListener('scroll', sichtbarkeit, { passive: true });
+  oben.addEventListener('click', () => {
+    document.querySelector('.marke').focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: bewegung.matches ? 'instant' : 'smooth' });
+  });
+  sichtbarkeit();
+})();
+
 // Nur die lokale Vorschau steuern. Eine manuelle Pause übersteht Tab- und Sichtbarkeitswechsel.
 (() => {
   const film = document.querySelector('.vorschau');
