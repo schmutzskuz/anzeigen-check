@@ -1,4 +1,49 @@
 {
+  "ocrBanner": {
+    "message": "Kleinanzeigen · Secure payment"
+  },
+  "ocrBewertung": {
+    "message": "Kleinanzeigen · Rating saved"
+  },
+  "ocrZahlung": {
+    "message": "Kleinanzeigen · Payment request"
+  },
+  "ocrAblehnung": {
+    "message": "Kleinanzeigen · Request declined"
+  },
+  "ocrAdresse": {
+    "message": "Please check the web address."
+  },
+  "ocrGelesen": {
+    "message": "Detected domain, please verify"
+  },
+  "ocrVerdaechtig": {
+    "message": "Suspicious link detected"
+  },
+  "ocrFremd": {
+    "message": "Unknown external domain"
+  },
+  "ocrKurz": {
+    "message": "Link destination unknown"
+  },
+  "ocrKleinanzeigen": {
+    "message": "Kleinanzeigen domain"
+  },
+  "ocrPaypal": {
+    "message": "PayPal domain"
+  },
+  "ocrPaket": {
+    "message": "Parcel service domain"
+  },
+  "ocrZeile": {
+    "message": "Line"
+  },
+  "ocrVergleich": {
+    "message": "Tap the message and compare the address with the original image."
+  },
+  "ocrGrenzen": {
+    "message": "Only the domain was checked locally. The link was not opened. A message can still be risky even if the domain is familiar."
+  },
   "testModus": {
     "message": "Test without the TagCheck server. Scores may differ. Feedback stays local."
   },

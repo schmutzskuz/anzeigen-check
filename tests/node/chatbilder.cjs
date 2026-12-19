@@ -194,6 +194,82 @@ test('Zahlungsaufforderung', scan(['Nur PayPal Freunde']).stufe !== 'Neutral');
 test('Bankdaten', scan(['Gib deine Kartendaten ein.']).stufe === 'Hoch');
 test('Englisch', scan(['Please confirm your bank details.']).stufe === 'Hoch');
 test('Phishing', scan(['https://kleinanzeigen.de.fake.invalid/zahlung']).stufe === 'Hoch');
+// Breite Karten und enge Blasen auf einem langen, künstlichen Scrollbild.
+const kartenZeilen = (y, texte) => {
+  const karte = { oben:y, unten:y+.08+texte.length*.07 };
+  return texte.map((t,i) => ({...z(t,y+.03+i*.07),karte}));
+};
+const banner = kartenZeilen(0,['Handle unkompliziert und geschützt mit','unserer „Sicher bezahlen“-Funktion! O)','VISA @®']);
+const bewertung = kartenZeilen(2,['% Danke für deine Bewertung.','Wir haben deine Bewertung für Test gespeichert.']);
+const zahlung = kartenZeilen(3.2,['( »','© Bezahlung angefragt','18,50 €','Betrag 15,00 €','Käuferschutz 1,00 €','Versand 2,50 €',
+  'Sobald der Verkäufer deine Anfrage annimmt,','gibst du deine Lieferadresse und Zahlungsmethode an.',
+  'Dieses Angebot läuft nach 48 Stunden ab.','XN >']);
+const abgelehnt = kartenZeilen(4.2,['© Anfrage abgelehnt','Der Verkäufer hat deinen Preisvorschlag leider abgelehnt.',
+  'Stimme dich mit dem Verkäufer ab und schicke eine neue','Anfrage.','© Neuen Preis vorschlagen']);
+const knopf = abgelehnt.at(-1);
+Object.assign(knopf,{links:.28,rechts:.71,karte:{oben:knopf.oben-.01,unten:knopf.oben+.06,taste:true}});
+const drueben = (text,y,ich=false) => inBlase(text,{...(ich?rechts:links),oben:y,unten:y+.11});
+const langRechts = {...rechts,oben:2.6,unten:2.88};
+const geteilt = [inBlase('Eine etwas längere', {...langRechts,unten:2.81,innen:true,sicherheit:85},2.63),
+  inBlase('Nachricht',langRechts,2.77)];
+const muster = [...banner,...profil.map((t,i)=>z(t,.36+i*.07)),drueben('Für 15 €?',1,true),drueben('Ja',1.25),
+  drueben('Danke!',1.48,true),...bewertung,drueben('OK',2.3),drueben('Meine Bewertungen sind gut.',2.46),
+  ...geteilt,drueben('Sicher bezahlen?',2.9,true),...zahlung,z('Fr. 01.01.2027 » Automatische Nachricht',4.01,.43,.98),
+  ...abgelehnt,z('Fr. 01.01.2027 + Automatische Nachricht',4.65,.43,.98),drueben('Geht nicht.',4.77)];
+const rekonstruiert = nachrichten(muster,1);
+const beitraege = sichtbar(rekonstruiert);
+const ereignisse = rekonstruiert.filter(e => e.gruppe != null);
+test('Banner, Bewertung, Zahlung und Ablehnung getrennt', ereignisse.map(e=>e.system).join() === 'ocrBanner,ocrBewertung,ocrZahlung,ocrAblehnung');
+test('Logos und Banner zusammen', ereignisse[0].text.includes('VISA'));
+test('Betrag, Schutz und Versand in einem Ereignis', /18,50 €.*Käuferschutz.*Versand.*Automatische Nachricht/s.test(ereignisse[2].text));
+test('Taste und Datum an Ablehnung', /Neuen Preis vorschlagen.*Automatische Nachricht/s.test(ereignisse[3].text));
+test('Keine künstlichen Rollen oder Warnzähler', ereignisse.every(e=>e.von===null && !pruefbedarf(e).absender && !pruefbedarf(e).text));
+test('Nur echte Nachrichten im Scan', rekonstruiert.filter(e=>analysierbar(e,false)).length===8);
+test('Alle acht Beiträge in Reihenfolge', beitraege.map(e=>e.von).join()==='ich,andere,ich,andere,andere,ich,ich,andere');
+test('Beide Nachrichten zu Bewertung und Zahlung erhalten', beitraege[4].text.includes('Bewertungen') && beitraege[6].text.includes('Sicher bezahlen'));
+test('Nur echter Betrag zählt', beitraege.filter(e=>pruefbedarf(e).text).length===1);
+test('Kachelanschnitt mit vollständigem Gegenstück', beitraege[5].text==='Eine etwas längere Nachricht');
+test('Außenkante bleibt unklar', nachrichten([{...geteilt[0],blase:{...geteilt[0].blase,innen:false}},geteilt[1]],1)[0].von==='offen');
+test('Sichtbarer Anschnitt allein reicht nicht', nachrichten(geteilt.slice(0,1),1)[0].von==='offen');
+test('Karte allein reicht nicht', sichtbar(nachrichten(zahlung.slice(1,6),1)).length>0);
+test('Fehlender Tastenbeleg', sichtbar(nachrichten(abgelehnt.slice(0,-1),1)).length>0);
+test('Text ohne Fläche bleibt unklar', sichtbar(nachrichten(zahlung.map(z=>({...z,karte:null})),1)).length>0);
+test('Vollständige Kopie in echter Blase bleibt', sichtbar(nachrichten(bewertung.map(z=>({...z,blase:links})),1)).length===1);
+test('Zusätzlicher Link verhindert Ausblendung', sichtbar(nachrichten([...zahlung,{...zahlung[7],text:'https://dhl.fake.invalid'}],1)).some(e=>e.text.includes('https')));
+const hilfeLink = [...kopfzeilen.slice(0,2),sicher('Mehr erfahren https://hilfe.kleinanzeigen.de/',.16),taste,antwort];
+test('Plattformhilfe getrennt', sichtbar(nachrichten(hilfeLink,1)).length===1);
+test('Nachgemachte Hilfe bleibt sichtbar', sichtbar(nachrichten(hilfeLink.map(z=>({...z,text:z.text.replace('.de/','.de.fake.invalid/')})),1)).some(e=>e.text.includes('fake')));
+const {linkPruefung} = sandbox.AnzeigenCheck.chatbilder;
+for (const [adresse,stufe] of [
+  ['https://www.kleinanzeigen.de/','echt'],['https://kleinanzeigen.de.fake.invalid','falsch'],
+  ['paypal.com','paypal'],['https://paypal.de.fake.invalid','falsch'],['dhl.de','paket'],
+  ['https://dhl.express.invalid','falsch'],['https://hermes.express.invalid','falsch'],
+  ['https://dpd.de@fake.invalid','falsch'],['bit.ly/test','kurz'],['192.0.2.1','kurz'],
+  ['https://shop.invalid','fremd'],['https://xn--bcher-kva.invalid','falsch'],
+  ['https://kleinanzelgen.de','falsch'],['https://kleinanzei\u200bgen.de.fake.invalid','falsch']
+]) {
+  const hinweis = linkPruefung(adresse);
+  test('Gemeinsame Domainprüfung '+stufe,hinweis.funde.length===1 && hinweis.funde[0].stufe===stufe && !hinweis.unsicher);
+  test('OCR immer mit Original vergleichen',linkPruefung(adresse,true).unsicher);
+}
+for (const t of ['https://','https://paypal','https://paypaI.com','https://paypa0.com','https://kleinanzeigen.d',
+  'kleinanzeigen . de','kleinanzeigen. de','kleinanzeigende','https://kleinanzeigen.\nde','https://paypal.com…','paypal[.]com']) {
+  test('Keine Entwarnung bei Lesefehler',linkPruefung(t,true).unsicher);
+}
+test('Kein Erfinden von Domains', !linkPruefung('paypal . com',true).funde.length);
+test('Korrektur aktualisiert Vorschau',!linkPruefung('paypal.com').unsicher);
+test('Keine Vermutung aus normalem Text', !linkPruefung('Bezahlung bei Abholung?',true).unsicher);
+const mehrfach = 'https://paypal.fake.invalid/a https://paypal.fake.invalid/b bit.ly/x https://shop.invalid';
+test('Ein Hinweis pro Domain und Stufe',linkPruefung(mehrfach).funde.length===3);
+test('Nur ein Phishinggrund',scan([mehrfach,mehrfach]).gruende.filter(g=>g==='Phishing').length===1);
+test('Keine Pfade oder Nutzerdaten in Hinweisen',!JSON.stringify(linkPruefung('https://marker@example.org/marker')).includes('marker'));
+test('Auch nach zwanzig Domains',linkPruefung('https://example.org '.repeat(24)+'https://paypal.fake.invalid').funde.length===2);
+test('Zitat bewerten und Kontext getrennt halten',linkPruefung('> '+mehrfach).funde.length===3 && scan(['> '+mehrfach]).stufe==='Neutral');
+test('Offizielle Domain neutralisiert keine Aufforderung',scan(['Gib deine Kartendaten ein. paypal.de']).stufe==='Hoch');
+test('Zwei Adressen bei Umbruch bleiben getrennt',linkPruefung(nachrichten([sicher('https://shop.invalid/',.01),sicher('https://dhl.fake.invalid',.07)],1)[0].text).funde.length===2);
+const bruch = nachrichten([sicher('https://kleinanzeigen.',.01),sicher('de',.07)],1)[0];
+test('Keine erfundene Domain über zwei Zeilen', !bruch.text.includes('.de') && linkPruefung(bruch.text,true).unsicher);
+test('Fragezeichen vor Karte bleibt erhalten', sichtbar(nachrichten([z('?',1.98),...bewertung],1))[0].text==='?');
 const de = JSON.parse(lesen('app/test/texte/de.json')), en = JSON.parse(lesen('app/test/texte/en.json'));
 test('Übersetzungen', Object.keys(de).sort().join() === Object.keys(en).sort().join());
 for (const key of new Set(Array.from(lesen('app/test/chatbilder.js').matchAll(/'(ocr[A-Z]\w+)'/g), m => m[1]))) {

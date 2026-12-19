@@ -1,6 +1,7 @@
 /**
  * Lokale Chat-Prüfung. Keine Anzeigendaten, kein Netz und kein Speicher.
- * Nach außen gehen nur feste Textschlüssel, niemals Fundstellen oder Adressen.
+ * Das Scanergebnis enthält nur feste Textschlüssel. Die lokale Vorschau erhält
+ * separat die Domain und ihre Einstufung, keine Pfade oder Zugangsdaten.
  */
 (() => {
   'use strict';
@@ -18,7 +19,7 @@
 
   // Wortweise prüfen, damit die Grenzen der Linkansicht (20 Adressen, 20.000 Zeichen)
   // das Ende längerer Nachrichten nicht ausblenden. URL-Pfade sind keine Aussagen.
-  function ohneLinks(satz, signale) {
+  function ohneLinks(satz, signale, vorschau) {
     return satz.replace(/[^\s<>"“”„«»‚‘’]+/gu, (wort) => {
       if (!wort.includes('.') && !wort.includes('://')) return wort;
       const start = wort.search(/https?:\/\//i);
@@ -29,7 +30,12 @@
       if (!kandidat) return wort;
       const [link] = AC.linkpruefung.pruefe(kandidat).adressen;
       if (!link) return wort;
-      if (link.grund === 'marke' && PAKETDIENST.test(link.host)) return ' ';
+      const paket = link.grund === 'marke' && PAKETDIENST.test(link.host);
+      if (vorschau) {
+        vorschau(link.host, paket ? 'paket' : link.stufe, link.grund);
+        return ' ';
+      }
+      if (paket) return ' ';
       if (link.stufe === 'falsch') signale.add('Phishing');
       if (link.stufe === 'kurz') signale.add('Kurzlink');
       if (link.stufe === 'fremd' || link.stufe === 'kurz') signale.add('Fremd');
@@ -131,8 +137,22 @@
     if (hat('Fremd') && (hat('Auszahlung') || (hat('Bestaetigen') && hat('Zahlung', 'Bezahlt', 'Daten')))) gruende.add('Zahlungslink');
   }
 
+  function bereinigt(eingabe) {
+    return String(eingabe ?? '').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').trim();
+  }
+
+  // Auch in Zitaten die Domain zeigen, ohne den Gesprächskontext zu bewerten.
+  function linkHinweise(eingabe) {
+    const funde = new Map();
+    ohneLinks(bereinigt(eingabe), null, (host, stufe, grund) => {
+      const key = stufe + ':' + host;
+      if (!funde.has(key)) funde.set(key, { host, stufe, grund });
+    });
+    return [...funde.values()];
+  }
+
   function pruefe(eingabe) {
-    const text = String(eingabe ?? '').normalize('NFKC').replace(/[\u200b-\u200f\u2060\ufeff]/g, '').trim();
+    const text = bereinigt(eingabe);
     if (!text) return { stufe: 'Leer', gruende: [] };
     const gruende = new Set();
     let vorher = new Set();
@@ -171,5 +191,5 @@
     return { stufe: hoch ? 'Hoch' : ids.length ? 'Vorsicht' : 'Neutral', gruende: ids };
   }
 
-  AC.chatpruefung = { pruefe };
+  AC.chatpruefung = { pruefe, linkHinweise };
 })();

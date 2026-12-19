@@ -1,4 +1,49 @@
 {
+  "ocrBanner": {
+    "message": "Kleinanzeigen · Sicher bezahlen"
+  },
+  "ocrBewertung": {
+    "message": "Kleinanzeigen · Bewertung gespeichert"
+  },
+  "ocrZahlung": {
+    "message": "Kleinanzeigen · Zahlungsanfrage"
+  },
+  "ocrAblehnung": {
+    "message": "Kleinanzeigen · Anfrage abgelehnt"
+  },
+  "ocrAdresse": {
+    "message": "Internetadresse bitte überprüfen."
+  },
+  "ocrGelesen": {
+    "message": "Gelesene Domain, bitte prüfen"
+  },
+  "ocrVerdaechtig": {
+    "message": "Verdächtiger Link erkannt"
+  },
+  "ocrFremd": {
+    "message": "Unbekannte externe Domain"
+  },
+  "ocrKurz": {
+    "message": "Linkziel unbekannt"
+  },
+  "ocrKleinanzeigen": {
+    "message": "Kleinanzeigen-Domain"
+  },
+  "ocrPaypal": {
+    "message": "PayPal-Domain"
+  },
+  "ocrPaket": {
+    "message": "Paketdienst-Domain"
+  },
+  "ocrZeile": {
+    "message": "Zeile"
+  },
+  "ocrVergleich": {
+    "message": "Tippe auf die Nachricht und vergleiche die Adresse mit dem Originalbild."
+  },
+  "ocrGrenzen": {
+    "message": "Nur die Domain wurde lokal geprüft. Das Ziel wurde nicht geöffnet. Auch bei einer bekannten Domain kann die Nachricht riskant sein."
+  },
   "testModus": {
     "message": "Test ohne TagCheck-Server. Bewertungen können abweichen. Feedback bleibt lokal."
   },

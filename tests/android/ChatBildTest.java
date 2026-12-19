@@ -70,6 +70,16 @@ public final class ChatBildTest {
         Files.write(ort.resolve(name + ".soll"), boxen);
     }
 
+    // Nur geometrische Merkmale, keine OCR-Inhalte oder Bilddaten.
+    static String layout(Blasen blasen, int l, int o, int r, int u, int oben, int unten, int h) {
+        Blasen.Blase b = blasen.zuordnung(l, o - oben, r, u - oben);
+        Blasen.Blase k = blasen.karte((o + u) / 2 - oben);
+        String karte = k == null ? "- 0 0" : k.farbe + " " + (oben + k.oben) + " " + (oben + k.unten);
+        return karte + " " + (b == null ? "-" : b.farbe + " " + b.sicherheit + " " + b.links + " " +
+            (oben + b.oben) + " " + b.rechts + " " + (oben + b.unten) + " " +
+            blasen.innenSchnitt(b, oben > 0, unten < h));
+    }
+
     static void untersuche(Path ort, String name, boolean nativ) throws IOException {
         BufferedImage bild = ImageIO.read(datei(ort, name).toFile());
         int w = bild.getWidth(), h = bild.getHeight();
@@ -85,9 +95,7 @@ public final class ChatBildTest {
                 int l = (int) (Integer.parseInt(teile[0]) * faktor), o = (int) (Integer.parseInt(teile[1]) * faktor);
                 int r = (int) (Integer.parseInt(teile[2]) * faktor), u = (int) (Integer.parseInt(teile[3]) * faktor);
                 if (!plan.enthaelt(y, (o + u) / 2)) continue;
-                Blasen.Blase b = blasen.zuordnung(l, o - oben, r, u - oben);
-                String info = b == null ? "-" : b.farbe + "\t" + b.sicherheit + "\t" + b.links + "\t" +
-                    (oben + b.oben) + "\t" + b.rechts + "\t" + (oben + b.unten);
+                String info = layout(blasen,l,o,r,u,oben,unten,h).replace(' ', '\t');
                 ergebnis.add(w + "\t" + l + "\t" + o + "\t" + r + "\t" + u + "\t" + teile[4] + "\t" + info);
             }
         }
@@ -185,6 +193,40 @@ public final class ChatBildTest {
     }
 
     // Geometrie wie im Dunkeldesign, ausschließlich künstliche Inhalte.
+    static void karten(Path ort, boolean hell) throws IOException {
+        BufferedImage bild = new BufferedImage(1080, 1700, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = bild.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(hell ? Color.WHITE : new Color(0x0b0b0b));
+        g.fillRect(0,0,1080,1700);
+        g.setFont(new Font("SansSerif",Font.PLAIN,34));
+        Color grund = new Color(hell ? 0xe7e7e7 : 0x202020);
+        Color text = hell ? Color.BLACK : Color.WHITE;
+        g.setColor(grund);
+        g.fillRoundRect(147,50,550,110,60,60);
+        g.fillRoundRect(40,220,1000,200,40,40);
+        g.fillRoundRect(24,480,1032,454,50,50);
+        g.fillRoundRect(24,980,1032,348,50,50);
+        g.setColor(text);
+        g.drawString("Bitte nur Abholung.",182,118);
+        g.drawString("Danke für deine Bewertung.",86,294);
+        g.drawString("Wir haben deine Bewertung für Test gespeichert.",86,367);
+        String[] inhalt = {"Bezahlung angefragt", "18,50 €", "Betrag 15,00 €", "Käuferschutz 1,00 €",
+            "Versand 2,50 €", "Dieses Angebot läuft nach 48 Stunden ab."};
+        for (int i=0;i<inhalt.length;i++) g.drawString(inhalt[i],70,548+i*64);
+        g.drawString("Anfrage abgelehnt",75,1050);
+        g.drawString("Der Verkäufer hat deinen Preisvorschlag abgelehnt.",75,1123);
+        g.setColor(new Color(0xb9e545));
+        g.fillRoundRect(62,1180,956,100,80,80);
+        g.fillRoundRect(480,1390,578,284,60,60);
+        g.setColor(Color.BLACK);
+        g.drawString("Neuen Preis vorschlagen",321,1243);
+        g.drawString("Alles klar.",518,1460);
+        g.drawString("Danke!",518,1600);
+        g.dispose();
+        ImageIO.write(bild,"png",ort.resolve(hell ? "kartenhell.png" : "karten.png").toFile());
+    }
+
     static void hinweis(Path ort) throws IOException {
         BufferedImage bild = new BufferedImage(1080, 800, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = bild.createGraphics();
@@ -244,6 +286,12 @@ public final class ChatBildTest {
                 String[] werte = zeile.trim().split(" ");
                 int x = Integer.parseInt(werte[0]), mitte = Integer.parseInt(werte[1]);
                 if (!plan.enthaelt(y,mitte)) continue;
+                if (werte.length == 5) {
+                    int r = Integer.parseInt(werte[2]), hoehe = Integer.parseInt(werte[3]);
+                    System.out.println(Integer.parseInt(werte[4]) + " " +
+                        layout(b,x,mitte-hoehe,r,mitte+hoehe,oben,unten,h));
+                    continue;
+                }
                 Blasen.Blase fund = b.zuordnung(x,mitte-oben-12,x+100,mitte-oben+12);
                 if (fund == null || fund.sicherheit < 100) offen++;
                 else if (fund.farbe.equals("grau")) grau++;
@@ -258,6 +306,8 @@ public final class ChatBildTest {
         if (args.length == 2 && args[1].equals("geometrie")) { stichprobe(ort); return; }
         if (args.length == 1) {
             hinweis(ort);
+            karten(ort,false);
+            karten(ort,true);
             preise(ort,"preis",270,false);
             preise(ort,"tag",270,true);
             preise(ort,"mittel",360,false);
@@ -273,7 +323,7 @@ public final class ChatBildTest {
             for (String name : List.of("dunkel","hell","klein","lang","breit","komprimiert","verlauf")) untersuche(ort, name, false);
         } else {
             for (String name : List.of("preis", "tag", "mittel")) preisteile(ort,name);
-            for (String name : List.of("dunkel", "hell", "verlauf", "hinweis")) untersuche(ort, name, true);
+            for (String name : List.of("dunkel", "hell", "verlauf", "hinweis", "karten", "kartenhell")) untersuche(ort, name, true);
         }
     }
 }

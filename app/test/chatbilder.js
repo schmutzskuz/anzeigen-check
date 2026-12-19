@@ -14,9 +14,14 @@
   // Ein Warnkasten kann samt umrandeter Schaltfläche in einer Blase stecken.
   // Nur bekannte Abschnitte abtrennen. Links und beliebige Aussagen zu
   // einem Bild dürfen nicht wegen eines einzelnen Wortes verschwinden.
+  function fremdziel(text) {
+    const { funde, unsicher } = linkPruefung(text);
+    return unsicher || funde.some(f => f.stufe !== 'echt');
+  }
+
   function plattform(zeilen) {
     const kopf = /^(?:vorsicht bei bildschirmfotos|beware of screenshots)[.!:]?$/i;
-    const hilfe = /(?:mehr erfahren|learn more)[.!]?$/i;
+    const hilfe = /(?:mehr erfahren|learn more)[.!]?(?:\s+https?:\/\/\S+)?$/i;
     const knopf = /^[\s(\[|<«]*\b(?:bild anzeigen|show image)\b[\s)\]|>»]*$/i;
     const gesamt = [];
     for (const z of zeilen) {
@@ -58,6 +63,10 @@
         /(?:privaten? daten|sicher bezahlen|personal data|secure payment)/i.test(block);
       // Ein deutlich abgegrenzter Knopf mit passender Überschrift genügt
       // auch bei fehlerhafter OCR im Mittelteil.
+      if (fremdziel(block)) {
+        start.unsicher = start.grenze = true;
+        continue;
+      }
       if ((hinweis && ende >= 0 && (titel || taste >= 0)) ||
           (titel && taste >= 0 && /betr[uü]ger|scammers/i.test(block))) {
         const bis = taste >= 0 ? taste : ende;
@@ -80,6 +89,72 @@
       if (eingebettet && (!z.blase || vor?.system === 'warnung')) z.system = 'taste';
     }
     return gesamt;
+  }
+
+  // Eine Kachel kann oben oder unten mitten durch die Blase laufen. Nur
+  // eine vollständig erkannte zweite Ansicht derselben Fläche darf sie belegen.
+  function kacheln(zeilen) {
+    const ganz = zeilen.map(z => z.blase).filter(b => b?.sicherheit === 100);
+    for (const z of zeilen) {
+      const b = z.blase;
+      if (!b?.innen || b.sicherheit !== 85) continue;
+      const treffer = ganz.find(v => selbeBlase(b,v) && v.oben <= b.oben + .006 && v.unten >= b.unten - .006 &&
+        (Math.abs(v.oben-b.oben) < .006 || Math.abs(v.unten-b.unten) < .006) &&
+        z.oben >= v.oben && z.oben + z.hoehe <= v.unten);
+      if (treffer) z.blase = treffer;
+    }
+  }
+
+  // Karten sind breite, zusammenhängende Flächen. Text allein kann sie
+  // nicht belegen. Eine echte Blase oder ein fremder Link unterbricht die Zuordnung.
+  function systemkarten(zeilen) {
+    const automatisch = /^(?:(?:mo|di|mi|do|fr|sa|so)\.?\s*)?(?:\d{1,2}\.\d{1,2}\.\d{2,4}\s*[+•·».-]?\s*)?automatische nachricht$/i;
+    const rand = /^(?:[(\[|<«]\s*[>»)\]|]|[A-Z]{1,2}\s*[>»])$/u;
+    const innen = (k,z) => z && !z.blase && !z.system && z.karte &&
+      Math.min(k.unten,z.karte.unten) > Math.max(k.oben,z.karte.oben);
+    for (let i=0; i<zeilen.length; i++) {
+      const start = zeilen[i], k = start.karte;
+      if (!k || k.taste || start.blase || start.system || (start.links > .21 && !rand.test(start.text.trim()))) continue;
+      let j = i + 1;
+      while (j < i+40 && innen(k,zeilen[j]) && zeilen[j].oben - start.oben < 1.55 &&
+        zeilen[j].oben - zeilen[j-1].oben - zeilen[j-1].hoehe < .20) j++;
+      const gruppe = zeilen.slice(i,j);
+      const text = gruppe.map(z => z.text.trim()).join(' ').replace(/\s+/g,' ').replace(/^[^\p{L}\d]+/u,'');
+      let art;
+      if (k.oben < .35 && /^handle unkompliziert und geschützt mit unserer .?sicher bezahlen.?[- ]funktion\b/i.test(text) &&
+          /\b(?:visa|pay|mastercard)\b/i.test(text) && gruppe.at(-1).oben > start.oben + .05) {
+        art = 'ocrBanner';
+      } else if (/^danke für deine bewertung[.!]?\s+wir haben deine bewertung für .{1,65} gespeichert[.!]?$/i.test(text) &&
+          gruppe.length >= 2 && k.unten-k.oben < .42) {
+        art = 'ocrBewertung';
+      } else if (/^bezahlung angefragt\b/i.test(text) && /\d\s*€/.test(text) &&
+          /\bbetrag\b.*käuferschutz.*versand/i.test(text) &&
+          /(?:angebot läuft nach \d+ stunden ab|schützen wir dich und deine daten)/i.test(text)) {
+        art = 'ocrZahlung';
+      } else if (/^anfrage abgelehnt\b.*preisvorschlag.*abgelehnt.*neuen preis vorschlagen[.!]?$/i.test(text) &&
+          gruppe.some(z => z.karte.taste && z.links > .16 && z.rechts < .88)) {
+        art = 'ocrAblehnung';
+      }
+      if (!art) continue;
+      const link = linkPruefung(text);
+      if (link.funde.length || link.unsicher) continue;
+      // Rahmenreste nur direkt am Kartenrand und ohne eigene Blase einbeziehen.
+      const neben = z => z && !z.blase && !z.system && !z.karte;
+      let anfang = i;
+      const vor = zeilen[i-1];
+      if (neben(vor) && rand.test(vor.text.trim()) && Math.abs(k.oben-vor.oben) < .05) anfang--;
+      if (art === 'ocrZahlung' || art === 'ocrAblehnung') {
+        const ende = zeilen[j-1].karte.taste ? k.unten : zeilen[j-1].karte.unten;
+        const fuss = neben(zeilen[j]) && rand.test(zeilen[j].text.trim()) ? j+1 : j;
+        const z = zeilen[fuss];
+        if (neben(z) && z.links > .25 && Math.abs(z.oben-ende) < .08 && automatisch.test(z.text.trim())) j = fuss+1;
+      }
+      for (let n=anfang; n<j; n++) {
+        zeilen[n].system = art;
+        zeilen[n].gruppe = i;
+      }
+      i = j-1;
+    }
   }
 
   function oberflaeche(zeilen) {
@@ -122,6 +197,10 @@
         }
       }
       if (z.system) aus.add(i);
+      if (aus.has(i) && !z.system && fremdziel(text)) {
+        aus.delete(i);
+        z.unsicher = true;
+      }
       // Im Profilbereich können Symbole als einzelner senkrechter Strich
       // gelesen werden. Niemals aus einer erkannten Blase oder mitten im Chat lösen.
       const imKopf = !z.blase && i < erste && profil >= 0 && angaben.some(Boolean);
@@ -142,6 +221,8 @@
     const sortiert = plattform(zeilen.filter(z => typeof z.text === 'string' && z.text.trim() &&
       [z.links, z.rechts, z.oben, z.hoehe].every(Number.isFinite) && z.hoehe > 0)
       .sort((a, b) => a.oben - b.oben || a.links - b.links));
+    kacheln(sortiert);
+    systemkarten(sortiert);
     const meta = oberflaeche(sortiert);
     let letzte, beitrag, beitragsBlase;
     for (const [i, z] of sortiert.entries()) {
@@ -168,16 +249,19 @@
       const hoehe = letzte && Math.min(z.hoehe, letzte.hoehe);
       const umbruch = vor && !b && !letzte.blase && abstand >= -.25 * hoehe && abstand < .62 * hoehe &&
         Math.abs(z.links - letzte.links) < .024 && vor.text !== text && !(vor.seite && seite && vor.seite !== seite);
-      if (vor && vor.system === system && !z.grenze && !vor.grenze &&
-          (fortsetzung || selbeBlase(letzte.blase, b) || umbruch || system === 'warnung')) {
-        const link = /https?:\/\/\S+[/=?&._-]$/i.test(vor.text) && /^\S+$/.test(text);
-        vor.text += (link ? '' : ' ') + text;
+      const karte = z.gruppe != null && vor?.gruppe === z.gruppe;
+      if (vor && vor.system === system && vor.gruppe === z.gruppe && !z.grenze && !vor.grenze &&
+          (karte || fortsetzung || selbeBlase(letzte.blase, b) || umbruch || system === 'warnung')) {
+        // Nur den Pfad fortsetzen. Keine Domain aus zwei Bruchstücken bilden.
+        const link = /https?:\/\/[^/\s]+\/(?:\S*[/=?&._-])?$/i.test(vor.text) && /^\S+$/.test(text) &&
+          !/^(?:https?:\/\/|www\.)/i.test(text) && !AC.chatpruefung.linkHinweise(text).length;
+        vor.text += (karte ? '\n' : link ? '' : ' ') + text;
         vor.textUnsicher ||= textUnsicher || link;
         vor.betrag ||= betrag;
         vor.unten = Math.max(vor.unten, z.oben + z.hoehe);
-        if (vor.von !== rolle) vor.von = 'offen';
+        if (!ausgeblendet && vor.von !== rolle) vor.von = 'offen';
       } else {
-        liste.push({ bild, text, seite, von: rolle, textUnsicher, betrag, system, grenze: z.grenze,
+        liste.push({ bild, text, gruppe:z.gruppe, seite, von: ausgeblendet ? null : rolle, textUnsicher, betrag, system, grenze: z.grenze,
           oben:z.oben, unten:z.oben + z.hoehe, meta: ausgeblendet, ausgeblendet });
       }
       if (!ausgeblendet) {
@@ -187,6 +271,20 @@
       letzte = z;
     }
     return liste;
+  }
+
+  // Die Einstufung stammt ausschließlich aus der Chatprüfung. Lesefehler
+  // markieren, ohne fehlende Zeichen, Endungen oder Ziele zu erraten.
+  function linkPruefung(text, bild = false) {
+    const funde = AC.chatpruefung.linkHinweise(text);
+    const schema = /\b(?:hxxps?:|https?:\s*\/{0,2}(?:\s|$)|www\s*\.?(?:\s|$))/i;
+    const getrennt = /\b(?:kleinanzeigen|paypal|dhl)(?:\s+\.\s*|\.\s+|\s*)(?:de|com)\b/i;
+    const abbruch = /(?:\b(?:https?:\/\/|www\.)[^\s/]{0,255}(?:…|\.\.\.|[-.]$|\.\s+\w)|\b[\w-]{1,63}\s*(?:\[\.\]|\(dot\))\s*[\w-]+|\b[\w-]{1,63}\s+\.[a-z]{2,}\b)/i;
+    const fragment = schema.test(text) || abbruch.test(text) || getrennt.test(text) ||
+      funde.some(f => (!f.host.includes('.') && f.grund !== 'ip') || /\.[a-z]$/i.test(f.host)) ||
+      (!funde.length && /\bhttps?:\/\//i.test(text));
+    const unsicher = fragment || (bild && funde.length > 0);
+    return { funde, unsicher };
   }
 
   function pruefbedarf(e) {
@@ -252,7 +350,52 @@
       return b;
     }
 
+    function linkAnzeige(ziel, text, bild, von, nummer) {
+      const { funde, unsicher } = linkPruefung(text,bild);
+      if (!funde.length && !unsicher) return;
+      const details = element('details');
+      details.className = 'ocr-adressen';
+      if (von) details.dataset.von = von;
+      const kopf = element('summary');
+      const art = { falsch:'ocrVerdaechtig', fremd:'ocrFremd', kurz:'ocrKurz',
+        echt:'ocrKleinanzeigen', paypal:'ocrPaypal', paket:'ocrPaket' };
+      const gefunden = new Set(funde.map(f => f.stufe));
+      const stufe = ['falsch','kurz','fremd','echt','paypal','paket'].find(w => gefunden.has(w));
+      const titel = unsicher && !['falsch','kurz','fremd'].includes(stufe) ? 'ocrAdresse' : art[stufe];
+      if (stufe === 'falsch') details.classList.add('ocr-rot');
+      else if (unsicher || gefunden.has('kurz') || gefunden.has('fremd')) details.classList.add('ocr-unklar');
+      kopf.textContent = (nummer ? t('ocrZeile') + ' ' + nummer + ' · ' : '') + t(titel);
+      if (funde.length === 1) {
+        if (titel === 'ocrAdresse') kopf.textContent = kopf.textContent.replace(/\.$/,'');
+        kopf.append(' · ',funde[0].host);
+      }
+      if (funde.length > 1) kopf.append(' (' + funde.length + ')');
+      details.append(kopf);
+      if (unsicher && titel !== 'ocrAdresse') details.append(element('p','ocrAdresse'));
+      for (const f of funde) {
+        const p = element('p');
+        const key = unsicher && ['echt','paypal','paket'].includes(f.stufe) ? 'ocrGelesen' : art[f.stufe];
+        p.textContent = f.host + ' · ' + t(key);
+        if (f.stufe === 'falsch') p.className = 'ocr-rot';
+        details.append(p);
+      }
+      if (bild && unsicher) details.append(element('p','ocrVergleich'));
+      details.append(element('p','ocrGrenzen'));
+      ziel.append(details);
+    }
+
+    const adressen = element('div');
+    chat.feld.after(adressen);
+    function vorschau() {
+      adressen.replaceChildren();
+      chat.feld.value.split(/\r?\n/).forEach((text,i) => {
+        if (text.trim()) linkAnzeige(adressen,text,false,null,i+1);
+      });
+    }
+    chat.feld.addEventListener('input',vorschau);
+
     function leere() {
+      adressen.replaceChildren();
       lauf++;
       schliesse();
       sprung = {};
@@ -348,7 +491,7 @@
         radio.type = 'radio';
         radio.name = 'ocr-rolle';
         radio.value = wert;
-        radio.checked = e.von === wert;
+        radio.checked = (e.von || 'offen') === wert;
         label.append(radio,element('span',key));
         von.append(label);
       }
@@ -431,7 +574,7 @@
         nein.focus();
       }
       function abbruch() {
-        if (feld.value !== e.text || platz !== start || rolle() !== e.von || textOk.feld.checked || mehrfach.feld.checked) frage('ocrVerwerfen',schliesse);
+        if (feld.value !== e.text || platz !== start || rolle() !== (e.von || 'offen') || textOk.feld.checked || mehrfach.feld.checked) frage('ocrVerwerfen',schliesse);
         else schliesse();
       }
       abbrechen = abbruch;
@@ -447,6 +590,10 @@
         if (rolle() !== e.von || e.meta) e.manuell = true;
         // Weder Verschieben noch eine andere Sprecherwahl bestätigt die Lesung.
         if (text !== e.text || textOk.feld.checked) {
+          // Eine Korrektur außerhalb der Adresse bestätigt keine unveränderte Domain.
+          const hosts = s => AC.chatpruefung.linkHinweise(s).map(f => f.host);
+          const vorher = new Set(hosts(e.text));
+          e.gelesen = textOk.feld.checked || !hosts(text).some(h => vorher.has(h));
           e.textUnsicher = false;
           e.betrag = false;
         }
@@ -464,7 +611,7 @@
       },'haupt');
       aktionen.append(ab,ok);
       teil.append(von,feld,original);
-      if (bedarf.text) teil.append(textOk.label);
+      if (bedarf.text || (!e.gelesen && linkPruefung(e.text,true).unsicher)) teil.append(textOk.label);
       if (bedarf.doppelt) teil.append(mehrfach.label);
       teil.append(reihe,status);
       fenster.append(titel,teil,aktionen,rueckfrage);
@@ -497,8 +644,9 @@
       const details = element('details');
       details.className = 'ocr-details';
       const sicherheit = teil.some(e => e.system === 'warnung' || e.system === 'taste');
-      const titel = element('summary', sicherheit ? 'ocrSicherheit' :
-        teil.some(e => e.system === 'fragment') ? 'ocrFragmente' : 'ocrMetadaten');
+      const karte = teil[0].gruppe != null && teil[0].system;
+      const titel = element('summary', karte || (sicherheit ? 'ocrSicherheit' :
+        teil.some(e => e.system === 'fragment') ? 'ocrFragmente' : 'ocrMetadaten'));
       if (sicherheit) titel.prepend(icon('schild'));
       details.append(titel,element('small','ocrAusnahme'));
       for (const e of teil) {
@@ -584,10 +732,14 @@
           }
           for (const e of liste) {
             if (e.system === 'meta' || e.system === 'fragment') continue;
-            if (e.meta) gruppe.push(e);
+            if (e.meta && e.gruppe != null) {
+              anzeigen();
+              verlauf.append(hinweise([e],sichtbar));
+            } else if (e.meta) gruppe.push(e);
             else if (!e.ausgeblendet) {
               anzeigen();
               verlauf.append(nachricht(e,sichtbar));
+              linkAnzeige(verlauf,e.text,!e.gelesen,e.von);
             }
           }
           anzeigen();
@@ -655,11 +807,12 @@
       angebot();
     }
     starten.addEventListener('click', () => {
+      adressen.replaceChildren();
       box.hidden = !!chat.feld.value.trim();
     }, true);
     document.getElementById('chat-neu').addEventListener('click', leere);
     window.addEventListener('pagehide', leere);
-    return { start, leere, zurueck };
+    return { start, leere, zurueck, vorschau };
   }
-  AC.chatbilder = { erzeuge, nachrichten, anfuegen, analysierbar, pruefbedarf };
+  AC.chatbilder = { linkPruefung, erzeuge, nachrichten, anfuegen, analysierbar, pruefbedarf };
 })();

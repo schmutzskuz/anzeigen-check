@@ -154,12 +154,20 @@ final class BildLeser {
                                     .put("unsicher", it.confidence(ZEILE) < 70);
                                 // Alle vertikalen Koordinaten relativ zur ORIGINALBREITE.
                                 // Dadurch bleiben überlappende Ausschnitte vergleichbar.
+                                Blasen.Blase k = blasen.karte(r.centerY());
+                                if (k != null) {
+                                    zeile.put("karte", new JSObject()
+                                        .put("oben", (ausschnitt.top + k.oben * plan.faktor) / (double) w)
+                                        .put("unten", (ausschnitt.top + k.unten * plan.faktor) / (double) w)
+                                        .put("taste", k.farbe.equals("taste")));
+                                }
                                 if (b != null) {
                                     zeile.put("blase", new JSObject()
                                         .put("links", (double) b.links / bild.getWidth())
                                         .put("rechts", (double) b.rechts / bild.getWidth())
                                         .put("oben", (ausschnitt.top + b.oben * plan.faktor) / (double) w)
                                         .put("unten", (ausschnitt.top + b.unten * plan.faktor) / (double) w)
+                                        .put("innen", blasen.innenSchnitt(b, ausschnitt.top > 0, ausschnitt.bottom < h))
                                         .put("farbe", b.farbe).put("sicherheit", b.sicherheit));
                                 }
                                 seite.put(zeile);

@@ -16,7 +16,7 @@ function Read-TagCheckErgebnis($operation, [Type]$typ) {
 }
 $ocr = [Windows.Media.Ocr.OcrEngine]::TryCreateFromLanguage([Windows.Globalization.Language]::new('de-DE'))
 if (!$ocr) { throw 'Deutsche Windows-OCR fehlt' }
-$beispiele = @('hell','dunkel','verlauf','hinweis','normal')
+$beispiele = @('hell','dunkel','verlauf','hinweis','normal','karten','kartenhell')
 foreach ($fall in 'preis','tag','mittel') {
     foreach ($art in '','2','3','2sw','3sw','-teil-0') { $beispiele += "$fall$art" }
 }

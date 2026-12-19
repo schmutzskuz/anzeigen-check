@@ -25,6 +25,8 @@ final class Blasen {
 
     private final Zeilen pixel;
     private final List<Blase> flaechen = new ArrayList<>();
+    // Breite Karten und Tasten liefern nur Layoutindizien, niemals eine Rolle.
+    private final List<Blase> karten = new ArrayList<>();
     private final int breite, hoehe, schritt, spalten, reihen;
 
     Blasen(int w, int h, Zeilen bild) {
@@ -93,6 +95,11 @@ final class Blasen {
         }
         double x = (double) l / spalten, rechts = (double) r / spalten;
         double anteil = (double) ende / ((r - l) * (u - o));
+        if (rechts - x > .85 && x <= .085 && rechts >= .915 && u - o >= .04 * spalten && anteil >= .30) {
+            if (karten.size() < 128) karten.add(new Blase(l * schritt, o * schritt,
+                Math.min(breite, r * schritt), Math.min(hoehe, u * schritt), typ == 1 ? "taste" : "karte", 0));
+            return;
+        }
         if (rechts - x < .09 || rechts - x > .85 || u - o < .04 * spalten || anteil < .44) return;
         // Für das belegte Dunkeldesign zählen Farbklasse, Verankerung, Füllgrad
         // und vollständige Kanten. Position allein reicht ausdrücklich nicht.
@@ -134,6 +141,22 @@ final class Blasen {
             if (grau(rgb[x - ecke]) > 55 || grau(rgb[x + ecke]) > 55) continue;
             maske.fuellen(x - radius, y - radius, x + radius, b.unten, grund);
         }
+    }
+
+    Blase karte(int mitte) {
+        Blase fund = null;
+        for (Blase k : karten) {
+            if (k.oben <= mitte && mitte < k.unten) {
+                if (k.farbe.equals("taste")) return k;
+                fund = k;
+            }
+        }
+        return fund;
+    }
+
+    boolean innenSchnitt(Blase b, boolean davor, boolean danach) {
+        return b != null && b.sicherheit == 85 &&
+            ((davor && b.oben == 0) || (danach && b.unten == hoehe));
     }
 
     Blase zuordnung(int l, int o, int r, int u) {

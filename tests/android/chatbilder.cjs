@@ -19,17 +19,20 @@ ausfuehren('java', ...java);
 ausfuehren('powershell.exe', '-NoProfile', '-File', 'tests/android/ocr-lokal.ps1', '-Ordner', ordner);
 ausfuehren('java', ...java, 'echt');
 
-const ctx = vm.createContext({ AnzeigenCheck:{} });
-vm.runInContext(fs.readFileSync(path.join(H.WURZEL, 'app/test/chatbilder.js'), 'utf8'), ctx);
+const ctx = vm.createContext({ URL, AnzeigenCheck:{} });
+for (const datei of ['core/linkpruefung.js','core/chatpruefung.js','app/test/chatbilder.js']) {
+  vm.runInContext(fs.readFileSync(path.join(H.WURZEL, datei), 'utf8'), ctx);
+}
 const rollen = ['andere','ich','ich','andere','andere','ich'];
 const texte = ['Ist das noch da?', 'Ja, gerne.', 'Abholung passt gut. Wann hast du Zeit? Ich bin flexibel.',
   'Morgen um drei.', 'Prima!', 'Bis morgen.'];
 function zeile(daten) {
-  const [w,l,o,r,u,text,farbe,s,bl,bo,br,bu] = daten.split('\t');
+  const [w,l,o,r,u,text,typ,ko,ku,farbe,s,bl,bo,br,bu,innen] = daten.split('\t');
   const blase = farbe === '-' ? null : {
-    farbe, sicherheit:+s, links:bl/w, oben:bo/w, rechts:br/w, unten:bu/w
+    farbe, innen:innen==="true", sicherheit:+s, links:bl/w, oben:bo/w, rechts:br/w, unten:bu/w
   };
-  return { text, links:l/w, rechts:r/w, oben:o/w, hoehe:(u-o)/w, blase };
+  const karte = typ === '-' ? null : {oben:ko/w,unten:ku/w,taste:typ==='taste'};
+  return { text, karte, links:l/w, rechts:r/w, oben:o/w, hoehe:(u-o)/w, blase };
 }
 let n = 0;
 for (const [name, anzahl] of Object.entries({dunkel:6, hell:6, klein:12, lang:30, breit:18, komprimiert:18, verlauf:30})) {
@@ -58,6 +61,16 @@ n++;
 // Vergleich lokaler OCR-Varianten. Nur Summen ausgeben, keine Gesprächsinhalte.
 // Zwischen vollständigen Textzeilen, Beträgen mit Währung und Ziffern unterscheiden.
 const lade = datei => fs.readFileSync(path.join(ordner,datei),'utf8').trim().split(/\r?\n/);
+for (const name of ['karten','kartenhell']) {
+  const fall = ctx.AnzeigenCheck.chatbilder.nachrichten(lade(name+'.gelesen').map(zeile),1);
+  assert.deepEqual(Array.from(fall,e=>e.system),['','ocrBewertung','ocrZahlung','ocrAblehnung','']);
+  assert.equal(fall[0].text,'Bitte nur Abholung.');
+  assert.equal(fall[4].text,'Alles klar. Danke!');
+  assert.equal(fall[4].von,name==='karten' ? 'ich' : 'offen');
+  assert.equal(fall.filter(e=>ctx.AnzeigenCheck.chatbilder.analysierbar(e,false)).length,2);
+  console.log(name+' · Windows-OCR · drei Karten und zwei echte Beiträge');
+  n++;
+}
 const ocr = name => lade(name+'.ocr').map(z => z.split('\t')[4]);
 const summen = new Map();
 for (const name of ['preis','tag','mittel','normal']) {

@@ -41,11 +41,22 @@
 .ocr-blase small .ocr-icon { width: 15px; height: 15px; }
 .ocr-blase:focus { outline: 2px solid var(--akzent); outline-offset: 2px; }
 .ocr-blase:active { opacity: .8; }
+.ocr-adressen {
+  color: var(--leise); font-size: .88em; max-width: 100%; overflow-wrap: anywhere;
+  line-height: 1.4; text-align: left;
+}
+.ocr-verlauf .ocr-adressen { align-self: flex-start; max-width: 90%; }
+.ocr-adressen[data-von="ich"] { align-self: flex-end; text-align: right; }
+.ocr-adressen[data-von="offen"] { align-self: center; }
+.ocr-adressen summary { padding: 8px 2px; min-height: 40px; font-weight: 600; cursor: pointer; }
+.ocr-adressen p { margin: 0 0 7px; color: var(--text); }
+.ocr-adressen.ocr-unklar { color: var(--gelb); }
+.ocr-adressen .ocr-rot { color: var(--rot); }
 .ocr-details { color: var(--leise); font-size: .9em; text-align: center; }
 .ocr-details summary { padding: 12px 2px; cursor: pointer; min-height: 44px; }
 .ocr-details .ocr-icon { width: 17px; height: 17px; margin-right: 5px; vertical-align: middle; }
 .ocr-details small { font-size: .96em; display: block; margin-bottom: 6px; }
-.ocr-fund { width: 100%; padding: 7px; border-top: 1px solid var(--rand); }
+.ocr-fund { white-space: pre-wrap; width: 100%; padding: 7px; border-top: 1px solid var(--rand); }
 body:has(.ocr-dialog[open]) { overflow: hidden; }
 .ocr-dialog {
   position: fixed; inset: auto 0 0; width: min(100%, 560px); max-width: 100%;

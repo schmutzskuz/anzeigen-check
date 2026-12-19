@@ -1,6 +1,6 @@
 // Nur synthetische OCR-Zeilen. Android-Systemauswahl und Erkennung im Browser simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'18' };
+window.testInfo = { version:'2.0.0', build:'19' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -196,6 +196,57 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await dialog('ocrUebernehmen');
   await check('Fragment bleibt als echte Nachricht wiederherstellbar', "beitrag(0).textContent.endsWith('I') && beitrag(0).dataset.von==='offen'");
   await importKlick('ocrAbbruch');
+  await q(`window.offenZaehler=0; window.open=()=>{offenZaehler++;return null;};
+    const manuellPruefen=text=>{const f=document.querySelector('#chat-text');f.value=text;f.dispatchEvent(new Event('input'))};
+    manuellPruefen('Hallo\\nhttps://paypal.fake.invalid/a https://paypal.fake.invalid/a\\nbit.ly/test'); true`);
+  await check('Manuelle Vorschau pro Zeile ohne Scan', "scans===3 && document.querySelectorAll('.ocr-adressen').length===2 && document.querySelector('.ocr-adressen summary').textContent.includes('Zeile 2 · Verdächtiger Link')");
+  await q("manuellPruefen('paypal.com');true");
+  await check('Manuelle Korrektur sofort', "document.querySelector('.ocr-adressen summary').textContent.includes('PayPal-Domain') && !document.querySelector('.ocr-adressen.ocr-rot')");
+  await q(`manuellPruefen('');
+    const karte={oben:.23,unten:.83}, teil=(text,y)=>({...zeile(text,y),karte});
+    ocr.wahl={originale:[220],seiten:[[
+      eingang('https://paypal.fake.invalid/a',.03),
+      teil('Bezahlung angefragt',.26),teil('18,50 €',.34),
+      teil('Betrag 15,00 € Käuferschutz 1,00 € Versand 2,50 €',.43),
+      teil('Dieses Angebot läuft nach 48 Stunden ab.',.57),
+      {...zeile('Automatische Nachricht',.85),links:.56,rechts:.98},
+      eingang('https://kleinanzeigen.de',1,true),
+      zeile('https://',1.22)
+    ]]};true`);
+  await importKlick('ocrWahl');
+  await check('Drei Beiträge und eine Zahlungsanfrage', "document.querySelectorAll('.ocr-blase').length===3 && document.querySelectorAll('.ocr-details').length===1 && hinweis('absender')==='1 Absender unklar' && !hinweis('text')");
+  await check('Vorschau lokal, keine anklickbaren Links oder vollständige Analyse', "scans===3 && !document.querySelector('#chat a,#chat [href]') && !offenZaehler && document.querySelectorAll('.ocr-adressen').length===3");
+  await check('Warnung am Gegenüber, unbestätigte eigene URL und Fragment', `beitrag(0).nextElementSibling.matches('.ocr-adressen.ocr-rot') &&
+    beitrag(1).nextElementSibling.querySelector('summary').textContent.includes('Internetadresse bitte überprüfen') &&
+    beitrag(2).nextElementSibling.textContent.includes('Internetadresse bitte überprüfen')`);
+  await q("beitrag(0).scrollIntoView({block:'center'});true");
+  await foto(s,'links-de');
+  await blase(1);
+  await q("document.querySelector('.ocr-dialog textarea').value='Info https://kleinanzeigen.de';true");
+  await dialog('ocrSpeichern');
+  await check('Korrektur neben der Adresse bestätigt sie nicht', "beitrag(1).nextElementSibling.textContent.includes('Internetadresse bitte überprüfen')");
+  await blase(1);
+  await aktion('.ocr-dialog [data-pruefung=ocrTextOK]');
+  await dialog('ocrSpeichern');
+  await check('Mit Original verglichene eigene Adresse', "beitrag(1).nextElementSibling.textContent.includes('Kleinanzeigen-Domain') && beitrag(1).dataset.von==='ich'");
+  await aktion('.ocr-adressen summary');
+  await check('Nur Erklärung und kein Öffnen', "document.querySelector('.ocr-adressen[open]').innerText.includes('Originalbild') && !offenZaehler");
+  await blase(0);
+  await dialog('ocrOriginal');
+  await check('Quellbild über die Nachricht erreichbar', "ocr.zeige.id===220");
+  await q("document.querySelector('.ocr-dialog textarea').value='paypal.com';true");
+  await dialog('ocrSpeichern');
+  await check('Bearbeitung ersetzt Linkwarnung', "!document.querySelector('.ocr-adressen.ocr-rot') && beitrag(0).nextElementSibling.textContent.includes('PayPal-Domain')");
+  await importKlick('ocrZahlung');
+  await check('Alle Details sichtbar und keine weitere Prüfung', "document.querySelector('.ocr-details[open] .ocr-fund').innerText.includes('Käuferschutz') && scans===3");
+  await aktion('.ocr-fund');
+  await q("document.querySelector('.ocr-dialog textarea').value='https://dhl.fake.invalid';true");
+  await dialog('ocrUebernehmen');
+  await check('Zurückgeholte Zeile wird geprüft', "beitrag(1).dataset.von==='offen' && beitrag(1).nextElementSibling.matches('.ocr-rot')");
+  await importKlick('ocrAnalyse');
+  await check('Nur ein Scan, kein Link im Ergebnis und Vorschau gelöscht', "scans===4 && document.querySelector('#chat-ergebnis').dataset.risiko==='Hoch' && !document.querySelector('#chat').textContent.includes('fake.invalid') && !document.querySelector('.ocr-adressen') && !offenZaehler");
+  pruefe('Keine Anfragen durch Linkvorschau, Korrektur und Scan',anfragen.length===0);
+  await click('chat-neu');
   await q("window.__zurueck();true");
   await warte(120);
   await click('zu-chat');await warte(250);
@@ -253,6 +304,12 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID }) 
   await check('Aufklappen nimmt Systemtext nicht in die Analyse auf', "window.ohneSystem");
   await check('Unauffälliger Chat', "document.querySelector('#chat-ergebnis').dataset.risiko==='Neutral'");
   await click('chat-neu');
+  await q("ocr.wahl={seiten:[[innen('https://dhl.fake.invalid',.12),zeile('bit.ly/x',.80),zeile('https://kleinanzeigen.de',.96)]]};true");
+  await importKlick('ocrWahl');
+  await check('Englische Warnungen ohne Überlauf', "document.querySelector('.ocr-adressen summary').textContent.includes('Suspicious link') && document.querySelectorAll('.ocr-adressen')[1].textContent.includes('Link destination unknown') && document.documentElement.scrollWidth <= innerWidth");
+  await q("document.querySelector('.ocr-adressen').scrollIntoView({block:'center'});true");
+  await foto(s,'links-en');
+  await importKlick('ocrAbbruch');
   await q("ocr.wahl={seiten:[Array.from({length:50},(_,i)=>zeile('Message '+i,i*.15))]};true");
   await importKlick('ocrWahl');
   await q("document.querySelector('#chat-import').style.fontSize='22px';true");

@@ -337,6 +337,38 @@ Gemeinsamer Build und isolierter Debug-Build erfolgreich. `node tests/alle.mjs` 
 
 Vor der Übernahme in die reguläre App auf Android beide Bildgrößen und Farbschemata, Tesseract-Lesung von Preisen und Sonderzeichen, Strich im Profilbereich, Zähler nach Korrekturen, Teilen, Originalvergleich, Offlinebetrieb und Datenerhalt beim Update prüfen. Kein automatischer Gerätezugriff. Datenschutz-, Store- und Release-Prüfung sowie Freigabe bleiben offen.
 
+## M2.7e – Systemkarten und lokale Linkhinweise in der Test-App · 19.12.2026
+
+### Befund und Korrektur
+
+Im Android-Praxistest von M2.7d waren alle acht vollständig sichtbaren Beiträge vorhanden. Sieben waren richtig zugeordnet. Von 25 offenen Zuordnungen betrafen 24 die Oberfläche oder Lesefragmente und eine betraf eine echte grüne Nachricht. Vier Texte waren zur Kontrolle markiert. Die Betragskontrolle in einem echten Beitrag ist weiterhin erwünscht.
+
+Das Raster verwarf Flächen über 85 Prozent der Bildbreite als mögliche Blasen. Den Zeilen darin fehlte damit der gemeinsame Rahmen. M2.7e gibt breite, zusammenhängende Flächen und breite grüne Tasten als eigene Layoutmerkmale an die Testansicht weiter. Sie prüft Position, Zeilenabstände, Flächengrenzen und Textfolge gemeinsam. Normale Blasen bleiben auch bei ähnlichem Wortlaut bestehen. Ohne hinreichende Belege bleiben fragliche Beiträge sichtbar und bearbeitbar.
+
+- Das Banner mit Zahlungslogos, die Bewertungsbestätigung, die Zahlungsanfrage mit Gesamtbetrag, Käuferschutz und Versand sowie die Ablehnung mit Preisvorschlag erscheinen einzeln aufklappbar. Angrenzende automatische Datumszeilen können dazugehören. Einträge haben keinen Sprecher, zählen bei den offenen Fragen nicht mit und bleiben beim Scan außen vor. Antippen im aufgeklappten Bereich erlaubt die Rückübernahme.
+- Profil, Zeitangaben und Sicherheitshinweise bleiben einsehbar. Beim Bildschirmfoto-Hinweis werden Titel, Hilfetext und Bildtaste vom folgenden Beitrag getrennt. Ein verdächtiges Fremdziel kann die Zuordnung zum Hinweis verhindern.
+- Im Original endete eine Kachel bei Bildzeile 3216. Die grüne Blase reichte bis 3237. Die Bewertung der abgeschnittenen Fläche mit 85 statt 100 konnte die vollständige Zuordnung der folgenden Kachel aufheben. Jetzt kann die vollständige Ansicht bei übereinstimmender Farbe, Lage, gemeinsamer Kante und Überdeckung den internen Anschnitt bestätigen. Ein Anschnitt am Bildrand allein genügt weiterhin nicht.
+
+### Nachrichten und Links
+
+Die Test-App zeigt direkt nach dem Import, nach der Bearbeitung und bei Texteingabe aufklappbare Hinweise an der Nachricht bzw. je Eingabezeile. Auch eigene Nachrichten sind einsehbar. Die bestehende Entscheidung über „Ich“ im späteren Scan bleibt erhalten. Manuell zugewiesene eigene Beiträge werden ausgelassen, automatische erst nach Layoutbestätigung und unter den bisherigen Voraussetzungen. Unklare Beiträge bleiben im Scan.
+
+`core/chatpruefung.js` verwendet dieselbe Worterkennung, Normalisierung, Paketdienst-Ausnahme und `core/linkpruefung.js` für die Vorschau und den vollständigen Scan. Die Vorschau zeigt nur Host und Kategorie, je Domain und Stufe einmal. Kurzlinks, IP-Adressen und unbekannte externe Seiten sind kein Betrugsnachweis. Ein bekannter Host garantiert keine sichere Unterhaltung. Der vollständige Scan startet erst auf ausdrückliche Aktion. Er prüft den aktuellen Text mit den bestehenden Regeln zu Zitaten, Kontext und eindeutigen Warnsignalen. Die Vorschau addiert keine Warnungen. Anzeigen-Score und Fotoerkennung bleiben unverändert.
+
+OCR-Adressen erfordern einen Vergleich mit dem Original. Bei mehrdeutiger Schreibweise keine Bestätigung als offizielle Domain. Über „Originalbild ansehen“ vergleichen, bei Bedarf korrigieren oder den Text bestätigen. Ein Rollenwechsel oder eine Textänderung neben derselben Domain bestätigt sie nicht. Getrennte Domainteile werden nicht eigenmächtig zusammengesetzt. Manche abgeschnittenen oder verschleierten Adressen lassen sich nicht erkennen. Auch Ziffern und Sonderzeichen können falsch gelesen werden.
+
+Die Prüfung arbeitet lokal mit den gebündelten Tesseract-Modellen. Keine anklickbaren Linkziele, Netz- oder DNS-Abfragen, Weiterleitungen, Telemetrie, Protokollierung oder dauerhafte Speicherung der Unterhaltung durch diese Funktion. Keine neuen Berechtigungen. Die Testfälle verwenden synthetische Inhalte.
+
+### Nachweise und Grenzen
+
+Die lokale Windows-OCR lieferte für das Original 78 Zeilen. Bei gleicher Eingabe zeigte der Vergleich mit `ae289cf` zuvor 28 zusätzliche vermeintliche Beiträge und einen unklaren echten Absender. M2.7e ergab vier neue Systemgruppen, vier eigene und vier fremde Nachrichten in richtiger Reihenfolge, keine zusätzlichen Beiträge und keine unklaren Rollen. Dieser Vergleich prüft das echte Bild mit der Java-Geometrie und einer anderen OCR-Engine. Er misst weder fehlerfreie Zeichenerkennung noch die neue Tesseract-Ausgabe auf Android. Das Original und seine Texte wurden nicht in die Tests übernommen.
+
+Gemeinsamer Build und isolierter Android-Debug-Build erfolgreich. Die 47 Suiten von `node tests/alle.mjs` bestanden mit 2.788 Einzelprüfungen. Nach der letzten Verschärfung bei getrennten Domainteilen und Randzeichen bestand die betroffene Node-Suite erneut mit 268/268 statt 266/266. Chrome-Gesamttest 129/129, Testoberfläche 95/95, Bildplanung 46/46, Bildtests 18/18 und APK-Prüfung 56/56 bestanden. Keine automatisierte Suite übersprungen. Die 58 Webdateien und die fünf Java-Quelldateien der isolierten Testkopie wurden abgeglichen. Sichtprüfung auf Deutsch und Englisch in beiden Farbschemata. Die Android-Brücke war im Browser simuliert.
+
+`dist/tagcheck-test-2.0.0-m27e-debug.apk` aktualisiert „TagCheck Test“ (`info.tagcheck.app.test`) von Code 18 auf 19 mit demselben Debug-Zertifikat. SHA-256 `3CE1CE524B4F2A6F58974FC0DAF1CB3C7DC77E7C6C46866BAD6802ECCC893344`. M2.7d installiert lassen und „Aktualisieren“ wählen. Der Testdatenbereich bleibt gleich. Die reguläre App bleibt bei Code 14.
+
+Vor der Übernahme in die reguläre App auf dem Smartphone Datenerhalt, die acht Beiträge und vier Karten im Original, weitere Layouts, helle und dunkle Chats, OCR-Linkfehler, Bestätigung und Korrektur, Mehrfachimport und Teilen im Flugmodus prüfen. Bei unvollständigen Karten, anderen Sprachfassungen oder schwachem Kontrast können Rollen oder Systemzeilen offen bleiben. Keine Installation oder Veröffentlichung durchgeführt. Die Freigabe für M2.8 steht aus.
+
 ## M2.8 – Release 2.0.0 für alle Plattformen · geplant
 
 Versionen und zweisprachige Neuerungen nach den abgestimmten Regeln pflegen. Die dokumentierte Reihenfolge mit signierter APK und AAB, GitHub-Release vor dem Push auf `main`, automatischer Bereitstellung und manuellen Store-Einreichungen beibehalten. Die Planung erteilt keine Veröffentlichungsfreigabe.
