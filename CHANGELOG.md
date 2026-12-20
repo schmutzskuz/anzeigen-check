@@ -8,6 +8,11 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 21.12.2026
 
+- Die Startseiten zeigen die drei offiziellen Store-Badges mit Versionsangaben
+  dauerhaft nebeneinander oder untereinander. Der direkte APK-Download bleibt
+  separat verfügbar. Der Hinweis zum öffentlichen Google-Play-Betatest kündigt
+  die Teilnahme an, bis der Beitritt bestätigt ist.
+
 - Startseiten, FAQ und Neuigkeiten unterscheiden Android, Firefox und den gemeinsamen
   Vertriebsweg von Chrome und Edge. Drei Originalaufnahmen zeigen das neue Panel.
   Der Zeitraum der Ankündigung bleibt unverändert.

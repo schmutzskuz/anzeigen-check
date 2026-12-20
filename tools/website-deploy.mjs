@@ -26,8 +26,10 @@ function remote(branch) {
 }
 
 // Nur bekannte öffentliche Ziele. Zusätzliche Dateien erfordern eine bewusste Freigabe im Code.
-// Nur diese drei geprüften Store-Aufnahmen. Alte Beispiele bleiben gesperrt.
+// Nur geprüfte Store-Aufnahmen und unveränderte Hersteller-Badges.
 const browserBilder = new Map([
+  ['website/assets/firefox-addon.svg', 'd8735602bf48855344802d9b35b11c4a2187fb76'],
+  ['website/assets/chrome-web-store.png', '803dd3f7944a50552fde13e52b26a394cf7f06d3'],
   ['website/assets/produkt/browser-2-1-gruen.png', '6aec94f9dea64e2a730c7e5c8cb9169f2d100ec4'],
   ['website/assets/produkt/browser-2-2-gelb.png', 'f8d96242b1dc1f9e8c39c10d0805af70ad5fe7ed'],
   ['website/assets/produkt/browser-2-3-rot.png', '814bf1a9332ef754f062bb79a9fcbb01b7b2d8ad'],
@@ -106,8 +108,17 @@ function pruefeFreigabe(p, html) {
       fordere(stellen.length && stellen.every(t => t.startsWith(nr + '<!-- /version:' + art + ' -->')), 'Versionsfreigabe prüfen: ' + art);
     }
     const banner = html.match(/<section class="auftakt"[\s\S]*?<\/section>/)?.[0] || '';
-    fordere(banner.includes('addons.mozilla.org/firefox/') && banner.includes('1.6.1') && !banner.includes('chromewebstore'),
+    fordere(banner.includes('Android') && banner.includes('Firefox') && banner.includes('1.6.1') && !banner.includes('chromewebstore'),
       'Store-Freigabe im Banner prüfen');
+    const stores = html.match(/<div class="stores">([\s\S]*?)<div class="alternativen">/)?.[1] || '';
+    const ziele = [...stores.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
+    fordere(ziele.length === 3 && ziele[0] === 'https://play.google.com/store/apps/details?id=info.tagcheck.app' &&
+      ziele[1] === 'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/' &&
+      ziele[2] === 'https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm',
+      'Store-Ziele prüfen');
+    const programm = html.match(/<aside class="beta-programm"[\s\S]*?<\/aside>/)?.[0] || '';
+    fordere(programm.includes('aria-describedby="beta-status" disabled>') && !/<a\s|<form/.test(programm),
+      'Beta-Beitritt nicht freigegeben');
     fordere(html.split('<!-- release:browser -->').slice(1).every(t => t.startsWith('Firefox<!-- /release:browser -->')),
       'Browser-Funktionen noch auf Firefox beschränken');
   }

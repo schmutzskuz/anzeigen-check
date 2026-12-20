@@ -69,14 +69,14 @@ for (const sprache of ['', 'en/']) {
   const sichtbar = seite.replace(/<template data-tester>[\s\S]*?<\/template>/g, '');
   const punkt = sprache ? 'Version change test' : 'Test des Versionswechsels';
   pruefe(!sichtbar.includes('href="#tester"') && !sichtbar.includes('id="tester"'), 'Testbereich abgeschaltet');
-  pruefe(!sichtbar.includes('(Beta)') && sichtbar.includes('<!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
+  pruefe(!sichtbar.includes('(Beta)') && sichtbar.includes('<!-- play:badge --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
   pruefe(!seite.includes('https://play.google.com/') && !seite.includes('class="play-badge"'), 'Kein Store-Link ohne Freigabe');
   pruefe(sichtbar.includes('tagcheck-' + app.versionName + '.apk'), 'APK');
   pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Getrennte Versionen');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');
   pruefe(sichtbar.includes(sprache ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!') &&
     sichtbar.includes(sprache ? 'The new TagCheck for Android, Chrome, Edge and Firefox.' : 'Das neue TagCheck für Android, Chrome, Edge und Firefox.') &&
-    sichtbar.includes('<!-- version:firefox -->' + manifest.version) && sichtbar.includes('<!-- release:chrome --><a '),
+    sichtbar.includes('<!-- version:firefox -->' + manifest.version) && sichtbar.includes('Chrome &amp; Edge <!-- version:erweiterung -->' + manifest.version) && !sichtbar.includes('<!-- release:status --><small>'),
     'Gemeinsamer Auftritt nach datierter Freigabe');
   pruefe(sichtbar.includes(punkt) && lesen('website/' + sprache + 'neu.html').includes(punkt), 'Neuigkeiten');
 }

@@ -28,7 +28,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../start.css?v=1.12.0">
-  <link rel="stylesheet" href="../produkt.css?v=1.12.0-134617f6">
+  <link rel="stylesheet" href="../produkt.css?v=1.12.0-196f3ff2">
   <script defer src="../start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
@@ -58,32 +58,37 @@
     </div>
   </header>
   <main id="inhalt">
-    <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
-      <div>
+    <div class="downloadbereich">
+      <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
         <span class="ausgabe">New in TagCheck <!-- version:firefox -->2.0.0<!-- /version:firefox --></span>
         <h2 id="release-titel"><!-- release:titel -->TagCheck 2.0 for Android and Firefox<!-- /release:titel --></h2>
-        <p><!-- release:untertitel -->Share results in the app or copy them directly from the Firefox panel.<!-- /release:untertitel --> Chat checks from screenshots are exclusive to the Android app. <span class="chat-beta">Beta</span></p>
+        <p><!-- release:untertitel -->Share results in the app or copy them directly from the Firefox panel.<!-- /release:untertitel --> Chat checks from screenshots are exclusive to the Android app.&nbsp;<span class="chat-beta">Beta</span></p>
         <a class="release-mehr" href="#tagcheck-20">See what’s new <span aria-hidden="true">→</span></a>
         <!-- release:status --><small>Version 1.6.1 is available for Chrome and Edge.</small><!-- /release:status -->
+      </section>
+      <div id="installieren">
+        <div class="stores">
+          <div>
+            <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="../assets/google-play-en.png" width="206" height="80" alt="Get it on Google Play"></a><!-- /play:badge -->
+            <span>Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span>
+          </div>
+          <div>
+            <a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer"><img src="../assets/firefox-addon.svg" width="172" height="60" alt="Get the Firefox add-on"></a>
+            <span>Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox --></span>
+          </div>
+          <div>
+            <a href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer"><img src="../assets/chrome-web-store.png" width="496" height="150" alt="Get it for Chrome and Edge in the Chrome Web Store"></a>
+            <span>Chrome &amp; Edge <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --></span>
+          </div>
+        </div>
+        <div class="alternativen"><a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Download APK directly</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
       </div>
-      <div class="release-links">
-        <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="../assets/google-play-en.png" width="206" height="80" alt="Get it on Google Play"></a><!-- /play:badge -->
-        <a class="knopf dunkel" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
-        <!-- release:chrome --><!-- /release:chrome -->
-        <a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Download APK directly</a>
-      </div>
-    </section>
+    </div>
     <section class="einfuehrung">
       <div class="angebot">
         <h1>Can I trust<br>this listing?</h1>
         <p>TagCheck checks listings on Kleinanzeigen and explains potential signs of fraud. Open a listing in your browser or share it with TagCheck on Android.</p>
         <a class="dauerlink" data-standard href="#tagcheck-20">What’s new? <span aria-hidden="true">→</span></a>
-        <div class="start" id="installieren">
-        <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">For Chrome &amp; Edge</a>
-        <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
-        <!-- android --><a class="knopf hell" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /android -->
-      </div>
-        <div class="versionen"><span>Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --> · Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox --> · Chrome/Edge <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --></span> · <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
         <small>Free · No account · No tracking　<a href="#so-gehts">How it works</a></small>
       </div>
       <figure class="vorschau">
@@ -208,6 +213,17 @@
           </a>
         </article>
       </div>
+      <aside class="beta-programm" aria-labelledby="beta-titel">
+        <div>
+          <h3 id="beta-titel">TagCheck Beta Program</h3>
+          <p>Try new features before their official release and help improve TagCheck.</p>
+          <small>Beta versions may contain bugs.</small>
+        </div>
+        <div>
+          <strong id="beta-status">Coming soon to Google Play</strong>
+          <button type="button" class="knopf" aria-describedby="beta-status" disabled>Become a beta tester</button>
+        </div>
+      </aside>
     </section>
 
     <section class="abschnitt muster" id="so-gehts" aria-labelledby="bedientitel">
@@ -440,7 +456,7 @@
         <div class="karte gross">
           <h3 class="mit-symbol">Browser extension</h3>
           <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Open the store</b><span>Click “For Chrome &amp; Edge” or “For Firefox” above.</span></div></li>
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Open the store</b><span>Choose the Chrome Web Store for Chrome and Edge or the Firefox add-on above.</span></div></li>
             <li><span class="nr" aria-hidden="true">2</span><div><b>Add it</b><span>Click “Add to Chrome” or “Add to Firefox” in the store. In Edge, allow extensions from other stores if prompted. In Firefox, review the data permissions.</span></div></li>
             <li><span class="nr" aria-hidden="true">3</span><div><b>Open a listing</b><span>Open any listing on kleinanzeigen.de – the result appears in the top right corner.</span></div></li>
           </ol>

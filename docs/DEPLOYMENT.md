@@ -54,11 +54,29 @@ Vor der gemeinsamen Ankündigung den öffentlichen Chrome-Eintrag **und** die
 Manifestversion des Downloads prüfen. Eine Genehmigung im Portal genügt nicht.
 Erst dann den über dem Firefox-Abschnitt stehenden Eintrag „Erweiterung 2.0.0“
 im Changelog mit dem tatsächlichen Datum versehen. Der Website-Build setzt den
-gemeinsamen Titel, die Browsernamen und den zusätzlichen Store-Link. Im Helfer
+gemeinsamen Titel, die Browsernamen und die Versionszeilen. Die drei Store-Links sind dauerhaft sichtbar. Im Helfer
 und in den Tests die erwarteten Versionen, Titel, Links und Neuigkeiten gezielt
 auf diesen Stand umstellen. Den normalen Ablauf samt Baumprüfung beibehalten.
 Für reine Website-Arbeiten ohne Paketbau im Testprojekt TAGCHECK_WEB_ONLY=1
 setzen und die schnelle Testsuite mit --ohne-build starten.
+
+## Store-Badges und Google-Play-Beta
+
+Die Badges bleiben lokal und unverändert. Für Google Play gelten die
+[Größen- und Abstandsregeln](https://partnermarketinghub.withgoogle.com/brands/google-play/google-play/lockups-icons-badges/).
+Die Originale für [Firefox](https://extensionworkshop.com/documentation/publish/promoting-your-extension/)
+([SVG](https://blog.mozilla.org/addons/files/2020/04/get-the-addon-fx-apr-2020.svg)) und den
+[Chrome Web Store](https://developer.chrome.com/docs/webstore/branding)
+([großes PNG mit Rand](https://developer.chrome.com/static/docs/webstore/branding/image/HRs9MPufa1J1h5glNhut.png))
+sind im Deployment über ihre Git-Objekt-IDs abgesichert. Alle drei Ziele und
+die APK müssen auch nach Ende der Ankündigung und ohne Skript sichtbar bleiben.
+
+Der [Teilnahmelink](https://play.google.com/apps/testing/info.tagcheck.app)
+führt ohne Konto zur Anmeldung. Erst wenn ein öffentlicher Test aktiv ist
+und ein angemeldetes Google-Konto ohne bisherige Testteilnahme die Teilnahmeoption
+sieht, den deaktivierten Button mit ausdrücklicher Freigabe auf beiden Seiten
+durch diesen Link ersetzen. Dabei nur diesen exakten Link im Beta-Abschnitt
+in Tests und Deployment zulassen. Kein Rückgriff auf das frühere Testerformular.
 
 ## Ausgangspunkt und Rückfall
 

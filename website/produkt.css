@@ -50,8 +50,6 @@ body { background: var(--papier); line-height: 1.6; }
 }
 h1 { font-size: clamp(44px, 4.65vw, 62px); line-height: 1.07; letter-spacing: -.055em; font-weight: 655; }
 .angebot p { margin: 24px 0 32px; color: var(--grau); max-width: 39ch; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.6; text-wrap: pretty; }
-.start { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; font-size: 15px; font-weight: 550; }
-.start a { display: inline-flex; align-items: center; min-height: 48px; }
 .angebot small { display: block; margin-top: 15px; color: var(--grau-hell); }
 
 /* Lokales Anzeigenbeispiel. Der sichtbare Panelbereich im Store-Screenshot beginnt bei (909,16). */
@@ -167,8 +165,6 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .fuss nav a { padding-block: 8px; }
 @media (max-width: 1050px) {
   .einfuehrung { grid-template-columns: 41% 55%; }
-  .start { gap: 4px 16px; font-size: 14px; }
-  .start .knopf { padding-inline: 14px; font-size: 14px; }
   .artikel span { font-size: 12px; }
   .fall label { flex-direction: column; padding: 10px 0; gap: 2px; }
   .fall label::before { margin-bottom: 3px; }
@@ -218,8 +214,6 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 @media (max-width: 370px) {
   .kopf { width: calc(100% - 24px); }
   .menue-handy .sprache, .menue-klapp summary { font-size: 13px; padding-inline: 5px; }
-  .start { gap: 4px 10px; font-size: 13px; }
-  .start .knopf { padding-inline: 10px; font-size: 13px; }
   .artikel b { font-size: 14px; }
   figcaption { font-size: 12px; gap: 6px; }
   .umschalter label { font-size: 12px; padding-inline: 7px; }
@@ -388,17 +382,11 @@ figcaption input:focus-visible + label { outline: 2px solid; }
 .anleitung .zwei { margin-top: 12px; }
 html { scroll-padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 #installieren { scroll-margin-top: 24px; }
-.angebot .versionen { margin-top: 14px; font-size: 13px; line-height: 1.6; }
-.angebot .versionen a { white-space: nowrap; }
-.angebot .versionen + small { margin-top: 0; }
 #faq .anleitung { margin-top: 0; border-top: 0; }
 #faq .anleitung summary { min-height: 0; padding-block: 0; }
 #faq .anleitung .testlink { margin-bottom: 0; }
 #faq .anleitung p { font-size: 15px; }
 #faq .anleitung .zwei { gap: 24px; }
-@media (max-width: 560px) {
-  .angebot .versionen { font-size: 12px; }
-}
 button.nach-oben {
   right: max(12px, env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom));
   width: 44px; height: 44px; padding: 0; cursor: pointer;
@@ -465,12 +453,9 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 
 /* Direkte Installationswege und eine gemeinsame Anleitung für beide Geräte. */
 .einfuehrung { grid-template-columns: 43% 53%; }
-.angebot .start { display: grid; grid-template-columns: 1.48fr 1fr 1.07fr; gap: 8px; }
-.angebot .start .knopf { justify-content: center; padding-inline: 3px; font-size: clamp(13px, 1.1vw, 15px); text-align: center; }
-.start .hell { color: var(--text); border-color: #83908f; }
-.start .hell:hover, .plattform label:hover { background: #e8ede8; }
+.plattform label:hover { background: #e8ede8; }
 .angebot small a { display: inline-block; padding-block: 8px; }
-.start a:focus-visible, .bedienung button:focus-visible, .plattform input:focus-visible + label {
+#installieren a:focus-visible, .bedienung button:focus-visible, .plattform input:focus-visible + label {
   outline: 3px solid #277052; outline-offset: 3px;
 }
 .muster { position: relative; border-top: 1px solid var(--linie); }
@@ -600,9 +585,6 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .steuerung { margin-top: 4px; }
 }
 @media (max-width: 560px) {
-  .angebot .start { grid-template-columns: 1fr 1fr; }
-  .angebot .start .knopf { font-size: 14px; }
-  .angebot .start a:first-child { grid-column: 1/-1; }
   .angebot small { font-size: 12px; }
   .plattform { display: flex; }
   .plattform label { flex: auto; font-size: 13px; padding-inline: 4px; }
@@ -628,8 +610,8 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 
 /* Nur der Hinweis im Einstieg wechselt nach 28 Tagen. */
 [data-aktion][hidden], [data-standard][hidden] { display: none; }
-.auftakt {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+.downloadbereich {
+  display: grid; grid-template-columns: minmax(0, 1fr) 654px; align-items: center;
   padding: clamp(24px, 2.5vw, 36px) max(var(--rand), (100% - var(--breite)) / 2);
   gap: 18px 5%; background: #f3f2e8; border-block: 1px solid #e1e1d3;
 }
@@ -655,27 +637,65 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 .release-mehr, .apk-link { color: #185c41; font-size: 15px; font-weight: 610; }
 .release-mehr { display: inline-block; padding-block: 10px; }
 .release-mehr span { margin-left: 4px; }
-.release-links {
-  display: grid; justify-items: center; gap: 6px; border-left: 1px solid #d5dacb;
-  padding: 12px clamp(16px, 3vw, 52px) 12px clamp(36px, 6vw, 88px);
+/* Downloads bleiben auch ohne die zeitlich befristete Ankündigung sichtbar. */
+#installieren { width: min(100%, 654px); justify-self: center; text-align: center; }
+.auftakt[hidden] + #installieren { grid-column: 1/-1; }
+.stores {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  color: var(--grau); font-size: 13px; font-weight: 580; font-variant-numeric: tabular-nums;
 }
-.release-links .knopf { min-width: 154px; justify-content: center; }
-.play-badge img { display: block; max-width: 100%; height: auto; }
-.apk-link { padding-block: 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.stores a {
+  display: flex; justify-content: center; align-items: center; height: 80px;
+  border-radius: 8px; margin-bottom: 4px;
+}
+.stores a:hover { background: #fff; }
+/* Google liefert je Sprache unterschiedlich viel transparenten Rand mit.
+   Gleiche sichtbare Höhe bei unverändertem Seitenverhältnis. */
+.stores img { display: block; width: auto; height: 54px; }
+.stores .play-badge img { height: 70px; }
+:lang(en) .stores .play-badge img { height: 80px; }
+.alternativen { margin-top: 12px; color: var(--grau-hell); font-size: 14px; }
+.alternativen a { display: inline-block; padding: 8px; color: #185c41; text-underline-offset: 3px; }
+.beta-programm {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 36px; border-top: 1px solid var(--linie); padding-top: 28px; gap: 24px;
+}
+.beta-programm h3 { font-size: 21px; letter-spacing: -.025em; }
+.beta-programm p { margin: 6px 0; max-width: 62ch; font-size: 16px; color: var(--grau); }
+.beta-programm small { font-size: 14px; color: var(--grau-hell); }
+.beta-programm strong { display: block; font-size: 14px; color: #226246; margin-bottom: 8px; }
+.beta-programm button:disabled {
+  color: var(--grau); background: var(--flaeche); border: 1px solid var(--linie);
+  cursor: not-allowed; font: inherit; font-size: 15px; font-weight: 600; opacity: 1;
+}
 .dauerlink {
   display: inline-flex; gap: 10px; align-items: center; padding-block: 10px;
   margin-bottom: 18px; font-weight: 650; font-size: 14px; color: var(--grau);
 }
 .angebot > p { margin-bottom: 12px; }
-.auftakt:not([hidden]) + .einfuehrung .angebot > p { margin-bottom: 26px; }
-@media (max-width: 840px) {
-  .auftakt { grid-template-columns: minmax(0, 1fr); }
-  .release-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; padding: 0; border: 0; }
+@media (max-width: 1299px) {
+  .downloadbereich { grid-template-columns: minmax(0, 1fr); }
+  .auftakt { justify-self: center; max-width: 73ch; }
+}
+@media (max-width: 760px) {
+  .stores { grid-template-columns: 1fr; gap: 6px; justify-items: center; }
+  .stores > div { width: min(100%, 390px); display: grid; grid-template-columns: 210px 1fr; align-items: center; }
+  .stores a { margin: 0; }
+  .stores span { text-align: left; padding-left: 12px; }
+  .beta-programm { flex-direction: column; align-items: start; gap: 14px; }
 }
 @media (max-width: 600px) {
   .auftakt h2 { font-size: clamp(24px, 7vw, 33px); }
   .auftakt p { font-size: 15px; }
-  .release-links { justify-content: center; }
+}
+@media (max-width: 379px) {
+  .stores > div { grid-template-columns: 176px 1fr; }
+  .stores a { height: 68px; }
+  .stores img { height: 45px; }
+  .stores .play-badge img { height: 59px; }
+  :lang(en) .stores .play-badge img { height: 67px; }
+  .alternativen { font-size: 13px; }
+  .alternativen a { padding-inline: 3px; }
 }
 .neuheiten { border-top: 1px solid var(--linie); }
 .neuheiten h2 { margin: 8px 0 32px; }

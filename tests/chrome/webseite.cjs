@@ -81,6 +81,10 @@ const server = http.createServer(async (req, res) => {
     await cdp('Page.navigate', { url: basis + seite }, s);
     await geladen(seite);
     pruefe(seite + ' Bilder', await lies('[...document.images].filter(b => b.loading !== "lazy").every(b => b.naturalWidth > 0)'), true);
+    pruefe(seite + ' dauerhaft drei Stores, Beta noch gesperrt', await lies(`
+      [...document.querySelectorAll('.stores img')].filter(i => i.offsetWidth && i.naturalWidth).length === 3 &&
+      !!document.querySelector('.beta-programm button:disabled').offsetWidth &&
+      !document.querySelector('.beta-programm a, a[href*="/apps/testing/"]')`), true);
     if (!ohne) {
       await cdp('Emulation.setDeviceMetricsOverride', { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false }, s);
       await new Promise(ok => setTimeout(ok, 250));
@@ -106,21 +110,36 @@ const server = http.createServer(async (req, res) => {
           banner.dataset.releaseStart = '${datum}';
           Date.now = () => Date.parse('${jetzt}');
           window.dispatchEvent(new Event('pageshow'));
-          return [!banner.hidden, !!banner.querySelector('.play-badge img').offsetWidth, !!banner.querySelector('a[href$=".apk"]').offsetWidth,
+          return [!banner.hidden, !!document.querySelector('.stores .play-badge img').offsetWidth, !!document.querySelector('.stores a[href*="chromewebstore"]').offsetWidth,
             !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
-            document.querySelectorAll('#installieren a.knopf').length,
+            document.querySelectorAll('.stores a').length,
             !!document.querySelector('#installieren a[href="https://play.google.com/store/apps/details?id=info.tagcheck.app"]').offsetWidth,
             !!document.querySelector('.browser-neu img').offsetWidth, !!document.querySelector('#installieren a[href*="addons.mozilla.org"]').offsetWidth,
-            !!document.querySelector('.versionen a[href$=".apk"]').offsetWidth];
-        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3, true, true, true, true]);
+            !!document.querySelector('.alternativen a[href$=".apk"]').offsetWidth];
+        })()`), [aktiv, true, true, aktiv, true, aktiv, 3, true, true, true, true]);
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
-      for (const width of [320, 390, 600, 768, 901, 1366]) {
+      for (const width of [320, 379, 390, 600, 760, 761, 768, 901, 1299, 1300, 1366]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
         await lies("Promise.all([...document.querySelectorAll('.neuheiten img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .release-links a, .play-badge img, .angebot h1, .browser-neu, .browser-neu img, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+          [...document.querySelectorAll('.auftakt, .stores span, .beta-programm, .beta-programm button, .angebot h1, .browser-neu, .browser-neu img, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+        pruefe('Gleiche Store-Flächen, Abstände und Originalproportionen ' + width, await lies(`(() => {
+          const bilder = [...document.querySelectorAll('.stores img')];
+          const links = bilder.map(img => img.closest('a').getBoundingClientRect());
+          const reihe = innerWidth > 760;
+          const [a, b, c] = links;
+          return bilder.length === 3 && bilder.every((img, i) => {
+            const r = img.getBoundingClientRect(), l = links[i];
+            const ratio = [646/250, 172/60, 496/150][i];
+            return img.complete && img.naturalWidth && Math.abs(r.width - ratio * r.height) < 0.1 &&
+              r.left >= l.left && r.right <= l.right && r.top >= l.top && r.bottom <= l.bottom &&
+              l.width === a.width && l.height === a.height && l.width >= 176 && l.height >= 64 &&
+              (reihe ? l.y === a.y : l.x === a.x);
+          }) && (reihe ? b.left > a.right && b.left - a.right === c.left - b.right
+            : b.top > a.bottom && b.top - a.bottom === c.top - b.bottom);
+        })()`), true);
         if (width === 390 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);

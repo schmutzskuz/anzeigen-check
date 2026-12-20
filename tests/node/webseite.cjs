@@ -53,22 +53,33 @@ for (const seite of SEITEN) {
   const satz = deutsch ? 'Die Android-App ist in der Testphase – Fehler bitte an info@tagcheck.info melden.'
     : 'The Android app is in testing – please report bugs to info@tagcheck.info.';
   if (!seite.endsWith('index.html')) pruefe(`${seite}: Beta-Satz`, text.includes(satz), version.beta);
-  const ohneChat = html.replace(/<span class="chat-beta">Beta<\/span>|(Chatprüfung|chat checks) \(Beta\)/g, '');
-  pruefe(`${seite}: Beta nur in App-Markierungen oder bei der Chatfunktion`, /\bBeta\b/.test(ohneChat.replace(/<!-- beta:(\w+) -->[\s\S]*?<!-- \/beta:\1 -->/g, '').replace(/<!--[\s\S]*?-->/g, '')), false);
+  const programm = html.match(/<aside class="beta-programm"[\s\S]*?<\/aside>/)?.[0] ?? '';
+  if (seite.endsWith('index.html')) {
+    pruefe(seite + ': Beta-Programm angekündigt, Beitritt inaktiv', [
+      programm.includes(deutsch ? 'TagCheck Beta-Programm' : 'TagCheck Beta Program'),
+      programm.includes(deutsch ? 'Demnächst bei Google Play verfügbar' : 'Coming soon to Google Play'),
+      programm.includes(deutsch ? 'Beta-Versionen können Fehler enthalten.' : 'Beta versions may contain bugs.'),
+      programm.includes(deutsch ? 'disabled>Beta-Tester werden' : 'disabled>Become a beta tester'),
+      /<a\s|<form/.test(programm)
+    ], [true, true, true, true, false]);
+  }
+  const ohneChat = html.replace(programm, '').replace(/<span class="chat-beta">Beta<\/span>|(Chatprüfung|chat checks) \(Beta\)/g, '');
+  pruefe(`${seite}: Beta nur in App-Markierungen, beim Chat oder im Beta-Programm`, /\bBeta\b/.test(ohneChat.replace(/<!-- beta:(\w+) -->[\s\S]*?<!-- \/beta:\1 -->/g, '').replace(/<!--[\s\S]*?-->/g, '')), false);
 }
 
 for (const [seite, hilfe] of [['index.html', 'app.html'], ['en/index.html', 'app.html']]) {
   const html = inhalt[seite];
   pruefe(`${seite}: Link zur Hilfeseite`, html.includes(`href="${hilfe}"`), true);
-  pruefe(seite + ': dauerhafte APK-Alternative', html.match(/<div class="versionen">.*?<\/div>/)?.[0].includes('href="' + APK + '"'), true);
-  const androidZiel = version.testerBanner ? '#tester' : (version.playStoreUrl || 'app.html');
-  const start = html.match(/<div class="start" id="installieren">([\s\S]*?)<\/div>/)?.[1] ?? '';
-  const links = [...start.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
-  pruefe(`${seite}: drei direkte Installationsziele im Einstieg`, links,
-    ['https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm',
-      'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/', androidZiel]);
-  pruefe(`${seite}: Beta und Versionen separat, keine doppelten Installationsbereiche`,
-    [/version|\d+\.\d+\.\d+/i.test(start), (html.match(/id="installieren"/g) ?? []).length, html.includes('class="anleitung"')], [false, 1, true]);
+  pruefe(seite + ': dauerhafte APK-Alternative', html.match(/<div class="alternativen">.*?<\/div>/)?.[0].includes('href="' + APK + '"'), true);
+  const start = html.match(/<div class="stores">([\s\S]*?)<div class="alternativen">/)?.[1] ?? '';
+  const badges = [...start.matchAll(/<a [^>]*href="([^"]+)"[^>]*><img src="(?:\.\.\/)?assets\/([^"]+)" width="\d+" height="\d+" alt="[^"]+">/g)];
+  pruefe(seite + ': offizielle Store-Ziele mit lokalen Badges', badges.map(m => [m[1], m[2]]), [
+    [version.playStoreUrl, seite.startsWith('en/') ? 'google-play-en.png' : 'google-play-de.png'],
+    ['https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/', 'firefox-addon.svg'],
+    ['https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm', 'chrome-web-store.png']
+  ]);
+  pruefe(seite + ': nur ein Installationsbereich mit Versionsangaben und Anleitung',
+    [start.includes('Chrome &amp; Edge'), (html.match(/id="installieren"/g) ?? []).length, html.includes('class="anleitung"')], [true, 1, true]);
   const falsch = [...html.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>/g)].filter(([tag, ziel]) => {
     const intern = /^(#|mailto:|\.\.?\/$|en\/$)/.test(ziel);
     return intern ? tag.includes('target=') : !tag.includes('target="_blank" rel="noopener noreferrer"');
@@ -105,14 +116,14 @@ for (const seite of ['index.html', 'en/index.html']) {
   pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.sort().join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.sort().join(), true, true]);
 }
 
-const AMO = 'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/';
 const PLAY = 'https://play.google.com/store/apps/details?id=info.tagcheck.app';
 pruefe('Öffentlicher Store-Eintrag der Android-App', version.playStoreUrl, PLAY);
 for (const seite of SEITEN) {
   const html = inhalt[seite];
   const en = seite.startsWith('en/');
-  const auswahl = html.match(/<div class="(?:release-links|knoepfe)">([\s\S]*?)<\/div>/)?.[1] || '';
-  pruefe(seite + ': zuerst Google Play, danach APK', [...auswahl.matchAll(/href="([^"]+)"/g)].map(m => m[1]), seite.endsWith('index.html') ? [PLAY, AMO, APK] : [PLAY, APK]);
+  const auswahl = seite.endsWith('index.html') ? html.split('<div id="installieren">')[1].split('<section')[0]
+    : html.match(/<div class="knoepfe">([\s\S]*?)<\/div>/)?.[1] || '';
+  pruefe(seite + ': zuerst Google Play, danach APK', [...auswahl.matchAll(/href="([^"]+)"/g)].map(m => m[1]).filter(h => h === PLAY || h === APK), [PLAY, APK]);
   pruefe(seite + ': lokales Badge mit Alternativtext', [
     auswahl.includes(en ? '../assets/google-play-en.png' : 'assets/google-play-de.png'),
     auswahl.includes(en ? 'alt="Get it on Google Play"' : 'alt="Jetzt bei Google Play"')
@@ -163,7 +174,7 @@ for (const [ziel, quelle] of [['icon.svg','extension/icons/icon.svg'],['icon-32.
 // Versionen und Neuigkeiten im Einstieg und in der aufklappbaren Übersicht
 for (const seite of ['index.html', 'en/index.html']) {
   const html = inhalt[seite];
-  const zeile = html.match(/<div class="versionen"><span>([\s\S]*?)<\/div>/)?.[1] ?? '';
+  const zeile = html.match(/<div class="stores">([\s\S]*?)<div class="alternativen">/)?.[1] ?? '';
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
   const app = ['app', version.versionName];
   const englisch = seite.startsWith('en/');
