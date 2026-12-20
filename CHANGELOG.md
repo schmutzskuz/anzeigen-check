@@ -8,6 +8,9 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 20.12.2026
 
+- Datenschutz auf beiden Domains in Deutsch und Englisch präzisiert. Beschrieben sind
+  insbesondere die Firefox-Freigaben, freiwillige Rückmeldungen und die Grenzen des Zugriffsschutzes.
+
 - TagCheck für Android ist öffentlich bei Google Play verfügbar. Beide Startseiten
   und Installationsanleitungen verlinken zuerst den Store und alternativ die APK
   auf GitHub. Der hellere Hinweis läuft wie geplant bis einschließlich 15.01.2027.

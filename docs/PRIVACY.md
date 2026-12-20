@@ -1,6 +1,6 @@
 # Privacy policy – TagCheck
 
-Last updated: 19 December 2026
+Last updated: 20 December 2026
 
 TagCheck is a browser extension and an Android app that check an ad on kleinanzeigen.de for typical
 signs of fraud. This policy describes which data is processed. TagCheck is a private project and
@@ -24,19 +24,47 @@ to compare checksums.
   of Kleinanzeigen search results once when you open an ad. It reads the page with the **seller's
   other ads** only on a **warning sign** or when you click. You can switch the automatic requests
   off (see below).
-- Photos, ad texts and seller names are **not** sent to the server, only checksums (hashes) and a
-  few details such as price and category. Only when you actively choose **“Looks right”** or
-  **“Wrong assessment”** at the top of the result is a snapshot of the ad sent along (without seller name and
-  photos, see “Feedback”).
-- Only if you signed up as a tester for the Play Store test (voluntary, with consent) is the email address
-  of your Google account stored until the test ends (see “Tester sign-up”).
-- There is no user account, no advertising and no tracking. Data is not sold and not passed on to
-  third parties (the only exception: the tester address in the Google Play Console, see “Tester
-  sign-up”).
-- Stored ad data is deleted when the ad has not been checked for **365 days**. See “Request data deletion”
+- TagCheck receives listing IDs, hashes and basic listing details for comparisons. Only
+  explicit assessment feedback includes a snapshot with the title and description.
+  These texts may contain personal data. With “Feedback & ideas”, the developer receives
+  your category and message instead.
+- Registration for the Google Play test has closed. See “Tester sign-up” for details
+  about the former registration process.
+- There is no user account, advertising or tracking. We do not sell data.
+  See the section on sharing with third parties for comparison results, reverse image
+  searches you start yourself and tester registration.
+- Stored ad data is deleted when the ad has not been checked with sharing enabled for **365 days**. See “Request data deletion”
   for instructions on how to submit a request.
 - The **Android app** sends the same data as the extension; the differences are described in the
   section “Android app”.
+
+## Limited Use of extension data
+
+TagCheck uses extension data to check listings, prevent abuse and
+process feedback you choose to send. Only the comparison results specified below
+are shared with other users. The data is not used for advertising or credit decisions.
+
+## Firefox data permissions
+
+To compare listings, TagCheck needs Firefox permissions for **website content**
+and **browsing activity**. The listing ID identifies the listing you check.
+TagCheck does not access the Firefox history database. Turning off “Share anonymous hashes”
+stops new comparison data from being stored on the server.
+Comparison requests continue. Technical data used to run the service is described below.
+
+## Optional feedback in the browser extension from version 2.0.0
+
+By choosing “Send”, you allow the developer to read the snapshot and assessment described
+under “Feedback”. For “Feedback & ideas”, choosing “Send feedback” allows the developer
+to review your category and message.
+
+In Firefox, you can grant or revoke two optional permissions separately in TagCheck
+settings or in `about:addons`. **Personal communications** covers comments and messages.
+**Technical and interaction data** covers browser type and TagCheck version here. Assessment feedback requires
+technical details. Adding a comment also requires permission for text. “Feedback & ideas”
+only requires permission for text. Listing checks work without these optional permissions.
+Revocation stops future submissions of the relevant type. Earlier reports remain subject
+to the retention periods below. This version disables TagCheck in private Firefox windows.
 
 ## What happens in your browser
 
@@ -48,8 +76,8 @@ place in your browser.
 
 For the photo comparison the extension loads the ad's photos from `img.kleinanzeigen.de` (without
 cookies) and calculates a checksum (hash) in your browser. If an ad above 300 € has only one photo,
-it also checks in your browser whether it is a product shot with a plain background. The result is
-not transmitted.
+it also checks in your browser whether it is a product shot with a plain background. The regular comparison keeps this result
+on your device. It may be included in the snapshot if you send assessment feedback.
 
 The extension's local storage contains:
 
@@ -73,7 +101,8 @@ The extension's local storage contains:
 - per ad ID, whether you gave feedback and which (180 days).
 
 Expired entries are removed during a later check or search. You can delete the results at once in
-the settings under **Advanced** with **Clear cache**. When you remove the extension, the browser
+the settings under **Advanced** with **Clear cache**. This leaves your recorded assessment feedback choice
+and its timestamp in place. When you remove the extension, the browser
 deletes all of this data.
 
 ## Price check (searching for similar ads)
@@ -114,8 +143,8 @@ The extension also loads the preview image of each of these ads from `img.kleina
 (without cookies), calculates a checksum in your browser and asks the server **in a single
 request** whether these photos appear with other sellers. Only the following is sent: platform,
 number of the open ad, seller hash (see below), up to 50 photo checksums and the numbers of the
-listed ads so that they do not count as matches. **The server stores none of this.** Prices, dates
-and texts of the list are not transmitted.
+listed ads so that they do not count as matches. The image query stores no comparison records for this list.
+With sharing enabled, a separate text comparison can store ad IDs and sentence hashes.
 
 ## What is sent to the server
 
@@ -131,7 +160,7 @@ connection). For an open ad it sends:
 | Sentence checksums | one checksum per longer sentence of the description (8 words or more, without numbers, title words, specification lines and common phrases, at most 30), plus a checksum of the seller's user number (SHA-256). With "share anonymous hashes" also the same checksums from the text excerpts of similar ads found and of the seller's other ads (at most 8 sentences per ad) – without additional requests. The text itself is not transmitted |
 | Market price | a checksum of the search query and category; with "share anonymous hashes", after your own search, also the median found (in cents) and the number of comparison offers |
 | Variant and exclusion words | only if a variant was detected in the description: checksums of the search words and of words such as "Tausch" (swap) or "Hülle" (case); not stored |
-| Photo hashes | a short checksum per photo (at most 20) |
+| Photo hashes | one short checksum per checked photo of the open ad (up to 10) |
 | Price | in cents |
 | Category | e.g. "Elektronik > Konsolen" |
 | Postcode | only the first two digits |
@@ -154,7 +183,8 @@ search query and user only the latest report counts.
 
 **Switched off:** the server only uses the data for the comparison and does not store it.
 
-The request about a seller's other ads (see above) is never stored.
+Regardless of this setting, the server processes technical data for rate limiting and may keep
+server logs. This setting does not control voluntary feedback.
 
 Anyone checking an ad receives from the server the numbers of other ads with similar photos or
 texts, for similar photos also their stored price, which of their own photos they match, whether
@@ -163,7 +193,8 @@ whether the checked ad has been known for longer, and a comparison price. If a v
 detected, it also returns the number and price of up to 50 ads in the same category whose title
 contains all words of the variant. For sentence checksums, you receive how many other sellers use
 the same sentence and up to three ad numbers. The server only returns a market price once at least
-two different users have reported matching values, and then only their average.
+two different users have reported matching values, and then provides their average, the average number of comparable offers,
+the number of matching reports and information about their age.
 
 ### IP address
 
@@ -171,11 +202,21 @@ To protect against abuse (at most 60 requests per minute), for the market price 
 feedback (one per ad and user, at most 30 per day), the
 software stores a hash of your IP address and a secret value, never the IP address itself. The
 entries for the request limit are deleted during the daily clean-up once they are older than one
-hour. They are not linked to the ad data.
+hour. The rate limit, market reports and assessment feedback use the same IP hash.
+These entries can therefore be linked. Several people may use the same IP address.
 
 Independently of this, the web server running the software may keep the usual access and error
 logs containing the IP address, time, requested address and browser identification. They serve
 secure operation.
+
+### Hosting and access controls
+
+TagCheck uses a server hosted by STRATO. The extension sends data to the TagCheck API
+over HTTPS. Retrieving feedback and tester email addresses through the administration
+interface requires a separate access key. IP hashes are pseudonymous.
+HTTPS protects data in transit. The database itself does not currently encrypt
+stored data. TagCheck does not add its own encryption to local
+extension storage.
 
 ## Feedback & ideas
 
@@ -184,8 +225,9 @@ sent to the TagCheck server to review suggestions and problem reports. No accoun
 address is required. No listing, score, seller details, photos or chat messages are attached.
 Please leave these and personal information out of your message.
 
-The server stores the message, category, a separate number and time of receipt. Access for
-review is restricted. Messages are automatically deleted within 180 days. To prevent spam,
+The server stores the message, category, a separate number and time of receipt. The administration interface
+excludes messages that are 180 days old or older. Daily cleanup is configured to delete
+messages once they reach 179 days. To prevent spam,
 the server accepts up to five messages per IP address per UTC day. A hash derived from the IP,
 day, slot and a secret value is removed during the next daily cleanup after the day ends.
 The usual request limit described under “IP address” also applies.
@@ -217,10 +259,10 @@ At the top of every result, right below the score, you can give feedback with **
 300 characters). Only then – that is, only when you click – the following is transmitted:
 
 - ad number, the score shown, the reasons (IDs and points), your choice and your comment,
-- platform (Chrome, Firefox or Android) and TagCheck version,
+- platform (Chrome including Edge, Firefox or Android) and TagCheck version,
 - a **snapshot of the ad**, so that the assessment can be traced even after the ad has been
   deleted: title, price (including an earlier one) and price type, posting date, category,
-  description, number of photos and their checksums, whether the only photo is a product image,
+  item condition, description, photo count and hashes of checked photos, whether the only photo is a product image,
   badges, shipping or pickup, “Sicher bezahlen”, the account's “active since” date, private or
   commercial, imprint, number of ads and ratings, whether the seller name is generic (e.g. “Privat”),
   and the result of the price check (median price, number of offers, search words),
@@ -228,14 +270,16 @@ At the top of every result, right below the score, you can give feedback with **
   sentence (at most 10 per list), with the distance between the photo checksums and the kind of
   match. These are only public ad numbers, no names or other details about people.
 
-Seller name, user number, postcode, town and the photos themselves are not transmitted. The content
-comes from the publicly visible ad. Please do not write personal details in the comment.
+Photos are not sent. Seller name, user number, postcode and town are not separate fields
+in assessment feedback. The title, description or search terms may include such information.
+Please do not write personal details in the comment.
 
-The server stores one feedback entry per ad and user together with the IP hash (see below); new
-feedback on the same ad replaces the old one. Texts are stored without HTML. Feedback is only used to
+The server stores one feedback entry per ad and IP hash. New feedback with the same combination
+replaces the previous entry. Texts are stored without HTML. Feedback is only used to
 find wrong assessments and to improve the rules by hand. It never changes an assessment
-automatically, is not delivered to other users and is only evaluated by the controller, who may
-check whether the reported ad is still online. It is deleted after **180 days**.
+automatically and is not shared with other users. The controller may check the listing and
+save a status and an internal note with the report. This does not extend the retention period. Daily cleanup deletes entries more than
+**180 days** after their last submission.
 
 The “share anonymous hashes” setting does not matter here: you explicitly send each feedback
 yourself.
@@ -295,7 +339,7 @@ Differences from the extension:
   uninstalling the app deletes all its data.
 - The app only needs the **Internet** permission.
 - Google Play handles updates for Play installations. Other installations check
-  `https://tagcheck.info/app-version.json` on start or return, caching a successful check for an hour to tell you about a newer version. Nothing is transmitted; only the usual web server access
+  `https://tagcheck.info/app-version.json` on start or return, caching a successful check for an hour to tell you about a newer version. The app sends no listing data during this check. The usual web server access
   logs arise. The “Download” link only opens GitHub when you tap it.
 - Links (open ad, comparison offers, reverse image search, privacy policy, Ko-fi) only open in the
   browser or the Kleinanzeigen app when you tap them; their privacy policies then apply.
@@ -340,8 +384,8 @@ This leaves server data and your original images untouched.
 
 **Automatic deletion periods** (even without a request):
 
-- Ad data and photo hashes: **365 days** after the last check
-- Feedback with snapshot: **180 days** after the last change
+- Ad data and photo hashes: **365 days** after the last check with sharing enabled
+- Feedback with snapshot: **180 days** after the last submission
 - Feedback & ideas: up to **180 days** after receipt
 - Tester addresses: after the Play Store test ends, at the latest after **90 days**
 
@@ -349,13 +393,16 @@ All periods are listed under “Retention”.
 
 ## Retention
 
+A daily cleanup task is scheduled for the active database. It removes expired records
+on its next successful run. This task does not delete backup copies or technical logs.
+
 | Data | Deletion |
 |---|---|
 | Ad data and photo hashes | 365 days after the last check with sharing switched on |
 | Sentence checksums | 365 days after the sentence was last transmitted |
 | Market price reports (with IP hash) | count for 24 hours, deleted after 2 days |
 | Feedback & ideas | up to 180 days after receipt |
-| Feedback with snapshot (with IP hash) | 180 days after the last change |
+| Feedback with snapshot (with IP hash) | 180 days after the last submission |
 | Tester address (email, time, language) | after the Play Store test ends, at the latest after 90 days |
 | IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |
 | Server comparison results in the browser | invalid after 24 hours, see above |
@@ -363,7 +410,7 @@ All periods are listed under “Retention”.
 
 ## Disclosure to third parties
 
-The server only passes stored data on to users of the extension as a check result in the form
+The server only passes stored data on to users of the extension and the app as a check result in the form
 described above. No data is sold or used for advertising.
 
 **Reverse image search:** only when you click **Lens**, **TinEye** or **Bing** does a new tab open
@@ -389,7 +436,7 @@ policy applies.
 
 Under the General Data Protection Regulation you have the right of access, rectification, erasure,
 restriction of processing and objection, as well as the right to lodge a complaint with a data
-protection supervisory authority. The server does not know any users; stored entries can only be
-associated via the ad ID. You can stop the storage at any time by switching off "share anonymous
-hashes". You can withdraw your consent to the tester sign-up at any time by email to
+protection supervisory authority. There is no TagCheck account. For details of how we locate records, see
+“Request data deletion”. Turning off "share anonymous hashes" stops storage of new comparison
+data. Comparisons remain active. You can withdraw your consent to the tester sign-up at any time by email to
 info@tagcheck.info.

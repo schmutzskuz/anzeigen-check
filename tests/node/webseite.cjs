@@ -146,6 +146,14 @@ pruefe('API: nur die Startadresse wird weitergeleitet', ['/', '/index.html', '/a
 const robots = fs.readFileSync(path.join(WEB, '..', 'backend', 'public', 'robots.txt'), 'utf8').split('\n').map((z) => z.trim()).filter(Boolean);
 pruefe('API: noindex für alle Antworten, robots.txt sperrt alles', [/Header always set X-Robots-Tag "noindex"/.test(apiHtaccess), robots], [true, ['User-agent: *', 'Disallow: /']]);
 const datenschutz = fs.readFileSync(path.join(WEB, 'datenschutz.html'), 'utf8');
+pruefe('Identischer Datenschutz auf Website und API', datenschutz === fs.readFileSync(path.join(WEB, '..', 'backend/public/datenschutz.html'), 'utf8'), true);
+for (const wort of ['Datenfreigaben in Firefox', 'Firefox data permissions', 'Website-Inhalte', 'website content',
+  'Surfaktivitäten', 'browsing activity', 'Persönliche Kommunikation', 'Personal communications',
+  'Technische Daten und Interaktionsdaten', 'Technical and interaction data', 'Feedback &amp; Ideen', 'Feedback &amp; ideas',
+  'Hosting und Zugriffsschutz', 'Hosting and access controls', 'Sicherungskopien', 'backup copies']) {
+  pruefe('Datenschutz enthält ' + wort, datenschutz.includes(wort), true);
+}
+pruefe('Firefox-Widerruf in beiden Sprachen', datenschutz.split('about:addons').length - 1, 2);
 pruefe('Datenschutzerklärung (DE/EN): Tester-Anmeldung mit Einwilligung, Löschung, Widerruf', [datenschutz.includes('Tester-Anmeldung für den Play-Store-Test'), datenschutz.includes('Tester sign-up for the Play Store test'), datenschutz.includes('Art. 6 Abs. 1 lit. a DSGVO'), datenschutz.includes('Art. 6(1)(a) GDPR'), datenschutz.includes('nach 90 Tagen')], [true, true, true, true, true]);
 
 for (const [ziel, quelle] of [['icon.svg','extension/icons/icon.svg'],['icon-32.png','extension/icons/icon-32.png'],['tagcheck-horizontal.svg','docs/design/tagcheck-horizontal.svg'],['produkt/screenshot-4-rot.png','docs/playstore/screenshot-4-rot.png']]) {
