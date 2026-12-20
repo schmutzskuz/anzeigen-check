@@ -6,6 +6,12 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Webseite – 21.12.2026
+
+- Startseiten, FAQ und Neuigkeiten unterscheiden Android, Firefox und den gemeinsamen
+  Vertriebsweg von Chrome und Edge. Drei Originalaufnahmen zeigen das neue Panel.
+  Der Zeitraum der Ankündigung bleibt unverändert.
+
 ## Webseite – 20.12.2026
 
 - Datenschutz auf beiden Domains in Deutsch und Englisch präzisiert. Beschrieben sind
@@ -34,6 +40,8 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.0 – unveröffentlicht
 
+- Der gemeinsame Eintrag wartet noch auf Chrome und Edge. Firefox ist separat datiert.
+
 - Vor dem Absenden einer Browser-Bewertung wird die manuelle Prüfung der Anzeigenkopie erklärt.
   Firefox trennt optionale Datenfreigaben von der Anzeigenprüfung und schließt private Fenster aus.
 - Die Browser-ZIPs enthalten nur die benötigten Laufzeitdateien. Lokale Zusatzdateien und SVG-Vorlagen bleiben draußen.
@@ -57,6 +65,22 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
 - TagCheck can now spot some disguised spellings of PayPal payments without buyer protection in listings.
 - English wording is clearer. A discreet link lets you support TagCheck if you wish.
+
+## Firefox 2.0.0 – 20.12.2026
+
+### Für Nutzer
+- Öffnest du eine Anzeige, prüft TagCheck sie automatisch. Im neuen Design siehst du den Vertrauens-Score, die Gründe und konkrete Tipps auf einen Blick.
+- Am grünen Preisschild erkennst du das neue Logo. Du kannst zwischen Hell- und Dunkelmodus wechseln. Die deutschen und englischen Texte sind klarer formuliert.
+- TagCheck erkennt jetzt auch manche verfremdeten Hinweise auf PayPal-Zahlungen ohne Käuferschutz.
+- Kopiere das Ergebnis direkt aus dem Prüfbericht oder dem Erweiterungsmenü.
+- Über „Feedback & Ideen“ kannst du Vorschläge und Fehler melden. Die optionalen Datenfreigaben verwaltest du in Firefox.
+
+### For users
+- TagCheck checks listings automatically when you open them. The redesigned panel brings the trust score, reasons and practical tips together.
+- Look for the new green price tag logo. Choose light or dark mode and read clearer explanations in English and German.
+- TagCheck now recognises some disguised requests for PayPal payments without buyer protection.
+- Copy results straight from the panel or the extension menu.
+- Use “Feedback & ideas” to suggest improvements or report problems. Manage optional data permissions in Firefox.
 
 ## App 2.0.0, Backend 1.12.0 – 19.12.2026
 

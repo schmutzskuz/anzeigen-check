@@ -42,6 +42,24 @@ Ein beliebiger Push auf main allein darf die Website nicht ersetzen.
    Außerdem Downloadziele und geänderte Bedienabläufe prüfen. Bei Fehlern
    keinen automatischen weiteren Push auslösen.
 
+## Getrennte Store-Freigaben für 2.0
+
+Am 21.12.2026 bestätigten die öffentliche AMO-API und das ausgelieferte XPI
+Firefox 2.0.0 (Freigabe am 20.12.). Der Chrome Web Store und sein CRX lieferten
+1.6.1 für Chrome und Edge. Google Play bot Android 2.0.0 an. Die Freigabe
+umfasst nur die drei im Helfer mit Git-Objekt-ID hinterlegten Browserbilder.
+Die Ankündigung endet unverändert am 16.01.2027 um 00:00 Uhr in Berlin.
+
+Vor der gemeinsamen Ankündigung den öffentlichen Chrome-Eintrag **und** die
+Manifestversion des Downloads prüfen. Eine Genehmigung im Portal genügt nicht.
+Erst dann den über dem Firefox-Abschnitt stehenden Eintrag „Erweiterung 2.0.0“
+im Changelog mit dem tatsächlichen Datum versehen. Der Website-Build setzt den
+gemeinsamen Titel, die Browsernamen und den zusätzlichen Store-Link. Im Helfer
+und in den Tests die erwarteten Versionen, Titel, Links und Neuigkeiten gezielt
+auf diesen Stand umstellen. Den normalen Ablauf samt Baumprüfung beibehalten.
+Für reine Website-Arbeiten ohne Paketbau im Testprojekt TAGCHECK_WEB_ONLY=1
+setzen und die schnelle Testsuite mit --ohne-build starten.
+
 ## Ausgangspunkt und Rückfall
 
 Der erste deploy-Commit hat den Elternstand `99a9243`. Gegenüber diesem
@@ -52,7 +70,7 @@ Pfade bleiben erhalten. Die erste Umstellung erfolgt noch im manuellen Modus
 auf diesen Stand. Erst bei bestätigtem Ziel automatisch bereitstellen.
 
 Es werden keine Dateien entfernt. Konfiguration, .htaccess, Updates, PHP,
-SQL und Browser-Beispiele werden vom Website-Helfer nicht überschrieben.
+SQL und die bisherigen Browser-Beispiele werden vom Website-Helfer nicht überschrieben.
 Die gemeinsame Datenschutzseite muss auf beiden Domains identisch bleiben.
 Zusätzliche Ziele, neue Produktversionen und Backend-Releases erfordern
 eine bewusste Prüfung der Freigabeliste und der jeweiligen Auftragsgrenzen.

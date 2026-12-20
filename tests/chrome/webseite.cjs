@@ -110,16 +110,17 @@ const server = http.createServer(async (req, res) => {
             !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
             document.querySelectorAll('#installieren a.knopf').length,
             !!document.querySelector('#installieren a[href="https://play.google.com/store/apps/details?id=info.tagcheck.app"]').offsetWidth,
+            !!document.querySelector('.browser-neu img').offsetWidth, !!document.querySelector('#installieren a[href*="addons.mozilla.org"]').offsetWidth,
             !!document.querySelector('.versionen a[href$=".apk"]').offsetWidth];
-        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3, true, true]);
+        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3, true, true, true, true]);
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
       for (const width of [320, 390, 600, 768, 901, 1366]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
-        await lies("Promise.all([...document.querySelectorAll('.app-einblicke img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
+        await lies("Promise.all([...document.querySelectorAll('.neuheiten img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .release-links a, .play-badge img, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+          [...document.querySelectorAll('.auftakt, .release-links a, .play-badge img, .angebot h1, .browser-neu, .browser-neu img, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
         if (width === 390 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);

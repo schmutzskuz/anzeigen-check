@@ -105,13 +105,14 @@ for (const seite of ['index.html', 'en/index.html']) {
   pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.sort().join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.sort().join(), true, true]);
 }
 
+const AMO = 'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/';
 const PLAY = 'https://play.google.com/store/apps/details?id=info.tagcheck.app';
 pruefe('Öffentlicher Store-Eintrag der Android-App', version.playStoreUrl, PLAY);
 for (const seite of SEITEN) {
   const html = inhalt[seite];
   const en = seite.startsWith('en/');
   const auswahl = html.match(/<div class="(?:release-links|knoepfe)">([\s\S]*?)<\/div>/)?.[1] || '';
-  pruefe(seite + ': zuerst Google Play, danach APK', [...auswahl.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [PLAY, APK]);
+  pruefe(seite + ': zuerst Google Play, danach APK', [...auswahl.matchAll(/href="([^"]+)"/g)].map(m => m[1]), seite.endsWith('index.html') ? [PLAY, AMO, APK] : [PLAY, APK]);
   pruefe(seite + ': lokales Badge mit Alternativtext', [
     auswahl.includes(en ? '../assets/google-play-en.png' : 'assets/google-play-de.png'),
     auswahl.includes(en ? 'alt="Get it on Google Play"' : 'alt="Jetzt bei Google Play"')
@@ -166,31 +167,33 @@ for (const seite of ['index.html', 'en/index.html']) {
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
   const app = ['app', version.versionName];
   const englisch = seite.startsWith('en/');
-  pruefe(seite + ': getrennte produktive Versionen', nummern(zeile), [['erweiterung', '1.6.1'], app]);
-  pruefe(seite + ': Marke und bisheriges Browser-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">25/100')], [true, true, false, true]);
+  pruefe(seite + ': getrennte produktive Versionen', nummern(zeile), [app, ['firefox', '2.0.0'], ['erweiterung', '1.6.1']]);
+  pruefe(seite + ': Marke und aktuelles Firefox-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/browser-2-2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">35/100')], [true, true, false, true]);
   pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, false]);
   const aktion = html.match(/<section class="auftakt"[^>]+data-aktion[^>]+hidden>([\s\S]*?)<\/section>/)?.[1] || '';
-  const titel = englisch ? 'TagCheck 2.0 for Android' : 'TagCheck 2.0 für Android';
-  const ausblick = englisch ? 'New versions for Chrome, Edge and Firefox will follow at a later date.'
-    : 'Die neuen Versionen für Chrome, Edge und Firefox folgen zu einem späteren Zeitpunkt.';
-  pruefe(seite + ': Android-Titel, laufende Aktion und spätere Browser-Versionen', [
-    aktion.includes('<h2 id="release-titel">' + titel + '</h2>'), aktion.includes('🎉'),
-    html.includes('data-release-start="2026-12-19"'), aktion.includes(ausblick),
-    aktion.includes(englisch ? 'Now on Google Play' : 'Jetzt bei Google Play'),
-    aktion.includes('Version <!-- version:app -->' + version.versionName), aktion.includes('href="#tagcheck-20"')
-  ], [true, false, true, true, true, true, true]);
-  pruefe(seite + ': Android-Neuerungen mit Chat-Beta', [
-    /(?:Chat-Betrugsprüfung|Chat scam detection) <span class="chat-beta">Beta/.test(aktion),
-    /Nachrichten in Screenshots|messages from screenshots/.test(aktion), /Prüfverlauf|check history/.test(aktion),
-    /Ergebnisse .*teilen|share .*results/.test(aktion), /Feedback &amp; (Ideen|ideas)/.test(aktion), /[Dd]esign/.test(aktion)
-  ], [true, true, true, true, true, true]);
+  const titel = englisch ? 'TagCheck 2.0 for Android and Firefox' : 'TagCheck 2.0 für Android und Firefox';
+  pruefe(seite + ': gemeinsame Aktion nur für ausgelieferte Versionen', [
+    aktion.includes(titel), aktion.includes('🎉'), html.includes('data-release-start="2026-12-19"'),
+    /Chrome (und|and) Edge/.test(aktion), aktion.includes('1.6.1'), aktion.includes('chromewebstore'),
+    aktion.includes('href="#tagcheck-20"'), aktion.includes('class="chat-beta"')
+  ], [true, false, true, true, true, false, true, true]);
+  const browser = html.match(/<div class="browser-neu">([\s\S]*?)<\/ul>/)?.[1] || '';
+  const faq = html.split('<details class="neu-kasten">')[1].split('</details>')[0];
+  pruefe(seite + ': Firefox-Funktionen und Chat nur in der Android-App', [
+    /Firefox/.test(browser), /kopier|copy/i.test(browser), /PayPal/.test(browser), /Feedback/.test(browser),
+    /Dunkelmodus|dark mode/.test(browser), /Chat|Screenshot/i.test(browser), /Firefox/.test(faq),
+    /nur in der Android-App|exclusive to the Android app/.test(faq)
+  ], [true, true, true, true, true, false, true, true]);
+  for (const bild of ['1-gruen', '2-gelb', '3-rot']) {
+    pruefe(seite + ': Ampelbild und Zoom ' + bild, html.includes('produkt/browser-2-' + bild + '.png" class="erw'), true);
+  }
   for (const typ of ['chat', 'start', 'teilen-ergebnis', 'verlauf', 'feedback', 'link']) {
     const bild = 'assets/app-' + typ + (englisch ? '-en' : '') + '.webp';
     const tag = html.match(/<img [^>]+>/g).find(t => t.includes(bild)) || '';
     pruefe(seite + ': ' + bild, [/alt="[^"]+"/.test(tag), tag.includes('loading="lazy"'), fs.statSync(path.join(WEB, bild)).size < 160000], [true, true, true]);
   }
   const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
-  pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, [app], true]);
+  pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, [['firefox', '2.0.0'], app], true]);
 }
 for (const [seite, link, knoepfe] of [['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];
@@ -203,11 +206,15 @@ const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8
 // Der neueste Eintrag kann auch ausschließlich die Webseite betreffen.
 const veroeffentlicht = changelog.split(/^## /m).slice(1).filter(t => /^.+ – \d{2}\.\d{2}\.\d{4}\n/.test(t));
 const neuester = veroeffentlicht.find((a) => a.includes('\n### Für Nutzer\n'))
-  .match(/^(.*?) – /)[1].split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t)).join(', ');
+  .match(/^(.*?) – /)[1].split(/,\s*/).filter((t) => /^(Erweiterung|Firefox|App)\b/.test(t)).join(', ');
 for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], ['en/neu.html', '### For users', true]]) {
   const html = inhalt[seite];
   pruefe(`${seite}: erzeugt, kein Skript, keine fremden Ressourcen`, [html.includes('Erzeugt von build.mjs aus CHANGELOG.md'), /<script/i.test(html), /<(?:img|link)\b[^>]*?(?:src|href)="https?:\/\/(?!tagcheck\.info)/.test(html)], [true, false, false]);
   pruefe(`${seite}: ein Eintrag je Abschnitt mit "${kopf}"`, [...html.matchAll(/<article class="neu-eintrag">/g)].length, veroeffentlicht.filter(t => t.includes(`\n${kopf}\n`)).length);
+  pruefe(seite + ': öffentliche Versionszeile und beide Neuigkeiten', [
+    html.includes('Firefox 2.0.0 · Chrome/Edge 1.6.1'), html.includes('<h2>App 2.0.0</h2>'),
+    /<h2>(Extension|Erweiterung) 2\.0/.test(html)
+  ], [true, true, false]);
   pruefe(`${seite}: neueste Version zuerst`, html.match(/<h2>(.*?)<\/h2>/)?.[1], neuester ? (englisch ? neuester.replace('Erweiterung', 'Extension') : neuester) : (englisch ? 'Website' : 'Webseite'));
   pruefe(`${seite}: keine Technik (Backend, Code)`, /Backend|schema\.sql|<code>/.test(html), false);
   pruefe(`${seite}: Versionen, ohne Link auf sich`, [html.includes(`<p class="versionen">`), /href="neu\.html"/.test(html.split('<main>')[1])], [true, false]);

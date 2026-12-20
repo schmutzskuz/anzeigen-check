@@ -28,7 +28,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="start.css?v=1.12.0">
-  <link rel="stylesheet" href="produkt.css?v=1.12.0-4454fb73">
+  <link rel="stylesheet" href="produkt.css?v=1.12.0-134617f6">
   <script defer src="start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
@@ -60,14 +60,16 @@
   <main id="inhalt">
     <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
       <div>
-        <span class="ausgabe"><!-- play:status -->Jetzt bei Google Play<!-- /play:status --> · Version <!-- version:app -->2.0.0<!-- /version:app --></span>
-        <h2 id="release-titel">TagCheck 2.0 für Android</h2>
-        <p>Im neuen Design kannst du Ergebnisse über den verbesserten Prüfverlauf wiederfinden und teilen. Die Chat-Betrugsprüfung <span class="chat-beta">Beta</span> erkennt Nachrichten in Screenshots. Schick uns Vorschläge über „Feedback &amp; Ideen“.</p>
+        <span class="ausgabe">Neu in TagCheck <!-- version:firefox -->2.0.0<!-- /version:firefox --></span>
+        <h2 id="release-titel"><!-- release:titel -->TagCheck 2.0 für Android und Firefox<!-- /release:titel --></h2>
+        <p><!-- release:untertitel -->In der App teilst du Ergebnisse, in Firefox kopierst du sie direkt aus dem Prüfbericht.<!-- /release:untertitel --> Chatnachrichten aus Screenshots prüfst du nur in der Android-App. <span class="chat-beta">Beta</span></p>
         <a class="release-mehr" href="#tagcheck-20">Alle Neuerungen ansehen <span aria-hidden="true">→</span></a>
-        <small>Die neuen Versionen für Chrome, Edge und Firefox folgen zu einem späteren Zeitpunkt.</small>
+        <!-- release:status --><small>Für Chrome und Edge ist Version 1.6.1 verfügbar.</small><!-- /release:status -->
       </div>
       <div class="release-links">
         <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="assets/google-play-de.png" width="180" height="70" alt="Jetzt bei Google Play"></a><!-- /play:badge -->
+        <a class="knopf dunkel" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
+        <!-- release:chrome --><!-- /release:chrome -->
         <a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK direkt herunterladen</a>
       </div>
     </section>
@@ -81,7 +83,7 @@
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Für Firefox</a>
         <!-- android --><a class="knopf hell" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /android -->
       </div>
-        <div class="versionen"><span>Erweiterung <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span> · <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
+        <div class="versionen"><span>Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --> · Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox --> · Chrome/Edge <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --></span> · <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">Was ist neu? ↗</a></div>
         <small>Kostenlos · Ohne Konto · Kein Tracking　<a href="#so-gehts">So funktioniert’s</a></small>
       </div>
       <figure class="vorschau">
@@ -119,7 +121,7 @@
               </div>
               <div class="wechsel">
                 <div class="konto merkmal"><b>Privater Anbieter</b><p>Aktiv seit 2025</p><p>Gute Bewertungen</p></div>
-                <div class="ausschnitt schlussbild"><img src="assets/produkt/2-gelb.png" alt="TagCheck im Browser. Vorsicht, 65 von 100. Ein Foto ähnelt dem eines anderen Verkäufers. Verkäufer und Ort vergleichen."></div>
+                <div class="ausschnitt schlussbild"><img src="assets/produkt/browser-2-2-gelb.png" alt="TagCheck im Browser. Vorsicht, 65 von 100. Ein Foto ähnelt dem eines anderen Verkäufers. Verkäufer und Ort vergleichen."></div>
               </div>
             </div>
           </div>
@@ -127,15 +129,29 @@
 
         </div>
         <figcaption>
-          <span class="legende" aria-hidden="true"><span>Beispiel · Android-App</span><span>Beispiel · Desktop-Browser</span></span>
+          <span class="legende" aria-hidden="true"><span>Beispiel · Android-App</span><span>Beispiel · Firefox</span></span>
           <span class="nur-vorlesen">Beispielprüfungen in der App und am Computer. Die vollständigen Begründungen stehen unter der Ampel.</span>
-          <button type="button" hidden data-app="Android" data-browser="Browser" data-halt="Pause" data-weiter="Fortsetzen">Pause</button>
+          <button type="button" hidden data-app="Android" data-browser="Firefox" data-halt="Pause" data-weiter="Fortsetzen">Pause</button>
         </figcaption>
       </figure>
     </section>
     <section class="abschnitt neuheiten" id="tagcheck-20" aria-labelledby="neuheiten-titel">
-      <p class="stufe-name gruen-dunkel">Android <!-- version:app -->2.0.0<!-- /version:app --></p>
       <h2 id="neuheiten-titel">Neu in TagCheck 2.0</h2>
+      <div class="browser-neu">
+        <div>
+          <h3 class="stufe-name gruen-dunkel"><!-- release:browser -->Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.0<!-- /version:firefox --></h3>
+          <ul>
+            <li>Öffne eine Anzeige. Das neue Panel zeigt dir automatisch den Vertrauens-Score, die Gründe und praktische Tipps.</li>
+            <li>TagCheck erkennt auch manche verschleierten Aufforderungen, per PayPal ohne Käuferschutz zu zahlen.</li>
+            <li>Kopiere das Ergebnis direkt im Panel oder im Erweiterungsmenü. Dort findest du auch „Feedback &amp; Ideen“.</li>
+            <li>Neues Logo, klarere Texte auf Deutsch und Englisch und ein Design für Hell- und Dunkelmodus.</li>
+          </ul>
+        </div>
+        <a href="assets/produkt/browser-2-2-gelb.png" target="_blank" rel="noopener noreferrer">
+          <img src="assets/produkt/browser-2-2-gelb.png" width="1280" height="800" loading="lazy" decoding="async" alt="Firefox-Beispiel vergrößern. Ähnliche Fotos, 65 von 100 Punkten.">
+        </a>
+      </div>
+      <h3 class="stufe-name gruen-dunkel">Android-App · <!-- version:app -->2.0.0<!-- /version:app --></h3>
       <div class="app-einblicke">
         <article>
           <div>
@@ -207,7 +223,7 @@
           <fieldset class="plattform">
             <legend class="nur-vorlesen">Plattform wählen</legend>
             <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-web" checked>
-            <label id="geraet-browser" for="hilfe-web">Browser-Erweiterung</label>
+            <label id="geraet-browser" for="hilfe-web">Browser · Firefox</label>
             <input class="nur-vorlesen" type="radio" name="hilfe" id="hilfe-app">
             <label id="geraet-app" for="hilfe-app">Android-App</label>
           </fieldset>
@@ -245,7 +261,7 @@
               <p class="wahlhilfe">Vertrauens-Score im Beispiel
                 <span class="wert" aria-live="polite">
                   <span class="gruen">100/100</span><span class="gelb">65/100</span>
-                  <span class="rot-app">5/100</span><span class="rot-browser">25/100</span>
+                  <span class="rot-app">5/100</span><span class="rot-browser">35/100</span>
                 </span>
               </p>
               <fieldset class="auswahl">
@@ -309,9 +325,9 @@
                 <span class="titelleiste" aria-hidden="true"><span>Kleinanzeigen　 ×</span><i>+</i><i>− □ ×</i></span>
                 <span class="adresszeile" aria-hidden="true">←　→　↻<span>www.kleinanzeigen.de/s-anzeige/…</span><img src="assets/icon.svg" alt="">⋮</span>
                 <div class="ansichten">
-                    <a href="assets/produkt/1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/1-gruen.png" alt="Browser-Beispiel vergrößern · 1"></a>
-                    <a href="assets/produkt/2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/2-gelb.png" alt="Browser-Beispiel vergrößern · 2"></a>
-                    <a href="assets/produkt/3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/3-rot.png" alt="Browser-Beispiel vergrößern · 3"></a>
+                    <a href="assets/produkt/browser-2-1-gruen.png" class="erw beispiel1" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/browser-2-1-gruen.png" alt="Browser-Beispiel vergrößern · 1"></a>
+                    <a href="assets/produkt/browser-2-2-gelb.png" class="erw beispiel2" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/browser-2-2-gelb.png" alt="Browser-Beispiel vergrößern · 2"></a>
+                    <a href="assets/produkt/browser-2-3-rot.png" class="erw beispiel3" target="_blank" rel="noopener noreferrer"><img src="assets/produkt/browser-2-3-rot.png" alt="Browser-Beispiel vergrößern · 3"></a>
                 </div>
               </div>
             </div>
@@ -346,14 +362,14 @@
           <summary>Browser · Warum 65 von 100?</summary>
           <ol>
             <li><b>Anzeige am PC öffnen</b><p>Ein Smartphone für 280 € auf kleinanzeigen.de. Die Browser-Erweiterung startet die Prüfung automatisch.</p></li>
-            <li><b>Reicht der Vergleich?</b><p>Nur ein anderes Angebot passt zum Smartphone. Das reicht für einen verlässlichen Preisvergleich nicht aus. Der Preis bleibt ohne Abzug.</p></li>
+            <li><b>Reicht der Vergleich?</b><p>Im gezeigten Beispiel steht der Preisvergleich noch aus. Der bisherige Punktabzug kommt vom Fotovergleich.</p></li>
             <li><b>Was steht im Text?</b><p>Die Beschreibung nennt Speicher und Versand. TagCheck findet hier weder Zeitdruck noch eine Forderung nach Vorkasse.</p></li>
             <li><b>Das Konto einordnen</b><p>Das Konto besteht seit 2025 und hat gute Bewertungen. Ein ganz neues Konto ohne Bewertungen wäre auffälliger.</p></li>
             <li><b>Bilder abgleichen</b><p>Ein ähnliches Bild taucht bei einem anderen Verkäufer auf. Das kostet in diesem Beispiel 35 Punkte. Ähnlichkeit allein beweist keine Kopie. Vergleiche beide Angebote und die Orte.</p></li>
             <li><b>Vorsicht · 65 von 100</b><p>Im Panel siehst du den Abzug und den Link zum anderen Angebot. Preis, Text und Konto führen hier zu keinem weiteren Abzug. Gelb ist kein Betrugsbeweis.</p></li>
           </ol>
           <nav>
-            <a href="assets/produkt/2-gelb.png" target="_blank" rel="noopener noreferrer">Originalansicht ↗</a>
+            <a href="assets/produkt/browser-2-2-gelb.png" target="_blank" rel="noopener noreferrer">Originalansicht ↗</a>
             <a href="#ampel">Zur Ampel ↓</a>
           </nav>
         </details>
@@ -407,7 +423,7 @@
               <li>Der Verkäufer nur als Prüfsumme, nie mit Namen</li>
               <li>Aus dem Preisvergleich nur der mittlere Preis</li>
               <li>Nur wenn du „Passt“ oder „Falsch bewertet“ wählst: die Anzeigedaten zur Prüfung, ohne Verkäufername und Fotos</li>
-              <li>In der Android-App bei „Feedback &amp; Ideen“ nur die gewählte Kategorie und deine Nachricht, für höchstens 180 Tage</li>
+              <li>In der Android-App und in <!-- release:browser -->Firefox<!-- /release:browser --> bei „Feedback &amp; Ideen“ nur die gewählte Kategorie und deine Nachricht, für höchstens 180 Tage</li>
             </ul>
           </div>
         </div>
@@ -425,7 +441,7 @@
           <h3 class="mit-symbol">Browser-Erweiterung</h3>
           <ol class="nummern">
             <li><span class="nr" aria-hidden="true">1</span><div><b>Store öffnen</b><span>Oben auf „Für Chrome &amp; Edge“ oder „Für Firefox“ klicken.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Kein Konto, nichts einzurichten.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Hinzufügen</b><span>Im Store auf „Hinzufügen“ bzw. „Zu Firefox hinzufügen“ klicken. Erlaube in Edge bei Bedarf Erweiterungen aus anderen Stores. Prüfe in Firefox die Datenfreigaben.</span></div></li>
             <li><span class="nr" aria-hidden="true">3</span><div><b>Anzeige öffnen</b><span>Eine beliebige Anzeige auf kleinanzeigen.de öffnen – das Ergebnis erscheint oben rechts.</span></div></li>
           </ol>
         </div>
@@ -439,7 +455,7 @@
         </div>
       </div>
         <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Erweiterung für Firefox auf Android</a></p>
-        <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Das ist bei neuen Erweiterungen normal – mehr dazu in den <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
+        <p class="randnotiz">Chrome zeigt beim Installieren eine Warnung? Lies dazu die <a href="#frage-chrome">häufigen Fragen</a>. Ausführliche Anleitung für die App: <a href="app.html" target="_blank" rel="noopener noreferrer">Android-App Schritt für Schritt</a>.</p>
         <p><a href="#neu">Aktuelle Änderungen im Überblick</a></p>
       </details>
       <details>
@@ -452,11 +468,11 @@
       </details>
       <details>
         <summary>Welche Browser werden unterstützt?</summary>
-        <p>Chrome und Edge (beide über den Chrome Web Store) sowie Firefox, jeweils am Computer. Die Erweiterung gibt es auch für Firefox auf Android. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p>
+        <p>Chrome und Edge (beide <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> über den Chrome Web Store) sowie Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox -->, jeweils am Computer. Die Erweiterung gibt es auch für Firefox auf Android. Andere Browser auf Chrome-Basis wie Brave oder Vivaldi sollten auch funktionieren, sind aber nicht getestet.</p>
       </details>
       <details id="frage-chrome">
         <summary>Chrome warnt beim Installieren, die Erweiterung sei nicht vertrauenswürdig. Ist das gefährlich?</summary>
-        <p>Nein. Diese Warnung zeigt Chrome nur bei eingeschaltetem „Erweitertem Safe Browsing“, und zwar für Erweiterungen neuer Entwickler, bis sie eine Weile im Store sind. Sie bedeutet nicht, dass etwas gefunden wurde. TagCheck wurde von Google geprüft und freigegeben, der Quellcode ist <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">öffentlich auf GitHub</a>. Mit „Trotzdem installieren“ geht es weiter.</p>
+        <p>Prüfe vor der Installation, ob du den offiziellen TagCheck-Eintrag geöffnet hast und die angeforderten Berechtigungen verstehst. Brich bei Zweifeln die Installation ab.</p>
       </details>
       <details>
         <summary>Funktioniert TagCheck auf dem Handy?</summary>
@@ -477,7 +493,10 @@
     </section>
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
-        <summary><span class="neu-titel">Was ist neu?<small>Android <!-- version:app -->2.0.0<!-- /version:app --></small></span></summary>
+        <summary><span class="neu-titel">Was ist neu?<small>TagCheck 2.0</small></span></summary>
+        <h3><!-- release:browser -->Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.0<!-- /version:firefox --></h3>
+        <p>Die automatische Prüfung zeigt Gründe und Tipps im neuen Design. Du kannst Ergebnisse kopieren und über „Feedback &amp; Ideen“ Vorschläge senden. Die Chatprüfung mit Screenshots gibt es nur in der Android-App.</p>
+        <h3>Android-App · <!-- version:app -->2.0.0<!-- /version:app --></h3>
         <!-- neu:punkte --><ul>
           <li>Die Android-App hat ein neues Logo und ein überarbeitetes Design.</li>
           <li>Mit der Chatprüfung (Beta) kannst du Nachrichten einfügen oder Text aus Screenshots auf dem Gerät erkennen lassen.</li>

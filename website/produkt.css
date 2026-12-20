@@ -67,8 +67,8 @@ h1 { font-size: clamp(44px, 4.65vw, 62px); line-height: 1.07; letter-spacing: -.
 .artikel strong { font-size: 21px; margin-block: 2px; }
 .artikel span { font-size: 13px; color: var(--grau-hell); }
 .pruefung { min-width: 0; position: relative; }
-.ausschnitt { position: relative; aspect-ratio: 340/503; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
-.ausschnitt img { width: 376.4706%; position: absolute; left: -267.35294%; top: -3.181%; }
+.ausschnitt { position: relative; aspect-ratio: 340/520; overflow: clip; border-radius: 3.5% / 2.36%; box-shadow: 0 3px 16px #13222b1a; }
+.ausschnitt img { width: 376.4706%; position: absolute; left: -254.4118%; top: -26.9231%; }
 .fortschritt { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-size: 15px; color: var(--grau); visibility: hidden; }
 figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 13px; color: var(--grau-hell); margin-top: 10px; }
 figcaption label::before { content: ""; display: inline-block; margin-right: 7px; border: 5px solid transparent; border-right: 0; border-left: 8px solid currentColor; }
@@ -659,6 +659,7 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   display: grid; justify-items: center; gap: 6px; border-left: 1px solid #d5dacb;
   padding: 12px clamp(16px, 3vw, 52px) 12px clamp(36px, 6vw, 88px);
 }
+.release-links .knopf { min-width: 154px; justify-content: center; }
 .play-badge img { display: block; max-width: 100%; height: auto; }
 .apk-link { padding-block: 8px; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
 .dauerlink {
@@ -678,6 +679,20 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 }
 .neuheiten { border-top: 1px solid var(--linie); }
 .neuheiten h2 { margin: 8px 0 32px; }
+.neuheiten .stufe-name { display: block; margin: 0 0 16px; }
+.browser-neu {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px 5%; align-items: center;
+  margin-bottom: 36px; border-bottom: 1px solid var(--linie); padding-bottom: 36px;
+}
+.browser-neu ul { margin: 0; padding-left: 1.15em; color: var(--grau); font-size: 16px; line-height: 1.55; }
+.browser-neu li + li { margin-top: 10px; }
+.browser-neu li::marker { color: var(--gruen); }
+.browser-neu img { display: block; width: 100%; height: auto; border-radius: 16px; cursor: zoom-in; }
+.neu-kasten h3 { margin: 22px 0 0; font-size: 18px; }
+.neu-kasten h3 + p { font-size: 16px; line-height: 1.55; }
+@media (max-width: 840px) {
+  .browser-neu { grid-template-columns: minmax(0, 1fr); }
+}
 .app-einblicke {
   display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 22px;
 }

@@ -548,24 +548,25 @@ function datenschutzSeite() {
 
 const APK_LINK = /https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/(?:latest\/download\/tagcheck\.apk|download\/app-v\d+\.\d+\.\d+\/tagcheck-\d+\.\d+\.\d+\.apk)/g;
 
+// Die erste datierte Freigabe je Vertriebsweg zählt. Ein gemeinsamer Eintrag gilt für beide.
+const veroeffentlicht = [...readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
+  .matchAll(/^## (Erweiterung|Firefox) (\d+\.\d+\.\d+)\b.* – \d{2}\.\d{2}\.\d{4}$/gm)];
+const browser = veroeffentlicht.find(m => m[1] === 'Erweiterung')?.[2];
+const firefox = veroeffentlicht[0]?.[2];
+if (!browser || !firefox) abbrechen('Keine veröffentlichte Browser-Version im Changelog.');
+
 /**
  * Setzt in einer Webseite die APK-Links und den Dateinamen auf die aktuelle App-Version und füllt
  * <!-- versionen --> … <!-- /versionen --> (Versionszeile auf "Was ist neu?") sowie
  * <!-- version:erweiterung|app --> … (Versionsnummer in den Download-Knöpfen).
  */
 function schreibeVersionen(datei, sprache) {
-  // Maßgeblich ist der letzte datierte Store-Eintrag, nicht das Entwicklungsmanifest.
-  const browser = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
-    .match(/^## Erweiterung (\d+\.\d+\.\d+)\b.* – \d{2}\.\d{2}\.\d{4}$/m)?.[1];
-  if (!browser) abbrechen('Keine veröffentlichte Browser-Version im Changelog.');
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
   const v = APP_VERSION.versionName;
   // Auf "Was ist neu?" selbst ohne Link auf sich
   const link = datei.endsWith('neu.html') ? '' : ` · <a href="neu.html">${sprache === 'de' ? 'Was ist neu?' : 'What’s new?'}</a>`;
-  const zeile = sprache === 'de'
-    ? `<p class="versionen">Chrome/Edge und Firefox: Version ${html(browser)} · Android-App: Version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`
-    : `<p class="versionen">Chrome/Edge and Firefox: version ${html(browser)} · Android app: version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`;
+  const zeile = `<p class="versionen">Android ${html(v)}<!-- beta:wort --><!-- /beta:wort --> · Firefox ${html(firefox)} · Chrome/Edge ${html(browser)}${link}</p>`;
   const de = sprache === 'de';
   const play = APP_VERSION.playStoreUrl;
   const ziel = html(play || 'app.html');
@@ -582,8 +583,8 @@ function schreibeVersionen(datei, sprache) {
     .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
     .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`)
     // Version als zweite Zeile in den Download-Knöpfen
-    .replace(/<!-- version:(erweiterung|app) -->[\s\S]*?<!-- \/version:\1 -->/g,
-      (_, art) => `<!-- version:${art} -->${html(art === 'app' ? v : browser)}<!-- /version:${art} -->`);
+    .replace(/<!-- version:(erweiterung|firefox|app) -->[\s\S]*?<!-- \/version:\1 -->/g,
+      (_, art) => `<!-- version:${art} -->${html({app: v, erweiterung: browser, firefox}[art])}<!-- /version:${art} -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
@@ -609,7 +610,7 @@ function neuigkeiten(sprache) {
     }
     const [versionen, datum = ''] = kopf.split(/\s+–\s+/);
     // Nur was Nutzer installieren: Erweiterung und App (nicht Backend/Webseite)
-    const teile = versionen.split(/,\s*/).filter((t) => /^(Erweiterung|App)\b/.test(t))
+    const teile = versionen.split(/,\s*/).filter((t) => /^(Erweiterung|Firefox|App)\b/.test(t))
       .map((t) => (sprache === 'de' ? t : t.replace(/^Erweiterung/, 'Extension')));
     const [tag, monat, jahr] = datum.trim().split('.');
     const datumText = jahr ? new Date(Date.UTC(+jahr, +monat - 1, +tag)).toLocaleDateString(sprache === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -808,11 +809,23 @@ function schreibeStartseite(datei, sprache) {
   const de = sprache === 'de';
   const pfad = join(WURZEL, 'website', datei);
   const text = readFileSync(pfad, 'utf8');
-  const fehlt = ['android', 'android:schritt', 'neu:punkte', 'version:app', 'version:erweiterung'].filter((m) => !text.includes(`<!-- ${m} -->`));
+  const fehlt = ['android', 'android:schritt', 'neu:punkte', 'version:firefox', 'release:titel', 'release:browser', 'version:app', 'version:erweiterung'].filter((m) => !text.includes(`<!-- ${m} -->`));
   if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
   const ziel = APP_VERSION.playStoreUrl || 'app.html';
   const beschriftung = APP_VERSION.playStoreUrl ? 'Google Play' : (de ? 'Android-App' : 'Android app');
   const knopf = `<a class="knopf hell" href="${html(ziel)}" target="_blank" rel="noopener noreferrer">${beschriftung}</a>`;
+  const alle = browser === firefox;
+  const plattform = alle ? (de ? 'Chrome, Edge und Firefox' : 'Chrome, Edge and Firefox') : 'Firefox';
+  const release = {
+    titel: alle ? (de ? 'TagCheck 2.0 ist da!' : 'TagCheck 2.0 is here!')
+      : (de ? 'TagCheck 2.0 für Android und Firefox' : 'TagCheck 2.0 for Android and Firefox'),
+    untertitel: alle ? (de ? 'Das neue TagCheck für Android, Chrome, Edge und Firefox.' : 'The new TagCheck for Android, Chrome, Edge and Firefox.')
+      : (de ? 'In der App teilst du Ergebnisse, in Firefox kopierst du sie direkt aus dem Prüfbericht.' : 'Share results in the app or copy them directly from the Firefox panel.'),
+    status: alle ? '' : (de ? '<small>Für Chrome und Edge ist Version ' + browser + ' verfügbar.</small>'
+      : '<small>Version ' + browser + ' is available for Chrome and Edge.</small>'),
+    browser: plattform,
+    chrome: alle ? '<a class="knopf hell" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">Chrome &amp; Edge</a>' : '',
+  };
   const punkte = neuigkeiten(sprache).find(e => /\bApp\b/.test(e.titel))?.punkte ?? [];
   if (!punkte.length) abbrechen('CHANGELOG.md: keine "Für Nutzer"-Punkte für die Startseite.');
   const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt).replaceAll('<a href="https://', '<a target="_blank" rel="noopener noreferrer" href="https://')}</li>`).join('\n')}\n        </ul>`;
@@ -820,6 +833,8 @@ function schreibeStartseite(datei, sprache) {
     ? (de ? 'Tippe oben auf „Google Play“ und dann auf „Installieren“.' : 'Tap “Google Play” above, then tap “Install”.')
     : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
   const neu = text
+    .replace(/<!-- release:(titel|untertitel|status|browser|chrome) -->[\s\S]*?<!-- \/release:\1 -->/g,
+      (_, art) => `<!-- release:${art} -->${release[art]}<!-- /release:${art} -->`)
     .replace(/data-release-start="[^"]*"/, `data-release-start="${startDatum20()}"`)
     .replace(/<!-- android:schritt -->[\s\S]*?<!-- \/android:schritt -->/, () => `<!-- android:schritt -->${schritt}<!-- /android:schritt -->`)
     .replace(/<!-- android -->[\s\S]*?<!-- \/android -->/g, () => `<!-- android -->${knopf}<!-- /android -->`)
