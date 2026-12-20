@@ -1,4 +1,31 @@
 {
+  "feedbackLesen": {
+    "message": "By sending, you allow the TagCheck developer to review the listing snapshot including title and description, the result, your feedback, browser type and TagCheck version. Stored for up to 180 days."
+  },
+  "feedbackIdeeHinweis": {
+    "message": "By sending feedback you allow the TagCheck developer to read the category and message. Leave out personal details, listings and chat messages. Stored for up to 180 days."
+  },
+  "feedbackRechte": {
+    "message": "Optional feedback"
+  },
+  "feedbackRechteInfo": {
+    "message": "Listing checks work without these permissions. TagCheck only receives this data when you send feedback. You can revoke each permission."
+  },
+  "feedbackTechnik": {
+    "message": "Allow assessments to include browser type and TagCheck version"
+  },
+  "feedbackText": {
+    "message": "Allow sending my comments and messages to TagCheck"
+  },
+  "feedbackTextFehlt": {
+    "message": "Allow comments and messages in TagCheck settings or leave out the optional text."
+  },
+  "feedbackTechnikFehlt": {
+    "message": "Allow assessments with browser type and version in TagCheck settings."
+  },
+  "feedbackRechteFehler": {
+    "message": "Permission unavailable. Check your Firefox permissions."
+  },
   "ideenTitel": {
     "message": "Feedback & ideas"
   },

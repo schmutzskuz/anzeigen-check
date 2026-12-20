@@ -95,7 +95,7 @@
       suchen: () => ablauf.sucheAehnliche(zustand),
       verkaeufer: () => ablauf.pruefeVerkaeufer(zustand),
       melde: (urteil, kommentar) => ablauf.melde(zustand, urteil, kommentar),
-      meldeFormular: (offen) => ablauf.meldeFormular(zustand, offen),
+      meldeFormular: (offen, positiv) => ablauf.meldeFormular(zustand, offen, positiv),
       // Content Scripts dürfen die Einstellungsseite nicht selbst öffnen
       einstellungen: () => sende({ typ: 'ac:einstellungen' }),
     },

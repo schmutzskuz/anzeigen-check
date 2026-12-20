@@ -392,6 +392,17 @@
     /** Auswahl, Kommentar und "Senden" zu "Falsch bewertet". */
     function meldeEingabe(zustand, r) {
       const sendet = r.status === 'sendet';
+      // Im Browser auch vor „Passt“ die manuelle Prüfung der Momentaufnahme bestätigen.
+      const hinweis = app ? null : h('p', { class: 'ac-melde-hinweis' }, t('feedbackLesen'));
+      const abbrechen = knopfMit('ac-link', t('meldenAbbrechen'), () => aktionen.meldeFormular(false), sendet);
+      if (!app && r.positiv) {
+        const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), e => {
+          if (e.isTrusted) aktionen.melde('passt');
+        }, sendet);
+        return h('div', { class: 'ac-melde-formular' },
+          h('p', { class: 'ac-melde-art' }, t('meldenPasst')), hinweis,
+          h('div', { class: 'ac-melde-knoepfe' }, senden, abbrechen));
+      }
       const kommentar = h('textarea', {
         class: 'ac-melde-text', rows: '3', maxlength: String(MAX_KOMMENTAR), 'aria-label': t('meldenKommentarLabel'),
       });
@@ -417,7 +428,8 @@
           });
           return h('label', {}, knopf, ' ', t(schluessel));
         }));
-      const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), () => {
+      const senden = knopfMit('ac-suchen', t(sendet ? 'meldenSendet' : 'meldenSenden'), e => {
+        if (!app && !e.isTrusted) return;
         if (!r.auswahl) {
           fehlerZeile.textContent = t('meldenAuswahlFehlt');
           fehlerZeile.hidden = false;
@@ -425,13 +437,13 @@
         }
         aktionen.melde(r.auswahl, r.kommentar ?? '');
       }, sendet);
-      const abbrechen = knopfMit('ac-link', t('meldenAbbrechen'), () => aktionen.meldeFormular(false), sendet);
       return h('div', { class: 'ac-melde-formular' },
         h('p', { class: 'ac-melde-art' }, t('meldenArtLabel')),
         auswahl,
         h('label', { class: 'ac-melde-label' }, t('meldenKommentarLabel')),
         kommentar,
         zaehler,
+        hinweis,
         fehlerZeile,
         h('div', { class: 'ac-melde-knoepfe' }, senden, abbrechen));
     }
@@ -480,16 +492,18 @@
       }
       const sendet = r?.status === 'sendet';
       const offen = r?.status === 'formular' || (['fehler', 'sendet'].includes(r?.status) && r.verdict !== 'passt');
-      const passt = symbolKnopf('passt', HAKEN, t(sendet && r.verdict === 'passt' ? 'meldenSendet' : 'meldenPasst'), () => aktionen.melde('passt'), sendet);
-      const falsch = symbolKnopf('falsch', KREUZ, t('meldenFalsch'), () => aktionen.meldeFormular(!offen), sendet);
-      falsch.setAttribute('aria-expanded', String(offen));
+      const positiv = !app && offen && r.positiv;
+      const passt = symbolKnopf('passt', HAKEN, t(sendet && r.verdict === 'passt' ? 'meldenSendet' : 'meldenPasst'), () => app ? aktionen.melde('passt') : aktionen.meldeFormular(!positiv, true), sendet);
+      if (!app) passt.setAttribute('aria-expanded', String(Boolean(positiv)));
+      const falsch = symbolKnopf('falsch', KREUZ, t('meldenFalsch'), () => aktionen.meldeFormular(!offen || positiv), sendet);
+      falsch.setAttribute('aria-expanded', String(offen && !positiv));
       const zeile = h('section', { class: 'ac-melde-zeile', 'aria-label': t('abschnittRueckmeldung') },
         h('p', { class: 'ac-melde-frage' }, t('meldenFrage')),
         h('div', { class: 'ac-melde-knoepfe' }, passt, falsch));
       const fehler = !offen && r?.status === 'fehler' ? h('p', { class: 'ac-meldung', role: 'alert' }, t('meldenFehler', meldungText(r.fehler))) : null;
       const rest = fehler || offen
         ? h('section', { class: 'ac-melden ac-karte', 'aria-label': t('abschnittRueckmeldung') },
-          fehler, offen ? meldeEingabe(zustand, r) : null, offen ? h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')) : null)
+          fehler, offen ? meldeEingabe(zustand, r) : null, app && offen ? h('p', { class: 'ac-melde-hinweis' }, t('meldenHinweis')) : null)
         : null;
       return [zeile, rest];
     }

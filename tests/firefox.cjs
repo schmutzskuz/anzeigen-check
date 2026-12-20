@@ -106,7 +106,12 @@ async function start() {
     taste.click();
     return zu && taste.getAttribute('aria-expanded') === 'true';
   })()`));
-  const formular = "document.querySelector('#ac-panel .ac-melde-knoepfe [aria-expanded]').click()";
+  const positiv = "document.querySelector('#ac-panel .ac-melde-passt').click()";
+  await lies(positiv);
+  pruefe('„Passt“ wartet auf Bestätigung', await bis(() => lies("!!document.querySelector('#ac-panel .ac-melde-hinweis') && !document.querySelector('#ac-panel .ac-melde-text')")));
+  await lies(positiv);
+  pruefe('Ohne Zustimmung geschlossen', await bis(() => lies("!document.querySelector('#ac-panel .ac-melde-hinweis')")));
+  const formular = "document.querySelector('#ac-panel .ac-melde-falsch').click()";
   await lies(formular);
   pruefe('Bewertungsformular geöffnet', await bis(() => lies("!!document.querySelector('#ac-panel .ac-melde-text')")));
   await lies(formular);

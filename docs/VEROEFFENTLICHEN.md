@@ -7,7 +7,7 @@ Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
 Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
 Freigabe.** Für die Website gilt eine eigene Freigabe nach dem Store-Start.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.0/` |
+| Browser | Ziel für das Update | Datei in `dist/browser-2.0.0-m210/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -43,7 +43,8 @@ Get-FileHash dist/rc-build/tagcheck-*.zip -Algorithm SHA256
 - Manifest direkt im ZIP-Stamm, MV3, Version 2.0.0, beide Sprachen, Statusicons,
   festes Backend `https://api.tagcheck.info`. Chrome nutzt einen Service Worker,
   Firefox Hintergrundskripte ab Desktop 140 und Android 142. Keine eigene Chrome-ID
-  ins Manifest schreiben. Laufzeitberechtigungen wie 1.6.1.
+  ins Manifest schreiben. Unveränderte API- und Hostrechte. Die neuen optionalen Firefox-Datenfreigaben
+  und den Ausschluss privater Fenster mit STORE.md abgleichen.
 - [Datenschutzerklärung](https://tagcheck.info/datenschutz.html) in beiden Sprachen,
   [Health](https://api.tagcheck.info/api.php?action=health) mit Backend 1.12.0 und
   Antworten für die bestehenden Erweiterungsursprünge prüfen. Produktiv keine Testmeldungen.
@@ -54,7 +55,30 @@ Get-FileHash dist/rc-build/tagcheck-*.zip -Algorithm SHA256
 
 ## 2. Freigabe und Reihenfolge
 
-1. **Chrome und Edge vorlegen.** Mit dem Inhaberkonto im
+0. **Vor jedem Upload.** Nur die korrigierten M2.10-Dateien verwenden. Die M2.9-ZIPs
+   bleiben als Vergleich erhalten. Betreiberbestätigung und gesonderte Veröffentlichung
+   der angepassten Datenschutzseiten auf tagcheck.info und api.tagcheck.info abwarten.
+   Die Homepage bleibt unverändert. Links, Limited Use in beiden Sprachen und den
+   Hinweis zur manuellen Prüfung kontrollieren. In Firefox möglichst den Systemdialog
+   für beide optionalen Kategorien einzeln, Ablehnung und Widerruf in einem Testprofil
+   ausprobieren. Ohne Einreichungsfreigabe keine Daten in Portalen speichern.
+   Der lokale Ordner enthält texte/ mit den Formularfeldern und bilder/ mit den
+   vier Aufnahmen, dem Logo und dem deutschen Werbebild. Die Firefox-spezifischen
+   Texte enthalten den Zusatz bereits. Die Kurzbeschreibung ist die Manifestbeschreibung.
+   Nur die beiden ZIPs aus der Tabelle sind Erweiterungspakete.
+
+   **Edge abgleichen.** Im [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/overview)
+   nur nach einem bestehenden TagCheck-Produkt suchen. Der dokumentierte Edge-Weg
+   läuft über Chrome. Ohne eigenen Eintrag dort aufhören. Falls doch vorhanden,
+   Produkt-ID, Erweiterungs-ID und Zulassung des Ursprungs am Server abgleichen.
+   Bei Abweichung stoppen. Nur mit eigener Freigabe am vorhandenen Produkt ein Update
+   mit dem Chrome-ZIP beginnen, Sprachen, Bilder, Datenschutz und Prüferhinweise
+   übernehmen. [Microsoft veröffentlicht nach Zertifizierung](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/publish-extension).
+   Ohne explizit bestätigte Rückstellung erst bei Freigabe zur direkten Veröffentlichung
+   zusammen mit Firefox einreichen.
+
+
+1. **Chrome für Chrome und Edge vorlegen.** Mit dem Inhaberkonto im
    [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole)
    TagCheck über die obige ID öffnen. Unter Paket das neue Chrome-ZIP auswählen.
    Unter Store-Eintrag Deutsch und Englisch, Logo und Bilder abgleichen, unter
@@ -65,7 +89,7 @@ Get-FileHash dist/rc-build/tagcheck-*.zip -Algorithm SHA256
 2. **Firefox nach der Chrome-Genehmigung einreichen.** Im
    [AMO Developer Hub](https://addons.mozilla.org/de/developers/addons) den vorhandenen
    TagCheck-Eintrag öffnen, neue Version hochladen, Firefox-ZIP wählen und den
-   gelisteten Kanal beibehalten. Validierungsbericht prüfen. Versionshinweise DE/EN,
+   gelisteten Kanal beibehalten. Nicht den Kanal für Selbstverteilung wählen. Validierungsbericht prüfen. Versionshinweise DE/EN,
    Datenschutz und Prüferhinweise übernehmen. Bei Bedarf Quellnachweis zum geprüften
    Commit bereitstellen. Die [AMO-Einreichung](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
    kann direkt zur öffentlichen Auslieferung führen. Änderungen am bestehenden

@@ -106,6 +106,39 @@
     element('bildrecht').hidden = await api.permissions.contains(BILD_RECHT);
   }
 
+  async function feedbackRechte() {
+    if (!eigeneOrigin.startsWith('moz-extension:')) return;
+    const bereich = element('feedback-rechte');
+    const felder = [...bereich.querySelectorAll('input')];
+    const hinweis = element('feedback-status');
+    async function aktualisiere() {
+      const rechte = await api.permissions.getAll().catch(() => null);
+      const typen = rechte?.data_collection;
+      for (const feld of felder) {
+        feld.checked = typen?.includes(feld.id) ?? false;
+        feld.disabled = !typen;
+      }
+      if (!typen) hinweis.textContent = t('feedbackRechteFehler');
+    }
+    for (const feld of felder) {
+      feld.addEventListener('change', async () => {
+        const anfrage = { data_collection: [feld.id] };
+        hinweis.textContent = '';
+        feld.disabled = true;
+        try {
+          if (feld.checked) await api.permissions.request(anfrage);
+          else await api.permissions.remove(anfrage);
+        } catch {
+          hinweis.textContent = t('feedbackRechteFehler');
+        }
+        await aktualisiere();
+      });
+    }
+    await aktualisiere();
+    bereich.hidden = false;
+    window.addEventListener('focus', aktualisiere);
+  }
+
   async function start() {
     const werte = await einstellungen.lade();
     darstellung.wendeAn(werte.darstellung);
@@ -144,6 +177,7 @@
     element('teilen').checked = werte.teilen !== false;
     element('autosuche').checked = werte.autoSuche !== false;
     await pruefeBildRecht();
+    await feedbackRechte();
   }
 
   start();

@@ -112,6 +112,19 @@ const server = require('http').createServer((q, a) => {
   const oeffne = async (nr) => { await cdp('Page.navigate', { url: `https://www.kleinanzeigen.de/s-anzeige/test/${nr}-227-1916` }, tab); await warte(4500); };
   // Rückmeldung: Zeile mit Haken/X im Inhalt, Formular bzw. Dank als Karte im Inhalt
   const melden = () => werte(tab, "(() => { const z = document.querySelector('#ac-panel .ac-melde-zeile'); const k = document.querySelector('#ac-panel .ac-melden'); if (!z && !k) return null; const teile = [z, k].filter(Boolean); return { text: teile.map((e) => e.textContent).join(''), knoepfe: teile.flatMap((e) => [...e.querySelectorAll('button')]).map((b) => b.getAttribute('aria-label') || b.textContent), formular: !!k?.querySelector('textarea'), imInhalt: !!z?.closest('.ac-inhalt') }; })()");
+  // Die Webseite darf das Absenden nicht selbst per .click() auslösen.
+  async function senden() {
+    const punkt = await werte(tab, `(() => {
+      const button = document.querySelector('#ac-panel .ac-melden .ac-suchen');
+      button.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = button.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    for (const type of ['mousePressed', 'mouseReleased']) {
+      await cdp('Input.dispatchMouseEvent', { type, ...punkt, button: 'left', clickCount: 1 }, tab);
+    }
+    await warte(1500);
+  }
   const klick = async (auswahl, ms = 700) => { await werte(tab, `document.querySelector('#ac-panel ${auswahl}').click()`); await warte(ms); };
   const offeneAbschnitte = () => werte(tab, "[...document.querySelectorAll('#ac-panel .ac-klapp')].map((d) => d.open).join()");
   const foto = async (name) => {
@@ -148,7 +161,7 @@ const server = require('http').createServer((q, a) => {
   await klick('.ac-suche summary', 300);
   await klick('.ac-melde-falsch');
   m = await melden();
-  pruefe('„Falsch bewertet“: Auswahl, Kommentar und Hinweis zum Mitsenden', m.formular && /zu streng/.test(m.text) && m.text.includes('Die Anzeigedaten werden zur Prüfung mitgesendet.') && m.knoepfe.join('|') === 'Passt|Falsch bewertet|Senden|Abbrechen', m);
+  pruefe('„Falsch bewertet“: Auswahl, Kommentar und Hinweis zum Mitsenden', m.formular && /zu streng/.test(m.text) && m.text.includes('TagCheck-Entwickler') && m.text.includes('Titel und Beschreibung') && m.knoepfe.join('|') === 'Passt|Falsch bewertet|Senden|Abbrechen', m);
   pruefe('Abschnitt bleibt beim Neuzeichnen offen', (await offeneAbschnitte()) === 'true,false,false', await offeneAbschnitte());
   await klick('.ac-melden input[value=zu_mild]', 100);
   await werte(tab, "(() => { const k = document.querySelector('#ac-panel .ac-melde-text'); k.focus(); k.value = 'Preis wirkt zu niedrig.'; k.dispatchEvent(new Event('input')); })()");
@@ -164,11 +177,11 @@ const server = require('http').createServer((q, a) => {
   await werte(swS, "chrome.storage.local.set({ darstellung: 'hell' })");
   await warte(700);
   fehlerAntwort = true;
-  await klick('.ac-melden .ac-suchen', 1500);
+  await senden();
   m = await melden();
   pruefe('Server-Fehler: Formular bleibt mit Eingaben', m.formular && /Senden nicht möglich: Zu viele Rückmeldungen heute/.test(m.text) && (await werte(tab, "document.querySelector('#ac-panel .ac-melde-text').value")) === 'Preis wirkt zu niedrig.', m);
   fehlerAntwort = false;
-  await klick('.ac-melden .ac-suchen', 1500);
+  await senden();
   m = await melden();
   pruefe('nach dem Senden nur Dank und „Ändern“', m.text === 'Danke für dein Feedback!Ändern' && !m.formular, m);
   pruefe('Rückmeldung enthält die Treffer-Details', JSON.stringify(meldungen[0]?.snapshot?.treffer) === JSON.stringify({ fotos: [{ adId: '3500000001', distanz: 4, wechsel: 20, art: 'foto-fremder-verkaeufer' }], texte: [{ adId: '3500000002', art: 'text-fremder-verkaeufer' }] }), meldungen[0]?.snapshot?.treffer);
@@ -178,7 +191,14 @@ const server = require('http').createServer((q, a) => {
   await oeffne('3582865529');
   pruefe('andere Anzeige: Abschnitte zugeklappt, Zeile wieder da', (await offeneAbschnitte()) === 'false,false,false' && (await melden()).knoepfe.length === 2, [await offeneAbschnitte(), await melden()]);
   await klick('.ac-melde-passt', 1500);
-  pruefe('„Passt“: ein Klick sendet', meldungen.length === 2 && meldungen[1].verdict === 'passt' && (await melden()).text.startsWith('Danke für dein Feedback!'), meldungen[1]);
+  pruefe('„Passt“ wartet auf Zustimmung', meldungen.length === 1 && (await melden()).text.includes('TagCheck-Entwickler'));
+  await foto('4-zustimmung');
+  await klick('.ac-melden .ac-suchen');
+  await klick('.ac-melden .ac-link');
+  pruefe('Synthetischer Klick und Abbruch senden nichts', meldungen.length === 1 && !(await melden()).text.includes('TagCheck-Entwickler'));
+  await klick('.ac-melde-passt');
+  await senden();
+  pruefe('„Passt“ nach Bestätigung gesendet', meldungen.length === 2 && meldungen[1].verdict === 'passt' && (await melden()).text.startsWith('Danke für dein Feedback!'), meldungen[1]);
   await oeffne('3582865528');
   pruefe('nach Neuladen: Dank gemerkt, zugeklappt', (await melden()).text.startsWith('Danke für dein Feedback!') && (await offeneAbschnitte()) === 'false,false,false', await melden());
 

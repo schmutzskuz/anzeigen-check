@@ -348,11 +348,11 @@
     /* ---------- Rückmeldung ---------- */
 
     /** Formular "Falsch bewertet" öffnen bzw. schließen (ohne zu senden). */
-    function meldeFormular(ziel, offen) {
+    function meldeFormular(ziel, offen, positiv = false) {
       if (!gueltig(ziel)) return;
       const vorher = ziel.rueckmeldung;
       ziel.rueckmeldung = offen
-        ? { status: 'formular', auswahl: vorher?.auswahl ?? null, kommentar: vorher?.kommentar ?? '', gesendet: vorher?.gesendet ?? vorher?.verdict ?? null }
+        ? { status: 'formular', positiv, auswahl: vorher?.auswahl ?? null, kommentar: vorher?.kommentar ?? '', gesendet: vorher?.gesendet ?? vorher?.verdict ?? null }
         : (vorher?.gesendet ? { status: 'gesendet', verdict: vorher.gesendet } : null);
       plane();
     }

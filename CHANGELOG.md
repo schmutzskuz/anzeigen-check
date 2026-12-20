@@ -27,11 +27,14 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.0 – unveröffentlicht
 
+- Vor dem Absenden einer Browser-Bewertung wird die manuelle Prüfung der Anzeigenkopie erklärt.
+  Firefox trennt optionale Datenfreigaben von der Anzeigenprüfung und schließt private Fenster aus.
 - Die Browser-ZIPs enthalten nur die benötigten Laufzeitdateien. Lokale Zusatzdateien und SVG-Vorlagen bleiben draußen.
 - Neues Design, Logo, Ergebnis kopieren und Feedback im Erweiterungsmenü
   vorbereitet. Die Store-Fassung bleibt bis zur eigenen Freigabe zurückgestellt.
 
 ### Für Nutzer
+- Du bestätigst Bewertungsrückmeldungen vor dem Senden. In Firefox kannst du die Freigaben dafür in den Einstellungen verwalten.
 - TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Wir haben auch Fehler behoben.
 - Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
 - Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
@@ -40,6 +43,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
 
 ### For users
+- Confirm assessment feedback before sending. In Firefox, manage feedback permissions in settings.
 - TagCheck has a new logo and a redesigned interface. We also fixed bugs.
 - Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
 - Extension: Copy the result from the panel or popup. Listings are still checked automatically.

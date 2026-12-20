@@ -58,7 +58,7 @@
     darstellung.wendeAn(gespeichert.darstellung);
     await i18n.laden();
     i18n.uebersetzeSeite();
-    globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }));
+    globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }), 'feedbackIdeeHinweis');
     try {
       const [tab] = await api.tabs.query({ active: true, currentWindow: true });
       const status = await api.tabs.sendMessage(tab.id, { typ: 'ac:status' });

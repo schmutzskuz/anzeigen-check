@@ -43,14 +43,14 @@ Scam alerts for classified ads: checks the open Kleinanzeigen listing for signs 
 ```text
 Öffne eine Anzeige auf kleinanzeigen.de. TagCheck zeigt dir automatisch eine Ampel, einen Vertrauens-Score von 0 bis 100 und die Gründe für die Einschätzung. Je höher der Score, desto weniger Warnsignale hat TagCheck gefunden. Auch bei Grün lohnt sich ein Blick auf die Details.
 
-• Preis vergleichen. Sieh nach, wie viel ähnliche Angebote kosten. Bei Warnsignalen kann TagCheck den Vergleich automatisch starten. Du kannst diese Automatik abschalten.
+• Preis vergleichen. Sieh nach, wie viel ähnliche Angebote kosten. TagCheck sucht standardmäßig beim Öffnen einer Anzeige nach ähnlichen Angeboten. Du kannst diese Automatik abschalten.
 • Fotos und Text prüfen. Erfahre, ob andere Verkäufer ähnliche Fotos oder Textpassagen verwenden. Ähnlichkeit allein beweist keine Kopie.
 • Zahlungsrisiken erkennen. TagCheck achtet etwa auf Vorkasse, Zeitdruck und verschleierte Aufforderungen zur PayPal-Zahlung ohne Käuferschutz.
 • Verkäufer einschätzen. Kontoalter, Bewertungen und weitere Angebote helfen, Hinweise einzuordnen.
 
 Am grünen Preisschild erkennst du das neue TagCheck-Logo. Kopiere eine Kurzfassung im Panel oder im Erweiterungsmenü. Direkt unter dem Score kannst du eine Bewertung kommentieren. Über „Feedback & Ideen“ erreichst du das Projekt auch ohne geöffnete Anzeige.
 
-Für den Abgleich sendet TagCheck die Anzeigennummer, Prüfsummen von Bildern, Text und Verkäuferangaben sowie Eckdaten wie Preis, Kategorie und die ersten beiden PLZ-Ziffern an api.tagcheck.info. Du kannst die Speicherung dieser Vergleichsdaten abschalten. Die Abfrage bleibt aktiv. Bei einer freiwilligen Bewertungsrückmeldung werden auch Titel, Beschreibung, Prüfergebnis und ein eventueller Kommentar übermittelt. „Feedback & Ideen“ sendet nur deine Kategorie und Nachricht. Beide Arten von Rückmeldungen werden spätestens nach 180 Tagen gelöscht.
+Für den Abgleich sendet TagCheck die Anzeigennummer, Prüfsummen von Bildern, Text und Verkäuferangaben sowie Eckdaten wie Preis, Kategorie und die ersten beiden PLZ-Ziffern an api.tagcheck.info. Du kannst die Speicherung dieser Vergleichsdaten abschalten. Die Abfrage bleibt aktiv. Beim Preisvergleich sucht TagCheck mit Titelwörtern auf Kleinanzeigen. Bei aktivierter Speicherung können auch Marktpreisstatistiken mit einer Prüfsumme der Suchbegriffe an TagCheck gehen. Erst wenn du eine Bewertung sendest, erhält der Entwickler zur manuellen Prüfung auch Titel, Beschreibung, Prüfergebnis, Browsertyp, TagCheck-Version und gegebenenfalls deinen Kommentar. „Feedback & Ideen“ sendet nur deine Kategorie und Nachricht. Der Entwickler kann deine Nachricht lesen. Die Löschfrist für Rückmeldungen beträgt 180 Tage nach Eingang oder letzter Änderung. TagCheck verwendet IP-Prüfsummen zum Schutz vor Missbrauch.
 
 Erst beim Klick auf Google Lens, TinEye oder Bing wird die Bildadresse an den gewählten Suchdienst übergeben. Kein Konto, keine Werbung, kein Tracking. Deutsch und Englisch, helle und dunkle Ansicht.
 
@@ -62,14 +62,14 @@ Die automatische Einschätzung ist kein Beweis und garantiert keine Sicherheit. 
 ```text
 Open a listing on kleinanzeigen.de. TagCheck automatically shows a traffic light, a trust score from 0 to 100 and the reasons behind it. A higher score means fewer warning signs. Even with a green light, take a look at the details.
 
-• Compare prices. See what similar items cost. TagCheck can start a comparison when it spots a warning sign. You can turn off automatic comparisons.
+• Compare prices. See what similar items cost. By default, TagCheck searches for similar listings when you open an ad. You can turn off automatic comparisons.
 • Check photos and text. Find out if other sellers use similar photos or passages. A match alone does not prove that someone copied the listing.
 • Spot risky payment requests. TagCheck looks for advance payment, pressure to act quickly and some disguised requests for PayPal payments without buyer protection.
 • Assess the seller. Account age, ratings and other listings help put the findings in context.
 
 Look for the new green price tag logo. Copy a short summary from the panel or extension menu. Rate an assessment just below the score. Use “Feedback & ideas” to reach the project even when no listing is open.
 
-For comparisons, TagCheck sends the listing ID, hashes of photos, text and seller details, and facts such as price, category and the first two postcode digits to api.tagcheck.info. You can turn off storage of comparison data while keeping comparisons active. If you choose to rate an assessment, TagCheck also sends a listing snapshot including its title and description, the assessment and any comment. “Feedback & ideas” sends only the category and message you submit. Both types of feedback are deleted within 180 days.
+For comparisons, TagCheck sends the listing ID, hashes of photos, text and seller details, and facts such as price, category and the first two postcode digits to api.tagcheck.info. You can turn off storage of comparison data while keeping comparisons active. Price checks search Kleinanzeigen using words from the title. With storage enabled, TagCheck may also receive market statistics with a hash of the search terms. When you send assessment feedback, the developer receives a snapshot including the title and description, the assessment, browser type, TagCheck version and any comment for manual review. “Feedback & ideas” sends only the category and message you submit. The developer can read your message. Feedback expires 180 days after receipt or the last edit. TagCheck uses IP hashes to prevent abuse.
 
 Only clicking Google Lens, TinEye or Bing shares the image URL with that search provider. No account, ads or tracking. Available in German and English, with light and dark themes.
 
@@ -81,14 +81,19 @@ The automated assessment is not proof and cannot guarantee safety. TagCheck is a
 **Deutsch**
 
 ```text
-Das neue grüne Preisschild und das überarbeitete Panel machen es leichter, den Score und seine Gründe zu finden. Kopiere das Ergebnis direkt im Panel oder im Erweiterungsmenü. Über „Feedback & Ideen“ kannst du Vorschläge und technische Probleme melden. TagCheck erkennt weitere verschleierte Zahlungsaufforderungen. Wir haben die englischen Texte verbessert und Fehler behoben.
+Das neue grüne Preisschild und das überarbeitete Panel machen es leichter, den Score und seine Gründe zu finden. Kopiere das Ergebnis direkt im Panel oder im Erweiterungsmenü. Über „Feedback & Ideen“ kannst du Vorschläge und technische Probleme melden. TagCheck erkennt weitere verschleierte Zahlungsaufforderungen. Du bestätigst Bewertungen vor dem Senden. Wir haben die englischen Texte verbessert und Fehler behoben.
 ```
 
 **English**
 
 ```text
-The new green price tag and redesigned panel make it easier to find the score and see why a listing received it. Copy a summary from the panel or extension menu. Use “Feedback & ideas” to suggest improvements or report problems. TagCheck recognises more disguised payment requests. We also improved the English wording and fixed bugs.
+The new green price tag and redesigned panel make it easier to find the score and see why a listing received it. Copy a summary from the panel or extension menu. Use “Feedback & ideas” to suggest improvements or report problems. TagCheck recognises more disguised payment requests. Confirm assessment feedback before sending. We also improved the English wording and fixed bugs.
 ```
+
+**Nur bei Firefox an die jeweilige Beschreibung und die Versionshinweise anhängen**
+
+- DE – In Firefox kannst du Nachrichten und technische Angaben für freiwillige Rückmeldungen getrennt in den TagCheck-Einstellungen freigeben. Die Anzeigenprüfung funktioniert ohne diese Freigaben. In privaten Firefox-Fenstern ist TagCheck deaktiviert.
+- EN – In Firefox, you can separately allow messages and technical details for optional feedback in TagCheck settings. Listing checks work without these permissions. TagCheck is disabled in private Firefox windows.
 
 ## Datenschutz und Berechtigungen
 
@@ -110,23 +115,59 @@ Hostzugriff auf alle Seiten. Die Kopie erfolgt auf Klick ohne zusätzliche Manif
 **Angaben zur Datenverwendung für die Prüfer**
 
 ```text
-TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. Comparison storage is on by default and can be disabled. Listing records expire after 365 days without a further check. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Both forms have a 180-day retention limit. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
+TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. Comparison storage is on by default and can be disabled. Listing IDs identify visited listings. Listing records expire 365 days after the last shared check. Price checks use title words on Kleinanzeigen and hashed queries on TagCheck. Market reports include median and count when sharing is enabled. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Only explicit submissions allow the developer to review the supplied data. Reports expire 180 days after the last change, suggestions 180 days after receipt. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
 ```
 
-- **Chrome** – [Datenschutzfelder](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
-  mit Websiteinhalten und Browserverlauf abgleichen. Auch die freiwilligen Nachrichten und
-  Kommentare offenlegen und die Kategorie persönliche Kommunikation im Portal prüfen.
-  Die PLZ gehört zur Anzeige. Bestätigungen erst nach tatsächlichem Abgleich abgeben.
-- **Firefox** – `websiteContent` und `browsingActivity` sind wie in 1.6.1 Pflichtangaben
-  für Inhaltsabgleich und Anzeigen-IDs. Keine Telemetrie. Vor Einreichung die zwei
-  freiwilligen Freitexte nach [Mozillas Kategorien](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)
-  prüfen. Die Beispiele zu `personalCommunications` klären die direkte Nachricht an den
-  Entwickler nicht ausdrücklich. Bei Unklarheit bei AMO nachfragen. Falls zusätzliche
-  Einwilligung nötig ist, Einreichung stoppen, Änderung separat abstimmen und neu testen.
-  Keine pauschale Pflichtberechtigung für alle Nutzer ergänzen.
+### Auswahl für die Portale
+
+- **Chrome**, bei eigenem Produkt auch **Edge** – Einzelzweck, die drei Begründungen
+  und Datenschutz-URL oben eintragen. Remote code **No**, Verarbeitung von Nutzerdaten
+  **Yes**. Kein werblicher Einsatz. Die Erklärungen gelten auch für freiwillige Eingaben.
+- **Web history** und **Website content** beibehalten (besuchte Anzeigen-IDs,
+  Inhalte und davon abgeleitete Prüfsummen). **Personal communications** für
+  Kommentare und direkte Nachrichten ergänzen. **Location** bei Einschluss von IP-Adressen
+  markieren (HTTP-Verbindung, Missbrauchsschutz, mögliche Serverlogs, kein GPS).
+  Die PLZ gehört zur Anzeige. **User activity** nur bei Einschluss explizit
+  übermittelter Nutzeraktionen markieren (Bewertungsentscheidung), kein Mitschneiden
+  von Klicks, Mauswegen oder Tastatureingaben.
+- **Personally identifiable information** bei Einschluss von Verkäuferkennungen,
+  pseudonymen IDs oder Kontaktdaten in Anzeigentexten vorsorglich angeben.
+  Es gibt kein Nutzerkonto. Personenbezug lässt sich bei Freitexten und Titel/Beschreibung
+  nicht ausschließen. Keine Abfrage von Login-, Gesundheits-, Zahlungs- oder Bonitätsdaten.
+  Die konkreten Hilfetexte im angemeldeten Portal haben Vorrang. Bei abweichender
+  Definition vor der Bestätigung klären.
+- **Firefox** – [native Datenfreigabe](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/)
+  ab Desktop 140 / Android 142. Pflicht wie bisher `websiteContent` und `browsingActivity`.
+  Optional `personalCommunications` für direkt übermittelte Nachrichten und Kommentare,
+  `technicalAndInteraction` für Browsertyp und Version bei Bewertungsrückmeldungen.
+  Das ist eine vorsichtige Einordnung der Formularfelder, keine allgemeine Telemetrie.
+  Eine Bewertung mit Kommentar braucht beides. Die Abwahl stoppt künftige Übertragung.
+  Private Fenster sind wegen der dauerhaften Caches gesperrt
+  ([Mozilla-Regeln](https://extensionworkshop.com/documentation/publish/add-on-policies/)).
+  Datenübermittlung angeben und die Firefox-Zusätze sowie die Datenschutzerklärung übernehmen.
+- Vor einer Zusicherung durch den Betreiber bestätigen lassen, dass die Daten weder verkauft
+  noch zweckfremd oder für Kreditentscheidungen genutzt werden, nur berechtigte Personen
+  mit Einwilligung bzw. im engen zulässigen Ausnahmefall Zugriff erhalten und gespeicherte
+  Daten ausreichend geschützt sind. Der Code allein belegt keine Verschlüsselung der
+  produktiven Datenträger, Protokolle oder Sicherungen. Lokaler Erweiterungsspeicher
+  nutzt den Schutz des Browserprofils, keine eigene Verschlüsselung.
+  [Chrome-Datenschutzfelder](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
+  [sichere Speicherung](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq),
+  [Microsoft-Richtlinien](https://learn.microsoft.com/en-us/legal/microsoft-edge/extensions/developer-policies).
+
+### Separat freizugebende Ergänzung der öffentlichen Datenschutzerklärung
+
+[Google verlangt eine ausdrückliche Limited-Use-Erklärung](https://developer.chrome.com/docs/webstore/program-policies/limited-use).
+Vor Einreichung nach betrieblicher Prüfung in beiden Sprachfassungen beider Domains
+veröffentlichen und direkt verifizieren. Im AMO-Text bei Bedarf die vollständige
+aktualisierte Datenschutzerklärung einfügen. Diese Vorlage allein genügt nicht.
+
+> Die Nutzung und Weitergabe der durch die TagCheck-Erweiterung erhaltenen Nutzerdaten entspricht der Chrome Web Store User Data Policy einschließlich der Anforderungen zur eingeschränkten Nutzung (Limited Use).
+
+> TagCheck’s use and transfer of user data received through the extension complies with the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 **Reviewer notes**
 
 ```text
-Open a listing on www.kleinanzeigen.de and grant site access if prompted. The panel appears automatically. Expand the reasons, copy the result and open the feedback form below the score. In the extension menu, open Feedback & ideas and cancel to avoid submitting data. The disabled chat entry is a preview label only. No account is needed. The JavaScript is readable and runs locally. The package uses a fixed comparison endpoint. Run node build.mjs with Node 22 or later from the matching repository revision to generate the store packages.
+Open a listing on www.kleinanzeigen.de and grant site access if prompted. The panel appears automatically. Expand the reasons and copy the result. Both rating buttons below the score require confirmation before sending the snapshot for human review. Cancel to avoid sending. In Firefox, optional permissions are in TagCheck settings. Messages require personalCommunications and assessment reports require technicalAndInteraction for browser type and extension version. A commented report requires both. Listing checks work without either. Private Firefox windows are excluded. In the extension menu, open Feedback & ideas and cancel to avoid submitting data. The disabled chat entry is a preview label only. No account is needed. The JavaScript is readable and runs locally. The package uses a fixed comparison endpoint. Run node build.mjs with Node 22 or later from the matching repository revision to generate the store packages.
 ```

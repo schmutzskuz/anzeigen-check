@@ -81,11 +81,32 @@ if (typeof importScripts === 'function') {
     return url.startsWith('https://www.kleinanzeigen.de/') || url.startsWith(api.runtime.getURL(''));
   }
 
+  // Nur Firefox nutzt die optionale Dateneinwilligung. Den aktuellen Stand unmittelbar
+  // vor jeder freiwilligen Meldung prüfen, auch nach Entzug in der Add-on-Verwaltung.
+  async function rueckmeldung(nachricht) {
+    const idee = nachricht.typ === 'ac:idee';
+    if (api.runtime.getURL('').startsWith('moz-extension:')) {
+      let erlaubt;
+      try {
+        erlaubt = (await api.permissions.getAll()).data_collection;
+      } catch {
+        // Ohne überprüfbare Einwilligung keine freiwilligen Daten übertragen.
+      }
+      if (!idee && !erlaubt?.includes('technicalAndInteraction')) {
+        return { ok: false, fehler: { schluessel: 'feedbackTechnikFehlt' } };
+      }
+      if ((idee || nachricht.meldung?.comment) && !erlaubt?.includes('personalCommunications')) {
+        return { ok: false, fehler: { schluessel: 'feedbackTextFehlt' } };
+      }
+    }
+    return idee ? dienst.sendeIdee(nachricht.daten) : dienst.bearbeite(nachricht);
+  }
+
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
     if (!absenderErlaubt(absender) || !nachricht || typeof nachricht !== 'object') return false;
-    if (nachricht.typ === 'ac:idee') {
-      if (absender.url !== api.runtime.getURL('popup/popup.html')) return false;
-      dienst.sendeIdee(nachricht.daten).then(antworte);
+    if (nachricht.typ === 'ac:idee' || nachricht.typ === 'ac:melden') {
+      if (nachricht.typ === 'ac:idee' && absender.url !== api.runtime.getURL('popup/popup.html')) return false;
+      rueckmeldung(nachricht).then(antworte, () => antworte({ ok: false }));
       return true;
     }
     const auftrag = dienst.bearbeite(nachricht);

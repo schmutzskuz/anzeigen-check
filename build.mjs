@@ -51,7 +51,11 @@ const GECKO = {
   strict_min_version: '140.0',
   // Pflicht für neue Einreichungen bei addons.mozilla.org (seit 03.11.2025): Übertragen werden
   // Prüfsummen von Seiteninhalten (Fotos, Titel- und Satz-Hashes) und Anzeigennummern
-  data_collection_permissions: { required: ['websiteContent', 'browsingActivity'] },
+  data_collection_permissions: {
+    required: ['websiteContent', 'browsingActivity'],
+    // Freitext und die Browser-/Versionsangabe bei Bewertungsrückmeldungen.
+    optional: ['personalCommunications', 'technicalAndInteraction'],
+  },
 };
 // Firefox für Android kennt data_collection_permissions erst ab 142 (sonst Warnung bei AMO)
 const GECKO_ANDROID = { strict_min_version: '142.0' };
@@ -255,6 +259,8 @@ function firefoxManifest() {
   const { service_worker: _, ...hintergrund } = manifest.background;
   return {
     ...manifest,
+    // Die lokalen Vergleichs-Caches sind nicht für private Sitzungen getrennt.
+    incognito: 'not_allowed',
     background: { ...hintergrund, scripts: skripte },
     browser_specific_settings: { ...manifest.browser_specific_settings, gecko: GECKO, gecko_android: GECKO_ANDROID },
   };

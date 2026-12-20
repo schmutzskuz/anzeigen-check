@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const AC = globalThis.AnzeigenCheck;
-  function erzeuge(bereich, sende) {
+  function erzeuge(bereich, sende, hinweisKey = 'ideenHinweis') {
     const t = key => AC.i18n.t(key);
     function element(tag, key) {
       const el = document.createElement(tag);
@@ -34,7 +34,7 @@
     feld.setAttribute('aria-describedby', 'ideen-hinweis');
     const label = element('label', 'ideenText');
     label.htmlFor = feld.id;
-    const hinweis = element('p', 'ideenHinweis');
+    const hinweis = element('p', hinweisKey);
     hinweis.id = 'ideen-hinweis';
     const senden = element('button', 'ideenSenden');
     senden.type = 'submit';
@@ -85,6 +85,8 @@
           leere();
           formular.hidden = true;
           melde('ideenDanke');
+        } else if (antwort?.fehler?.schluessel === 'feedbackTextFehlt') {
+          melde('feedbackTextFehlt');
         } else melde(antwort?.limit ? 'ideenLimit' : antwort?.aus ? 'ideenAus' : 'ideenFehler');
       } catch {
         melde('ideenFehler');

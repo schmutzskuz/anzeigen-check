@@ -1,4 +1,31 @@
 {
+  "feedbackLesen": {
+    "message": "Mit „Senden“ erlaubst du dem TagCheck-Entwickler, die Anzeigenkopie mit Titel und Beschreibung, das Ergebnis, deine Rückmeldung sowie Browsertyp und TagCheck-Version zur Prüfung zu lesen. Speicherung bis zu 180 Tage."
+  },
+  "feedbackIdeeHinweis": {
+    "message": "Mit „Feedback senden“ darf der TagCheck-Entwickler Kategorie und Nachricht lesen. Keine persönlichen Daten, Anzeigen oder Chattexte einfügen. Speicherung bis zu 180 Tage."
+  },
+  "feedbackRechte": {
+    "message": "Freiwillige Rückmeldungen"
+  },
+  "feedbackRechteInfo": {
+    "message": "Die Anzeigenprüfung funktioniert ohne diese Freigaben. Erst beim Senden erhält TagCheck die jeweiligen Daten. Du kannst jede Freigabe wieder entziehen."
+  },
+  "feedbackTechnik": {
+    "message": "Bewertungen mit Browsertyp und TagCheck-Version erlauben"
+  },
+  "feedbackText": {
+    "message": "Eigene Kommentare und Nachrichten an TagCheck erlauben"
+  },
+  "feedbackTextFehlt": {
+    "message": "Bitte in den TagCheck-Einstellungen eigene Kommentare und Nachrichten erlauben oder auf Freitext verzichten."
+  },
+  "feedbackTechnikFehlt": {
+    "message": "Bitte in den TagCheck-Einstellungen Bewertungen mit Browsertyp und Version erlauben."
+  },
+  "feedbackRechteFehler": {
+    "message": "Freigabe nicht verfügbar. Prüfe die Berechtigungen in Firefox."
+  },
   "ideenTitel": {
     "message": "Feedback & Ideen"
   },
