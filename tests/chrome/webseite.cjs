@@ -106,10 +106,12 @@ const server = http.createServer(async (req, res) => {
           banner.dataset.releaseStart = '${datum}';
           Date.now = () => Date.parse('${jetzt}');
           window.dispatchEvent(new Event('pageshow'));
-          return [!banner.hidden, !!banner.querySelector('.play-status').offsetWidth, !!banner.querySelector('a[href$=".apk"]').offsetWidth,
+          return [!banner.hidden, !!banner.querySelector('.play-badge img').offsetWidth, !!banner.querySelector('a[href$=".apk"]').offsetWidth,
             !!document.querySelector('[data-aktion] a[href="#tagcheck-20"]').offsetWidth, !document.querySelector('#tagcheck-20').hidden, document.querySelector('[data-standard]').hidden,
-            document.querySelectorAll('#installieren a.knopf').length];
-        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3]);
+            document.querySelectorAll('#installieren a.knopf').length,
+            !!document.querySelector('#installieren a[href="https://play.google.com/store/apps/details?id=info.tagcheck.app"]').offsetWidth,
+            !!document.querySelector('.versionen a[href$=".apk"]').offsetWidth];
+        })()`), [aktiv, aktiv, aktiv, aktiv, true, aktiv, 3, true, true]);
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
@@ -117,7 +119,7 @@ const server = http.createServer(async (req, res) => {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
         await lies("Promise.all([...document.querySelectorAll('.app-einblicke img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .auftakt .knopf, .play-status, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+          [...document.querySelectorAll('.auftakt, .release-links a, .play-badge img, .angebot h1, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
         if (width === 390 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);
@@ -205,6 +207,20 @@ const server = http.createServer(async (req, res) => {
       await cdp('Emulation.setEmulatedMedia', { features: [] }, s);
     } else pruefe('Ohne Skript regulärer Einstieg', await lies("!!document.querySelector('[data-standard]').offsetWidth && !document.querySelector('[data-aktion]').offsetWidth"), true);
     pruefe('Keine Tester-Anmeldung', await lies('document.forms.length'), 0);
+  }
+  for (const pfad of ['/app.html', '/en/app.html']) {
+    await cdp('Page.navigate', { url: basis + pfad }, s);
+    await geladen(pfad);
+    for (const width of [320, 390, 1366]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
+      pruefe(pfad + ' Downloadwege ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
+        document.querySelector('.play-badge img').naturalWidth > 0 &&
+        [...document.querySelectorAll('.knoepfe a')].every(a => a.offsetWidth && a.getBoundingClientRect().right <= innerWidth + 1)`), true);
+      if (width !== 320) {
+        const { data } = await cdp('Page.captureScreenshot', { format:'png' }, s);
+        fs.writeFileSync(path.join(S, 'app-' + (pfad.startsWith('/en/') ? 'en' : 'de') + width + '.png'), Buffer.from(data, 'base64'));
+      }
+    }
   }
   pruefe('Skriptfehler', fehler, 0);
   console.log(`${n - bad} / ${n} bestanden`);

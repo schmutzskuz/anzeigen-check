@@ -65,6 +65,7 @@ for (const sprache of ['', 'en/']) {
   const punkt = sprache ? 'Version change test' : 'Test des Versionswechsels';
   pruefe(!sichtbar.includes('href="#tester"') && !sichtbar.includes('id="tester"'), 'Testbereich abgeschaltet');
   pruefe(!sichtbar.includes('(Beta)') && sichtbar.includes('<!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer"'), 'Anleitung statt Test');
+  pruefe(!seite.includes('https://play.google.com/') && !seite.includes('class="play-badge"'), 'Kein Store-Link ohne Freigabe');
   pruefe(sichtbar.includes('tagcheck-' + app.versionName + '.apk'), 'APK');
   pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Getrennte Versionen');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');

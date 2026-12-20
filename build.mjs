@@ -566,7 +566,18 @@ function schreibeVersionen(datei, sprache) {
   const zeile = sprache === 'de'
     ? `<p class="versionen">Chrome/Edge und Firefox: Version ${html(browser)} · Android-App: Version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`
     : `<p class="versionen">Chrome/Edge and Firefox: version ${html(browser)} · Android app: version ${html(v)}<!-- beta:wort --><!-- /beta:wort -->${link}</p>`;
+  const de = sprache === 'de';
+  const play = APP_VERSION.playStoreUrl;
+  const ziel = html(play || 'app.html');
+  const zusatz = 'target="_blank" rel="noopener noreferrer"';
+  const playTexte = {
+    badge: play ? `<a class="play-badge" href="${ziel}" ${zusatz}><img src="${de ? '' : '../'}assets/google-play-${sprache}.png" width="${de ? 180 : 206}" height="${de ? 70 : 80}" alt="${de ? 'Jetzt bei Google Play' : 'Get it on Google Play'}"></a>` : '',
+    status: play ? (de ? 'Jetzt bei Google Play' : 'Now on Google Play') : (de ? 'Android-App' : 'Android app'),
+    link: play ? `<a href="${ziel}" ${zusatz}>Google Play</a>` : 'Google Play',
+  };
   const neu = text
+    .replace(/<!-- play:(badge|status|link) -->[\s\S]*?<!-- \/play:\1 -->/g,
+      (_, art) => `<!-- play:${art} -->${playTexte[art]}<!-- /play:${art} -->`)
     .replace(APK_LINK, downloadUrl(v))
     .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
     .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`)
@@ -800,12 +811,13 @@ function schreibeStartseite(datei, sprache) {
   const fehlt = ['android', 'android:schritt', 'neu:punkte', 'version:app', 'version:erweiterung'].filter((m) => !text.includes(`<!-- ${m} -->`));
   if (fehlt.length) abbrechen(`website/${datei}: Markierungen fehlen: ${fehlt.join(', ')}`);
   const ziel = APP_VERSION.playStoreUrl || 'app.html';
-  const knopf = `<a class="knopf hell" href="${html(ziel)}"${ziel.startsWith('#') ? '' : ' target="_blank" rel="noopener noreferrer"'}>${de ? 'Android-App' : 'Android app'}</a>`;
+  const beschriftung = APP_VERSION.playStoreUrl ? 'Google Play' : (de ? 'Android-App' : 'Android app');
+  const knopf = `<a class="knopf hell" href="${html(ziel)}" target="_blank" rel="noopener noreferrer">${beschriftung}</a>`;
   const punkte = neuigkeiten(sprache).find(e => /\bApp\b/.test(e.titel))?.punkte ?? [];
   if (!punkte.length) abbrechen('CHANGELOG.md: keine "Für Nutzer"-Punkte für die Startseite.');
   const liste = `<ul>\n${punkte.map((punkt) => `          <li>${inline(punkt).replaceAll('<a href="https://', '<a target="_blank" rel="noopener noreferrer" href="https://')}</li>`).join('\n')}\n        </ul>`;
   const schritt = APP_VERSION.playStoreUrl
-    ? (de ? 'Oben auf „Android-App“ tippen und im Play Store installieren.' : 'Tap “Android app” above and install it from Google Play.')
+    ? (de ? 'Tippe oben auf „Google Play“ und dann auf „Installieren“.' : 'Tap “Google Play” above, then tap “Install”.')
     : (de ? 'Oben auf „Android-App“ tippen und der Anleitung folgen.' : 'Tap “Android app” above and follow the guide.');
   const neu = text
     .replace(/data-release-start="[^"]*"/, `data-release-start="${startDatum20()}"`)

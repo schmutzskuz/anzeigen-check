@@ -28,7 +28,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="../assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../start.css?v=1.12.0">
-  <link rel="stylesheet" href="../produkt.css?v=1.12.0-cf25e290">
+  <link rel="stylesheet" href="../produkt.css?v=1.12.0-4454fb73">
   <script defer src="../start.js?v=1.12.0"></script>
 </head>
 <body id="oben">
@@ -60,16 +60,16 @@
   <main id="inhalt">
     <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
       <div>
-        <span class="ausgabe">Android app · Version <!-- version:app -->2.0.0<!-- /version:app --></span>
-        <h2 id="release-titel">TagCheck 2.0 for Android is here!</h2>
-        <p>Explore the new design, chat scam detection with screenshot recognition <span class="chat-beta">Beta</span> and improved check history.</p>
+        <span class="ausgabe"><!-- play:status -->Now on Google Play<!-- /play:status --> · Version <!-- version:app -->2.0.0<!-- /version:app --></span>
+        <h2 id="release-titel">TagCheck 2.0 for Android</h2>
+        <p>The new design and improved check history make it easier to find and share past results. Chat scam detection <span class="chat-beta">Beta</span> reads messages from screenshots. Send us suggestions via “Feedback &amp; ideas”.</p>
+        <a class="release-mehr" href="#tagcheck-20">See what’s new <span aria-hidden="true">→</span></a>
         <small>New versions for Chrome, Edge and Firefox will follow at a later date.</small>
       </div>
       <div class="release-links">
-        <a class="knopf" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Download TagCheck 2.0 <span aria-hidden="true">↓</span></a>
-        <a class="knopf" href="#tagcheck-20">Discover What’s New <span aria-hidden="true">→</span></a>
+        <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="../assets/google-play-en.png" width="206" height="80" alt="Get it on Google Play"></a><!-- /play:badge -->
+        <a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Download APK directly</a>
       </div>
-      <p class="play-status"><strong>Google is reviewing our request for production access.</strong> TagCheck is not yet publicly available on the Google Play Store.</p>
     </section>
     <section class="einfuehrung">
       <div class="angebot">
@@ -79,9 +79,9 @@
         <div class="start" id="installieren">
         <a class="knopf dunkel" href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer">For Chrome &amp; Edge</a>
         <a class="knopf hell" href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">For Firefox</a>
-        <!-- android --><a class="knopf hell" href="app.html" target="_blank" rel="noopener noreferrer">Android app</a><!-- /android -->
+        <!-- android --><a class="knopf hell" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /android -->
       </div>
-        <div class="versionen"><span>Extension <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
+        <div class="versionen"><span>Extension <!-- version:erweiterung -->1.6.1<!-- /version:erweiterung --> · Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span> · <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
         <small>Free · No account · No tracking　<a href="#so-gehts">How it works</a></small>
       </div>
       <figure class="vorschau">
@@ -432,7 +432,7 @@
         <div class="karte gross">
           <h3 class="mit-symbol">Android app</h3>
           <ol class="nummern">
-            <li><span class="nr" aria-hidden="true">1</span><div><b>Install the app</b><span><!-- android:schritt -->Tap “Android app” above and follow the guide.<!-- /android:schritt --></span></div></li>
+            <li><span class="nr" aria-hidden="true">1</span><div><b>Install the app</b><span><!-- android:schritt -->Tap “Google Play” above, then tap “Install”.<!-- /android:schritt --></span></div></li>
             <li><span class="nr" aria-hidden="true">2</span><div><b>Share a listing</b><span>Open a listing in the Kleinanzeigen app and tap “Share”.</span></div></li>
             <li><span class="nr" aria-hidden="true">3</span><div><b>Pick TagCheck</b><span>Tap “TagCheck” in the list – the check starts right away. Links from the chat work the same way.</span></div></li>
           </ol>
@@ -463,8 +463,8 @@
         <p>On Android, yes: with the TagCheck app<!-- beta:wort --><!-- /beta:wort --> you send a listing from the Kleinanzeigen app via “Share → TagCheck” to be checked. <a href="app.html" target="_blank" rel="noopener noreferrer">How to install it</a>. There is no TagCheck for the iPhone yet.</p>
       </details>
       <details>
-        <summary>Google Play Protect blocks the Android app. Is that dangerous?</summary>
-        <p>If you install the file (<a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK</a>) directly, you need to allow installation from unknown sources, and Play Protect may show “App blocked to protect your device – Play Protect doesn’t know any other apps from this developer yet”. This appears for all apps from new developers that don’t come from the Play Store and does not mean that anything harmful was found: TagCheck only needs the “Internet” permission, and the source code is <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">public on GitHub</a>. Tap “More details” and then “Install anyway” (<a href="app.html" target="_blank" rel="noopener noreferrer">guide</a>).</p>
+        <summary>How do I install TagCheck on Android?</summary>
+        <p>The easiest way is through <!-- play:link --><a href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /play:link -->. Alternatively, download the <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK from GitHub</a>. If Play Protect blocks the installation, stop and use Google Play. The <a href="app.html" target="_blank" rel="noopener noreferrer">installation guide</a> covers both options.</p>
       </details>
       <details>
         <summary>Is TagCheck made by Kleinanzeigen?</summary>

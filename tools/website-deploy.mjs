@@ -27,7 +27,7 @@ function remote(branch) {
 
 // Nur bekannte öffentliche Ziele. Zusätzliche Dateien erfordern eine bewusste Freigabe im Code.
 function erlaubt(p) {
-  return p === datenschutz ||
+  return p === datenschutz || p === 'website/assets/google-play-de.png' || p === 'website/assets/google-play-en.png' ||
     /^website\/(?:(?:en\/)?(?:index|neu|app)\.html|datenschutz\.html|impressum\.html|(?:start|produkt|style)\.css|start\.js|robots\.txt|sitemap\.xml)$/.test(p) ||
     /^website\/assets\/(?:app-(?:chat|daten|ergebnis|feedback|link|start|teilen|teilen-ergebnis|verlauf)(?:-en)?\.webp|apple-touch-icon\.png|icon-32\.png|icon\.svg|og\.png|tagcheck-horizontal\.svg|produkt\/(?:ic_launcher_round|screenshot-(?:2-gruen|3-gelb|4-rot))\.png)$/.test(p);
 }

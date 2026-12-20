@@ -60,7 +60,7 @@ for (const seite of SEITEN) {
 for (const [seite, hilfe] of [['index.html', 'app.html'], ['en/index.html', 'app.html']]) {
   const html = inhalt[seite];
   pruefe(`${seite}: Link zur Hilfeseite`, html.includes(`href="${hilfe}"`), true);
-  pruefe(`${seite}: Hinweis unbekannte Quellen`, /unbekannten Quellen erlauben|allow installation from unknown sources/.test(html), true);
+  pruefe(seite + ': dauerhafte APK-Alternative', html.match(/<div class="versionen">.*?<\/div>/)?.[0].includes('href="' + APK + '"'), true);
   const androidZiel = version.testerBanner ? '#tester' : (version.playStoreUrl || 'app.html');
   const start = html.match(/<div class="start" id="installieren">([\s\S]*?)<\/div>/)?.[1] ?? '';
   const links = [...start.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
@@ -105,16 +105,23 @@ for (const seite of ['index.html', 'en/index.html']) {
   pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.sort().join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.sort().join(), true, true]);
 }
 
-// Play-Protect-Warnung: Schritt in der Installationsanleitung und FAQ-Eintrag (mit Link zum Quellcode)
-const GITHUB = 'https://github.com/schmutzskuz/anzeigen-check';
-for (const [seite, schritt, knopf, faq] of [['app.html', 'Play Protect kennt von diesem Entwickler noch keine anderen Apps', 'Trotzdem installieren', null], ['en/app.html', 'doesn’t know any other apps from this developer yet', 'Install anyway', null],
-  ['index.html', null, 'Trotzdem installieren', 'Wenn du die Datei ('], ['en/index.html', null, 'Install anyway', 'If you install the file (']]) {
+const PLAY = 'https://play.google.com/store/apps/details?id=info.tagcheck.app';
+pruefe('Öffentlicher Store-Eintrag der Android-App', version.playStoreUrl, PLAY);
+for (const seite of SEITEN) {
   const html = inhalt[seite];
-  const stelle = schritt ?? faq;
-  const block = html.slice(Math.max(0, html.indexOf(stelle) - 700), html.indexOf(stelle) + 900);
-  pruefe(`${seite}: Play-Protect-Hinweis mit Knopf und Quellcode-Link`, [html.includes(stelle), block.includes(knopf), block.includes(`href="${GITHUB}"`) || html.slice(html.indexOf(stelle), html.indexOf(stelle) + 1200).includes(`href="${GITHUB}"`)], [true, true, true]);
+  const en = seite.startsWith('en/');
+  const auswahl = html.match(/<div class="(?:release-links|knoepfe)">([\s\S]*?)<\/div>/)?.[1] || '';
+  pruefe(seite + ': zuerst Google Play, danach APK', [...auswahl.matchAll(/href="([^"]+)"/g)].map(m => m[1]), [PLAY, APK]);
+  pruefe(seite + ': lokales Badge mit Alternativtext', [
+    auswahl.includes(en ? '../assets/google-play-en.png' : 'assets/google-play-de.png'),
+    auswahl.includes(en ? 'alt="Get it on Google Play"' : 'alt="Jetzt bei Google Play"')
+  ], [true, true]);
+  const installation = html.slice(html.indexOf('<!-- play:link -->'), html.indexOf('</section>', html.indexOf('<!-- play:link -->')));
+  pruefe(seite + ': Installationshinweis mit Store-Link und ohne Umgehung', [
+    installation.includes('href="' + PLAY + '"'), installation.includes('Play Protect'),
+    /Trotzdem installieren|Install anyway|Produktionszugang|production access|noch nicht aus dem Play Store|not in the Play Store yet/i.test(html.replace(/<details id="frage-chrome">[\s\S]*?<\/details>/, ''))
+  ], [true, true, false]);
 }
-pruefe('app.html: Play Protect als eigener Schritt nach „Installieren“', [/<li>Tippe auf <strong>Installieren<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['app.html']), /<li>Tap <strong>Install<\/strong>\.<\/li>\s*<li>Google Play Protect/.test(inhalt['en/app.html'])], [true, true]);
 
 for (const seite of [...SEITEN, ...NEU]) {
   pruefe(seite + ': keine Testwerbung oder Anmeldung', /#tester|testerAnmeldung|apps\/testing|Tester gesucht|Testers wanted|closed alpha|geschlossener Test/i.test(inhalt[seite]), false);
@@ -155,23 +162,20 @@ for (const seite of ['index.html', 'en/index.html']) {
   pruefe(seite + ': Marke und bisheriges Browser-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">25/100')], [true, true, false, true]);
   pruefe(seite + ': Android-Aktion und dauerhafter Link', [html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, false]);
   const aktion = html.match(/<section class="auftakt"[^>]+data-aktion[^>]+hidden>([\s\S]*?)<\/section>/)?.[1] || '';
-  const titel = englisch ? 'TagCheck 2.0 for Android is here!' : 'TagCheck 2.0 für Android ist da!';
-  const download = englisch ? 'Download TagCheck 2.0' : 'TagCheck 2.0 herunterladen';
+  const titel = englisch ? 'TagCheck 2.0 for Android' : 'TagCheck 2.0 für Android';
   const ausblick = englisch ? 'New versions for Chrome, Edge and Firefox will follow at a later date.'
     : 'Die neuen Versionen für Chrome, Edge und Firefox folgen zu einem späteren Zeitpunkt.';
-  pruefe(seite + ': Android-Titel ohne Emoji, Download und spätere Browser-Versionen', [
+  pruefe(seite + ': Android-Titel, laufende Aktion und spätere Browser-Versionen', [
     aktion.includes('<h2 id="release-titel">' + titel + '</h2>'), aktion.includes('🎉'),
-    aktion.match(/<a [^>]+href="([^"]+)"[^>]*>([^<]+)/)?.slice(1).map(t => t.trim()),
-    aktion.includes(ausblick)
-  ], [true, false, [APK, download], true]);
-  pruefe(seite + ': Android-APK, Chat-Beta, Status und Sprungziel in derselben Aktion', [
-    aktion.includes((englisch ? 'Android app' : 'Android-App') + ' · Version <!-- version:app -->' + version.versionName),
-    aktion.includes('href="' + APK + '"'), aktion.includes('href="#tagcheck-20"'),
-    /Screenshot-Erkennung <span class="chat-beta">Beta|screenshot recognition <span class="chat-beta">Beta/.test(aktion),
-    aktion.includes(englisch ? 'request for production access' : 'Antrag auf Produktionszugang'),
-    aktion.includes(englisch ? 'not yet publicly available' : 'noch nicht öffentlich'),
-    /Browser|Erweiterung|extension|play\.google\.com/i.test(aktion)
-  ], [true, true, true, true, true, true, false]);
+    html.includes('data-release-start="2026-12-19"'), aktion.includes(ausblick),
+    aktion.includes(englisch ? 'Now on Google Play' : 'Jetzt bei Google Play'),
+    aktion.includes('Version <!-- version:app -->' + version.versionName), aktion.includes('href="#tagcheck-20"')
+  ], [true, false, true, true, true, true, true]);
+  pruefe(seite + ': Android-Neuerungen mit Chat-Beta', [
+    /(?:Chat-Betrugsprüfung|Chat scam detection) <span class="chat-beta">Beta/.test(aktion),
+    /Nachrichten in Screenshots|messages from screenshots/.test(aktion), /Prüfverlauf|check history/.test(aktion),
+    /Ergebnisse .*teilen|share .*results/.test(aktion), /Feedback &amp; (Ideen|ideas)/.test(aktion), /[Dd]esign/.test(aktion)
+  ], [true, true, true, true, true, true]);
   for (const typ of ['chat', 'start', 'teilen-ergebnis', 'verlauf', 'feedback', 'link']) {
     const bild = 'assets/app-' + typ + (englisch ? '-en' : '') + '.webp';
     const tag = html.match(/<img [^>]+>/g).find(t => t.includes(bild)) || '';
