@@ -120,13 +120,14 @@ async function datenbank(id) {
     "CREATE USER " + abgleich + " IDENTIFIED BY '" + steuerung[id] + "';" +
     "GRANT SELECT" + (id === 'a' ? ',INSERT,UPDATE,DELETE' : '') + " ON tclabor.* TO " + api + ";" +
     "GRANT SELECT,INSERT,UPDATE,DELETE,ALTER ON tclabor.* TO " + abgleich + " WITH GRANT OPTION;" +
-    "GRANT PROCESS ON *.* TO " + abgleich + ";" +
-    "ALTER USER 'root'@'localhost' IDENTIFIED BY '" + pass + "';");
+    "GRANT PROCESS ON *.* TO " + abgleich + ";");
   if (ausfall) {
     sql(d, "CREATE DATABASE tcstand; CREATE TABLE tcstand.zeuge(id INT PRIMARY KEY, wert CHAR(36) NOT NULL) ENGINE=InnoDB;" +
       "GRANT SELECT ON tcstand.zeuge TO " + api + "; GRANT SELECT,UPDATE ON tcstand.zeuge TO " + abgleich + ";");
   }
   neu(id + '.cnf', '[client]\npassword=' + pass + '\n');
+  // Erst nach dem letzten Bootstrap-Befehl wechseln, auch der Shutdown braucht das neue Konto.
+  sql(d, "ALTER USER 'root'@'localhost' IDENTIFIED BY '" + pass + "';");
   d.client[0] = '--defaults-file=' + datei(id + '.cnf');
   await beenden(d);
   await starten(d, true);
@@ -327,7 +328,15 @@ async function probe() {
   if (ausfall && fs.existsSync(datei('test.json'))) return ausfallprobe(false);
   for (const ordner of ['src','public','cron']) fs.mkdirSync(datei(ordner));
   for (const f of ['public/api.php','cron/cleanup.php', ...fs.readdirSync(H.WURZEL + '/backend/src').filter(x => x.endsWith('.php')).map(x => 'src/' + x)]) {
-    neu(f, lies('backend/' + f));
+    let inhalt = lies('backend/' + f);
+    if (ausfall && f === 'src/Db.php') {
+      // Ausschließlich die private Laborkopie nutzt die bereits geprüfte PDO-Sitzung.
+      const stelle = 'public static function verbinde(array $db): PDO\n    {';
+      inhalt = inhalt.replaceAll('\r', '');
+      muss(inhalt.split(stelle).length === 2, 'DB-Adapter');
+      inhalt = inhalt.replace(stelle, stelle + "\n        if (isset($db['geprueft'])) return $db['geprueft'];");
+    }
+    neu(f, inhalt);
   }
   neu('config.php', lies('tests/api/wechsel/zugang.php'));
   neu('abgleich.php', lies('tests/api/wechsel/abgleich.php'));
@@ -431,11 +440,14 @@ function ausfallprobe(neuaufbau) {
   return require('./wechsel/ausfall.cjs')({ neuaufbau, muss, datei, neu, lies, zufall, lauf, opt, php,
     entsperrung, openssl, datenbank, bereit, sql, cfg, steuerung, phpStart, api, web, meldung, starten, cron, dauer });
 }
-probe().finally(async () => {
-  for (const p of worker) if (p.exitCode === null) p.kill();
-  const stop = await Promise.allSettled(dienste.map(beenden));
-  muss(stop.every(s => s.status === 'fulfilled'), 'Testprozesse prüfen');
-}).catch(e => {
+probe().catch(e => {
   console.error('Laborfehler:', e.message.slice(0,100), e.stack.split('\n').slice(1,6).join('\n'));
   process.exitCode = 1;
+}).finally(async () => {
+  for (const p of worker) if (p.exitCode === null) p.kill();
+  const stop = await Promise.allSettled(dienste.map(beenden));
+  if (stop.some(s => s.status !== 'fulfilled')) {
+    console.error('Testprozesse prüfen');
+    process.exitCode = 1;
+  }
 });

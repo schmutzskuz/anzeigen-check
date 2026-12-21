@@ -59,12 +59,16 @@ final class Generation
         return $db->query('SELECT wert FROM tcstand.zeuge WHERE id=1')->fetchColumn();
     }
 
-    public static function freigabe(array $cfg): string
+    public static function freigabe(array &$cfg): string
     {
         try {
             $s = (new self())->lesen();
             $id = $s['quelle'];
-            if ($s['auftrag'] === '-' && self::zeuge(Db::verbinde($cfg[$id])) === "$id:+:" . $s['generation']) {
+            if ($s['auftrag'] !== '-') throw new RuntimeException();
+            $pdo = Db::verbinde($cfg[$id]);
+            if (self::zeuge($pdo) === "$id:+:" . $s['generation']) {
+                // Kein zweiter Verbindungsaufbau zwischen Zeugenprüfung und Nutzdaten.
+                $cfg[$id] = ['name'=>$cfg[$id]['name'], 'user'=>$cfg[$id]['user'], 'geprueft'=>$pdo];
                 return $id;
             }
         } catch (Throwable) {
