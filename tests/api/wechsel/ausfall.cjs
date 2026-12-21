@@ -27,7 +27,7 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
   }
   const db = { a: await datenbank('a'), b: await datenbank('b') };
   for (const [id,d] of Object.entries(db)) {
-    await bereit(d);
+    if (!ersatz || id !== 'a') await bereit(d);
     if (neuaufbau) sql(d, "INSERT INTO tcstand.zeuge VALUES(1,'" + id + (id === 'a' ? ':+' : ':-') + ':' + generation + "')");
   }
   if (neuaufbau) neu('test.json', JSON.stringify(cfg));
@@ -42,6 +42,8 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
   }
   if (neuaufbau) steuere('start', { generation });
   const signatur = d => hash(sql(d, 'USE tclabor;\n' +
+    "SELECT TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,NON_UNIQUE FROM information_schema.statistics WHERE table_schema=DATABASE() ORDER BY 1,2,3;\n" +
+    "SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL ORDER BY 1,2;\n" +
     ['ads','ad_words','ad_images','ad_sentences','market_reports','testers','feedback','general_feedback','rate_limit']
       .map(t => 'SELECT * FROM ' + t + ' ORDER BY 1,2;').join('\n')));
   const kontrolliere = (id, n) => {
@@ -52,6 +54,7 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
     const dump = fs.readFileSync('/dev/shm/wieder.sql');
     muss(hash(dump) === process.argv[3], 'Unvollständige Entschlüsselung');
     sql(db.a, 'USE tclabor;\n' + dump.toString());
+    await bereit(db.a);
     muss(signatur(db.a) === process.argv[4], 'Vergleich Ersatz');
     kontrolliere('a', 14);
     await phpStart();
@@ -153,9 +156,14 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
   await api('a','health');
   console.log('Altes Journal, DB-Ausfall, falscher Schlüssel abgewiesen. Rückweg mit 14 bestätigten Meldungen geprüft');
   const dump = lauf('/usr/bin/mariadb-dump', [...db.a.client,'--single-transaction','--hex-blob','--quick',
-    '--skip-triggers','--no-create-info','--skip-add-locks','tclabor']);
-  const paket = lauf('/usr/bin/gpg', ['--no-options','--batch','--no-tty','--no-autostart','--cipher-algo','AES256',
-    '--recipient-file','/freigabe/empfaenger.gpg','--output','-','--encrypt'],dump);
+    '--skip-triggers','--skip-add-drop-table','--skip-add-locks','tclabor']);
+  const profil = fs.mkdtempSync('/dev/shm/export-');
+  const gpg = spawnSync('/usr/bin/gpg', ['--no-options','--homedir',profil,'--batch','--no-tty','--no-autostart',
+    '--cipher-algo','AES256','--recipient-file','/freigabe/empfaenger.gpg','--output','-','--encrypt'],
+    { ...opt, input:dump, timeout:30000 });
+  const grund = gpg.stderr?.toString().match(/Permission denied|No such file|No public key|Invalid value|No agent|No keyboxd|Unusable public key/i);
+  muss(gpg.status === 0, 'GnuPG Export ' + (grund?.[0] || gpg.status));
+  const paket = gpg.stdout;
   muss(paket.length > 100 && !paket.includes('Test 14'), 'Export');
   neu('extern.gpg',paket);
   neu('pruefung', [hash(paket),hash(dump),signatur(db.a)].join(' ') + '\n');

@@ -114,7 +114,9 @@ async function datenbank(id) {
   const accounts = sql(d, "SELECT CONCAT(QUOTE(User),'@',QUOTE(Host)) FROM mysql.user WHERE NOT (User='root' AND Host='localhost')");
   for (const name of accounts.split('\n').filter(Boolean)) sql(d, 'ALTER USER ' + name + ' ACCOUNT LOCK');
   cfg[id] = { host: '127.0.0.1', port: await port(), user: 'anwendung', name: 'tclabor', password: zufall() };
-  sql(d, "CREATE DATABASE tclabor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE tclabor;\n" + lies('backend/schema.sql'));
+  const leer = ausfall && process.argv[2] === 'ersatz' && id === 'a';
+  sql(d, "CREATE DATABASE tclabor CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; USE tclabor;\n" +
+    (leer ? '' : lies('backend/schema.sql')));
   const api = "'anwendung'@'127.0.0.1'", abgleich = "'abgleich'@'127.0.0.1'";
   sql(d, "CREATE USER " + api + " IDENTIFIED BY '" + cfg[id].password + "';" +
     "CREATE USER " + abgleich + " IDENTIFIED BY '" + steuerung[id] + "';" +

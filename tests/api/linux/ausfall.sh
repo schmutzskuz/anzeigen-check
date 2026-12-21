@@ -18,9 +18,10 @@ start() {
         --ulimit core=0 --memory 3g --memory-swap 3g --pids-limit 512 \
         --mount "type=bind,src=$frei,dst=/freigabe,readonly" tc-ausfall
 }
-# Der externe Empfänger verwahrt das private Testmaterial ausschließlich im eigenen tmpfs.
+# Der Speicher bekommt nur das Chiffrat. Nur das Ersatzziel hat den privaten Testschlüssel.
 safe=$(start)
-docker exec "$safe" bash -ec '
+ersatz=$(start)
+docker exec "$ersatz" bash -ec '
     export GNUPGHOME=/dev/shm/gpg
     mkdir -m 700 "$GNUPGHOME"
     gpg --batch --pinentry-mode loopback --passphrase "" --quick-gen-key "Labor <test@example.invalid>" rsa3072 encr 1d 2>/dev/null
@@ -55,9 +56,8 @@ docker exec "$quelle" cat "$pfad/extern.gpg" | docker exec -i "$safe" sh -ec 'um
 docker stop "$quelle" >/dev/null
 [[ $(docker exec "$safe" sha256sum /home/tclab/extern.gpg | cut -d' ' -f1) = "$paket" ]]
 echo 'Quelle gestoppt, externes Chiffrat bestätigt'
-ersatz=$(start)
 # Nur geprüfte Testdaten an die frische Instanz. Keine Klartextkopie auf dem Runner-Dateisystem.
-docker exec "$safe" gpg --homedir /dev/shm/gpg --batch --decrypt /home/tclab/extern.gpg 2>/dev/null |
-    docker exec -i "$ersatz" sh -ec 'umask 077; cat > /dev/shm/wieder.sql'
+docker exec "$safe" cat /home/tclab/extern.gpg |
+    docker exec -i "$ersatz" sh -ec 'umask 077; gpg --homedir /dev/shm/gpg --batch --decrypt > /dev/shm/wieder.sql 2>/dev/null'
 docker exec "$ersatz" node tests/api/wechsel.cjs ersatz "$dump" "$daten"
 echo 'Wiederanlauf und Ersatzprüfung bestanden'
