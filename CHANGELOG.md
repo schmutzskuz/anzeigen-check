@@ -6,6 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Datenschutz – 21.12.2026
+
+- Datenflüsse, Rückmeldungen, Sicherungen und Löschfristen auf Deutsch und Englisch präzisiert. Lokale Chatprüfung der App und geplante Browserfunktion getrennt. Hinweise für die Store-Prüfung und einen isolierten Verschlüsselungsversuch ergänzt.
+
 ## Erweiterung 2.0.1 – unveröffentlicht
 
 - Geschlossene ImgFraudProtection-Karte vor einer INBOUND-Textblase erkennen, auch bei „Bild anzeigen“ mit zwei verschachtelten div-Containern. Die eingeschränkte Prüfung des Begleittexts muss ausdrücklich bestätigt werden. Unbekannte Anhänge stoppen den Import.

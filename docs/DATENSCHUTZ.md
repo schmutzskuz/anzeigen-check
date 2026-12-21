@@ -1,6 +1,6 @@
 # Datenschutzerklärung – TagCheck
 
-Stand: 20.12.2026
+Stand: 21.12.2026
 
 TagCheck ist eine Browser-Erweiterung und eine Android-App, die eine Anzeige auf kleinanzeigen.de
 auf typische Betrugsmerkmale prüfen. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
@@ -20,8 +20,11 @@ Prüfsummen abgleichen.
 
 ## Das Wichtigste in Kürze
 
+- In der **Android-App 2.0.0** kannst du Chattexte und Screenshots lokal prüfen.
+  Im **Browser** ist diese Funktion in **2.0.0 nicht verfügbar**. Die Angaben zum
+  Browser-Chat beziehen sich auf die geplante Version **2.0.1**.
 - Gelesen wird die Anzeige, die du selbst gerade geöffnet hast. Für den **Preisvergleich** liest
-  die Erweiterung beim Öffnen einer Anzeige einmal eine Seite mit Suchergebnissen von
+  die Erweiterung beim Öffnen einer Anzeige bei Bedarf eine Seite mit Suchergebnissen von
   Kleinanzeigen. Die Seite mit den **weiteren Anzeigen des Verkäufers** liest sie nur bei einem
   **Warnsignal** oder auf deinen Klick. Die automatischen Abrufe kannst du abschalten (siehe unten).
 - Für den Abgleich erhält TagCheck Anzeigen-IDs, Prüfsummen und Eckdaten. Nur eine ausdrücklich
@@ -30,20 +33,28 @@ Prüfsummen abgleichen.
   Entwickler stattdessen deine Kategorie und Nachricht.
 - Die frühere Tester-Anmeldung für Google Play ist geschlossen. Einzelheiten zur
   damaligen Verarbeitung findest du unter „Tester-Anmeldung“.
-- Es gibt kein Benutzerkonto, keine Werbung und kein Tracking. Wir verkaufen keine Daten.
+- Es gibt kein TagCheck-Benutzerkonto, keine Werbung und kein Tracking. Wir verkaufen keine Daten.
   Angaben zu Vergleichsergebnissen, der von dir gestarteten Bildersuche und der
   Tester-Anmeldung findest du unter „Weitergabe an Dritte“.
-- Gespeicherte Anzeigendaten werden gelöscht, wenn die Anzeige **365 Tage** lang nicht mehr
-  mit aktiviertem Teilen geprüft wurde. Wie du die Löschung beantragst, steht unter „Daten löschen lassen“.
+- Nach **365 Tagen** ohne erneute Prüfung mit Teilen sind die gespeicherten
+  Anzeigendaten zur Bereinigung fällig. Siehe „Daten löschen lassen“.
 - Die **Android-App** überträgt dasselbe wie die Erweiterung; was dort anders ist, steht im
   Abschnitt „Android-App“.
 
 ## Zweckbindung der Erweiterungsdaten (Limited Use)
 
-TagCheck verwendet die Daten aus der Erweiterung für die Anzeigenprüfung, den
-Schutz vor Missbrauch und die Bearbeitung freiwilliger Rückmeldungen. Die Weitergabe
-von Vergleichsergebnissen ist auf die unten genannten Angaben beschränkt. Es gibt
-keine Nutzung für Werbung oder Kreditentscheidungen.
+Die Erweiterung nutzt Daten zur Betrugswarnung bei Kleinanzeigen. Dazu gehören die
+Anzeigenprüfung, der Vergleich mit anderen Angeboten und künftig die lokale Chatprüfung
+auf Wunsch. Freiwillige Meldungen dienen der manuellen Prüfung und Verbesserung dieser
+Funktionen. Technische Daten helfen, Missbrauch zu verhindern. Nur die unten beschriebenen
+Vergleichsergebnisse gehen an andere Nutzer. Kein Datenverkauf, keine Werbung, keine
+Bonitätsprüfung. Ein Mensch kann die von dir ausdrücklich gesendeten Rückmeldungen lesen.
+
+Eine lokale Prüfung kann auch Namen, Kontaktangaben, Zahlungsinformationen oder
+Sicherheitscodes erfassen, wenn diese im ausgewählten Text oder Bild stehen. TagCheck
+sucht nach Warnzeichen wie der Aufforderung, Bankdaten preiszugeben. Gib keine echten
+Zugangsdaten oder Bestätigungscodes ein und decke unnötige Angaben auf Screenshots ab.
+Die Chatprüfung fügt solche Inhalte keiner Rückmeldung hinzu.
 
 ## Datenfreigaben in Firefox
 
@@ -60,7 +71,7 @@ Erst mit „Senden“ erlaubst du dem Entwickler, die unter „Rückmeldungen“
 Momentaufnahme und deine Bewertung zu lesen. Für „Feedback & Ideen“ erlaubst du mit
 „Feedback senden“ die Prüfung deiner Kategorie und Nachricht.
 
-In den TagCheck-Einstellungen oder unter `about:addons` in Firefox kannst du zwei
+In Firefox kannst du in den TagCheck-Einstellungen oder unter `about:addons` zwei
 optionale Freigaben getrennt erteilen und widerrufen. **Persönliche Kommunikation**
 umfasst Kommentare und Nachrichten. **Technische Daten und Interaktionsdaten**
 umfassen hier Browsertyp und TagCheck-Version.
@@ -88,6 +99,7 @@ Lokal im Speicher der Erweiterung liegen:
 
 - deine Einstellungen (Sprache, „Anonyme Hashes teilen“, automatischer Preisvergleich an oder aus,
   bei der Entwicklerfassung die Server-Adresse),
+- Darstellung, Versionshinweise und Zeitmarken für Abrufabstände und vorübergehende Sperren,
 - die Ergebnisse des Server-Abgleichs je Anzeigen-ID (24 Stunden),
 - die Ergebnisse der Suche nach ähnlichen Anzeigen je Anzeigen-ID (Suchwörter sowie Nummer, Titel,
   Preis, Ort, Link und Vorschaubild-Adresse der Treffer und Vergleichsangebote, die passenden
@@ -113,8 +125,8 @@ Beim Entfernen der Erweiterung löscht der Browser alle diese Daten.
 
 ## Preisvergleich (ähnliche Anzeigen suchen)
 
-Die Erweiterung ruft in deinem Browser die Suche von Kleinanzeigen mit einigen Wörtern aus dem
-Titel auf, und zwar
+Die Erweiterung sucht bei Kleinanzeigen mit Wörtern aus dem Titel und gegebenenfalls
+Variantenangaben aus der Beschreibung, etwa der Speichergröße.
 
 - **automatisch** einmal beim Öffnen einer Anzeige (nur für den sichtbaren Tab, je Anzeige
   höchstens einmal, auch wenn der Versuch scheitert), oder
@@ -188,11 +200,13 @@ Anzeigendaten.
 
 ## Was der Server speichert
 
-**„Anonyme Hashes teilen“ eingeschaltet (Voreinstellung):** Der Server speichert die oben
-genannten Angaben zur Anzeige sowie den Zeitpunkt der ersten und der letzten Prüfung. Eine
-Marktpreis-Meldung speichert er zusammen mit dem IP-Hash (siehe unten), damit sie erst zählt, wenn
-ein zweiter Nutzer einen ähnlichen Wert gemeldet hat; je Suchanfrage und Nutzer zählt nur die
-letzte Meldung.
+**„Anonyme Hashes teilen“ eingeschaltet (Voreinstellung):** Gespeichert werden Plattform,
+Anzeigen-ID, Verkäufer-, Titel- und Beschreibungs-Hash, Preis, Kategorie, PLZ-Anfang,
+Zeitpunkt des ersten und letzten Abgleichs mit Teilen, Foto-Hashes mit Reihenfolge sowie
+Titelwort-Hashes. Satz-Hashes werden mit Plattform, Anzeigen-ID, Verkäufer-Prüfsumme
+und letztem Übermittlungszeitpunkt separat gespeichert, auch für Vergleichsanzeigen.
+Bei Marktpreisen bleiben pro Plattform, Such- und IP-Hash der letzte Median, die Anzahl
+der Angebote und der Meldezeitpunkt. Mit diesen Angaben lassen sich Datensätze verknüpfen.
 
 **Ausgeschaltet:** Der Server verwendet die Angaben nur für den Vergleich und speichert sie nicht.
 
@@ -207,16 +221,18 @@ diese, und einen Vergleichspreis. Bei einer erkannten Variante liefert er außer
 Preis von bis zu 50 Anzeigen derselben Kategorie, deren Titel alle Wörter der Variante enthält. Zu
 den Satz-Prüfsummen erhält man, bei wie vielen anderen Verkäufern derselbe Satz vorkommt, und bis
 zu drei Anzeigennummern. Einen Marktpreis liefert der Server erst, wenn mindestens zwei
-verschiedene Nutzer übereinstimmende Werte gemeldet haben, und dann deren Mittelwert mit der durchschnittlichen Anzahl der Vergleichsangebote,
+Meldungen mit verschiedenen IP-Hashes ähnliche Werte enthalten. Er liefert deren
+Mittelwert mit der durchschnittlichen Anzahl der Vergleichsangebote,
 der Zahl der übereinstimmenden Meldungen und einer Altersangabe.
 
 ### IP-Adresse
 
-Zum Schutz vor Missbrauch (höchstens 60 Anfragen pro Minute), für die Marktpreis-Meldungen und
-für Rückmeldungen (eine je Anzeige und Nutzer, höchstens 30 am Tag)
-speichert das Programm einen Hash aus deiner IP-Adresse und einem geheimen Zusatzwert, nie die
-IP-Adresse selbst. Die Einträge für das Anfragelimit werden beim täglichen Aufräumen gelöscht,
-sobald sie älter als eine Stunde sind. Für das Anfragelimit, für Marktpreise und für
+Für Anfragelimits, Marktpreise und Bewertungsrückmeldungen speichert die Anwendung
+einen Hash aus IP-Adresse und geheimem Zusatz statt der IP im Klartext.
+Bei Bewertungen gilt eine Meldung je Anzeige und IP-Hash und ein Tageslimit von 30.
+Für das Anfragelimit erfasst die Datenbank Zeitfenster und Anzahl der Abrufe.
+Die tägliche Bereinigung entfernt mehr als eine Stunde alte Zeitfenster.
+Für das Anfragelimit, für Marktpreise und für
 Bewertungsrückmeldungen wird derselbe IP-Hash verwendet. Diese Einträge sind daher
 untereinander verknüpfbar. Mehrere Personen können dieselbe IP-Adresse nutzen.
 
@@ -226,12 +242,22 @@ enthalten. Sie dienen dem sicheren Betrieb.
 
 ### Hosting und Zugriffsschutz
 
-TagCheck betreibt den Server bei STRATO. Die Erweiterung überträgt Daten zur TagCheck-API
-über HTTPS. Für den Abruf von Rückmeldungen und Testeradressen über die Verwaltungsschnittstelle
-ist ein gesonderter Zugangsschlüssel erforderlich. Die IP-Prüfsummen sind pseudonym.
-HTTPS schützt die Übertragung. Die Datenbank selbst verschlüsselt die gespeicherten
-Daten derzeit nicht. TagCheck verschlüsselt den lokalen
-Speicher der Erweiterung nicht zusätzlich.
+STRATO hostet die TagCheck-Website und die API. App und Erweiterung übertragen Daten
+zur API über HTTPS. Die Verwaltungsschnittstelle verlangt für Rückmeldungen, Ideen und
+Testeradressen einen gesonderten Zugangsschlüssel. Die Anwendung speichert anstelle der
+Verbindungs-IP in den genannten Datenbankfeldern pseudonyme Prüfsummen.
+
+Bei der letzten Prüfung war die Datenbankverschlüsselung deaktiviert. TagCheck fügt
+dem lokalen Browser- oder App-Speicher keine eigene Verschlüsselung hinzu.
+Zur Wiederherstellung gibt es Datenbanksicherungen. Diese können auch ältere Datensätze
+enthalten. Einzelne lokale Kopien sind verschlüsselt, andere SQL-Exporte sind es nicht.
+Beschränkte Dateirechte schützen vor Zugriffen anderer Konten.
+
+Webserver- und PHP-Fehlerprotokolle können neben Verbindungsdaten technische
+Fehlermeldungen mit Details einer Anfrage enthalten. Sie dienen der Fehleranalyse und
+dem sicheren Betrieb. Die genauen Löschfristen für Protokolle und Sicherungskopien und
+eine durchgängige Verschlüsselung dieser Bestände sind derzeit nicht bestätigt.
+Eine Löschung in der aktiven Datenbank entfernt diese Kopien nicht automatisch.
 
 ## Feedback & Ideen
 
@@ -254,6 +280,16 @@ Die Linkprüfung untersucht Adressen lokal, ohne sie zu öffnen. Teilst du eine
 eindeutig erkennbare Anzeige mit TagCheck, ruft die App die Anzeige bei Kleinanzeigen
 ab. Dabei übernimmt sie weder den Begleittext noch die Trackingparameter des Links.
 
+**Geplante Chatprüfung im Browser ab 2.0.1 (Beta).** Erst mit „Aktuelle Unterhaltung prüfen“ liest TagCheck einmalig die bereits geladenen Texte und Absenderrollen aus deiner offenen Kleinanzeigen-Unterhaltung. Eigene Beiträge liefern Kontext. TagCheck erkennt auch Lücken, bestimmte Sicherheitshinweise, Zahlungsereignisse und geschützte Bildanhänge. Es lädt keine Nachrichten nach und öffnet keine Anhänge. Bei einer erkannten Bildkarte mit Begleittext kannst du die Prüfung auf Texte beschränken. Das Bild bleibt ungeprüft. Alternativ kannst du Text einfügen oder bis zu zwölf Screenshots selbst auswählen. Prüfe den erkannten Text und die Zuordnung. Texterkennung und Auswertung laufen lokal.
+
+Bei unbekanntem Aufbau bricht der Import ab. Die Erweiterung überwacht keine Chats,
+sendet die Inhalte der Prüfung an keinen Server und speichert keinen Chatverlauf.
+Die Texterkennung nutzt mitgelieferte Dateien. Für die Detailansicht kann nur der
+neue Tab den geprüften Stand einmal innerhalb von **15 Sekunden** aus dem
+Arbeitsspeicher abrufen. Diese Frist begrenzt die Übergabe, nicht die Anzeige.
+Ein Neuladen ruft die Daten nicht erneut ab. Schließe die Ansicht nach der Prüfung.
+Originaldateien und Zwischenablage verwaltest du selbst.
+
 Die Android-App verarbeitet Chattexte und Screenshots lokal auf deinem Gerät.
 Für die Texterkennung (Beta) wählst du Bilder aus oder teilst sie mit TagCheck.
 Die Chatprüfung (Beta) sendet diese Inhalte nicht an einen Server und legt keinen
@@ -270,23 +306,26 @@ beim nächsten Start. Der Verlauf wird nicht an den Server geschickt.
 
 ## Rückmeldungen („Passt“ / „Falsch bewertet“)
 
-Oben in jedem Ergebnis, direkt unter dem Score, kannst du mit **„Passt“** oder **„Falsch bewertet“** eine Rückmeldung geben,
-bei „Falsch bewertet“ mit der Auswahl „zu streng“, „zu mild“ oder „sonstiges“ und auf Wunsch einem
-Kommentar (höchstens 300 Zeichen). Nur dann – also erst auf deinen Klick – werden übertragen:
+Unter dem Score kannst du **„Passt“** oder **„Falsch bewertet“** wählen. Im Browser
+bestätigst du beides mit „Senden“. **In der Android-App sendet „Passt“ sofort.**
+Bei „Falsch bewertet“ wählst du „zu streng“, „zu mild“ oder „sonstiges“ und kannst
+einen Kommentar ergänzen (höchstens 300 Zeichen). In allen Fällen übermittelst du
+zur manuellen Auswertung die folgenden Daten.
 
 - Anzeigennummer, angezeigter Score, die Gründe (Kennungen und Punkte), deine Auswahl und dein
   Kommentar,
 - Plattform (Chrome einschließlich Edge, Firefox oder Android) und Version von TagCheck,
 - eine **Momentaufnahme der Anzeige**, damit sich die Bewertung auch nach dem Löschen der Anzeige
-  nachvollziehen lässt: Titel, Preis (auch ein früherer) und Preisart, Einstelldatum, Kategorie,
-  Zustand, Beschreibung, Zahl der Fotos und Prüfsummen der geprüften Fotos, ob das einzige Foto ein Produktbild ist,
+  nachvollziehen lässt: Titel (bis 200 Zeichen), Preis (auch ein früherer) und Preisart, Einstelldatum, Kategorie und deren Nummer,
+  Zustand, Beschreibung (bis 6.000 Zeichen), Zahl der Fotos und Prüfsummen der geprüften Fotos, ob das einzige Foto ein Produktbild ist,
   Abzeichen, Versand oder Abholung, „Sicher bezahlen“, das „Aktiv seit“-Datum des Kontos,
   Privat/Gewerblich, Impressum, Zahl der Anzeigen und Bewertungen, ob der Verkäufername allgemein ist
   (z. B. „Privat“), sowie das Ergebnis des Preisvergleichs (mittlerer Preis, Zahl der Angebote,
-  Suchwörter),
+  Kategorie, Suchwörter, Herkunft des Marktpreises sowie gegebenenfalls Median und Anzahl
+  der Angebote mit ähnlichem Foto),
 - die **Nummern der Anzeigen**, die TagCheck als Gegen-Anzeige zu einem gleichen Foto, Text oder Satz
-  gefunden hat (höchstens 10 je Liste), mit dem Abstand der Foto-Prüfsummen und der Art des Treffers.
-  Das sind nur öffentliche Anzeigennummern, keine Namen oder sonstigen Angaben zu Personen.
+  gefunden hat (höchstens 10 je Liste), mit Foto-Hash-Abstand, einem Maß für die Bildstruktur
+  und Art des Treffers. Die Nummern können eine Zuordnung zur öffentlichen Anzeige ermöglichen.
 
 Die Fotos selbst werden nicht mitgesendet. Verkäufername, Nutzernummer, Postleitzahl und Ort
 werden bei einer Bewertung nicht als eigene Felder übertragen. Titel, Beschreibung und
@@ -307,10 +346,10 @@ Mal ausdrücklich selbst.
 
 ## Webseite tagcheck.info
 
-Die Webseite https://tagcheck.info setzt keine Cookies, enthält kein Tracking und keine
+Die Webseite https://tagcheck.info setzt selbst keine Cookies, enthält kein Tracking und keine
 Analysewerkzeuge und lädt nichts von fremden Servern (keine externen Schriften, Skripte oder
-Bilder). Beim Aufruf fallen nur die oben beschriebenen üblichen Zugriffsprotokolle des Webservers
-an. Links zu den Stores, zu GitHub (Download der Android-App) oder zu Ko-fi öffnen erst beim Klick die
+Bilder). Der Webserver verarbeitet die Verbindung und kann die oben beschriebenen
+Zugriffs- und Fehlerprotokolle führen. Links zu den Stores, zu GitHub (Download der Android-App) oder zu Ko-fi öffnen erst beim Klick die
 Seite des jeweiligen Anbieters; dann gelten dessen Datenschutzbestimmungen.
 
 ## Tester-Anmeldung für den Play-Store-Test
@@ -320,7 +359,7 @@ freiwillig angemeldet hast, gelten für deine mit **Einwilligung** an api.tagche
 übermittelten Daten weiterhin die folgenden Angaben.
 
 - **Was gespeichert wird:** die E-Mail-Adresse deines Google-Kontos, der Zeitpunkt der Anmeldung und
-  die Sprache der Seite (Deutsch oder Englisch). Es wird keine IP-Adresse gespeichert; für den
+  die Sprache der Seite (Deutsch oder Englisch). Die Testerliste speichert keine IP-Adresse. Für den
   Missbrauchsschutz gilt nur der IP-Hash des Anfragelimits (siehe „IP-Adresse“).
 - **Zweck:** Die Adresse wird allein dafür genutzt, dich in die Tester-Liste der Google Play Console
   einzutragen, damit du an dem Test teilnehmen kannst, und dir einmalig eine E-Mail mit dem Link zur
@@ -328,9 +367,9 @@ freiwillig angemeldet hast, gelten für deine mit **Einwilligung** an api.tagche
   Newsletter) bekommst du nicht.
 - **Weitergabe:** Mit dem Eintrag in die Tester-Liste verarbeitet Google (Google Play) deine Adresse
   nach seinen eigenen Datenschutzbestimmungen. Sonst gebe ich sie nicht weiter.
-- **Löschung:** Spätestens nach dem Ende des Tests lösche ich alle Adressen auf dem Server; ein
-  tägliches Aufräumen löscht sie in jedem Fall nach 90 Tagen. Ich entferne dich dann auch aus der
-  Tester-Liste der Play Console.
+- **Löschung:** Die Löschung ist nach Testende vorgesehen. Der tägliche Lauf erfasst
+  Tester-Adressen nach 90 Tagen. Die Entfernung aus der Tester-Liste der Play Console
+  ist ein separater Schritt.
 - **Widerruf:** Du kannst deine Einwilligung jederzeit mit einer E-Mail an info@tagcheck.info
   widerrufen; dann lösche ich deine Adresse (auch in der Tester-Liste). Bereits erfolgte Verarbeitung
   bleibt davon unberührt.
@@ -373,11 +412,16 @@ Unterschiede zur Erweiterung:
 
 ## Rechtsgrundlage
 
-Die Verarbeitung erfolgt auf Grundlage von Art. 6 Abs. 1 lit. f DSGVO. Das berechtigte Interesse
-liegt darin, Käufer und Verkäufer vor Betrug zu warnen und den Dienst vor Missbrauch zu schützen.
-Für den regulären Abgleich werden nur Prüfsummen und die oben genannten Angaben verwendet.
-Rückmeldungen übermittelst du ausdrücklich selbst. Sie helfen, Fehleinschätzungen und technische
-Probleme zu untersuchen und Verbesserungsvorschläge auszuwerten.
+Für die lokale Prüfung auf deinen Wunsch, die Anzeigenprüfung und den Vergleich, die Bearbeitung freiwilliger Rückmeldungen
+und den sicheren Betrieb einschließlich Fehleranalyse und Wiederherstellung stützt sich
+der Betreiber auf Art. 6 Abs. 1 lit. f DSGVO. Die berechtigten Interessen sind der Schutz
+vor Betrug, die Verbesserung der Warnungen und die Verfügbarkeit des Dienstes.
+Die Anzeigen- und Verkäuferangaben stammen von Kleinanzeigen, auch aus öffentlichen
+Angeboten anderer Verkäufer, und aus übermittelten Momentaufnahmen. Der Score ist
+ein automatischer Hinweis. TagCheck entscheidet nicht über Käufe oder Kontosperren.
+Rückmeldungen sind freiwillig. Ohne die für den Abgleich nötigen Angaben fehlen
+Serververgleiche. Firefox-Freigaben steuern die jeweilige Übermittlung im Browser.
+
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
 Haken im Formular erteilt hast und jederzeit widerrufen kannst.
 
@@ -392,8 +436,8 @@ eine Angabe, mit der ich die Daten finde:
    Bei der Tester-Anmeldung schreibe von der **E-Mail-Adresse**, die du dafür verwendet hast.
    Bei „Feedback & Ideen“ nenne möglichst den Zeitpunkt, die Kategorie und einen kurzen
    Ausschnitt deiner Nachricht. Schicke keine Screenshots oder privaten Chattexte mit.
-3. Ich lösche die Daten und bestätige es dir per E-Mail, in der Regel innerhalb von 7 Tagen, spätestens
-   nach einem Monat.
+3. Ich prüfe die Zuordnung und antworte in der Regel innerhalb von 7 Tagen.
+   Die reguläre Antwortfrist beträgt einen Monat. Gesetzliche Ausnahmen bleiben möglich.
 
 **Was gelöscht wird:**
 
@@ -414,29 +458,23 @@ löschen. Beim Abschalten des Verlaufs entfernt die App alle Einträge nach Best
 Unter **Einstellungen** heißt die Aktion bei aktivem Verlauf **Zwischenspeicher und Verlauf leeren**,
 sonst **Zwischenspeicher leeren**. Das löscht keine Serverdaten oder Originalbilder.
 
-**Automatische Löschfristen** (auch ohne Anfrage):
-
-- Anzeigendaten und Foto-Hashes: **365 Tage** nach der letzten Prüfung mit aktiviertem Teilen
-- Rückmeldungen mit Momentaufnahme: **180 Tage** nach der letzten Übermittlung
-- Feedback & Ideen: höchstens **180 Tage** ab Eingang
-- Tester-Adressen: nach dem Ende des Play-Store-Tests, spätestens nach **90 Tagen**
-
-Alle Fristen im Überblick stehen unter „Speicherdauer“.
+Die vorgesehenen automatischen Löschfristen für die aktive Datenbank stehen unter „Speicherdauer“.
 
 ## Speicherdauer
 
 Für die aktive Datenbank ist ein täglicher Bereinigungslauf eingerichtet. Er entfernt
 abgelaufene Einträge bei der nächsten erfolgreichen Ausführung. Sicherungskopien und
-technische Protokolle werden durch diesen Lauf nicht gelöscht.
+technische Protokolle werden durch diesen Lauf nicht gelöscht. Die Fristen betreffen
+die aktive Datenbank oder die unten ausdrücklich genannten lokalen Speicher.
 
 | Daten | Löschung |
 |---|---|
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
-| Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt übermittelt wurde |
+| Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt mit Teilen übermittelt wurde |
 | Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen gelöscht |
-| Feedback & Ideen | höchstens 180 Tage ab Eingang |
+| Feedback & Ideen | Bereinigung ab 179 Tagen, ab 180 Tagen nicht mehr über die Verwaltung abrufbar |
 | Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Übermittlung |
-| Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach dem Ende des Play-Store-Tests, spätestens nach 90 Tagen |
+| Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach Testende, automatische Bereinigung nach 90 Tagen |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
 | Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
 | Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |
@@ -461,7 +499,7 @@ die Datenschutzbestimmungen von Ko-fi.
 
 | Berechtigung | Zweck |
 |---|---|
-| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, für den Preisvergleich nach ähnlichen Anzeigen suchen, bei einem Warnsignal die weiteren Anzeigen des Verkäufers lesen |
+| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, für den Preisvergleich nach ähnlichen Anzeigen suchen, bei einem Warnsignal die weiteren Anzeigen des Verkäufers lesen, in der geplanten Fassung 2.0.1 auf Klick einmalig die geladenen Nachrichten und Absenderrollen der offenen Unterhaltung lesen |
 | Zugriff auf `img.kleinanzeigen.de` | Fotos laden, um ihre Prüfsummen zu berechnen |
 | Speicher (`storage`) | Einstellungen, Zwischenspeicher und Suchergebnisse |
 
@@ -473,3 +511,11 @@ Datenschutz-Aufsichtsbehörde zu beschweren. Es gibt kein TagCheck-Konto. Wie wi
 finden können, steht unter „Daten löschen lassen“. Mit „Anonyme Hashes teilen“ schaltest du
 die Speicherung neuer Vergleichsdaten ab. Der Abgleich bleibt aktiv. Deine Einwilligung zur Tester-Anmeldung kannst du jederzeit
 per E-Mail an info@tagcheck.info widerrufen.
+
+Bei Fragen zu gespeicherten Angaben kannst du die oben genannte Kontaktadresse nutzen.
+
+**Widerspruch:** Bei einer Verarbeitung aufgrund berechtigter Interessen kannst du
+aus Gründen deiner besonderen Situation widersprechen. Schreibe dazu an info@tagcheck.info.
+Soweit die gesetzlichen Voraussetzungen erfüllt sind, hast du auch ein Recht auf
+Datenübertragbarkeit. Eine Beschwerde ist insbesondere bei der Aufsichtsbehörde
+deines Aufenthaltsorts, deines Arbeitsplatzes oder des Orts des vermuteten Verstoßes möglich.

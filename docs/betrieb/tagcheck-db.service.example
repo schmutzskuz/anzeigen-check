@@ -1,0 +1,28 @@
+# Entwurf für systemd 255. Kein Start ohne initialisiertes, isoliertes Datadir.
+[Unit]
+Description=TagCheck MariaDB (isolierter Test)
+After=local-fs.target
+RequiresMountsFor=/var/lib/mysql-tagcheck /etc/tagcheck-db
+
+[Service]
+Type=notify
+User=tagcheck-db
+Group=tagcheck-db
+UMask=0077
+RuntimeDirectory=tagcheck-db
+RuntimeDirectoryMode=0700
+LoadCredentialEncrypted=unlock:/etc/tagcheck-db/unlock.cred
+ExecStartPre=/usr/bin/mkdir -m 0700 -p /run/tagcheck-db/tmp
+ExecStart=/usr/sbin/mariadbd --defaults-file=/etc/tagcheck-db/server.cnf
+ProtectSystem=strict
+ReadWritePaths=/var/lib/mysql-tagcheck /run/tagcheck-db
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+LimitCORE=0
+MemorySwapMax=0
+TimeoutStartSec=300
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target

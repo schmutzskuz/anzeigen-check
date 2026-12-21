@@ -1,0 +1,29 @@
+# Ausschließlich für eine neue isolierte Linux-Testinstanz mit eigenem Datadir.
+# Keine Plesk-Konfiguration. Erst mit eigener Dienstidentität und Schlüsseln testen.
+[mariadbd]
+datadir=/var/lib/mysql-tagcheck
+bind_address=127.0.0.1
+port=3307
+socket=/run/tagcheck-db/mariadb.sock
+pid_file=/run/tagcheck-db/mariadb.pid
+tmpdir=/run/tagcheck-db/tmp
+plugin_dir=/usr/lib/mysql/plugin
+plugin_load_add=file_key_management
+file_key_management=FORCE
+file_key_management_filename=/etc/tagcheck-db/keys.enc
+file_key_management_filekey=FILE:/run/credentials/tagcheck-db.service/unlock
+file_key_management_encryption_algorithm=AES_CBC
+innodb_file_per_table=ON
+innodb_encrypt_tables=FORCE
+innodb_encryption_threads=2
+innodb_encryption_rotate_key_age=1
+innodb_encrypt_log=ON
+innodb_encrypt_temporary_tables=ON
+encrypt_tmp_files=ON
+encrypt_tmp_disk_tables=ON
+encrypt_binlog=ON
+skip-log-bin
+general_log=OFF
+slow_query_log=OFF
+local_infile=OFF
+skip-name-resolve

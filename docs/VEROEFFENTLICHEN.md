@@ -5,7 +5,15 @@
 Version 2.0.1 ist ein lokaler Kandidat für das Update von 2.0.0. Android bleibt bei 2.0.0.
 Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
 Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
-Freigabe.** Für die Website gilt eine eigene Freigabe nach dem Store-Start.
+Freigabe.** Die vorgezogene Datenschutzinformation ist keine Release-Ankündigung.
+Für die Ankündigung von 2.0.1 gilt die gesonderte Freigabe nach dem Store-Start.
+
+**M2.18** – [Prüfung und Betrieb](DATENSCHUTZ-PRUEFUNG-2.0.1.md) und
+[Portalangaben](STORE.md) haben Vorrang vor den eingefrorenen M2.17-Texten.
+Nur bei geklärtem Datenschutz und Prüferzugang fortfahren. Das gilt auch
+für die bereits öffentlichen Einträge. Eine reine Änderung der Datenschutzseite
+erfordert keinen Neubau der ZIPs.
+Ein Live-Health-Aufruf verändert die Abrufzählung und benötigt entsprechende Freigabe.
 
 | Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m217/` |
 |---|---|---|
@@ -76,15 +84,13 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Bei geschütztem Bild mit Begleittext zunächst die Zahl ungeprüfter Bilder,
    dann „Nur Textnachrichten prüfen“ und die Markierung in den Details prüfen.
    Keine Bilder öffnen. Unbekannte Strukturen müssen den Import abbrechen.
-   Die Datenschutzergänzung zur lokalen Browser-Chatprüfung inklusive Direktimport
-   in STORE.md prüfen, getrennt freigeben und auf beiden Datenschutzseiten
-   (tagcheck.info und api.tagcheck.info) verifizieren. Bestehende Erklärungen
-   und Betreiberangaben vor der Bestätigung abgleichen. Der Ordner
-   `datenschutz-entwurf/` enthält nur vorbereitete Texte. Die Limited-Use-Zusage
+   Beide Domains (tagcheck.info und api.tagcheck.info) unter
+   `/datenschutz.html#de` und `/datenschutz.html#en` gegen die aktuellen Quellen prüfen.
+   Der Ordner `datenschutz-entwurf/` enthält nur den alten Stand. Die Limited-Use-Zusage
    erst nach Prüfung der tatsächlichen Einhaltung separat freigeben. Die
    offenen Nachweise aus [STORE.md](STORE.md) beachten. Keine Chatdaten als
    Serverübertragung angeben. Keine Store-Änderungen ohne Freigabe.
-   Im Release-Ordner liegen die Formulartexte unter `texte/`, die Bilder unter
+   Im Release-Ordner liegen die Formulartexte unter `texte/` als Archivstand, die Bilder unter
    `bilder/`. Die vier Aufnahmen in der Reihenfolge aus STORE.md verwenden,
    als vierte die synthetische Chatvorschau. Für Chrome Kurztext, Beschreibung,
    Einzelzweck, Begründungen und Datennutzung abgleichen. Für Firefox die
@@ -106,7 +112,7 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Unter Store-Eintrag Deutsch und Englisch, Logo und Bilder abgleichen, unter
    Datenschutz Einzelzweck, Hosts und Datenverwendung prüfen. Unter
    [Test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions)
-   `texte/Chrome-Pruefer-EN.txt` verwenden. Der Chat lässt sich ohne Anmeldung
+   die aktuellen Hinweise aus STORE.md für Chrome verwenden. Der Chat lässt sich ohne Anmeldung
    mit eingegebenem Text oder Screenshots prüfen. Beim Einreichen
    die automatische Veröffentlichung nach der Prüfung abwählen. Den zurückgestellten
    Status kontrollieren. Für die spätere Veröffentlichung bleiben nach der Genehmigung
@@ -118,7 +124,7 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Datenschutz und Prüferhinweise übernehmen. Die beiden Firefox-Beschreibungen
    enthalten den Zusatz zu optionalen Freigaben bereits. Im Quellcodefeld separat `tagcheck-firefox-source.zip`
    mit README.md anhängen. In die Prüferhinweise den vollständigen Inhalt
-   von `texte/Pruefer-EN.txt` einschließlich Fremdquellen kopieren. Die [AMO-Einreichung](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
+   aus STORE.md unter „Reviewer notes“ einschließlich Fremdquellen kopieren. Die [AMO-Einreichung](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
    kann direkt zur öffentlichen Auslieferung führen. Änderungen am bestehenden
    Beschreibungstext ebenfalls erst passend zum verfügbaren Funktionsumfang speichern.
 3. **Gemeinsamer Start.** Sobald AMO 2.0.1 öffentlich ausliefert, Chrome innerhalb

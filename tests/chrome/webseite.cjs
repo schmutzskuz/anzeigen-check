@@ -277,6 +277,21 @@ const server = http.createServer(async (req, res) => {
       }
     }
   }
+  // Sprachanker und direkte Löschlinks funktionieren auch ohne das Skript zur Sprachwahl.
+  await cdp('Page.navigate', { url: basis + '/datenschutz.html?ohne#de' }, s);
+  await geladen('/datenschutz.html?ohne#de');
+  for (const [anker, sprache] of [['de', 'de'], ['en', 'en'], ['deletion', 'en'], ['loeschen', 'de']]) {
+    if (anker === sprache) await lies(`document.querySelector('nav a[href="#${anker}"]').click()`);
+    else await lies(`location.hash = '${anker}'`);
+    await geladen('/datenschutz.html?ohne#' + anker);
+    pruefe('Datenschutz #' + anker, await lies(`[...document.querySelectorAll('article')].filter(a => a.offsetWidth).map(a => a.id)`), [sprache]);
+    pruefe('Datenschutz ' + anker + ' Übergabe, Versionsgrenze und Sicherheit', await lies(`(() => {
+      const t = document.querySelector('article:target, article:has(:target)').innerText;
+      return t.includes('2.0.0') && t.includes('2.0.1') && /${sprache === 'de' ? 'geplante' : 'planned'}/i.test(t)
+        && /${sprache === 'de' ? '15 Sekunden' : '15 seconds'}/.test(t)
+        && t.includes('${sprache === 'de' ? 'Datenbankverschlüsselung deaktiviert' : 'database encryption was disabled'}');
+    })()`), true);
+  }
   pruefe('Skriptfehler', fehler, 0);
   console.log(`${n - bad} / ${n} bestanden`);
   if (bad) process.exitCode = 1;
