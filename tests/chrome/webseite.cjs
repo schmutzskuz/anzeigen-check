@@ -130,12 +130,21 @@ const server = http.createServer(async (req, res) => {
           const links = bilder.map(img => img.closest('a').getBoundingClientRect());
           const reihe = innerWidth > 760;
           const [a, b, c] = links;
+          const vorlage = getComputedStyle(bilder[0].closest('a'));
           return bilder.length === 3 && bilder.every((img, i) => {
             const r = img.getBoundingClientRect(), l = links[i];
             const ratio = [646/250, 172/60, 496/150][i];
-            return img.complete && img.naturalWidth && Math.abs(r.width - ratio * r.height) < 0.1 &&
+            const link = img.closest('a'), stil = getComputedStyle(link);
+            const version = link.nextElementSibling.getBoundingClientRect();
+            const anteil = i === 0 ? (document.documentElement.lang === 'de' ? 192 : 168) / 250 : 1;
+            return l.width === 210 && l.height === 84 &&
+              stil.borderTopWidth === '1px' && stil.borderTopStyle === 'solid' && stil.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
+              ['backgroundColor', 'border', 'padding', 'borderRadius', 'fontSize'].every(p => stil[p] === vorlage[p]) &&
+              Math.abs(r.height * anteil - 54) < 0.1 && Math.abs(r.left + r.right - l.left - l.right) < 0.1 &&
+              Math.abs(r.top + r.bottom - l.top - l.bottom) < 0.1 && version.top >= l.bottom &&
+              Math.abs(version.left + version.right - l.left - l.right) < 1 &&
+              img.complete && img.naturalWidth && Math.abs(r.width - ratio * r.height) < 0.1 &&
               r.left >= l.left && r.right <= l.right && r.top >= l.top && r.bottom <= l.bottom &&
-              l.width === a.width && l.height === a.height && l.width >= 176 && l.height >= 64 &&
               (reihe ? l.y === a.y : l.x === a.x);
           }) && (reihe ? b.left > a.right && b.left - a.right === c.left - b.right
             : b.top > a.bottom && b.top - a.bottom === c.top - b.bottom);
@@ -146,6 +155,18 @@ const server = http.createServer(async (req, res) => {
           fs.writeFileSync(path.join(S, 'web-' + sprache + width + '.png'), Buffer.from(data, 'base64'));
         }
       }
+      await lies("document.querySelector('.release-mehr').focus({preventScroll:true}); true");
+      for (let i = 0; i < 3; i++) {
+        for (const type of ['keyDown', 'keyUp']) {
+          await cdp('Input.dispatchKeyEvent', { type, key:'Tab', code:'Tab', windowsVirtualKeyCode:9 }, s);
+        }
+        pruefe('Tab-Reihenfolge und sichtbarer Fokus im Store-Link ' + (i + 1), await lies(`(() => {
+          const link = document.querySelectorAll('.stores a')[${i}];
+          const stil = getComputedStyle(link);
+          return link.matches(':focus-visible') && stil.outlineStyle === 'solid' && parseFloat(stil.outlineWidth) >= 2;
+        })()`), true);
+      }
+      await lies("document.activeElement.blur(); window.scrollTo({top:0, behavior:'instant'}); true");
       pruefe('Reduzierte Bewegung mit manuellem Gerätewechsel', await lies(`(() => {
         const film = document.querySelector('.vorschau');
         film.querySelector('button').click();

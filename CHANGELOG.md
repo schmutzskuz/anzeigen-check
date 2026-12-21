@@ -8,6 +8,10 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 21.12.2026
 
+- Die drei Store-Links haben auf beiden Startseiten gleich große, sichtbare
+  Rahmen und einen gemeinsamen Hover-Effekt. Die Versionsnummern stehen
+  auch auf dem Smartphone unter den unveränderten Originalgrafiken.
+
 - Die Startseiten zeigen die drei offiziellen Store-Badges mit Versionsangaben
   dauerhaft nebeneinander oder untereinander. Der direkte APK-Download bleibt
   separat verfügbar. Der Hinweis zum öffentlichen Google-Play-Betatest kündigt
