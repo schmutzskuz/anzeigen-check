@@ -5,7 +5,7 @@ umask 077
 cd /etc/tc-backup
 [[ $EUID = 0 && $# = 3 && -f $2 && ! -L $2 ]]
 key() {
-    ssh-keygen -lf "$1" >/dev/null
+    ssh-keygen -lf "$1" >/dev/null || return 1
     awk 'NR!=1 || $1!="ssh-ed25519" || $2!~/^[A-Za-z0-9+\/=]+$/ {exit 1} {print $1" "$2}' "$1"
 }
 case $1 in

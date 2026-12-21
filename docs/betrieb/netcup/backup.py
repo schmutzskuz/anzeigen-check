@@ -195,6 +195,7 @@ def send():
         # Bei Verbindungsfehler keine Schleife. Nächster Versuch per Timer.
     require(not failed)
 
+
 def watch(root):
     files = items(root)
     require(files and len(files) < 35 and shutil.disk_usage(root).free >= RESERVE + 2 * MAX)
@@ -202,7 +203,9 @@ def watch(root):
     for p in files:
         stamp, sha, _ = check(p)
         require(p.name == f'{stamp}.tcb')
-        latest = max(latest, stamp)
+        # Auch eine Lücke zwischen zwei gültigen Ständen melden (inklusive Zeitumstellung).
+        require(not latest or 0 < stamp - latest < 26 * 3600)
+        latest = stamp
         if root == QUEUE and time.time() - stamp > 3600:
             require((ACK / (p.name + '.ok')).read_bytes() == f'OK {stamp} {sha}\n'.encode())
     require(time.time() - latest < 26 * 3600)

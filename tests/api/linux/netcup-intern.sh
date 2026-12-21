@@ -74,6 +74,8 @@ SQL
     chgrp tc-export "$etc"/{client.cnf,sign,recipient.sha256}
     chgrp tc-send "$etc/transport"
     chmod 640 "$etc"/{client.cnf,sign,transport,recipient.sha256}
+    printf 'ssh-ed25519 AAAA\n' > /lab/ungueltig.pub
+    nein bash verbinden.sh quelle /lab/ungueltig.pub "$2"
     bash verbinden.sh quelle /lab/host.pub "$2"
     nein runuser -u tc-send -- cat "$etc/sign"
     nein runuser -u tc-send -- cat "$etc/client.cnf"
@@ -86,6 +88,25 @@ SQL
     runuser -u tc-export -- "$prog" export
     [[ $(find "$q" -name '*.tcb' | wc -l) = 2 ]]
     stand | cmp - /lab/soll
+    # Zeitgrenzen mit synthetischen Zeitstempeln prüfen, keine Systemuhr umstellen.
+    python3 -I - <<'PY'
+import runpy
+from unittest.mock import patch
+from pathlib import Path
+watch = runpy.run_path('/usr/local/sbin/tc-backup')['watch']
+for stamps, ok in [([1000000000,1000090000], True), ([1000000000,1000093600], False), ([1000000000], False)]:
+    with patch.dict(watch.__globals__, {
+        'items': lambda _: [Path(f'{s}.tcb') for s in stamps],
+        'check': lambda p: (int(p.stem), '', 0)
+    }), patch('time.time', return_value=1000093700):
+        try:
+            watch(Path('/lab'))
+        except ValueError:
+            assert not ok
+        else:
+            assert ok
+print('25-Stunden-Tag, Sicherungslücke und veralteter Stand geprüft')
+PY
     echo 'SELECT-Export, Rollen, unveränderte Quelle und Ausfall vor SSH-Start geprüft'
     ;;
   start)
