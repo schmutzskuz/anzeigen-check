@@ -271,6 +271,26 @@
     return 'PreisAbgelehnt';
   }
 
+  // Nur das belegte Paar aus leerer Hülle und unmittelbar folgender
+  // Eingangsblase zulassen. Ein leerer sichtbarer Text allein genügt nicht.
+  function nachrichtenblase(blasen, s, sichtbar) {
+    if (blasen.length === 1) return blasen[0];
+    const [leer, folge] = blasen;
+    if (blasen.length !== 2 || leer.dataset.testid !== 'INBOUND' ||
+        !folge.matches(s.folgeEingang) || leer.nextElementSibling !== folge ||
+        leer.parentElement.firstElementChild !== leer || !aufbau(leer.parentElement, 'div', 'div', 'div') ||
+        !folge.nextElementSibling.matches(s.zeitEingang) || !sichtbar(leer)) return null;
+    // Nur class und data-testid, keine weiteren Daten, Steuerelemente oder Medien.
+    if (leer.attributes.length !== 2 || leer.classList.length !== s.leererEingang.length ||
+        !s.leererEingang.every(name => leer.classList.contains(name)) || leer.shadowRoot ||
+        [...leer.childNodes].some(k => k.nodeType !== Node.TEXT_NODE || /[^\t\n\r ]/.test(k.data))) return null;
+    for (const pseudo of [null, '::before', '::after']) {
+      const stil = getComputedStyle(leer, pseudo);
+      if (stil.backgroundImage !== 'none' || !['none', 'normal'].includes(stil.content)) return null;
+    }
+    return folge;
+  }
+
   function systemzeile(el, s) {
     if (el.matches(s.interaktiv) || el.querySelector(s.interaktiv) || el.querySelector(s.anhang)) return null;
     const text = el.innerText.trim().replace(/\s+/gu, ' ');
@@ -334,8 +354,8 @@
         continue;
       }
       if (!eintrag.matches(s.eintrag)) return stopp('Struktur', 'eintrag', eintrag);
-      if (blasen.length !== 1) return stopp('Rolle', 'richtung', eintrag);
-      const [blase] = blasen;
+      const blase = nachrichtenblase(blasen, s, sichtbar);
+      if (!blase) return stopp('Rolle', 'richtung', eintrag);
       if (eintrag.matches(s.system) || eintrag.querySelector(s.system)) {
         return stopp('Struktur', 'gemischt', eintrag);
       }

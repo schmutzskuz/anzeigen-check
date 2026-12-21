@@ -15,6 +15,25 @@ function eintrag(n, von, text) {
     </div>
   </li>`;
 }
+// Anonymisierte Doppelblase aus der Verkäuferansicht. Die erste Blase ist leer.
+const leererEingang = '<div data-testid="INBOUND" class="overflow-hidden bg-surface text-onSurface rounded-tl-large rounded-tr-large rounded-br-large rounded-bl-none rounded-large"></div>';
+function doppelterEingang(text) {
+  return `<li data-testid="00000000-0000-4000-8000-000000000001">
+    <div class="my-xsmall mb-medium flex first:mt-none justify-start">
+      <div class="mr-xsmall cursor-pointer self-end">
+        <a class="inline-block size-xxlarge rounded-full bg-utilitySubdued text-center text-bodyRegular leading-[40px] text-onSurfaceSubdued no-underline"
+           href="https://www.kleinanzeigen.de/s-bestandsliste.html?userId=0000000">T</a>
+      </div>
+      <div class="relative max-w-[60%]">
+        ${leererEingang}
+        <div data-testid="INBOUND" class="overflow-hidden bg-surface text-onSurface rounded-tl-large rounded-tr-large rounded-br-large rounded-bl-none mt-xxsmall">
+          <div class="whitespace-pre-wrap px-[11px] py-[6px] text-left [word-break:break-word]">${text}</div>
+        </div>
+        <div class="mt-xxsmall leading-[18px] text-onSurfaceSubdued">01.01.2026</div>
+      </div>
+    </div>
+  </li>`;
+}
 // Anonymisierter Aufbau der Bewertungskarte. Das äußere li hat keine Test-ID.
 const bewertung = `<li>
   <section class="my-small" data-testid="user-feedback-rated-message">
@@ -93,6 +112,9 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   for (const pos of [0, 0.5, 1]) await pruefeStand('Scrollposition ' + pos + ' unverändert, alle 60 Texte und Rollen', pos);
   await setze(struktur.slice(0,7).join('') + beide + struktur.slice(7).join(''));
   for (const pos of [0, 0.5, 1]) await pruefeStand('Zahlungskarten 8 und 9 bei Scrollposition ' + pos, pos);
+  await setze(doppelterEingang('Bestätige jetzt deine Bankdaten.') + struktur.slice(1,7).join('') +
+    beide + struktur.slice(7).join('') + sterne + bewertung);
+  await pruefeStand('Doppelter Eingang vor langem Verlauf mit Zahlungs- und Bewertungskarten', 1);
   for (const [fall, karte] of [
     ['Interaktive Bewertung', sterne],
     ['Bewertung ohne Test-ID am li', bewertung],
@@ -194,7 +216,48 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   await pruefeLangeListe(lies, quelle, pruefe, hole, setze);
   await pruefeZahlungen(lies, pruefe, hole, setze);
+  const eingang = doppelterEingang('Ist ein Versand möglich?');
+  await setze(eingang);
+  await hole();
+  pruefe('Verkäuferansicht übernimmt die Doppelblase genau einmal als eingehend', await lies(`(() => {
+    const zeilen = document.querySelectorAll('#chat-vorschau li');
+    return zeilen.length === 1 && zeilen[0].querySelector('select').value === 'andere' &&
+      zeilen[0].querySelector('div').textContent === 'Ist ein Versand möglich?';
+  })()`));
+  await lies("document.querySelector('#chat-vorschau .zweit')?.click()");
+  // Synthetische Gegenproben, keine weiteren bestätigten Kleinanzeigen-Layouts.
+  // Ein gültiger Beitrag davor darf auch bei späterem Fehler nie zur Teilprüfung führen.
+  const davor = eintrag(9, 'INBOUND', 'Nur Vorkasse!');
+  const mitInhalt = html => eingang.replace(leererEingang, leererEingang.replace('</div>', html + '</div>'));
+  const mitAttribut = wert => eingang.replace(leererEingang, leererEingang.replace('<div ', '<div ' + wert + ' '));
+  const mitStil = regel => eingang.replace('01.01.2026', '<style>.rounded-large' + regel + '</style>01.01.2026');
   for (const [fall, inhalt, zustand, fehler] of [
+    ...[
+      ['Zwei verschiedene Texte', mitInhalt('<div class="whitespace-pre-wrap">Anderer Beitrag</div>')],
+      ['Gleicher Text in beiden Blasen', mitInhalt('<div class="whitespace-pre-wrap">Ist ein Versand möglich?</div>')],
+      ['Zwei ausgehende Blasen', eingang.replaceAll('INBOUND','OUTBOUND')],
+      ['Gemischte Richtungen', eingang.replace('INBOUND','OUTBOUND')],
+      ['Mehr als zwei Blasen', eingang.replace(leererEingang, leererEingang.repeat(2))],
+      ['Freier Text zwischen den Blasen', eingang.replace(leererEingang, leererEingang + 'Text')],
+      ['Unbekannter dritter Block', eingang.replace('leading-[18px] text-onSurfaceSubdued','unbekannt')],
+      ['Versteckter Text', mitInhalt('<span hidden>Test</span>')],
+      ['Bild ohne Text', mitInhalt('<img alt="">')],
+      ['Video ohne Text', mitInhalt('<video></video>')],
+      ['Dateianhang', mitInhalt('<a download href="#datei"></a>')],
+      ['Profil-Link in der ersten Blase', mitInhalt('<a href="/s-bestandsliste.html?userId=0000000"></a>')],
+      ['Leere Schaltfläche', mitInhalt('<button></button>')],
+      ['Anhangsmerkmal', mitAttribut('data-attachment="test"')],
+      ['Nachlademarkierung', mitAttribut('data-loading="true"')],
+      ['Ausgeblendete Blase', mitAttribut('hidden')],
+      ['Aktion an der Blase', mitAttribut('role="button"')],
+      ['Zusätzliche Klasse', eingang.replace('rounded-large','rounded-large unbekannt')],
+      ['Hintergrundbild aus CSS', mitStil('{background-image:linear-gradient(red,blue)}')],
+      ['Per CSS ausgeblendete Hülle', mitStil('{display:none}')],
+      ['Zusatztext aus CSS', mitStil('::before{content:"Test"}')],
+    ].map(([name, variante]) => [name, davor + variante, '', 'Rolle']),
+    ['Nachladen in der ersten Blase', davor + mitAttribut('aria-busy="true"'), '', 'Laedt'],
+    ['Zweite Blase ohne Nachricht', davor + doppelterEingang(' '), '', 'LeerImport'],
+    ['Zweite Blase verborgen', davor + eingang.replace('class="whitespace-pre-wrap','hidden class="whitespace-pre-wrap'), '', 'Struktur'],
     ['Nur Zahlungskarten', beide, '', 'LeerImport'],
     ['Abweichende Zahlungsüberschrift', ausgang + anfrage.replace('Bezahlung angefragt','Bezahlung bestätigt'), '', 'Unbekannt'],
     ['Fehlender Preis', ausgang + anfrage.replace('price-header-price','anderer-typ'), '', 'Unbekannt'],
@@ -296,6 +359,13 @@ async function pruefePopup(lies, quelle, pruefe) {
       return testImporte === 2 && window.nurChat && s.dataset.risiko === 'Vorsicht' && /22 .+ 43/.test(s.textContent) &&
         s.textContent.includes(AnzeigenCheck.i18n.t('chatAusschnitt')) && !/Artikel gelöscht|TEST_PERSON/.test(s.textContent);
     })()`));
+  await setze(doppelterEingang('Nur PayPal Freunde und Familie.') + eintrag(2,'OUTBOUND','Ich zahle nicht per Vorkasse.'));
+  pruefe('Popup in Verkäuferrolle zählt einen Eingang und wertet die eigene Ablehnung nicht', await lies(`(async () => {
+    await document.querySelector('#schnell-start').onclick();
+    const s = document.querySelector('#schnell-status');
+    return window.nurChat && s.dataset.risiko === 'Vorsicht' && /1 .+ 2/.test(s.textContent) &&
+      s.querySelectorAll('li').length === 1 && s.querySelector('li').textContent === AnzeigenCheck.i18n.t('teilenFreunde');
+  })()`));
   await setze(ausgang.replace('</li>', '</li>' + beide));
   await lies("document.querySelector('#schnell-start').onclick().then(() => true)");
   pruefe('Popup zählt nur Nachrichten und übernimmt aus Karten nur Typ und Position', await lies(`

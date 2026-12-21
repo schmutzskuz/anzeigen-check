@@ -69,6 +69,11 @@ neuen Preisvorschlag wird nur auf ihren Aufbau geprüft und nie ausgelöst.
 Zahlungskarten fließen weder in die Risikoregeln noch in die kopierte Zusammenfassung ein. UUIDs
 dienen nur während des Auslesens dazu, identische Renderkopien zu erkennen.
 Widersprüchliche Kopien und unbekannte Karten stoppen den gesamten Import.
+Bei zwei Richtungsmarkierungen ist nur das belegte Paar aus leerer INBOUND-Hülle
+und nachfolgender INBOUND-Textblase erlaubt. Die Hülle muss die bekannten Klassen
+tragen und frei von Zusatzattributen, eingebetteten Elementen und per CSS
+erzeugten Inhalten sein. Die zweite Blase durchläuft die reguläre Textprüfung.
+Ob der Nutzer kauft oder verkauft, spielt für die Zuordnung keine Rolle.
 Keine Abfrage anderer Tabs, kein Scrollen, Nachladen oder Beobachten von Chats.
 Fremde Texte erscheinen nur als Text.
 
