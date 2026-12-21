@@ -272,6 +272,12 @@
   "chatLeerImport": {
     "message": "No readable messages found. You can paste text or choose screenshots."
   },
+  "chatKarteAnfrage": {
+    "message": "Payment requested through Kleinanzeigen. This does not confirm receipt of payment."
+  },
+  "chatKartePreisAbgelehnt": {
+    "message": "Price offer declined. The card says nothing about the payment method."
+  },
   "chatVorschau": {
     "message": "Loaded messages"
   },

@@ -268,6 +268,11 @@ ein separates Testprofil, damit die Store-Installation unverändert bleibt.
    Personen gezeigt. Kontrolliere bei Bildern den erkannten Ausschnitt und die
    Rollen. Bei unklarer Zuordnung kann ein Hinweis nur im Gesamtergebnis stehen.
 
+Bei einer Zahlungsanfrage mit anschließender Preisabsage siehst du in den
+Details zwei neutrale Hinweise an den jeweiligen Stellen. Die Nummerierung
+läuft mit der nächsten Chatnachricht weiter. Eine Anfrage bestätigt keinen
+Zahlungseingang. Ein abgelehnter Preis bedeutet keine Absage an den Käuferschutz.
+
 Erkannte Datumszeilen, Bewertungsfragen mit fünf Sternen, Bestätigungen und Löschhinweise zählen nicht
 als Chatbeiträge. Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
 bricht der Import ab. Auch bei mehr als 500 Nachrichten oder über 48.000

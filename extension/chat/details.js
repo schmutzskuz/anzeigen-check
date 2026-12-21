@@ -34,12 +34,21 @@
       if (direkt) {
         wurzel.append(element('p', AC.chatdirekt.anzahl(zeilen)), element('p', t('chatKontrolle'), 'hinweis'));
         const bearbeiten = element('button', t('chatBearbeiten'), 'zweit');
-        bearbeiten.onclick = () => korrigiere(zeilen);
+        bearbeiten.onclick = () => korrigiere(zeilen, befund.zahlungen);
         wurzel.append(bearbeiten);
       } else if (!manuell) {
         wurzel.append(element('p', t('ocrGeprueft') + ' · ' + geprueft.size + ' / ' + zeilen.length, 'hinweis'));
       }
       const verlauf = element('ol', '');
+      const zahlungen = befund.zahlungen || [];
+      let naechste = 0;
+      function zeigeZahlungen(nach) {
+        while (zahlungen[naechste]?.nach === nach) {
+          const art = zahlungen[naechste++].art;
+          verlauf.append(element('li', t('chatKarte' + art), 'zahlung hinweis'));
+        }
+      }
+      zeigeZahlungen(0);
       for (const [i,e] of zeilen.entries()) {
         const blase = element('li', '');
         blase.dataset.von = e.von || 'text';
@@ -59,6 +68,7 @@
           blase.append(element('p', grund, stark ? 'kritisch' : 'achtung'));
         }
         verlauf.append(blase);
+        zeigeZahlungen(i + 1);
       }
       wurzel.append(verlauf);
       wurzel.hidden = false;

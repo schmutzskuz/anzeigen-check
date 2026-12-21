@@ -56,7 +56,7 @@
     window.addEventListener('pagehide', leere);
     chat.feld.addEventListener('input', () => { status.textContent = ''; });
 
-    function zeige(liste) {
+    function zeige(liste, zahlungen) {
       eingabe.hidden = bilder.hidden = true;
       vorschau.hidden = false;
       const titel = element('h2','chatVorschau');
@@ -100,7 +100,7 @@
       starten.onclick = () => {
         if (starten.disabled) return;
         leere();
-        zeigeDirekt(auswerten(liste));
+        zeigeDirekt(auswerten(liste, zahlungen));
       };
       vorschau.append(titel, element('p','chatKontrolle','hinweis'), verlauf, meldung, starten, abbrechen);
       aktualisiere();
@@ -116,7 +116,7 @@
       const nr = ++lauf;
       eingabe.inert = bilder.inert = true;
       status.textContent = t('chatImportAktiv');
-      const { nachrichten, fehler } = await hole(quelle, () => nr === lauf);
+      const { nachrichten, zahlungen, fehler } = await hole(quelle, () => nr === lauf);
       if (nr !== lauf) return;
       leere();
       if (fehler) {
@@ -124,7 +124,7 @@
         return;
       }
       chat.zuruecksetzen();
-      zeige(nachrichten);
+      zeige(nachrichten, zahlungen);
     };
     return zeige;
   }
@@ -159,10 +159,17 @@
         liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
       return { fehler: 'Unbekannt' };
     }
-    return { nachrichten: liste.map(({ text, von, luecke }) => ({ text: text.trim(), von, luecke: luecke === true })) };
+    const { zahlungen = [] } = antwort;
+    if (!Array.isArray(zahlungen) || zahlungen.length > 500 || zahlungen.some((e, i) =>
+      !Number.isInteger(e?.nach) || e.nach < (i ? zahlungen[i-1].nach : 0) || e.nach > liste.length ||
+      !['Anfrage', 'PreisAbgelehnt'].includes(e.art))) return { fehler: 'Unbekannt' };
+    return {
+      nachrichten: liste.map(({ text, von, luecke }) => ({ text: text.trim(), von, luecke: luecke === true })),
+      zahlungen: zahlungen.map(({ nach, art }) => ({ nach, art })),
+    };
   }
 
-  function auswerten(liste) {
+  function auswerten(liste, zahlungen = []) {
     // Auf beiden Seiten einer gelöschten Nachricht unabhängig prüfen. Die
     // bestehende Zitatgrenze trennt die Regeln, die Nummern bleiben erhalten.
     const rollen = AC.chatpruefung.kontext(liste, e => e.von === 'andere').flatMap((rolle, i, alle) => {
@@ -170,7 +177,9 @@
       return [{ auslassen:true }, { ...rolle, antwort:false }];
     });
     const text = liste.map(e => (e.luecke ? '>\n' : '') + (e.von === 'ich' ? '>' : e.text)).join('\n');
-    return { ...AC.chatpruefung.mitFundstellen(text, rollen), liste };
+    // Karten belegen weder eine abgeschlossene Zahlung noch eine Verweigerung
+    // des Käuferschutzes. Nur als Kontext neben den echten Fundstellen anzeigen.
+    return { ...AC.chatpruefung.mitFundstellen(text, rollen), liste, zahlungen };
   }
 
   function anzahl(liste) {

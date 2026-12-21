@@ -262,6 +262,14 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
         v.querySelector('h2').textContent === 'Loaded messages (3)' && document.documentElement.scrollWidth <= 320;
     })()`));
     await foto('import-dunkel');
+    pruefe('Englische Zahlungshinweise am Anfang und Ende, schmaler Dunkelmodus', await werte(seite, `(() => {
+      document.querySelector('#chat-vorschau .haupt').click();
+      const liste = document.querySelector('#chat-verlauf ol');
+      return liste.firstElementChild.textContent.startsWith('Payment requested') &&
+        liste.lastElementChild.textContent.startsWith('Price offer declined') &&
+        liste.querySelectorAll('li[data-von]').length === 3 && document.documentElement.scrollWidth <= 320;
+    })()`));
+    await schuss(seite,'zahlung-en');
     const eng = await cdp('Target.createTarget', { url: 'about:blank' });
     const menue = await verbinde(eng.targetId);
     await cdp('Target.activateTarget', { targetId: q.targetId });

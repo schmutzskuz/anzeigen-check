@@ -272,6 +272,12 @@
   "chatLeerImport": {
     "message": "Keine lesbaren Nachrichten gefunden. Du kannst Text einfügen oder Screenshots auswählen."
   },
+  "chatKarteAnfrage": {
+    "message": "Zahlung über Kleinanzeigen angefragt. Das bestätigt keinen Zahlungseingang."
+  },
+  "chatKartePreisAbgelehnt": {
+    "message": "Preisvorschlag abgelehnt. Die Karte sagt nichts über die Zahlungsart aus."
+  },
   "chatVorschau": {
     "message": "Geladene Nachrichten"
   },

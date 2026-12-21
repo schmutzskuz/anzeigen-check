@@ -88,9 +88,9 @@
       dialog.scrollTop = Math.max(0, oben * bild.width - dialog.clientHeight / 3);
     },
   };
-  const details = AC.chatdetails.erzeuge(document.getElementById('chat-verlauf'), liste => {
+  const details = AC.chatdetails.erzeuge(document.getElementById('chat-verlauf'), (liste, zahlungen) => {
     chat.zuruecksetzen();
-    bearbeiten(liste);
+    bearbeiten(liste, zahlungen);
   });
   const chat = AC.chatansicht.erzeuge(document.getElementById('chat'), null, details);
   AC.chatbilder.erzeuge(chat, bruecke, () => true).start();

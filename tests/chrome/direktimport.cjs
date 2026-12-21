@@ -40,6 +40,19 @@ const sterne = `<li><section class="my-small" data-testid="user-feedback-star-in
   </div>
   <div class="mt-xxsmall flex justify-start"><p class="m-none text-bodyRegular text-onSurfaceSubdued">01.01.2026 · Automatische Nachricht</p></div>
 </section></li>`;
+// Synthetische Inhalte und Zwischenebenen zu den beiden gekürzten Referenzen.
+// Dieselbe Container-ID kommt pro Zahlungskarte vor.
+const zahlung = inhalt => `<li><section class="mb-large break-words">
+  <div>${inhalt}</div><div>01.01.2026 · Automatische Nachricht</div>
+  </section><div id="transactions-web" class="payment-and-shipping-web"><div></div></div></li>`;
+const anfrage = zahlung(`<section data-testid="payment-message-header-extended">
+  <div data-testid="price-header-eyebrow"><svg aria-hidden="true"></svg>Bezahlung angefragt</div>
+  <div data-testid="price-header-price"><span>12,34 €</span></div></section>
+  <div data-testid="payment-message-box-content">Sicher bezahlen · TEST_PERSON</div>`);
+const abgelehnt = zahlung(`<div data-testid="payment-message-header"><svg></svg><span>Anfrage abgelehnt</span></div>
+  <div data-testid="payment-message-box-content">Dein Preisvorschlag wurde abgelehnt.</div>
+  <button><svg data-testid="send-money-icon" aria-hidden="true"><path/></svg><span>Neuen Preis vorschlagen</span></button>`);
+const beide = anfrage + abgelehnt;
 const ausgang = eintrag(1, 'OUTBOUND', 'Hallo, ist das Fahrrad noch verfügbar?') +
   eintrag(2, 'INBOUND', 'Ja, es ist noch da.') +
   eintrag(3, 'INBOUND', 'Nur PayPal Freunde und Familie.<br>Dann kann ich es reservieren.');
@@ -78,6 +91,8 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   };
   await setze(struktur.join(''));
   for (const pos of [0, 0.5, 1]) await pruefeStand('Scrollposition ' + pos + ' unverändert, alle 60 Texte und Rollen', pos);
+  await setze(struktur.slice(0,7).join('') + beide + struktur.slice(7).join(''));
+  for (const pos of [0, 0.5, 1]) await pruefeStand('Zahlungskarten 8 und 9 bei Scrollposition ' + pos, pos);
   for (const [fall, karte] of [
     ['Interaktive Bewertung', sterne],
     ['Bewertung ohne Test-ID am li', bewertung],
@@ -118,6 +133,38 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   await quelle("document.querySelector('.MessageList').removeAttribute('style'); true");
 }
 
+async function pruefeZahlungen(lies, pruefe, hole, setze) {
+  for (const [fall, karten, antwort, signal] of [
+    ['Offizielle Anfrage allein ist neutral', anfrage, 'Ich akzeptiere Käuferschutz.'],
+    ['Abgelehnter Preis allein ist neutral', abgelehnt, 'Das ist zu wenig.'],
+    ['Neue Einigung auf sichere Zahlung', beide, 'Ich akzeptiere Sicher bezahlen.'],
+    ['Zahlungsbehauptung nach Preisabsage beweist keinen Widerspruch', beide, 'Die Zahlung ist eingegangen.'],
+    ['Ausdrückliche Ablehnung in der Antwort', beide, 'Ich lehne Sicher bezahlen ab.', 'Schutz'],
+    ['Ungeschützte Überweisung gefordert', beide, 'Versand nur per Überweisung ohne Käuferschutz.', 'Bank'],
+    ['Widersprüchliche Aussagen, nur eine Zahlungswarnung', beide,
+      'Ich akzeptiere Käuferschutz. Ich lehne Sicher bezahlen ab. Ich akzeptiere nur Banküberweisung.', 'Bank'],
+  ]) {
+    await setze(eintrag(1,'OUTBOUND','Ich akzeptiere nur Banküberweisung.') + karten + eintrag(2,'INBOUND',antwort));
+    await hole();
+    const kontext = karten === beide ? ['Anfrage','PreisAbgelehnt'] : [karten === anfrage ? 'Anfrage' : 'PreisAbgelehnt'];
+    pruefe(fall, await lies(`(() => {
+      if (document.querySelectorAll('#chat-vorschau li').length !== 2) return false;
+      document.querySelector('#chat-vorschau .haupt').click();
+      const verlauf = document.querySelector('#chat-verlauf ol');
+      const karten = [...verlauf.querySelectorAll('li.zahlung')];
+      const erwartet = ${JSON.stringify(kontext)};
+      const signal = '${signal || ''}';
+      return verlauf.firstElementChild.dataset.von === 'ich' && verlauf.lastElementChild.dataset.von === 'andere' &&
+        verlauf.children.length === erwartet.length + 2 && karten.length === erwartet.length &&
+        karten.every((k,i) => k.textContent === AnzeigenCheck.i18n.t('chatKarte' + erwartet[i]) && !k.dataset.von) &&
+        document.querySelector('#chat-ergebnis').dataset.risiko === (signal ? 'Vorsicht' : 'Neutral') &&
+        verlauf.querySelectorAll('li p').length === (signal ? 1 : 0) &&
+        (!signal || verlauf.lastElementChild.querySelector('.achtung')?.textContent.includes(AnzeigenCheck.i18n.t('teilenChat'+signal)));
+    })()`));
+    await lies("document.querySelector('#chat-neu').click()");
+  }
+}
+
 async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   const speicher = () => lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
   const vorher = await speicher();
@@ -146,7 +193,21 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   })()`));
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   await pruefeLangeListe(lies, quelle, pruefe, hole, setze);
+  await pruefeZahlungen(lies, pruefe, hole, setze);
   for (const [fall, inhalt, zustand, fehler] of [
+    ['Nur Zahlungskarten', beide, '', 'LeerImport'],
+    ['Abweichende Zahlungsüberschrift', ausgang + anfrage.replace('Bezahlung angefragt','Bezahlung bestätigt'), '', 'Unbekannt'],
+    ['Fehlender Preis', ausgang + anfrage.replace('price-header-price','anderer-typ'), '', 'Unbekannt'],
+    ['Unsichtbare Überschrift', ausgang + anfrage.replace('data-testid="price-header-eyebrow"', 'hidden data-testid="price-header-eyebrow"'), '', 'Unbekannt'],
+    ['Fremder Zahlungslink', ausgang + anfrage.replace('TEST_PERSON','<a href="#">Test</a>'), '', 'Unbekannt'],
+    ['Fremde Kartenaktion', ausgang + abgelehnt.replace('Neuen Preis vorschlagen','Geld senden'), '', 'Unbekannt'],
+    ['Anderer Ablehnungsgrund', ausgang + abgelehnt.replace('Preisvorschlag','Käuferschutz'), '', 'Unbekannt'],
+    ['Symbol fehlt', ausgang + abgelehnt.replace('send-money-icon','anderes-symbol'), '', 'Unbekannt'],
+    ['Zusätzliche Aktion im Transaktionscontainer', ausgang + abgelehnt.replace('<div></div>', '<button>Test</button>'), '', 'Unbekannt'],
+    ['Zusätzliche Tastaturaktion', ausgang + anfrage.replace('<div></div>', '<div tabindex="0">Test</div>'), '', 'Unbekannt'],
+    ['Fremde Transaktionskennung', ausgang + anfrage + abgelehnt.replace('transactions-web','unbekannt'), '', 'Unbekannt'],
+    ['Blase in Zahlungskarte', ausgang + anfrage.replace('TEST_PERSON','<div data-testid="INBOUND">Test</div>'), '', 'Struktur'],
+    ['Mehrdeutige Zahlungsköpfe', ausgang + anfrage.replace('TEST_PERSON','<div data-testid="payment-message-header"></div>'), '', 'Unbekannt'],
     ['Leere Liste', '', '', 'LeerImport'],
     ['Keine sichtbare Liste', ausgang, 'l.hidden=true', 'KeinChat'],
     ['Mehrere Listen', ausgang, 'l.nextElementSibling.hidden=false', 'Mehrere'],
@@ -192,7 +253,7 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
     pruefe(fall + ' ohne Teilanalyse', await lies(`${leer} && document.querySelector('.direkt [role=status]').textContent ===
       AnzeigenCheck.i18n.t('chat${fehler}') && !!document.querySelector('#chat-text').offsetWidth`));
   }
-  await setze(ausgang);
+  await setze(anfrage + ausgang + abgelehnt);
   await hole();
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   pruefe('Direktimport verändert keinen Erweiterungsspeicher', vorher === await speicher());
@@ -208,7 +269,8 @@ async function pruefePopup(lies, quelle, pruefe) {
       testImporte++;
       const antwort = await senden(...args);
       window.nurChat = antwort.nachrichten?.every(e => Object.keys(e).every(k => ['text','von','luecke'].includes(k))) &&
-        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert/.test(JSON.stringify(antwort));
+        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert|12,34|Automatische Nachricht|Neuen Preis|Preisvorschlag/.test(JSON.stringify(antwort)) &&
+        (!antwort.zahlungen || JSON.stringify(antwort.zahlungen) === JSON.stringify([{nach:1,art:'Anfrage'},{nach:1,art:'PreisAbgelehnt'}]));
       return antwort;
     };
     document.querySelector('#chat-bereich').click();
@@ -234,19 +296,36 @@ async function pruefePopup(lies, quelle, pruefe) {
       return testImporte === 2 && window.nurChat && s.dataset.risiko === 'Vorsicht' && /22 .+ 43/.test(s.textContent) &&
         s.textContent.includes(AnzeigenCheck.i18n.t('chatAusschnitt')) && !/Artikel gelöscht|TEST_PERSON/.test(s.textContent);
     })()`));
-  await setze(ausgang);
+  await setze(ausgang.replace('</li>', '</li>' + beide));
   await lies("document.querySelector('#schnell-start').onclick().then(() => true)");
+  pruefe('Popup zählt nur Nachrichten und übernimmt aus Karten nur Typ und Position', await lies(`
+    window.nurChat && /2 .+ 3/.test(document.querySelector('#schnell-status').textContent) &&
+    document.querySelectorAll('#schnell-status li').length === 1 &&
+    document.querySelector('#schnell-status li').textContent === AnzeigenCheck.i18n.t('teilenFreunde')`));
   await quelle("document.querySelector('.MessageList .whitespace-pre-wrap').textContent='Geändert'; true");
 }
 
 async function pruefeDetails(lies, quelle, pruefe) {
   pruefe('Detailtab bewahrt geprüften Stand und markiert nur die relevante Blase', await lies(`(() => {
-    const zeilen = document.querySelectorAll('#chat-verlauf li');
+    const zeilen = document.querySelectorAll('#chat-verlauf li[data-von]');
     return zeilen.length === 3 && zeilen[0].dataset.von === 'ich' && zeilen[0].textContent.includes('Fahrrad') &&
       !zeilen[0].querySelector('p') && !zeilen[1].querySelector('p') && zeilen[2].querySelector('.achtung')?.textContent.includes(AnzeigenCheck.i18n.t('teilenFreunde')) &&
       document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht' &&
       !location.href.includes('Fahrrad') && !sessionStorage.length && !localStorage.length &&
       !performance.getEntriesByType('resource').some(e => /^https?:/.test(e.name));
+  })()`));
+  pruefe('Beide Zahlungshinweise bleiben bei erneuter Rollenzuordnung erhalten', await lies(`(() => {
+    const korrekt = () => document.querySelectorAll('#chat-verlauf .zahlung').length === 2 &&
+      document.querySelector('#chat-verlauf li:nth-child(2)').textContent === AnzeigenCheck.i18n.t('chatKarteAnfrage') &&
+      document.querySelector('#chat-verlauf li:nth-child(3)').textContent === AnzeigenCheck.i18n.t('chatKartePreisAbgelehnt');
+    if (!korrekt()) return false;
+    document.querySelector('#chat-verlauf button').click();
+    const rolle = document.querySelector('#chat-vorschau li:last-child select');
+    rolle.value = 'ich';
+    rolle.onchange();
+    document.querySelector('#chat-vorschau .haupt').click();
+    return korrekt() && document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' &&
+      !document.querySelector('#chat-verlauf li p');
   })()`));
   pruefe('Übergabe nur einmal, keine Speicherung', await lies(`(async () => {
     const api = globalThis.browser ?? chrome;
@@ -300,6 +379,10 @@ async function pruefeDiagnose(lies, quelle, pruefe, foto) {
   const sterntest = await diagnose();
   pruefe('Unvollständige Bewertung konkret benannt', / 4 \(li\)/.test(sterntest) &&
     /fünf Sterne|star layout/.test(sterntest) && !/TEST_PERSON|user-feedback/.test(sterntest));
+  await setze(ausgang + anfrage + abgelehnt.replace('Neuen Preis vorschlagen','PRIVAT'));
+  const zahltest = await diagnose();
+  pruefe('Unbekannte Zahlungsaktion ohne Kartendaten in der Diagnose', / 5 \(li\)/.test(zahltest) &&
+    /Zahlungskarte|payment card/.test(zahltest) && !/PRIVAT|12,34|TEST_PERSON/.test(zahltest));
   await setze(sterne + ausgang + bewertung);
   pruefe('Beide Referenzkarten auch in der lokalen Fassung ohne Diagnose im Ergebnis',
     !/Eintrag|Item/.test(await diagnose()) && await lies(`document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht' &&

@@ -59,6 +59,7 @@ button:hover:not(:disabled) { border-color: var(--akzent); text-decoration: unde
 #chat-verlauf h2 { font-size: 18px; margin-bottom: 6px; }
 #chat-verlauf p { margin: 6px 0 10px; }
 #chat-verlauf ol { list-style: none; padding: 0; margin-bottom: 0; }
+#chat-verlauf li.zahlung { background: transparent; padding: 2px 0; margin: 10px auto; text-align: center; }
 #chat-verlauf small { display: block; font-size: 13px; font-weight: 600; color: var(--leise); }
 #chat-verlauf li:has(p) { border-left: 3px solid var(--gelb); }
 #chat-verlauf li:has(.kritisch) { border-color: var(--rot); }

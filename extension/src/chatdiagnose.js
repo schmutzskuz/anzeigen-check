@@ -11,6 +11,7 @@
     verdeckt: ['Listeneintrag verborgen', 'Hidden list item'],
     verschachtelt: ['Weitere Liste oder Zeile im Eintrag', 'Nested list or item'],
     karte: ['Kein passender Kartenaufbau', 'Unrecognised card structure'],
+    zahlung: ['Unerwarteter Aufbau der Zahlungskarte', 'Unexpected payment card structure'],
     rahmen: ['Bewertung nicht einzeln im erwarteten Abschnitt', 'Unexpected rating wrapper or siblings'],
     aufbau: ['Aufbau von Bewertung oder Fußzeile abweichend', 'Unexpected rating body or footer'],
     absatz: ['Bewertungszeile leer oder mit Zusatzinhalt', 'Empty rating line or extra content'],
@@ -34,6 +35,7 @@
     eingang: ['eingehend', 'incoming'], ausgang: ['ausgehend', 'outgoing'],
     system: ['System', 'system'], bewertet: ['Bestätigung', 'confirmation'],
     sterne: ['Sterne', 'stars'], text: ['Textfeld', 'text field'],
+    zahlung: ['Zahlungskarte', 'payment card'],
   };
 
   function befund(grund, position, el, s, sichtbar) {
@@ -44,6 +46,7 @@
     const marken = [];
     for (const [name, selektor] of Object.entries({
       system: s.system, bewertet: s.bewertung, sterne: s.sterne, text: s.text,
+      zahlung: s.zahlung.inhalt + ',' + s.zahlung.transaktionen,
     })) {
       if (el.matches(selektor) || el.querySelector(selektor)) marken.push(name);
     }

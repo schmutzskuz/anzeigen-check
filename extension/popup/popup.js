@@ -137,7 +137,7 @@
     start.disabled = true;
     status.textContent = t('chatImportAktiv');
     const diagnose = AC.chatdiagnose?.zuruecksetzen();
-    const { nachrichten, fehler, hinweis } = await AC.chatdirekt.hole(quelle, () => nr === lauf, diagnose);
+    const { nachrichten, zahlungen, fehler, hinweis } = await AC.chatdirekt.hole(quelle, () => nr === lauf, diagnose);
     if (nr !== lauf) return;
     start.disabled = false;
     start.textContent = t('chatErneut');
@@ -151,7 +151,7 @@
     } else if (nachrichten.some(e => e.von === 'offen')) status.textContent = t('chatRolle');
     else if (!nachrichten.some(e => e.von === 'andere')) status.textContent = t('chatNurEigene');
     else {
-      befund = AC.chatdirekt.auswerten(nachrichten);
+      befund = AC.chatdirekt.auswerten(nachrichten, zahlungen);
       zeigeKurz(befund);
     }
     status.focus();

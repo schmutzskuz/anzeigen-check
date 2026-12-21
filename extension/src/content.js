@@ -233,6 +233,44 @@
     return stimmt ? null : 'symbole';
   }
 
+  // Nur Merkmale derselben Karte verbinden. Die Transaktions-ID wird in
+  // einer Unterhaltung mehrfach verwendet. Keine Beträge oder Kartentexte übernehmen.
+  function zahlungsart(el, s, sichtbar) {
+    const z = s.zahlung;
+    const interaktiv = s.interaktiv + ',' + z.weitereAktion;
+    if (!el.matches(z.zeile) || el.matches(interaktiv) ||
+        el.querySelector([s.system, s.bewertung, s.sterne, s.anhang].join(','))) return null;
+    const einzeln = selektor => {
+      const treffer = el.querySelectorAll(selektor);
+      return treffer.length === 1 ? treffer[0] : null;
+    };
+    const karte = einzeln(z.karte), zusatz = einzeln(z.transaktionen);
+    if (!karte || !zusatz || !sichtbar(karte)) return null;
+    // In den gekürzten Referenzen können Zwischenebenen fehlen. Nur die
+    // zwei bekannten Zweige zulassen, ohne deren interne Tiefe festzulegen.
+    let rahmen = el;
+    while (aufbau(rahmen, 'div') && rahmen.firstElementChild.matches(s.gruppe)) rahmen = rahmen.firstElementChild;
+    if (karte.parentElement !== rahmen || zusatz.parentElement !== rahmen ||
+        !aufbau(rahmen, 'section', 'div')) return null;
+    const kopf = einzeln(z.kopf + ',' + z.erweitert);
+    const inhalt = einzeln(z.inhalt);
+    const innerhalb = (block, kind) => kind && block.contains(kind) && sichtbar(kind);
+    if (!innerhalb(karte, kopf) || !innerhalb(karte, inhalt)) return null;
+    const text = knoten => knoten.innerText?.trim().replace(/\s+/gu, ' ') || '';
+    const aktionen = el.querySelectorAll(interaktiv);
+    if (kopf.matches(z.erweitert)) {
+      const titel = einzeln(z.titel), preis = einzeln(z.preis);
+      if (aktionen.length || !innerhalb(kopf, titel) || !innerhalb(kopf, preis) ||
+          text(titel) !== z.anfrage || !text(preis) || !text(inhalt)) return null;
+      return 'Anfrage';
+    }
+    const [knopf] = aktionen;
+    if (text(kopf) !== z.abgelehnt || !z.preisabsage.test(text(inhalt)) ||
+        aktionen.length !== 1 || knopf.localName !== 'button' || !innerhalb(karte, knopf) ||
+        text(knopf) !== z.vorschlag || !karte.contains(einzeln(z.symbol))) return null;
+    return 'PreisAbgelehnt';
+  }
+
   function systemzeile(el, s) {
     if (el.matches(s.interaktiv) || el.querySelector(s.interaktiv) || el.querySelector(s.anhang)) return null;
     const text = el.innerText.trim().replace(/\s+/gu, ' ');
@@ -264,7 +302,7 @@
       return stopp('Laedt', 'laedt');
     }
 
-    const nachrichten = [];
+    const nachrichten = [], zahlungen = [];
     const gesehen = new Map();
     let laenge = 0, luecke = false;
     // Sichtbarkeit im Layout prüfen, ohne den Scrollausschnitt abzufragen.
@@ -275,6 +313,14 @@
       if (eintrag.querySelector(s.verschachtelt)) return stopp('Struktur', 'verschachtelt', eintrag);
       const blasen = eintrag.querySelectorAll(s.richtung);
       const texte = eintrag.querySelectorAll(s.text);
+      if (eintrag.querySelector(s.zahlung.inhalt) || eintrag.querySelector(s.zahlung.transaktionen)) {
+        if (blasen.length || texte.length) return stopp('Struktur', 'gemischt', eintrag);
+        const art = zahlungsart(eintrag, s, sichtbar);
+        if (!art) return stopp('Unbekannt', 'zahlung', eintrag);
+        if (zahlungen.length >= 500) return stopp('AnzahlLimit', 'anzahl', eintrag);
+        zahlungen.push({ nach: nachrichten.length, art });
+        continue;
+      }
       if (eintrag.querySelector(s.bewertung) || eintrag.querySelector(s.sterne)) {
         if (blasen.length || texte.length) return stopp('Struktur', 'gemischt', eintrag);
         const grund = kartenFehler(eintrag, s);
@@ -322,7 +368,8 @@
       nachrichten.push({ von, text, luecke });
       luecke = false;
     }
-    return nachrichten.length ? { nachrichten } : stopp('LeerImport', 'keineTexte');
+    if (!nachrichten.length) return stopp('LeerImport', 'keineTexte');
+    return zahlungen.length ? { nachrichten, zahlungen } : { nachrichten };
   }
 
   /* ---------- Ablauf ---------- */

@@ -61,7 +61,12 @@ ausdrücklicher Klick startet die einzelne Abfrage des ursprünglichen Hauptfram
 Das Content Script prüft Herkunft, Erweiterungs-ID und die genaue URL von
 Popup oder Eingabeseite. Es liest nur die bereits geladenen Textblasen einer
 eindeutig sichtbaren `.MessageList`. Zurückgegeben werden Text, Richtung und
-gegebenenfalls eine Lückenmarkierung nach einer gelöschten Nachricht. UUIDs
+gegebenenfalls eine Lückenmarkierung nach einer gelöschten Nachricht.
+Für die beiden bekannten Zahlungskarten erhält die Detailansicht nur den
+Ereignistyp (Anfrage oder Preisabsage) und die Position im Verlauf. Beträge,
+Kartentexte und Symbole werden nicht übernommen. Die Schaltfläche für einen
+neuen Preisvorschlag wird nur auf ihren Aufbau geprüft und nie ausgelöst.
+Zahlungskarten fließen weder in die Risikoregeln noch in die kopierte Zusammenfassung ein. UUIDs
 dienen nur während des Auslesens dazu, identische Renderkopien zu erkennen.
 Widersprüchliche Kopien und unbekannte Karten stoppen den gesamten Import.
 Keine Abfrage anderer Tabs, kein Scrollen, Nachladen oder Beobachten von Chats.
