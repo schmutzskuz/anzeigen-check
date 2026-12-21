@@ -287,15 +287,42 @@
     return taste;
   }
 
-  // Nur das belegte Paar aus leerer Hülle und unmittelbar folgender
-  // Eingangsblase zulassen. Ein leerer sichtbarer Text allein genügt nicht.
+  // Nur die geschlossene Schutzkarte erkennen. Keine Bildquelle lesen,
+  // dem Hilfelink nicht folgen und die Anzeige des Bildes niemals auslösen.
+  function bildschutz(huelle, s, sichtbar) {
+    const b = s.bildschutz;
+    if (!aufbau(huelle, 'div')) return null;
+    const karte = huelle.firstElementChild;
+    if (!karte.matches(b.marke) || !aufbau(karte, 'div')) return null;
+    const block = karte.firstElementChild;
+    if (!block.matches(b.inhalt) || !aufbau(block, 'h3', 'p', 'button')) return null;
+    const [titel, absatz, taste] = block.children;
+    const link = absatz.firstElementChild;
+    // Abstand vor dem Link und generierte JSX-Klassen sind keine Erkennungsmerkmale.
+    const wortlaut = el => el.textContent.trim().replace(/\s+/gu, ' ');
+    const teile = [...absatz.childNodes].filter(k => k === link || (k.nodeType === Node.TEXT_NODE && k.data.trim()));
+    if (titel.childElementCount || wortlaut(titel) !== b.titel ||
+        absatz.childElementCount !== 1 || !link.matches(b.link) || link.childElementCount ||
+        wortlaut(link) !== b.mehr || teile.at(-1) !== link ||
+        teile.slice(0, -1).map(wortlaut).join(' ') !== b.text ||
+        !taste.matches(b.taste) || !aufbau(taste, 'span') || taste.firstElementChild.childElementCount ||
+        wortlaut(taste) !== b.anzeigen ||
+        [karte, block, titel, absatz, link, taste, taste.firstElementChild].some(el => el.shadowRoot || !sichtbar(el))) {
+      return null;
+    }
+    return { link, taste };
+  }
+
+  // Vor der eigentlichen Eingangsblase nur eine leere Hülle oder die
+  // bestätigte Bildschutzkarte zulassen. Leerer sichtbarer Text genügt nicht.
   function nachrichtenblase(blasen, s, sichtbar) {
     if (blasen.length === 1) return { blase: blasen[0] };
-    const [leer, folge] = blasen;
-    if (blasen.length !== 2 || leer.dataset.testid !== 'INBOUND' ||
-        !folge.matches(s.folgeEingang) || leer.nextElementSibling !== folge ||
-        leer.parentElement.firstElementChild !== leer || !sichtbar(leer)) return null;
-    const rahmen = leer.parentElement;
+    const [erste, folge] = blasen;
+    if (blasen.length !== 2 || erste.dataset.testid !== 'INBOUND' ||
+        !folge.matches(s.folgeEingang) || erste.nextElementSibling !== folge ||
+        erste.parentElement.firstElementChild !== erste || !sichtbar(erste) || erste.shadowRoot ||
+        !s.eingangshuelle.every(name => erste.classList.contains(name))) return null;
+    const rahmen = erste.parentElement;
     const zeit = rahmen.lastElementChild;
     if (!zeit.matches(s.zeitEingang)) return null;
     let warum;
@@ -303,12 +330,16 @@
       warum = warumTaste(folge.nextElementSibling, s, sichtbar);
       if (!warum || !sichtbar(zeit) || zeit.childElementCount || !zeit.textContent.trim()) return null;
     } else if (!aufbau(rahmen, 'div', 'div', 'div')) return null;
-    // Nur class und data-testid, keine weiteren Daten, Steuerelemente oder Medien.
-    if (leer.attributes.length !== 2 || leer.classList.length !== s.leererEingang.length ||
-        !s.leererEingang.every(name => leer.classList.contains(name)) || leer.shadowRoot ||
-        [...leer.childNodes].some(k => k.nodeType !== Node.TEXT_NODE || /[^\t\n\r ]/.test(k.data))) return null;
+    if (erste.childElementCount) {
+      const bild = bildschutz(erste, s, sichtbar);
+      if (!bild || warum || !sichtbar(zeit) || zeit.childElementCount || !zeit.textContent.trim()) return null;
+      return { blase: folge, bild };
+    }
+    // Die bisherige leere Hülle darf weiterhin keinerlei Zusatzinhalt tragen.
+    if (erste.attributes.length !== 2 || erste.classList.length !== s.eingangshuelle.length ||
+        [...erste.childNodes].some(k => k.nodeType !== Node.TEXT_NODE || /[^\t\n\r ]/.test(k.data))) return null;
     for (const pseudo of [null, '::before', '::after']) {
-      const stil = getComputedStyle(leer, pseudo);
+      const stil = getComputedStyle(erste, pseudo);
       if (stil.backgroundImage !== 'none' || !['none', 'normal'].includes(stil.content)) return null;
     }
     return { blase: folge, warum };
@@ -356,6 +387,10 @@
       if (eintrag.querySelector(s.verschachtelt)) return stopp('Struktur', 'verschachtelt', eintrag);
       const blasen = eintrag.querySelectorAll(s.richtung);
       const texte = eintrag.querySelectorAll(s.text);
+      const schutz = eintrag.querySelectorAll(s.bildschutz.marke);
+      if (schutz.length && (schutz.length !== 1 || blasen.length !== 2 || !blasen[0].contains(schutz[0]))) {
+        return stopp('Anhang', 'anhang', eintrag);
+      }
       if (eintrag.querySelector(s.zahlung.inhalt) || eintrag.querySelector(s.zahlung.transaktionen)) {
         if (blasen.length || texte.length) return stopp('Struktur', 'gemischt', eintrag);
         const art = zahlungsart(eintrag, s, sichtbar);
@@ -377,23 +412,29 @@
         continue;
       }
       if (!eintrag.matches(s.eintrag)) return stopp('Struktur', 'eintrag', eintrag);
-      const { blase, warum } = nachrichtenblase(blasen, s, sichtbar) || {};
+      const { blase, warum, bild } = nachrichtenblase(blasen, s, sichtbar) || {};
+      if (schutz.length && !bild) return stopp('Anhang', 'anhang', eintrag);
       if (!blase) return stopp('Rolle', 'richtung', eintrag);
       if (eintrag.matches(s.system) || eintrag.querySelector(s.system)) {
         return stopp('Struktur', 'gemischt', eintrag);
       }
       if (eintrag.querySelector(s.anhang)) return stopp('Anhang', 'anhang', eintrag);
-      // Bei einem Hinweis auch den äußeren Aufbau abgleichen. Nur der
-      // Profil-Link im ersten Zweig und genau diese Warum-Taste sind erlaubt.
-      if (warum) {
+      // Ausschließlich die bereits geprüften Bedienelemente in ihrer Position zulassen.
+      if (warum || bild) {
         const zeile = eintrag.firstElementChild;
         const profil = zeile.firstElementChild;
+        const profilLink = profil?.firstElementChild;
+        const leeresProfil = bild && profil?.matches(s.bildschutz.profil) && aufbau(profil);
         if (!aufbau(eintrag, 'div') || !aufbau(zeile, 'div', 'div') ||
-            zeile.lastElementChild !== blase.parentElement || !aufbau(profil, 'a') ||
-            !profil.firstElementChild.matches(s.profil)) return stopp('Struktur', 'blase', eintrag);
+            zeile.lastElementChild !== blase.parentElement ||
+            (!leeresProfil && (!aufbau(profil, 'a') || !profilLink.matches(s.profil)))) {
+          return stopp('Struktur', 'blase', eintrag);
+        }
         const aktionen = s.interaktiv + ',' + s.weitereAktion;
         if (eintrag.matches(aktionen) || [...eintrag.querySelectorAll(aktionen)].some(el =>
-          el !== warum && el !== profil.firstElementChild)) return stopp('Struktur', 'aktion', eintrag);
+          el !== warum && el !== profilLink && el !== bild?.link && el !== bild?.taste)) {
+          return stopp('Struktur', 'aktion', eintrag);
+        }
       } else if ([...eintrag.querySelectorAll(s.interaktiv)].some(el =>
         blase.contains(el) || !el.matches(s.profil) || blase.dataset.testid !== 'INBOUND')) {
         return stopp('Struktur', 'aktion', eintrag);
@@ -408,11 +449,13 @@
       const von = blase.dataset.testid === 'OUTBOUND' ? 'ich' : 'andere';
       const nachricht = { von, text, luecke };
       if (warum) nachricht.plattformHinweis = true;
+      if (bild) nachricht.bildanhang = true;
       const id = eintrag.dataset.testid;
       if (s.nachrichtenId.test(id)) {
         const alt = gesehen.get(id);
         if (alt) {
-          if (alt.text !== text || alt.von !== von || alt.plattformHinweis !== nachricht.plattformHinweis) {
+          if (alt.text !== text || alt.von !== von || alt.plattformHinweis !== nachricht.plattformHinweis ||
+              alt.bildanhang !== nachricht.bildanhang) {
             return stopp('Widerspruch', 'kopie', eintrag);
           }
           continue;

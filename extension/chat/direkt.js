@@ -65,7 +65,8 @@
       const meldung = element('p',null,'fehler');
       meldung.setAttribute('role','status');
       const verlauf = element('ol');
-      const starten = element('button','ocrAnalyse','haupt');
+      const hinweis = bildanzahl(liste);
+      const starten = element('button',hinweis ? 'chatNurText' : 'ocrAnalyse','haupt');
       const abbrechen = element('button','ocrAbbruch','zweit');
       function aktualisiere() {
         const problem = liste.some(e => e.von === 'offen') ? 'chatRolle' :
@@ -89,7 +90,9 @@
           zeile.dataset.von = e.von = von.value;
           aktualisiere();
         };
-        zeile.append(von, text);
+        zeile.append(von);
+        if (e.bildanhang) zeile.append(element('small','chatBildOffen','bildanhang'));
+        zeile.append(text);
         verlauf.append(zeile);
       }
       abbrechen.onclick = () => {
@@ -102,7 +105,22 @@
         leere();
         zeigeDirekt(auswerten(liste, zahlungen));
       };
-      vorschau.append(titel, element('p','chatKontrolle','hinweis'), verlauf, meldung, starten, abbrechen);
+      vorschau.append(titel, element('p','chatKontrolle','hinweis'));
+      if (hinweis) {
+        const zahl = element('p');
+        zahl.textContent = hinweis;
+        vorschau.append(zahl, element('p','chatBildWahl','hinweis'));
+      }
+      vorschau.append(verlauf, meldung, starten);
+      if (hinweis) {
+        const separat = element('button','ocrWahl','zweit');
+        separat.onclick = () => {
+          abbrechen.onclick();
+          bilder.querySelector('[data-i18n="ocrWahl"]').click();
+        };
+        vorschau.append(separat);
+      }
+      vorschau.append(abbrechen);
       aktualisiere();
       titel.focus();
     }
@@ -156,6 +174,7 @@
     }
     if (fehler || !Array.isArray(liste) || liste.length > 500 ||
         liste.some(e => typeof e?.text !== 'string' || !e.text.trim() || !['ich','andere','offen'].includes(e.von)) ||
+        liste.some(e => 'bildanhang' in e && (e.bildanhang !== true || e.von !== 'andere' || e.plattformHinweis)) ||
         liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
       return { fehler: 'Unbekannt' };
     }
@@ -164,9 +183,10 @@
       !Number.isInteger(e?.nach) || e.nach < (i ? zahlungen[i-1].nach : 0) || e.nach > liste.length ||
       !['Anfrage', 'PreisAbgelehnt'].includes(e.art))) return { fehler: 'Unbekannt' };
     return {
-      nachrichten: liste.map(({ text, von, luecke, plattformHinweis }) => ({
+      nachrichten: liste.map(({ text, von, luecke, plattformHinweis, bildanhang }) => ({
         text: text.trim(), von, luecke: luecke === true,
         plattformHinweis: von === 'andere' && plattformHinweis === true,
+        bildanhang: bildanhang === true,
       })),
       zahlungen: zahlungen.map(({ nach, art }) => ({ nach, art })),
     };
@@ -190,5 +210,10 @@
       ' · ' + t('chatGeladen') + ' ' + liste.length;
   }
 
-  AC.chatdirekt = { erzeuge, hole, auswerten, anzahl };
+  function bildanzahl(liste) {
+    const n = liste.filter(e => e.bildanhang).length;
+    return n ? t('chatBildanzahl') + ' ' + n : '';
+  }
+
+  AC.chatdirekt = { erzeuge, hole, auswerten, anzahl, bildanzahl };
 })();

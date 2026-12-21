@@ -52,7 +52,7 @@
       return zeige(befund.ergebnis, () => details.zeige(befund, text, liste, kontext));
     }
 
-    function zeige(ergebnis, ergaenze) {
+    function zeige(ergebnis, ergaenze, bildanzahl = '') {
       const { stufe, gruende, hinweise = [] } = ergebnis;
       zuruecksetzen();
       if (stufe === 'Leer') {
@@ -63,11 +63,20 @@
       eingabe.hidden = true;
       neu.hidden = false;
       ausgabe.dataset.risiko = stufe;
+      if (bildanzahl) ausgabe.append(element('p', 'chatBildGrenze'));
       ausgabe.append(element('strong', AC.chatpruefung.ergebnisTitel(ergebnis)));
+      if (bildanzahl) {
+        const zahl = element('p', null, 'hinweis');
+        zahl.textContent = bildanzahl;
+        ausgabe.append(zahl);
+      }
       for (const id of gruende) ausgabe.append(element('p', 'chat' + id));
       for (const id of hinweise) ausgabe.append(element('p', 'chat' + id, 'hinweis'));
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
-      teilen.append(AC.teilen.aktion(() => AC.teilen.chat(ergebnis), nativTeilen));
+      teilen.append(AC.teilen.aktion(() => {
+        const text = AC.teilen.chat(ergebnis);
+        return bildanzahl && text ? AC.i18n.t('chatBildGrenze') + '\n' + text : text;
+      }, nativTeilen));
       ergaenze?.();
       ausgabe.focus();
       return ergebnis;

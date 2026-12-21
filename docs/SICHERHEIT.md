@@ -69,10 +69,20 @@ neuen Preisvorschlag wird nur auf ihren Aufbau geprüft und nie ausgelöst.
 Zahlungskarten fließen weder in die Risikoregeln noch in die kopierte Zusammenfassung ein. UUIDs
 dienen nur während des Auslesens dazu, identische Renderkopien zu erkennen.
 Widersprüchliche Kopien und unbekannte Karten stoppen den gesamten Import.
-Bei zwei Richtungsmarkierungen ist nur das belegte Paar aus leerer INBOUND-Hülle
-und nachfolgender INBOUND-Textblase erlaubt. Die Hülle muss die bekannten Klassen
-tragen und frei von Zusatzattributen, eingebetteten Elementen und per CSS
-erzeugten Inhalten sein. Die zweite Blase durchläuft die reguläre Textprüfung.
+Bei zwei Richtungsmarkierungen muss auf eine INBOUND-Hülle mit den bekannten
+Klassen eine INBOUND-Textblase folgen. Die leere Hülle muss frei von
+Zusatzattributen, eingebetteten Elementen und per CSS erzeugten Inhalten sein.
+Alternativ darf die erste Blase die geschlossene Karte `ImgFraudProtection`
+enthalten. TagCheck prüft Aufbau, Wortlaut, Hilfelink und „Bild anzeigen“,
+ohne Link oder Taste auszulösen. Ein Ja/Nein-Merkmal am zugehörigen Text
+kennzeichnet das ungeprüfte Bild. Ohne zugehörige Textblase, bei unbekannten
+Anhängen oder zusätzlichen Aktionen bricht der Import ab.
+
+Mit Schutzkarte beginnt die Bewertung erst nach „Nur Textnachrichten prüfen“.
+Die Einschränkung bleibt in Übersicht, Details und kopiertem Ergebnis sichtbar.
+Weder Karte noch Bild liefern Risikopunkte. Die lokale Screenshot-Auswahl
+beginnt eine separate Prüfung ohne automatische Zuordnung zur Unterhaltung.
+Die zweite Blase durchläuft die reguläre Textprüfung.
 Ob der Nutzer kauft oder verkauft, spielt für die Zuordnung keine Rolle.
 Zwischen der zweiten Eingangsblase und dem Datum darf der bekannte
 Sicherheitshinweis von Kleinanzeigen stehen. TagCheck prüft Aufbau, Symbol,

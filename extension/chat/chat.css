@@ -36,6 +36,7 @@ h1 { margin: 0 0 22px; font-size: 24px; line-height: 1.3; }
 #chat-import:has(.ocr-verlauf) { margin: 0; border: 0; padding: 0; }
 #chat-import .ocr-titel .chat-beta { display: none; }
 #chat label { font-weight: 600; }
+#chat-ergebnis [data-i18n="chatBildGrenze"] { margin-bottom: 10px; font-weight: 600; }
 textarea, button.haupt, button.zweit, .original button {
   font: inherit; padding: 10px 14px; border: 1px solid var(--rand); border-radius: 8px;
   background: var(--hinter); color: var(--akzent); min-height: 44px;
@@ -62,6 +63,9 @@ button:hover:not(:disabled) { border-color: var(--akzent); text-decoration: unde
 #chat-verlauf li.zahlung { background: transparent; padding: 2px 0; margin: 10px auto; text-align: center; }
 #chat-verlauf small { display: block; font-size: 13px; font-weight: 600; color: var(--leise); }
 #chat-verlauf .plattform-hinweis { margin-top: 8px; font-weight: 400; }
+:is(#chat-vorschau, #chat-verlauf) small.bildanhang {
+  display: block; color: var(--leise); margin: 4px 0; font-size: 13px; font-weight: 400;
+}
 #chat-verlauf li:has(p) { border-left: 3px solid var(--gelb); }
 #chat-verlauf li:has(.kritisch) { border-color: var(--rot); }
 #chat-verlauf li p { font-size: 14px; margin-bottom: 0; font-weight: 600; color: var(--gelb); }

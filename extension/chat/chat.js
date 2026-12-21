@@ -94,7 +94,8 @@
   });
   const chat = AC.chatansicht.erzeuge(document.getElementById('chat'), null, details);
   AC.chatbilder.erzeuge(chat, bruecke, () => true).start();
-  const zeigeDirekt = befund => chat.zeige(befund.ergebnis, () => details.zeige(befund));
+  const zeigeDirekt = befund => chat.zeige(befund.ergebnis, () => details.zeige(befund),
+    AC.chatdirekt.bildanzahl(befund.liste));
   const bearbeiten = AC.chatdirekt.erzeuge(chat, zeigeDirekt);
   document.querySelector('main').hidden = false;
   if (location.hash === '#details') {

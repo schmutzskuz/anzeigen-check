@@ -44,6 +44,20 @@ function mitHinweis(text, nr) {
   const datum = '<div class="mt-xxsmall leading-[18px] text-onSurfaceSubdued">';
   return doppelterEingang(text, nr).replace(datum, sicherheit + datum);
 }
+// Gekürzte Referenz der geschlossenen Karte. Keine Bildadresse oder privaten Inhalte.
+const schutzkarte = `<div class="jsx-1281678088 ImgFraudProtection">
+  <div class="flex flex-col gap-small break-normal p-medium">
+    <h3>Vorsicht bei Bildschirmfotos</h3>
+    <p>Betrüger nutzen sie oft, um private Daten zu erfragen.
+      Bei „Sicher bezahlen“ brauchst du keine privaten Daten im Chat teilen.
+      <a href="https://themen.kleinanzeigen.de/sicherheitshinweise/#Chat-Nachricht">Mehr erfahren</a>
+    </p>
+    <button type="button"><span>Bild anzeigen</span></button>
+  </div>
+</div>`;
+function mitBild(text, nr) {
+  return doppelterEingang(text, nr).replace(leererEingang, leererEingang.replace('</div>', schutzkarte + '</div>'));
+}
 // Anonymisierter Aufbau der Bewertungskarte. Das äußere li hat keine Test-ID.
 const bewertung = `<li>
   <section class="my-small" data-testid="user-feedback-rated-message">
@@ -128,6 +142,9 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   await setze(mitHinweis('Bestätige jetzt deine Bankdaten.') + struktur.slice(1,7).join('') +
     beide + struktur.slice(7).join('') + sterne + bewertung);
   await pruefeStand('Sicherheitshinweis im langen Verlauf mit Zahlungs- und Bewertungskarten', 0.5);
+  await setze(mitBild('Bestätige jetzt deine Bankdaten.') + struktur.slice(1,7).join('') +
+    beide + struktur.slice(7).join('') + sterne + bewertung);
+  await pruefeStand('Bildschutz im langen Verlauf mit Zahlungs- und Bewertungskarten', 0.5);
   for (const [fall, karte] of [
     ['Interaktive Bewertung', sterne],
     ['Bewertung ohne Test-ID am li', bewertung],
@@ -242,6 +259,61 @@ async function pruefeSicherheit(lies, quelle, pruefe, hole, setze) {
   await lies("document.querySelector('#chat-neu').click()");
 }
 
+async function pruefeBildschutz(lies, quelle, pruefe, hole, setze, foto) {
+  const bild = mitBild('Abholung morgen?');
+  await setze(bild + bild + eintrag(2, 'OUTBOUND', 'Nur Vorkasse!') + mitBild('Ja.', 3));
+  await quelle(`window.bildKlicks = 0;
+    for (const el of document.querySelectorAll('.ImgFraudProtection button, .ImgFraudProtection a'))
+      el.addEventListener('click', e => { e.preventDefault(); bildKlicks++; });
+    performance.clearResourceTimings(); true`);
+  await hole();
+  pruefe('Zwei Bilder, eine Renderkopie, drei Texte in Reihenfolge, Bestätigung ausstehend', await lies(`(() => {
+    const v = document.querySelector('#chat-vorschau');
+    const zeilen = [...v.querySelectorAll('li')];
+    return !document.querySelector('#chat-ergebnis').textContent &&
+      v.querySelector('.haupt')?.textContent === 'Nur Textnachrichten prüfen' &&
+      v.textContent.includes('Nicht untersuchte Bildanhänge: 2') &&
+      zeilen.map(z => z.querySelector('div').textContent).join('|') === 'Abholung morgen?|Nur Vorkasse!|Ja.' &&
+      zeilen.map(z => z.dataset.von).join('|') === 'andere|ich|andere' &&
+      v.querySelectorAll('.bildanhang').length === 2 && !/Bildschirmfotos|Mehr erfahren|Bild anzeigen/.test(v.textContent);
+  })()`));
+  await foto('bildwahl');
+  await lies("document.querySelector('#chat-vorschau .haupt')?.click()");
+  pruefe('Neutrale Textprüfung, beide Bilder an der richtigen Position ausdrücklich ungeprüft', await lies(`(() => {
+    const e = document.querySelector('#chat-ergebnis'), v = document.querySelector('#chat-verlauf');
+    return e.dataset.risiko === 'Neutral' && e.textContent.includes(AnzeigenCheck.i18n.t('chatBildGrenze')) &&
+      e.textContent.includes('Nicht untersuchte Bildanhänge: 2') && !v.querySelector('li p') &&
+      [...v.querySelectorAll('li')].map(z => !!z.querySelector('.bildanhang')).join() === 'true,false,true' &&
+      !performance.getEntriesByType('resource').some(r => /^https?:/.test(r.name));
+  })()`));
+  await foto('bildtext');
+  pruefe('Kein Klick und kein Ressourcenabruf im Quelltab', await quelle(
+    "!bildKlicks && !performance.getEntriesByType('resource').some(r => /^https?:/.test(r.name))"));
+  await lies("document.querySelector('#chat-neu').click()");
+  await setze(mitBild('https://paypal.fake.invalid'));
+  await hole();
+  pruefe('Phishing im Begleittext bleibt genau einmal markiert', await lies(`(() => {
+    document.querySelector('#chat-vorschau .haupt')?.click();
+    return document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch' &&
+      document.querySelectorAll('#chat-verlauf li:only-child .kritisch').length === 1 &&
+      document.querySelector('#chat-verlauf .bildanhang')?.textContent === 'Bildanhang nicht untersucht';
+  })()`));
+  await lies("document.querySelector('#chat-neu').click()");
+  // Dieselben belegten Merkmale ohne Abhängigkeit von Einrückung oder JSX-Nummer.
+  await setze(bild.replace('jsx-1281678088 ', '').replace(/\s+<a href="https:\/\/themen/, '<a href="https://themen'));
+  await hole();
+  pruefe('Separate Screenshot-Auswahl erst auf Wunsch, Vorschau verworfen, keine Zuordnung', await lies(`(async () => {
+    const feld = document.querySelector('input[type=file]');
+    let anzahl = 0;
+    feld.click = () => { anzahl++; feld.dispatchEvent(new Event('cancel')); };
+    document.querySelector('#chat-vorschau .zweit')?.click();
+    await new Promise(ok => setTimeout(ok, 10));
+    delete feld.click;
+    return anzahl === 1 && !document.querySelector('#chat-vorschau').textContent &&
+      !document.querySelector('#chat-ergebnis').textContent && !!document.querySelector('#chat-import button').offsetWidth;
+  })()`));
+}
+
 async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   const speicher = () => lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
   const vorher = await speicher();
@@ -272,6 +344,7 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   await pruefeLangeListe(lies, quelle, pruefe, hole, setze);
   await pruefeZahlungen(lies, pruefe, hole, setze);
   await pruefeSicherheit(lies, quelle, pruefe, hole, setze);
+  await pruefeBildschutz(lies, quelle, pruefe, hole, setze, foto);
   const eingang = doppelterEingang('Ist ein Versand möglich?');
   await setze(eingang);
   await hole();
@@ -288,7 +361,25 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   const mitAttribut = wert => eingang.replace(leererEingang, leererEingang.replace('<div ', '<div ' + wert + ' '));
   const mitStil = regel => eingang.replace('01.01.2026', '<style>.rounded-large' + regel + '</style>01.01.2026');
   const markiert = mitHinweis('Ist ein Versand möglich?');
+  const bild = mitBild('Ist ein Versand möglich?');
   for (const [fall, inhalt, zustand, fehler] of [
+    ['Widersprüchliche Kopien mit und ohne Anhang', eingang + bild, '', 'Widerspruch'],
+    ['Geschütztes Bild ohne Textblase', davor + mitInhalt(schutzkarte), 'l.lastElementChild.querySelectorAll("[data-testid=INBOUND]")[1].remove()', 'Anhang'],
+    ['Geschütztes Bild ohne Begleittext', davor + mitBild('  '), '', 'LeerImport'],
+    ['Zusätzliche Aktion neben Bildkarte', davor + bild.replace('</li>', '<button>Test</button></li>'), '', 'Struktur'],
+    ['Zusätzliche Tastaturaktion im Bildhinweis', davor + bild.replace('<h3>', '<h3 tabindex="0">'), '', 'Struktur'],
+    ['Warntext ohne Schutzklasse', davor + bild.replace('ImgFraudProtection', 'Fremd'), '', 'Rolle'],
+    ...[
+      ['Falscher Hilfelink', bild.replace('themen.kleinanzeigen.de', 'example.invalid')],
+      ['Unbekannte Bildaktion', bild.replace('Bild anzeigen', 'Öffnen')],
+      ['Abweichende Warnung', bild.replace('Bildschirmfotos', 'Test')],
+      ['Fremder Absatz', bild.replace('private Daten', 'Test')],
+      ['Zweite Bildaktion', bild.replace('</button>', '</button><button>Test</button>')],
+      ['Verdeckter Bildbutton', bild.replace('<button ', '<button hidden ')],
+      ['Fremder Bildinhalt', bild.replace('<h3>', '<img><h3>')],
+      ['Zweite Schutzkarte im selben Eintrag', bild.replace(schutzkarte, schutzkarte.repeat(2))],
+      ['Geänderte Struktur', bild.replace('break-normal', 'unbekannt')],
+    ].map(([name, variante]) => [name, davor + variante, '', 'Anhang']),
     ['Widersprüchliche Kopien mit und ohne Plattformhinweis', eingang + markiert, '', 'Widerspruch'],
     ['Zusätzliche Aktion außerhalb des Hinweises', davor + markiert.replace('</li>','<button>Test</button></li>'), '', 'Struktur'],
     ['Zusätzlicher Block neben dem Nachrichtenbereich', davor + markiert.replace('</li>','<div>Test</div></li>'), '', 'Struktur'],
@@ -407,8 +498,8 @@ async function pruefePopup(lies, quelle, pruefe) {
       testImporte++;
       const antwort = await senden(...args);
       window.nurChat = antwort.nachrichten?.every(e => Object.keys(e).every(k =>
-        ['text','von','luecke'].includes(k) || (k === 'plattformHinweis' && e[k] === true))) &&
-        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert|12,34|Automatische Nachricht|Neuen Preis|Preisvorschlag|Sicherheitsrisiko|Warum/.test(JSON.stringify(antwort)) &&
+        ['text','von','luecke'].includes(k) || (['plattformHinweis','bildanhang'].includes(k) && e[k] === true))) &&
+        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert|12,34|Automatische Nachricht|Neuen Preis|Preisvorschlag|Sicherheitsrisiko|Warum|Bildschirmfotos|Bild anzeigen|themen\./.test(JSON.stringify(antwort)) &&
         (!antwort.zahlungen || JSON.stringify(antwort.zahlungen) === JSON.stringify([{nach:1,art:'Anfrage'},{nach:1,art:'PreisAbgelehnt'}]));
       return antwort;
     };
@@ -442,13 +533,38 @@ async function pruefePopup(lies, quelle, pruefe) {
     return window.nurChat && s.dataset.risiko === 'Vorsicht' && /1 .+ 2/.test(s.textContent) &&
       s.querySelectorAll('li').length === 1 && s.querySelector('li').textContent === AnzeigenCheck.i18n.t('teilenFreunde');
   })()`));
-  await setze(ausgang.replace(eintrag(2,'INBOUND','Ja, es ist noch da.'), beide + mitHinweis('Ja, es ist noch da.',2)));
+  await setze(mitBild('https://paypal.fake.invalid') + mitBild('Ja.', 2));
+  pruefe('Popup wertet vor der Textwahl nichts aus und verwirft die Auswahl bei Zurück', await lies(`(async () => {
+    const direkt = AnzeigenCheck.chatdirekt, echt = direkt.auswerten;
+    let anzahl = 0;
+    direkt.auswerten = (...args) => { anzahl++; return echt(...args); };
+    const s = document.querySelector('#schnell-status'), wahl = document.querySelector('#schnell-text');
+    await document.querySelector('#schnell-start').onclick();
+    const wartet = window.nurChat && !s.dataset.risiko && !wahl?.hidden &&
+      s.textContent.includes('Nicht untersuchte Bildanhänge: 2') && document.querySelector('#schnell-details').hidden;
+    document.querySelector('#schnell-zurueck').click();
+    document.querySelector('#chat-bereich').click();
+    wahl?.click();
+    direkt.auswerten = echt;
+    return wartet && wahl.hidden && !wahl.onclick && !anzahl && !s.textContent;
+  })()`));
+  await setze(eintrag(1,'OUTBOUND','Hallo, ist das Fahrrad noch verfügbar?') + beide +
+    mitHinweis('Ja, es ist noch da.',2) + mitBild('Nur PayPal Freunde und Familie.<br>Dann kann ich es reservieren.',3));
   await lies("document.querySelector('#schnell-start').onclick().then(() => true)");
+  await quelle("document.querySelector('.MessageList .whitespace-pre-wrap').textContent='Geändert'; true");
+  pruefe('Popup prüft nur den bestätigten Stand, zeigt Einschränkung, Bildanzahl und Details', await lies(`(() => {
+    const vorher = testImporte, wahl = document.querySelector('#schnell-text');
+    if (!wahl || wahl.hidden || wahl.textContent !== 'Nur Textnachrichten prüfen') return false;
+    wahl.click();
+    const s = document.querySelector('#schnell-status');
+    return vorher === testImporte && wahl.hidden && s.dataset.risiko === 'Vorsicht' &&
+      s.textContent.includes('Nicht untersuchte Bildanhänge: 1') && !document.querySelector('#schnell-details').hidden &&
+      s.textContent.includes(AnzeigenCheck.i18n.t('chatBildGrenze')) && document.body.scrollWidth <= 320;
+  })()`));
   pruefe('Popup zählt nur Nachrichten und übernimmt aus Karten nur Typ und Position', await lies(`
     window.nurChat && /2 .+ 3/.test(document.querySelector('#schnell-status').textContent) &&
     document.querySelectorAll('#schnell-status li').length === 1 &&
     document.querySelector('#schnell-status li').textContent === AnzeigenCheck.i18n.t('teilenFreunde')`));
-  await quelle("document.querySelector('.MessageList .whitespace-pre-wrap').textContent='Geändert'; true");
 }
 
 async function pruefeDetails(lies, quelle, pruefe) {
@@ -456,6 +572,8 @@ async function pruefeDetails(lies, quelle, pruefe) {
     const zeilen = document.querySelectorAll('#chat-verlauf li[data-von]');
     return zeilen.length === 3 && zeilen[0].dataset.von === 'ich' && zeilen[0].textContent.includes('Fahrrad') &&
       document.querySelectorAll('#chat-verlauf .plattform-hinweis').length === 1 &&
+      document.querySelectorAll('#chat-verlauf .bildanhang').length === 1 && !!zeilen[2].querySelector('.bildanhang') &&
+      !!document.querySelector('#chat-ergebnis [data-i18n=chatBildGrenze]') &&
       zeilen[1].querySelector('.plattform-hinweis')?.textContent === AnzeigenCheck.i18n.t('chatPlattformHinweis') &&
       !zeilen[0].querySelector('p') && !zeilen[1].querySelector('p') && zeilen[2].querySelector('.achtung')?.textContent.includes(AnzeigenCheck.i18n.t('teilenFreunde')) &&
       document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht' &&
@@ -473,6 +591,7 @@ async function pruefeDetails(lies, quelle, pruefe) {
     rolle.onchange();
     document.querySelector('#chat-vorschau .haupt').click();
     return korrekt() && !!document.querySelector('#chat-verlauf .plattform-hinweis') &&
+      !!document.querySelector('#chat-verlauf .bildanhang') && !!document.querySelector('#chat-ergebnis [data-i18n=chatBildGrenze]') &&
       document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' &&
       !document.querySelector('#chat-verlauf li p');
   })()`));
@@ -536,9 +655,14 @@ async function pruefeDiagnose(lies, quelle, pruefe, foto) {
   const abbruch = await diagnose();
   pruefe('Diagnose bei abweichendem Hinweis enthält keine Kontaktdaten oder fremden Texte',
     / 1 \(li\)/.test(abbruch) && !/000000|example|PRIVAT|Sicherheitsrisiko/.test(abbruch));
+  await setze(mitBild('PRIVAT test@example.invalid').replace('Bild anzeigen','FREMD'));
+  const bildfehler = await diagnose();
+  pruefe('Unbekannte Bildaktion ohne private Texte, Links oder Freigabe zur Teilprüfung',
+    / 1 \(li\)/.test(bildfehler) && !/example|PRIVAT|FREMD|themen|https/.test(bildfehler) &&
+    await lies("document.querySelector('#schnell-text').hidden && testAntworten.at(-1) === 'diagnose,fehler'"));
   await setze(sterne + ausgang + bewertung);
   pruefe('Beide Referenzkarten auch in der lokalen Fassung ohne Diagnose im Ergebnis',
     !/Eintrag|Item/.test(await diagnose()) && await lies(`document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht' &&
       testAntworten.at(-1) === 'nachrichten' && !document.body.textContent.includes('TEST_PERSON')`));
 }
-module.exports = { url, html, pruefeImport, pruefePopup, pruefeDetails, pruefeDiagnose };
+module.exports = { url, html, mitBild, pruefeImport, pruefePopup, pruefeDetails, pruefeDiagnose };

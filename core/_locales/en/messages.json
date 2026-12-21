@@ -272,6 +272,21 @@
   "chatLeerImport": {
     "message": "No readable messages found. You can paste text or choose screenshots."
   },
+  "chatBildanzahl": {
+    "message": "Image attachments not checked:"
+  },
+  "chatBildOffen": {
+    "message": "Image attachment not checked"
+  },
+  "chatBildWahl": {
+    "message": "TagCheck does not open images. Check just the text or select a screenshot separately. Review which messages and senders it belongs to."
+  },
+  "chatNurText": {
+    "message": "Check text messages only"
+  },
+  "chatBildGrenze": {
+    "message": "Limited assessment – text messages only. Image attachments were excluded."
+  },
   "chatPlattformHinweis": {
     "message": "Kleinanzeigen flagged this message as a possible security risk. This alone does not prove fraud."
   },

@@ -272,6 +272,21 @@
   "chatLeerImport": {
     "message": "Keine lesbaren Nachrichten gefunden. Du kannst Text einfügen oder Screenshots auswählen."
   },
+  "chatBildanzahl": {
+    "message": "Nicht untersuchte Bildanhänge:"
+  },
+  "chatBildOffen": {
+    "message": "Bildanhang nicht untersucht"
+  },
+  "chatBildWahl": {
+    "message": "TagCheck öffnet keine Bilder. Du kannst nur den Text prüfen oder einen Screenshot separat auswählen. Prüfe dabei die Zuordnung selbst."
+  },
+  "chatNurText": {
+    "message": "Nur Textnachrichten prüfen"
+  },
+  "chatBildGrenze": {
+    "message": "Eingeschränkte Prüfung – nur Textnachrichten, keine Bildanhänge."
+  },
   "chatPlattformHinweis": {
     "message": "Kleinanzeigen weist bei dieser Nachricht auf ein mögliches Sicherheitsrisiko hin. Das allein belegt keinen Betrug."
   },

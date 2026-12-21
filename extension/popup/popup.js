@@ -83,12 +83,15 @@
   });
 
   const start = element('schnell-start');
+  const nurText = element('schnell-text');
   const details = element('schnell-details');
   const status = element('schnell-status');
   let lauf = 0, befund;
   function leere() {
     lauf++;
     befund = null;
+    nurText.hidden = true;
+    nurText.onclick = null;
     status.replaceChildren();
     delete status.dataset.risiko;
     details.hidden = true;
@@ -121,11 +124,14 @@
       signale.append(punkt);
     }
     const umfang = document.createElement('p');
-    umfang.textContent = t('chatAusschnitt');
+    const bilder = AC.chatdirekt.bildanzahl(liste);
+    umfang.textContent = bilder ? t('chatBildGrenze') : t('chatAusschnitt');
+    if (bilder) anzahl.append(document.createElement('br'), bilder);
     const hinweis = document.createElement('p');
     hinweis.textContent = t('chatKurzGrenzen');
     status.dataset.risiko = ergebnis.stufe;
-    status.replaceChildren(titel, anzahl, signale, umfang, hinweis);
+    if (bilder) status.replaceChildren(umfang, titel, anzahl, signale, hinweis);
+    else status.replaceChildren(titel, anzahl, signale, umfang, hinweis);
     details.hidden = false;
     element('schnell-quelle').hidden = true;
     start.className = '';
@@ -150,7 +156,26 @@
       }
     } else if (nachrichten.some(e => e.von === 'offen')) status.textContent = t('chatRolle');
     else if (!nachrichten.some(e => e.von === 'andere')) status.textContent = t('chatNurEigene');
-    else {
+    else if (nachrichten.some(e => e.bildanhang)) {
+      // Bestätigung gilt nur für die gerade gelesene Momentaufnahme.
+      // Bei erneutem Import, Zurück oder Schließen verwirft leere() sie.
+      const zahl = document.createElement('strong');
+      zahl.textContent = AC.chatdirekt.bildanzahl(nachrichten);
+      const wahl = document.createElement('p');
+      wahl.textContent = t('chatBildWahl');
+      status.replaceChildren(zahl, wahl);
+      nurText.hidden = false;
+      element('schnell-quelle').hidden = true;
+      start.className = '';
+      nurText.onclick = () => {
+        if (nr !== lauf || nurText.hidden) return;
+        nurText.hidden = true;
+        nurText.onclick = null;
+        befund = AC.chatdirekt.auswerten(nachrichten, zahlungen);
+        zeigeKurz(befund);
+        status.focus();
+      };
+    } else {
       befund = AC.chatdirekt.auswerten(nachrichten, zahlungen);
       zeigeKurz(befund);
     }

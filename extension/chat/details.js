@@ -54,6 +54,7 @@
         blase.dataset.von = e.von || 'text';
         const von = { ich:'ocrIch', andere:'ocrAndere', offen:'ocrOffen' }[e.von];
         blase.append(element('small', (i + 1) + (von ? ' · ' + t(von) : '')));
+        if (direkt && e.bildanhang) blase.append(element('small', t('chatBildOffen'), 'bildanhang'));
         const inhalt = element('div', e.text);
         inhalt.dir = 'auto';
         blase.append(inhalt);

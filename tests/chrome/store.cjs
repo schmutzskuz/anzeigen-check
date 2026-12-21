@@ -232,6 +232,13 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     const seite = await verbinde(ziel.targetId);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, seite);
     const foto = async name => {
+      if (name === 'bildtext') {
+        pruefe('Kopie benennt die Einschränkung ohne Originalnachrichten', await werte(seite, `(() => {
+          document.querySelector('#chat .teilaktion button')?.click();
+          const text = window.kopien.pop();
+          return !!text && text.includes(AnzeigenCheck.i18n.t('chatBildGrenze')) && !/Abholung|Bildschirmfotos|Vorkasse/.test(text);
+        })()`));
+      }
       if (name === 'ergebnis') {
         pruefe('Chat kopiert nur die bereinigte Zusammenfassung auf Klick', await werte(seite, `
           !window.kopien.length && (() => {
@@ -293,6 +300,18 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       document.querySelector('#schnell-status').textContent.includes('Only loaded text messages') &&
       document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht'`));
     await schuss(menue,'kurz-en');
+    await werte(quellS, "document.querySelector('.MessageList').innerHTML = " + JSON.stringify(direkt.mitBild('Ja.')) + "; true");
+    await werte(menue, "document.querySelector('#schnell-start').onclick().then(() => true)");
+    pruefe('Englische Bildwahl vor Textanalyse, schmaler Dunkelmodus', await werte(menue, `
+      !document.querySelector('#schnell-status').dataset.risiko && document.documentElement.scrollWidth <= 280 &&
+      document.querySelector('#schnell-text').innerText === 'Check text messages only' &&
+      document.querySelector('#schnell-status').textContent.includes('Image attachments not checked: 1')`));
+    await schuss(menue,'bildwahl-en');
+    await werte(menue, "document.querySelector('#schnell-text').click()");
+    pruefe('Englisches Ergebnis auf Text beschränkt', await werte(menue, `
+      document.querySelector('#schnell-status').dataset.risiko === 'Neutral' &&
+      document.querySelector('#schnell-status').textContent.includes('Limited assessment') &&
+      document.documentElement.scrollWidth <= 280`));
     await werte(quellS, "document.querySelector('.MessageList').setAttribute('aria-busy','true')");
     pruefe('Erneute Prüfung verwirft altes Ergebnis auch bei Ladefehler', await werte(menue, `(async () => {
       await document.querySelector('#schnell-start').onclick();
