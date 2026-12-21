@@ -7,7 +7,7 @@ Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
 Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
 Freigabe.** Für die Website gilt eine eigene Freigabe nach dem Store-Start.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-direkt/` |
+| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-uebersicht/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -56,8 +56,11 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
 ## 2. Freigabe und Reihenfolge
 
 0. **Vor jedem Upload.** Mit einer eigenen Testunterhaltung auf Kleinanzeigen den
-   Direktimport aus dem Erweiterungsmenü prüfen. Reihenfolge und Absender vor
-   der Analyse vergleichen. Keine echten Nachrichten an die Prüfer geben.
+   Direktimport aus dem Erweiterungsmenü prüfen. Erst der Startknopf darf
+   Nachrichten lesen. Im Popup Anzahl und Risiko kontrollieren. Nach dem
+   Öffnen der Details das Popup schließen und den geprüften Stand, Reihenfolge,
+   Absender und Markierungen vergleichen. Nach Neuladen müssen die Inhalte
+   verschwunden sein. Keine echten Nachrichten an die Prüfer geben.
    Die Datenschutzergänzung zur lokalen Browser-Chatprüfung inklusive Direktimport
    in STORE.md prüfen, getrennt freigeben und auf beiden Datenschutzseiten
    (tagcheck.info und api.tagcheck.info) verifizieren. Bestehende Erklärungen

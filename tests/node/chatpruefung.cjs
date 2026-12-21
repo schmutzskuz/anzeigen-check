@@ -22,6 +22,11 @@ function pruefe(name, ok) {
 const gruende = new Set();
 function fall(name, text, stufe, ...erwartet) {
   const ergebnis = scan(text);
+  const detail = ctx.AnzeigenCheck.chatpruefung.mitFundstellen(text);
+  pruefe(name + ' – identische Bewertung und belegte Fundstellen',
+    JSON.stringify(detail.ergebnis) === JSON.stringify(ergebnis) &&
+    detail.fundstellen.every(f => ergebnis.gruende.includes(f.id)) &&
+    ergebnis.gruende.every(id => detail.fundstellen.some(f => f.id === id)));
   pruefe(name, ergebnis.stufe === stufe && erwartet.every((id) => ergebnis.gruende.includes(id)));
   for (const id of ergebnis.gruende) gruende.add(id);
 }
@@ -174,6 +179,31 @@ const harmlos = [
   'Der Kurier kommt. Schönen Abend! Die Gebühr zahlen wir später.', '<img src=x onerror=alert(1)>',
 ];
 harmlos.forEach((text, i) => fall('Unauffällig ' + (i + 1), text, 'Neutral'));
+
+function verlauf(...liste) {
+  const regel = ctx.AnzeigenCheck.chatpruefung;
+  const rollen = regel.kontext(liste, e => e.von !== 'ich');
+  const text = liste.map(e => e.von === 'ich' ? '>' : e.text).join('\n');
+  const { ergebnis, fundstellen } = regel.mitFundstellen(text, rollen);
+  pruefe('Detailansicht und Android bewerten denselben Verlauf gleich',
+    JSON.stringify(ergebnis) === JSON.stringify(scan(text, rollen)));
+  return fundstellen;
+}
+const eingang = text => ({ von:'andere', text });
+const selbst = { von:'ich', text:'Bitte nicht per PayPal Freunde zahlen.' };
+const paar = verlauf(eingang('Ein Kurier holt es ab.'), eingang('Die Versicherung musst du auslegen.'), eingang('Danke!'));
+pruefe('Kurier nur als Paar, keine Markierung der Folgeantwort',
+  paar.length === 1 && paar[0].id === 'Kurier' && paar[0].von === 0 && paar[0].bis === 1 && paar[0].stark);
+const einzeln = verlauf(selbst, eingang('Hallo!\nBitte nur PayPal Freunde.'), eingang('Danke!'), selbst);
+pruefe('Mehrzeilige Nachricht einmal, keine eigenen oder benachbarten Treffer',
+  einzeln.length === 1 && einzeln[0].von === 1 && einzeln[0].bis === 1 && einzeln[0].id === 'Freunde');
+pruefe('Keine Verbindung über eigene Antwort hinweg', !verlauf(
+  eingang('Ein Kurier holt es ab.'), selbst, eingang('Die Versicherung musst du auslegen.')).length);
+for (const zusatz of [{ von:'offen' }, { textUnsicher:true }, { doppelt:true }]) {
+  pruefe('Keine Markierung unsicherer OCR-Beiträge', !verlauf({ ...eingang('Nur Vorkasse!'), ...zusatz }).length);
+}
+pruefe('Keine Markierung für Zitat oder Warnung', !verlauf(
+  eingang('„Überweise sofort per PayPal Freunde!“'), selbst, eingang('Keine Vorkasse!')).length);
 
 for (const sprache of ['de', 'en']) {
   const texte = JSON.parse(lese('core/_locales/' + sprache + '/messages.json'));

@@ -136,7 +136,9 @@ module.exports = async function browserchat(lies, pruefe, foto = async () => {})
     document.querySelector('#chat-start').click();
     document.querySelector('#chat-ergebnis').dataset.risiko === 'Hoch' &&
     !document.querySelector('#chat img') && !document.querySelector('#chat-text').value &&
-    !document.querySelector('#chat').textContent.includes('Privatmarker')`));
+    !document.querySelector('#chat').textContent.includes('Privatmarker') &&
+    !!document.querySelector('#chat-verlauf li .kritisch') && !document.querySelector('#chat-verlauf img') &&
+    document.querySelector('#chat-verlauf').textContent.includes('Privatmarker')`));
   await foto('ergebnis');
   await lies("document.querySelector('#chat-neu').click()");
   pruefe('Beschädigtes Bild, keine Analyse', await bild(['']) === 'ocrFehler' &&
@@ -165,6 +167,8 @@ module.exports = async function browserchat(lies, pruefe, foto = async () => {})
   pruefe('Analyse erst auf Klick mit dem Android-Regelwerk', await lies(`
     document.querySelector('#chat-import .haupt').click();
     document.querySelector('#chat-ergebnis [data-i18n=chatFreunde]') !== null &&
+      document.querySelectorAll('#chat-verlauf li').length === 2 &&
+      !!document.querySelector('#chat-verlauf li:nth-child(2) .achtung') &&
       !document.querySelector('.ocr-blase') && !document.querySelector('input[type=file]').value`));
   pruefe('Keine HTTP(S)-Ressourcen oder Webspeicher im Chat', await lies(`
     !performance.getEntriesByType('resource').some(e => /^https?:/.test(e.name)) &&
@@ -174,5 +178,6 @@ module.exports = async function browserchat(lies, pruefe, foto = async () => {})
     document.querySelector('#chat-neu').click();
     document.querySelector('#chat-text').value='Privatmarker';
     window.dispatchEvent(new Event('pagehide'));
-    !document.querySelector('#chat-text').value && !document.querySelector('#chat-ergebnis').textContent`));
+    !document.querySelector('#chat-text').value && !document.querySelector('#chat-ergebnis').textContent &&
+    !document.querySelector('#chat-verlauf').textContent`));
 };

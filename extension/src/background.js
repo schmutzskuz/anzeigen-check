@@ -102,8 +102,43 @@ if (typeof importScripts === 'function') {
     return idee ? dienst.sendeIdee(nachricht.daten) : dienst.bearbeite(nachricht);
   }
 
+  // Einmalige Übergabe im Arbeitsspeicher. Erst die Ziel-ID reservieren, dann
+  // navigieren. Der Hintergrund führt das auch nach Schließen des Popups zu Ende.
+  const uebergaben = new Map();
+  function entnehme(id) {
+    const eintrag = uebergaben.get(id);
+    if (!eintrag) return null;
+    uebergaben.delete(id);
+    clearTimeout(eintrag.timer);
+    return Date.now() < eintrag.frist ? eintrag.befund : null;
+  }
+  api.tabs.onRemoved.addListener(entnehme);
+  const ziel = api.runtime.getURL('chat/chat.html');
+  async function oeffneDetails(befund) {
+    const { id } = await api.tabs.create({ active: false, url: 'about:blank' });
+    if (!Number.isInteger(id)) return false;
+    uebergaben.set(id, { befund, frist: Date.now() + 15000, timer: setTimeout(entnehme, 15000, id) });
+    try {
+      await api.tabs.update(id, { url: ziel + '#details', active: true });
+      return true;
+    } catch {
+      entnehme(id);
+      return false;
+    }
+  }
+
   api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
     if (!absenderErlaubt(absender) || !nachricht || typeof nachricht !== 'object') return false;
+    if (nachricht.typ === 'ac:chat-details') {
+      if (absender.url !== api.runtime.getURL('popup/popup.html')) return false;
+      oeffneDetails(nachricht.befund).then(antworte, () => antworte(false));
+      return true;
+    }
+    if (nachricht.typ === 'ac:chat-abholen') {
+      if (absender.url !== ziel + '#details' && absender.url !== ziel) return false;
+      antworte(entnehme(absender.tab?.id));
+      return false;
+    }
     if (nachricht.typ === 'ac:idee' || nachricht.typ === 'ac:melden') {
       if (nachricht.typ === 'ac:idee' && absender.url !== api.runtime.getURL('popup/popup.html')) return false;
       rueckmeldung(nachricht).then(antworte, () => antworte({ ok: false }));

@@ -112,3 +112,25 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #chat .haupt, #anzeige-teilen button { background: #147649; border-color: #147649; color: #fff; }
 #chat .hinweis { color: var(--leise); font-size: 12px; }
 #chat .fehler { color: var(--rot); }
+
+.chat-aktiv .urteilzeile, .chat-aktiv .untertitel { display: none; }
+.chat-kopf { display: flex; align-items: center; justify-content: space-between; margin-block: 10px; }
+.chat-kopf h2 { font-size: 15px; color: var(--text); margin: 0; text-transform: none; }
+#schnell button {
+  cursor: pointer; color: var(--akzent); background: transparent; font: inherit; font-weight: 600;
+  padding: 10px 6px; border: 1px solid var(--rand); border-radius: 9px;
+}
+#schnell > button { width: 100%; margin-top: 9px; }
+#schnell .haupt { color: white; background: #126840; border-color: transparent; }
+#schnell #schnell-zurueck, #schnell #chat-alternative { border: 0; }
+#schnell button:hover { text-decoration: underline; }
+#schnell button:disabled { opacity: .65; cursor: wait; }
+#schnell-status:focus { outline: 2px solid var(--akzent); outline-offset: 4px; border-radius: 8px; }
+#schnell-status:focus:not(:focus-visible) { outline: none; }
+#schnell-status:not(:empty) { margin-top: 10px; }
+#schnell-status strong { display: block; font-size: 16px; padding: 10px; background: color-mix(in srgb, currentColor 9%, transparent); border-radius: 8px; }
+#schnell-status[data-risiko="Hoch"] strong { color: var(--rot); }
+#schnell-status[data-risiko="Vorsicht"] strong { color: #825700; }
+.dunkel #schnell-status[data-risiko="Vorsicht"] strong { color: var(--gelb); }
+#schnell-status p { color: var(--leise); font-size: 12px; margin-block: 8px; }
+#schnell li { display: list-item; list-style: disc; margin-left: 18px; }

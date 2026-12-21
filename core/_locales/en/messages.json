@@ -264,7 +264,7 @@
     "message": "Check the senders. Your messages provide context only. Older messages not yet loaded and attachments are excluded."
   },
   "chatRolle": {
-    "message": "Choose the sender for each message marked as unclear."
+    "message": "Unclear sender. Check the assignment or use text or screenshots."
   },
   "chatNurEigene": {
     "message": "There are no messages from the other person to check."
@@ -1751,5 +1751,53 @@
   },
   "wertAus": {
     "message": "off"
+  },
+  "chatSchnellQuelle": {
+    "message": "Click to check the loaded messages in the open Kleinanzeigen conversation locally. Your messages only provide context. Attachments and unloaded messages are excluded."
+  },
+  "chatDetails": {
+    "message": "View details and messages"
+  },
+  "chatManuell": {
+    "message": "Paste text or check screenshots"
+  },
+  "chatKurzGrenzen": {
+    "message": "Automated assessment. Always verify payments in the app or with your bank."
+  },
+  "chatErneut": {
+    "message": "Check again"
+  },
+  "chatGeprueft": {
+    "message": "Messages checked:"
+  },
+  "chatGeladen": {
+    "message": "Loaded:"
+  },
+  "chatAbgelaufen": {
+    "message": "Transfer expired or failed. Check the conversation again in the TagCheck menu."
+  },
+  "chatZusammen": {
+    "message": "Together with message"
+  },
+  "chatKritisch": {
+    "message": "Critical warning"
+  },
+  "chatAchtung": {
+    "message": "Caution"
+  },
+  "chatAuszug": {
+    "message": "Excerpt from screenshots"
+  },
+  "chatZeilen": {
+    "message": "Pasted text · lines without sender information"
+  },
+  "chatBearbeiten": {
+    "message": "Review senders"
+  },
+  "chatUnklar": {
+    "message": "Sender or text uncertain"
+  },
+  "chatZeileZusammen": {
+    "message": "Together with line"
   }
 }

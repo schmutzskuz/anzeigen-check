@@ -20,7 +20,8 @@ function pruefe(ist, soll, name) {
 }
 
 function hintergrund(firefox) {
-  let auftrag, erlaubt = [];
+  let auftrag, schliesse, tab = 0, erlaubt = [];
+  const timer = new Map();
   const aufrufe = [];
   const url = firefox ? 'moz-extension://test/' : 'chrome-extension://test/';
   const api = {
@@ -28,7 +29,11 @@ function hintergrund(firefox) {
       id: 'test', getURL: pfad => url + pfad, getManifest: () => ff,
       onInstalled: { addListener() {} }, onMessage: { addListener: fn => { auftrag = fn; } },
     },
-    tabs: { onUpdated: { addListener() {} } },
+    tabs: {
+      onRemoved: { addListener(fn) { schliesse = fn; } }, onUpdated: { addListener() {} },
+      async create() { return { id: ++tab }; },
+      async update(id) { if (id === 5) throw Error('Tab geschlossen'); },
+    },
     storage: { local: {} },
     permissions: { async getAll() {
       if (!firefox || erlaubt === null) throw Error('Keine Auskunft');
@@ -40,15 +45,20 @@ function hintergrund(firefox) {
     async sendeIdee() { aufrufe.push('idee'); return { ok: true }; },
   };
   vm.runInNewContext(skript, {
+    setTimeout(fn, ms, id) { timer.set(id, () => fn(id)); return id; },
+    clearTimeout(id) { timer.delete(id); },
     [firefox ? 'browser' : 'chrome']: api,
     AnzeigenCheck: { dienst: { erzeuge: () => dienst } },
   });
   const popup = url + 'popup/popup.html';
   const seite = 'https://www.kleinanzeigen.de/';
-  const sende = (nachricht, quelle) => new Promise(ok => {
-    if (!auftrag(nachricht, { id: 'test', url: quelle }, ok)) ok(null);
+  const sende = (nachricht, quelle, id) => new Promise(ok => {
+    if (!auftrag(nachricht, { id: 'test', url: quelle, tab: { id } }, ok)) ok(null);
   });
   return {
+    uebergib: (befund, quelle = popup) => sende({ typ: 'ac:chat-details', befund }, quelle),
+    hole: (id, quelle = url + 'chat/chat.html#details') => sende({ typ: 'ac:chat-abholen' }, quelle, id),
+    timer, schliesse,
     freigabe: liste => { erlaubt = liste; },
     idee: (quelle = popup) => sende({ typ: 'ac:idee', daten: {} }, quelle),
     bewertung: comment => sende({ typ: 'ac:melden', meldung: { comment } }, seite),
@@ -85,5 +95,27 @@ function hintergrund(firefox) {
   const c = hintergrund(false);
   pruefe((await c.idee()).ok, true, 'Chromium ohne Mozilla-Abfrage');
   pruefe((await c.bewertung('Text')).ok, true, 'Chromium-Bewertung');
+  for (const h of [c,f]) {
+    const fremd = 'https://www.kleinanzeigen.de/';
+    const stand = h.aufrufe.length;
+    pruefe(await h.uebergib('A', fremd), null, 'Keine Übergabe aus der Website');
+    await h.uebergib('A');
+    await h.uebergib('B');
+    pruefe(await h.hole(1, fremd), null, 'Kein Zugriff aus dem Content Script');
+    pruefe(await h.hole(77), null, 'Keine Übergabe an einen fremden Tab');
+    pruefe(await h.hole(2), 'B', 'Zweiter Tab zuerst');
+    pruefe(await h.hole(1), 'A', 'Erster Tab bleibt unabhängig');
+    pruefe(await h.hole(1), null, 'Kein zweiter Zugriff');
+    await h.uebergib('C');
+    h.schliesse(3);
+    pruefe(await h.hole(3), null, 'Geschlossenen Tab aufgeräumt');
+    await h.uebergib('D');
+    h.timer.get(4)();
+    pruefe(await h.hole(4), null, 'Ablauffrist verwirft Übergabe');
+    pruefe(await h.uebergib('E'), false, 'Fehler beim Öffnen');
+    pruefe(await h.hole(5), null, 'Fehlgeschlagene Übergabe entfernt');
+    pruefe(h.timer.size, 0, 'Keine verwaisten Timer');
+    pruefe(h.aufrufe.length, stand, 'Keine Übergabe an den Anzeigendienst');
+  }
   console.log(`${anzahl} / ${anzahl} bestanden`);
 })().catch(e => { console.error(e); process.exitCode = 1; });

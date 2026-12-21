@@ -264,7 +264,7 @@
     "message": "Prüfe die Absender. Eigene Nachrichten dienen nur als Kontext. Ältere, noch nicht geladene Nachrichten und Anhänge fehlen."
   },
   "chatRolle": {
-    "message": "Wähle für jede unklare Nachricht den Absender aus."
+    "message": "Absender nicht eindeutig. Prüfe die Zuordnung oder verwende Text oder Screenshots."
   },
   "chatNurEigene": {
     "message": "Es gibt keine Nachricht vom Gegenüber zu prüfen."
@@ -1751,5 +1751,53 @@
   },
   "wertAus": {
     "message": "aus"
+  },
+  "chatSchnellQuelle": {
+    "message": "Auf Klick prüft TagCheck die geladenen Nachrichten aus der offenen Kleinanzeigen-Unterhaltung lokal. Eigene Beiträge liefern nur Kontext. Anhänge und nicht geladene Nachrichten fehlen."
+  },
+  "chatDetails": {
+    "message": "Details und Nachrichten ansehen"
+  },
+  "chatManuell": {
+    "message": "Text einfügen oder Screenshots prüfen"
+  },
+  "chatKurzGrenzen": {
+    "message": "Automatische Einschätzung. Prüfe Zahlungen immer direkt in der App oder bei deiner Bank."
+  },
+  "chatErneut": {
+    "message": "Erneut prüfen"
+  },
+  "chatGeprueft": {
+    "message": "Geprüfte Nachrichten:"
+  },
+  "chatGeladen": {
+    "message": "Geladen:"
+  },
+  "chatAbgelaufen": {
+    "message": "Die Übergabe ist abgelaufen oder fehlgeschlagen. Prüfe die Unterhaltung erneut im TagCheck-Menü."
+  },
+  "chatZusammen": {
+    "message": "Zusammen mit Nachricht"
+  },
+  "chatKritisch": {
+    "message": "Kritisches Warnsignal"
+  },
+  "chatAchtung": {
+    "message": "Achtung"
+  },
+  "chatAuszug": {
+    "message": "Ausschnitt aus Screenshots"
+  },
+  "chatZeilen": {
+    "message": "Eingefügter Text · Zeilen ohne Absenderzuordnung"
+  },
+  "chatBearbeiten": {
+    "message": "Absender überprüfen"
+  },
+  "chatUnklar": {
+    "message": "Zuordnung oder Text unsicher"
+  },
+  "chatZeileZusammen": {
+    "message": "Zusammen mit Zeile"
   }
 }

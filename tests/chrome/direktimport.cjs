@@ -55,8 +55,8 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
     ['Mehrere Listen', ausgang, 'l.nextElementSibling.hidden=false', 'Unbekannt'],
     ['Ladevorgang', ausgang, 'l.ariaBusy="true"', 'Laedt'],
     ['Systemkarte', ausgang + '<li data-testid="SYSTEM">Hinweis</li>', '', 'Unbekannt'],
-    ['Unbekannte Richtung', ausgang.replace('OUTBOUND','NEU'), '', 'Unbekannt'],
-    ['Zusätzliche Blase', ausgang, 'l.firstChild.append(l.querySelector("[data-testid=INBOUND]").cloneNode(true))', 'Unbekannt'],
+    ['Unbekannte Richtung', ausgang.replace('OUTBOUND','NEU'), '', 'Rolle'],
+    ['Zusätzliche Blase', ausgang, 'l.firstChild.append(l.querySelector("[data-testid=INBOUND]").cloneNode(true))', 'Rolle'],
     ['Anderer Textcontainer', ausgang.replace('whitespace-pre-wrap','anders'), '', 'Unbekannt'],
     ['Nachricht ohne Text', ausgang + eintrag(4,'INBOUND','  '), '', 'LeerImport'],
     ['Zu viel Text', ausgang, 'l.querySelector(".whitespace-pre-wrap").textContent="x".repeat(48001)', 'Grenze'],
@@ -77,4 +77,45 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   pruefe('Direktimport verändert keinen Erweiterungsspeicher', vorher === await speicher());
 }
-module.exports = { url, html, pruefeImport };
+// Popup als echte Erweiterungsseite. Nur der Browser-Ladestatus ist simuliert.
+async function pruefePopup(lies, quelle, pruefe) {
+  pruefe('Popup wartet auf zweiten Klick, Tastaturfokus auf Start', await lies(`(() => {
+    const tabs = (globalThis.browser ?? chrome).tabs;
+    const get = tabs.get.bind(tabs), senden = tabs.sendMessage.bind(tabs);
+    window.testImporte = 0;
+    tabs.get = async id => ({...await get(id), status:'loading'});
+    tabs.sendMessage = (...args) => { testImporte++; return senden(...args); };
+    document.querySelector('#chat-bereich').click();
+    return !testImporte && !document.querySelector('#schnell-status').textContent &&
+      document.activeElement.id === 'schnell-start' && !document.querySelector('#urteilzeile').offsetWidth;
+  })()`));
+  pruefe('Lesbar trotz loading, zwei eingehende Beiträge, kein Nachrichtentext oder Score', await lies(`(async () => {
+    await document.querySelector('#schnell-start').onclick();
+    const s = document.querySelector('#schnell-status');
+    return testImporte === 1 && s.dataset.risiko === 'Vorsicht' && /2 .+ 3/.test(s.textContent) &&
+      s.querySelector('li')?.textContent === AnzeigenCheck.i18n.t('teilenFreunde') &&
+      !/Fahrrad|reservieren/.test(document.body.textContent) && !document.querySelector('#urteilzeile').offsetWidth &&
+      !document.querySelector('#schnell-details').hidden && document.body.scrollWidth <= 320;
+  })()`));
+  await quelle("document.querySelector('.MessageList .whitespace-pre-wrap').textContent='Geändert'; true");
+  pruefe('Keine Aktualisierung im Hintergrund', await lies('testImporte === 1'));
+}
+
+async function pruefeDetails(lies, quelle, pruefe) {
+  pruefe('Detailtab bewahrt geprüften Stand und markiert nur die relevante Blase', await lies(`(() => {
+    const zeilen = document.querySelectorAll('#chat-verlauf li');
+    return zeilen.length === 3 && zeilen[0].dataset.von === 'ich' && zeilen[0].textContent.includes('Fahrrad') &&
+      !zeilen[0].querySelector('p') && !zeilen[1].querySelector('p') && zeilen[2].querySelector('.achtung')?.textContent.includes(AnzeigenCheck.i18n.t('teilenFreunde')) &&
+      document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht' &&
+      !location.href.includes('Fahrrad') && !sessionStorage.length && !localStorage.length &&
+      !performance.getEntriesByType('resource').some(e => /^https?:/.test(e.name));
+  })()`));
+  pruefe('Übergabe nur einmal, keine Speicherung', await lies(`(async () => {
+    const api = globalThis.browser ?? chrome;
+    const erneut = await api.runtime.sendMessage({typ:'ac:chat-abholen'});
+    return !erneut && !JSON.stringify(await api.storage.local.get(null)).includes('Fahrrad');
+  })()`));
+  pruefe('Verlassen entfernt Detailtexte', await lies("window.dispatchEvent(new Event('pagehide')); !document.querySelector('#chat-verlauf').textContent"));
+  await quelle("document.querySelector('.MessageList').innerHTML = " + JSON.stringify(ausgang) + "; true");
+}
+module.exports = { url, html, pruefeImport, pruefePopup, pruefeDetails };

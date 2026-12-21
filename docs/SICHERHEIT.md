@@ -55,15 +55,23 @@ JavaScript-Eval bleibt gesperrt. Der Chat-Tab beschränkt Verbindungen auf eigen
 Ressourcen. Der kurzlebige Worker lädt nur die mitgelieferte Tesseract-Laufzeit
 und zwei Modelle. Der Build prüft diese vier Dateien anhand ihrer SHA-256-Werte.
 
-**Direktimport ab Browser 2.0.1.** Der Chat-Tab merkt sich nur die ID seines
-Öffners. Erst auf ausdrücklichen Klick fragt er dessen Hauptframe ab. Das
-Content Script prüft Herkunft, Erweiterungs-ID und die genaue URL der eigenen
-Chatseite. Es liest nur eine eindeutig sichtbare `.MessageList` mit bekannten
+**Direktimport ab Browser 2.0.1.** Das Popup merkt sich beim Öffnen die ID
+des aktiven Tabs. Der alternative Eingabetab nutzt seinen Öffner. Nur ein
+ausdrücklicher Klick startet die einzelne Abfrage des ursprünglichen Hauptframes.
+Das Content Script prüft Herkunft, Erweiterungs-ID und die genaue URL von
+Popup oder Eingabeseite. Es liest nur eine eindeutig sichtbare `.MessageList` mit bekannten
 Textblasen und gibt ausschließlich Text und Richtung zurück. Keine Abfrage
-anderer Tabs, kein Nachladen oder Beobachten von Chats. Die Vorschau verwendet
-`textContent`. Die Erweiterung verwirft den Import beim Abbrechen, beim
-Wechsel zum Ergebnis und beim Verlassen der Seite. Keine Chatdaten in
-Erweiterungsspeicher, Protokollen, Serveranfragen oder Ergebniszusammenfassungen.
+anderer Tabs, kein Nachladen oder Beobachten von Chats. Fremde Texte erscheinen nur als Text.
+
+Beim Öffnen der Details reserviert der Hintergrund einen neuen Tab. Nur die
+eigene Chatseite in genau diesem Tab kann den geprüften Stand einmal abrufen.
+Die Zuordnung liegt ausschließlich im Arbeitsspeicher. Abruf, Tab-Schließung,
+Navigationsfehler oder Zeitablauf entfernen den Eintrag. Nach 15 Sekunden
+wird er auch bei verzögertem Timer abgewiesen. Bei Prozessverlust oder
+Neuladen bleibt die Ansicht leer und fordert eine erneute Prüfung im Menü an.
+Beim Zurücksetzen oder Verlassen werden die angezeigten Nachrichten entfernt.
+Keine Chattexte in URLs, Web- oder Erweiterungsspeicher, Protokollen,
+Serveranfragen oder kopierten Zusammenfassungen.
 
 ## 4. Berechtigungen
 

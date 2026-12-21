@@ -196,10 +196,10 @@
       checkOpacity: true, checkVisibilityCSS: true,
     });
     const listen = [...document.querySelectorAll(s.liste)].filter(sichtbar);
-    if (!listen.length) return { fehler: 'KeinChat' };
+    if (!listen.length) return { fehler: document.readyState === 'loading' ? 'Laedt' : 'KeinChat' };
     if (listen.length !== 1) return unbekannt;
     const [liste] = listen;
-    if (document.readyState === 'loading' || liste.closest(s.laedt) || liste.querySelector(s.laedt)) {
+    if ((!liste.childElementCount && document.readyState !== 'complete') || liste.closest(s.laedt) || liste.querySelector(s.laedt)) {
       return { fehler: 'Laedt' };
     }
 
@@ -211,7 +211,8 @@
       if (!eintrag.matches(s.eintrag) || !sichtbar(eintrag)) return unbekannt;
       const blasen = eintrag.querySelectorAll(s.richtung);
       const texte = eintrag.querySelectorAll(s.text);
-      if (blasen.length !== 1 || texte.length !== 1 || texte[0].parentElement !== blasen[0] ||
+      if (blasen.length !== 1) return texte.length ? { fehler: 'Rolle' } : unbekannt;
+      if (texte.length !== 1 || texte[0].parentElement !== blasen[0] ||
           !sichtbar(texte[0]) || [...texte[0].children].some(el => el.tagName !== 'BR')) return unbekannt;
       // Nur den gerenderten Nachrichtentext, nie Avatar, Datum, IDs oder HTML übernehmen.
       const text = texte[0].innerText.trim();
@@ -317,7 +318,7 @@
       if (nachricht?.typ === 'ac:unterhaltung') {
         if (window !== window.top || location.origin !== 'https://www.kleinanzeigen.de' ||
             !kontextGueltig() || absender.id !== api.runtime.id ||
-            absender.url !== mitApi(() => api.runtime.getURL('chat/chat.html'))) return false;
+            !mitApi(() => ['chat/chat.html', 'popup/popup.html'].some(p => absender.url === api.runtime.getURL(p)))) return false;
         try { antworte(unterhaltung()); } catch { antworte({ fehler: 'Unbekannt' }); }
         return false;
       }

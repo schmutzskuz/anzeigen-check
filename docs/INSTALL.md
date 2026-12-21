@@ -251,9 +251,18 @@ ein separates Testprofil, damit die Store-Installation unverändert bleibt.
 1. Lade nach der Installation oder Aktualisierung den Kleinanzeigen-Tab neu.
    Öffne dort eine Testunterhaltung. Lade ältere Nachrichten bei Bedarf selbst.
 2. Öffne in diesem Tab **TagCheck → Chat prüfen → Aktuelle Unterhaltung prüfen**.
-   Erst dieser letzte Klick übernimmt die geladenen Texte in die lokale Vorschau.
-3. Vergleiche Reihenfolge und Absender. Korrigiere bei Bedarf „Ich“ oder
-   „Gegenüber“. Wähle **Chat analysieren** oder **Verwerfen**.
+   Erst der letzte Klick liest die geladenen Nachrichten. Das Menü zeigt
+   die Einschätzung und getrennt die Zahl geprüfter und geladener Beiträge.
+   Mit **Erneut prüfen** liest du den aktuellen Stand im selben Tab einmal neu.
+3. Wähle **Details und Nachrichten ansehen**. Vergleiche die Nachrichten mit
+   dem Stand beim Prüfen. Eigene Beiträge stehen rechts und liefern nur Kontext.
+   Zusammengehörige Warnungen nennen die Nummer des jeweils anderen Beitrags.
+   Mit **Absender überprüfen** kannst du Rollen korrigieren und neu analysieren.
+   Ein Neuladen des Detailtabs stellt keine privaten Nachrichten wieder her.
+4. Über **Text einfügen oder Screenshots prüfen** kannst du auch ohne geöffnete
+   Unterhaltung arbeiten. Eingefügter Text wird zeilenweise ohne Zuordnung zu
+   Personen gezeigt. Kontrolliere bei Bildern den erkannten Ausschnitt und die
+   Rollen. Bei unklarer Zuordnung kann ein Hinweis nur im Gesamtergebnis stehen.
 
 Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
 bricht der Import ab. Auch bei mehr als 500 Nachrichten oder über 48.000

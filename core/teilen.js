@@ -84,12 +84,16 @@
   const CHAT_SIGNALE = new Set(['Phishing', 'Daten', 'Freigabe', 'Kurier', 'Rueckzahlung', 'Zahlungslink',
     'Beleg', 'Freunde', 'Vorkasse', 'Bank', 'Schutz', 'Druck', 'Kontakt', 'Kurzlink']);
 
+  function chatSignale(gruende) {
+    return [...CHAT_SIGNALE].filter(id => gruende.includes(id))
+      .map(id => id === 'Freunde' ? 'teilenFreunde' : 'teilenChat' + id);
+  }
+
   function chat(ergebnis) {
     const { stufe, gruende } = ergebnis ?? {};
     if (!CHAT_STUFEN.has(stufe) || !Array.isArray(gruende)) return '';
     // Bei mehreren Warnungen konkrete Gefahren vor allgemeineren Hinweisen nennen.
-    const ids = [...CHAT_SIGNALE].filter((id) => gruende.includes(id));
-    return zusammenfassung('Chat – ' + t(AC.chatpruefung.ergebnisTitel(ergebnis)), ids.map((id) => id === 'Freunde' ? 'teilenFreunde' : 'teilenChat' + id));
+    return zusammenfassung('Chat – ' + t(AC.chatpruefung.ergebnisTitel(ergebnis)), chatSignale(gruende));
   }
 
   /** Erst beim Klick formatieren. Bei gesperrter Zwischenablage nur den sicheren Klartext anbieten. */
@@ -143,5 +147,5 @@
     return bereich;
   }
 
-  AC.teilen = { anzeige, chat, aktion, grundSchluessel, istKurztext };
+  AC.teilen = { anzeige, chat, chatSignale, aktion, grundSchluessel, istKurztext };
 })();

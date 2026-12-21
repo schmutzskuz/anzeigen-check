@@ -1,4 +1,4 @@
-// Der Chat-Tab fragt ausschließlich seinen ursprünglichen Öffner ab, nie eine Liste von Chats.
+// Popup und Chat-Tab lesen nur den ursprünglich gewählten Tab auf ausdrücklichen Klick.
 (() => {
   'use strict';
   const AC = globalThis.AnzeigenCheck;
@@ -9,13 +9,17 @@
     if (!aktiv() || !Number.isInteger(quelle)) return { fehler: 'KeinChat' };
     const tab = await api.tabs.get(quelle);
     if (!aktiv()) return;
-    if (tab.discarded || tab.status === 'loading') return { fehler: 'Laedt' };
+    if (tab.discarded) return { fehler: 'Laedt' };
     if (!tab.url) return { fehler: 'Zugriff' };
     if (new URL(tab.url).origin !== 'https://www.kleinanzeigen.de') return { fehler: 'KeinChat' };
-    return api.tabs.sendMessage(quelle, { typ: 'ac:unterhaltung' }, { frameId: 0 });
+    try {
+      return await api.tabs.sendMessage(quelle, { typ: 'ac:unterhaltung' }, { frameId: 0 });
+    } catch {
+      return { fehler: tab.status === 'loading' ? 'Laedt' : 'Zugriff' };
+    }
   }
 
-  function erzeuge(chat) {
+  function erzeuge(chat, zeigeDirekt) {
     const quelle = api.tabs.getCurrent().then(tab => tab?.openerTabId).catch(() => undefined);
     const wurzel = document.getElementById('chat');
     const eingabe = chat.feld.parentElement;
@@ -93,11 +97,8 @@
       };
       starten.onclick = () => {
         if (starten.disabled) return;
-        // Dieselben Sprechergrenzen und derselbe Antwortbezug wie nach Bildkorrekturen.
-        const rollen = AC.chatbilder.kontext(liste, true);
-        const text = liste.map(e => AC.chatbilder.analysierbar(e,true) ? e.text : '>').join('\n');
         leere();
-        chat.analysiere(text, rollen);
+        zeigeDirekt(auswerten(liste));
       };
       vorschau.append(titel, element('p','chatKontrolle','hinweis'), verlauf, meldung, starten, abbrechen);
       aktualisiere();
@@ -113,39 +114,58 @@
       const nr = ++lauf;
       eingabe.inert = bilder.inert = true;
       status.textContent = t('chatImportAktiv');
-      let antwort;
-      let zeit;
-      try {
-        antwort = await Promise.race([
-          lesen(await quelle, () => nr === lauf),
-          new Promise(ok => { zeit = setTimeout(() => ok({ fehler: 'Zugriff' }), 5000); }),
-        ]);
-      } catch {
-        antwort = { fehler: 'Zugriff' };
-      } finally {
-        clearTimeout(zeit);
-      }
+      const { nachrichten, fehler } = await hole(quelle, () => nr === lauf);
       if (nr !== lauf) return;
       leere();
-      const fehler = antwort?.fehler;
-      if (['KeinChat','Zugriff','Laedt','LeerImport','Grenze','Unbekannt'].includes(fehler)) {
+      if (fehler) {
         status.textContent = t('chat' + fehler);
         return;
       }
-      const liste = antwort?.nachrichten;
-      if (Array.isArray(liste) && !liste.length) {
-        status.textContent = t('chatLeerImport');
-        return;
-      }
-      if (!Array.isArray(liste) || liste.length > 500 ||
-          liste.some(e => typeof e?.text !== 'string' || !e.text.trim() || !['ich','andere','offen'].includes(e.von)) ||
-          liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
-        status.textContent = t('chatUnbekannt');
-        return;
-      }
       chat.zuruecksetzen();
-      zeige(liste.map(({ text, von }) => ({ text: text.trim(), von })));
+      zeige(nachrichten);
     };
+    return zeige;
   }
-  AC.chatdirekt = { erzeuge };
+
+  async function hole(quelle, aktiv) {
+    let antwort;
+    let zeit;
+    try {
+      antwort = await Promise.race([
+        lesen(await quelle, aktiv),
+        new Promise(ok => { zeit = setTimeout(() => ok({ fehler: 'Zugriff' }), 5000); }),
+      ]);
+    } catch {
+      antwort = { fehler: 'Zugriff' };
+    } finally {
+      clearTimeout(zeit);
+    }
+    const fehler = antwort?.fehler;
+    if (['KeinChat','Zugriff','Laedt','LeerImport','Grenze','Unbekannt','Rolle'].includes(fehler)) {
+      return { fehler };
+    }
+    const liste = antwort?.nachrichten;
+    if (Array.isArray(liste) && !liste.length) {
+      return { fehler: 'LeerImport' };
+    }
+    if (!Array.isArray(liste) || liste.length > 500 ||
+        liste.some(e => typeof e?.text !== 'string' || !e.text.trim() || !['ich','andere','offen'].includes(e.von)) ||
+        liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
+      return { fehler: 'Unbekannt' };
+    }
+    return { nachrichten: liste.map(({ text, von }) => ({ text: text.trim(), von })) };
+  }
+
+  function auswerten(liste) {
+    const rollen = AC.chatpruefung.kontext(liste, e => e.von === 'andere');
+    const text = liste.map(e => e.von === 'ich' ? '>' : e.text).join('\n');
+    return { ...AC.chatpruefung.mitFundstellen(text, rollen), liste };
+  }
+
+  function anzahl(liste) {
+    return t('chatGeprueft') + ' ' + liste.filter(e => e.von === 'andere').length +
+      ' · ' + t('chatGeladen') + ' ' + liste.length;
+  }
+
+  AC.chatdirekt = { erzeuge, hole, auswerten, anzahl };
 })();

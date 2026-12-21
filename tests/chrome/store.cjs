@@ -42,7 +42,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const zip = fs.readFileSync(paket).toString('latin1');
       pruefe(browser + ': Store-ZIP mit lokaler Chatprüfung ohne Testdiagnose', zip.includes('popup/popup.html') &&
         ['core/linkpruefung.js', 'core/chatansicht.js', 'core/chatpruefung.js', 'core/chatbilder.js',
-          'chat/chat.html', 'chat/direkt.js', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
+          'chat/chat.html', 'chat/direkt.js', 'chat/details.js', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
           'chat/ocr/deu.traineddata'].every(pfad => zip.includes(pfad)) && !zip.includes('teststand.js'));
     }
     // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
@@ -120,7 +120,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Popup: Datenschutz-Link', await werte(p, "document.getElementById('datenschutz').href === 'https://tagcheck.info/datenschutz.html'"));
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
     pruefe('Popup: Beta am Chat, keine OCR im Popup und kein Überlauf', await werte(p,
-      "document.querySelector('#chat-bereich:enabled .chat-beta').innerText.includes('Beta') && !AnzeigenCheck.chatpruefung && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
+      "document.querySelector('#chat-bereich:enabled .chat-beta').innerText.includes('Beta') && !!AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatbilder && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
     const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
     fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
 
@@ -156,7 +156,9 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
         if (window.gesperrt) throw new Error('Testfehler');
         window.kopien.push(text);
       } } });
-      (globalThis.browser ?? chrome).tabs.sendMessage = async () => ({ anzeigenId: '123456789', titel: 'Testmarker',
+      const apiTabs = (globalThis.browser ?? chrome).tabs;
+      const sende = apiTabs.sendMessage.bind(apiTabs);
+      apiTabs.sendMessage = async (...args) => args[1].typ !== 'ac:status' ? sende(...args) : ({ anzeigenId: '123456789', titel: 'Testmarker',
         ergebnis: { vertrauen: 65, ampel: 'gelb', ampelText: 'Vorsicht',
           gruende: [{ id: 'foto-fremder-verkaeufer', punkte: 35, text: '<img src=x> Testmarker' }] } });
     ` }, p);
@@ -196,9 +198,34 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       return antwort == null;
     })()`));
     await cdp('Target.activateTarget', { targetId: q.targetId });
-    await werte(p, "document.querySelector('#chat-bereich').click()");
-    await warte(700);
+    await cdp('Page.reload', {}, p);
+    await warte(800);
+    await cdp('Target.activateTarget', { targetId: pop.targetId });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 560, deviceScaleFactor: 1, mobile: false }, p);
+    await werte(p, "document.querySelector('#chat-bereich').click(); document.querySelector('#chat-alternative').click()");
+    await warte(500);
+    await cdp('Target.activateTarget', { targetId: pop.targetId });
+    await werte(p, "document.querySelector('#schnell-zurueck').click()");
+    await direkt.pruefePopup(a => werte(p,a), a => werte(quellS,a), pruefe);
+    const schuss = async (session,name) => {
+      const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true },session);
+      fs.writeFileSync(path.join(process.env.TAGCHECK_SCHOTS || S, 'chat-' + name + '.png'), Buffer.from(data, 'base64'));
+    };
+    await schuss(p,'kurz');
+    await werte(p, "document.querySelector('#schnell-details').click()");
+    await cdp('Target.closeTarget', { targetId: pop.targetId });
+    await warte(750);
+    const detail = (await cdp('Target.getTargets')).targetInfos.find(t => t.url.endsWith('/chat/chat.html#details'));
+    const d = await verbinde(detail.targetId);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 1024, deviceScaleFactor: 1, mobile: false }, d);
+    await schuss(d,'details');
+    await direkt.pruefeDetails(a => werte(d,a), a => werte(quellS,a), pruefe);
+    await cdp('Page.reload', {}, d);
+    await warte(500);
+    pruefe('Neu laden ohne erneuten Import oder Verlaufsdaten', await werte(d,
+      "!document.querySelector('#chat-verlauf').textContent && document.querySelector('#chat-ergebnis').textContent === AnzeigenCheck.i18n.t('chatAbgelaufen')"));
     const ziel = (await cdp('Target.getTargets')).targetInfos.find(t => t.url === 'chrome-extension://' + id + '/chat/chat.html');
+    await cdp('Target.activateTarget', { targetId: ziel.targetId });
     const seite = await verbinde(ziel.targetId);
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, seite);
     const foto = async name => {
@@ -232,6 +259,33 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
         v.querySelector('h2').textContent === 'Loaded messages (3)' && document.documentElement.scrollWidth <= 320;
     })()`));
     await foto('import-dunkel');
+    const eng = await cdp('Target.createTarget', { url: 'about:blank' });
+    const menue = await verbinde(eng.targetId);
+    await cdp('Target.activateTarget', { targetId: q.targetId });
+    await cdp('Page.navigate', { url: 'chrome-extension://' + id + '/popup/popup.html' }, menue);
+    await warte(700);
+    await cdp('Target.activateTarget', { targetId: eng.targetId });
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 280, height: 560, deviceScaleFactor: 1, mobile: false }, menue);
+    await werte(menue, "document.querySelector('#chat-bereich').focus()");
+    const enter = async () => {
+      for (const type of ['keyDown','keyUp']) {
+        await cdp('Input.dispatchKeyEvent', { type, key:'Enter', code:'Enter', windowsVirtualKeyCode:13, text: type === 'keyDown' ? '\r' : '' }, menue);
+      }
+    };
+    await enter();
+    await enter();
+    await warte(350);
+    pruefe('Englisches Popup, Tastatur, Dunkelmodus und schmale Ansicht', await werte(menue, `
+      document.documentElement.matches('.dunkel[lang=en]') && document.documentElement.scrollWidth <= 280 &&
+      document.activeElement.id === 'schnell-status' && document.querySelector('#schnell-start').textContent === 'Check again' &&
+      document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht'`));
+    await schuss(menue,'kurz-en');
+    await werte(quellS, "document.querySelector('.MessageList').setAttribute('aria-busy','true')");
+    pruefe('Erneute Prüfung verwirft altes Ergebnis auch bei Ladefehler', await werte(menue, `(async () => {
+      await document.querySelector('#schnell-start').onclick();
+      return document.querySelector('#schnell-details').hidden &&
+        document.querySelector('#schnell-status').textContent === AnzeigenCheck.i18n.t('chatLaedt');
+    })()`));
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);

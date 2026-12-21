@@ -8,15 +8,14 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.1 – unveröffentlicht
 
-- Browser-Chatprüfung in einem eigenen Erweiterungstab mit dem gemeinsamen
-  Android-Regelwerk und lokaler Texterkennung im Worker. Keine neuen API-Rechte.
+- Lokale Schnellprüfung im Popup, einmalige Übergabe an den Detailtab und Fundstellen aus den gemeinsamen Chatregeln. Lesbare Unterhaltungen auch während des Seitenaufbaus prüfen. Keine neuen API-Rechte.
 
 ### Für Nutzer
-- Öffne „Chat prüfen“ (Beta) im Erweiterungsmenü. Importiere die bereits geladenen Nachrichten der offenen Kleinanzeigen-Unterhaltung per Klick, füge Text ein oder wähle Screenshots aus. Prüfe den erkannten Text und die Absender vor der Analyse.
+- Öffne „Chat prüfen“ (Beta) und prüfe die geladene Unterhaltung direkt im Menü. In den Details siehst du die Nachrichten mit Erklärungen zu auffälligen Stellen. Du kannst auch Text einfügen oder Screenshots auswählen und korrigieren.
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
-- Open “Check chat” (beta) in the extension menu. Click to import the messages already loaded in the open Kleinanzeigen conversation, paste text or select screenshots. Review the recognised text and senders before analysis.
+- Open “Check chat” (beta) and check the loaded conversation right in the menu. View the messages and explanations for flagged passages in the details. You can also paste text or select and review screenshots.
 - Text and images stay on your device. You can copy a summary without private messages.
 
 ## Webseite – 21.12.2026

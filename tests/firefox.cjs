@@ -155,12 +155,28 @@ async function start() {
       w.darstellung === 'dunkel' && w.autoSuche === false && w.teilen === false;
   })()`));
   await befehl('browsingContext.navigate', { context: quellKontext, url: direkt.url, wait: 'complete' });
-  // Externe Seiten dürfen keine privaten moz-extension-Ressourcen aufrufen.
+  const popup = context;
   await lies(`(async () => {
-    const [tab] = await browser.tabs.query({ url: 'https://www.kleinanzeigen.de/*' });
-    await browser.tabs.create({ url: browser.runtime.getURL('chat/chat.html'), openerTabId: tab.id });
-    return true;
+    const [tab] = await browser.tabs.query({ url: '${direkt.url}' });
+    await browser.tabs.update(tab.id, { active: true });
+    location.href = browser.runtime.getURL('popup/popup.html');
   })()`);
+  await bis(() => lies("!!document.querySelector('#chat-bereich')?.textContent.trim()"));
+  await lies("browser.tabs.getCurrent().then(tab => browser.tabs.update(tab.id,{active:true})).then(()=>true)");
+  await lies("document.querySelector('#chat-bereich').click(); document.querySelector('#chat-alternative').click()");
+  await warte(450);
+  await lies("browser.tabs.getCurrent().then(tab => browser.tabs.update(tab.id,{active:true})).then(()=>true)");
+  await lies("document.querySelector('#schnell-zurueck').click()");
+  await direkt.pruefePopup(lies, a => lies(a, quellKontext), pruefe);
+  await lies("document.querySelector('#schnell-details').click()");
+  await bis(async () => {
+    const d = (await befehl('browsingContext.getTree')).contexts.find(c => c.url.endsWith('/chat/chat.html#details'));
+    if (d) context = d.context;
+    return !!d;
+  });
+  await befehl('browsingContext.close', { context: popup });
+  await bis(() => lies("!!document.querySelector('#chat-verlauf li')"));
+  await direkt.pruefeDetails(lies, a => lies(a, quellKontext), pruefe);
   await bis(async () => {
     const chat = (await befehl('browsingContext.getTree')).contexts.find(c =>
       c.url.startsWith('moz-extension://') && c.url.endsWith('/chat/chat.html'));

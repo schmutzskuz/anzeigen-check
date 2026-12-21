@@ -25,6 +25,18 @@
     </div>
   </header>
   <main>
+    <section id="schnell" hidden>
+      <div class="chat-kopf">
+        <h2><span data-i18n="chatTitel"></span> <span class="chat-beta" data-i18n="chatBeta"></span></h2>
+        <button id="schnell-zurueck" data-i18n="appZurueck"></button>
+      </div>
+      <p id="schnell-quelle" data-i18n="chatSchnellQuelle"></p>
+      <div id="schnell-status" role="status" tabindex="-1"></div>
+      <button id="schnell-details" hidden class="haupt" data-i18n="chatDetails"></button>
+      <button id="schnell-start" class="haupt" data-i18n="chatDirekt"></button>
+      <button id="chat-alternative" data-i18n="chatManuell"></button>
+    </section>
+    <div id="normal">
     <p id="meldung" data-i18n="popupLaden"></p>
 
     <section id="ergebnis" hidden>
@@ -43,6 +55,7 @@
       <a id="datenschutz" href="https://tagcheck.info/datenschutz.html" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
       <a id="unterstuetzen" href="https://ko-fi.com/tagcheck" target="_blank" rel="noopener noreferrer" data-i18n="popupUnterstuetzen"></a>
     </footer>
+    </div>
   </main>
 
   <script src="../core/i18n.js"></script>
@@ -51,6 +64,8 @@
   <script src="../core/teilen.js"></script>
   <script src="../core/ideen.js"></script>
   <script src="../src/ausgabe.js"></script>
+  <script src="../core/chatpruefung.js"></script>
+  <script src="../chat/direkt.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

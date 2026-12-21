@@ -124,17 +124,17 @@
   }
 
   // Nur benachbarte Aussagen kombinieren. Mehrfache Nennung erhöht das Risiko nicht.
-  function kombiniere(signale, gruende) {
+  function kombiniere(signale, melde) {
     const hat = (...ids) => ids.some((id) => signale.has(id));
     for (const id of ['Phishing', 'Kurzlink', 'Daten', 'Vorkasse', 'Freunde', 'Druck']) {
-      if (hat(id)) gruende.add(id);
+      if (hat(id)) melde(id);
     }
-    if (hat('Kontakt') && hat('Zahlung', 'Freunde', 'Daten', 'Gebuehr', 'Phishing')) gruende.add('Kontakt');
-    if ((hat('Dienst', 'Blockiert', 'Abholer') && hat('Gebuehr')) || (hat('Abholer') && hat('Betrag'))) gruende.add('Kurier');
-    if (hat('Auszahlung') && hat('Gebuehr')) gruende.add('Freigabe');
-    if (hat('Mehr') && hat('Zurueck')) gruende.add('Rueckzahlung');
-    if (hat('Versand') && (hat('Beleg') || (hat('Bezahlt') && hat('Eilig', 'Anforderung')))) gruende.add('Beleg');
-    if (hat('Fremd') && (hat('Auszahlung') || (hat('Bestaetigen') && hat('Zahlung', 'Bezahlt', 'Daten')))) gruende.add('Zahlungslink');
+    if (hat('Kontakt') && hat('Zahlung', 'Freunde', 'Daten', 'Gebuehr', 'Phishing')) melde('Kontakt');
+    if ((hat('Dienst', 'Blockiert', 'Abholer') && hat('Gebuehr')) || (hat('Abholer') && hat('Betrag'))) melde('Kurier');
+    if (hat('Auszahlung') && hat('Gebuehr')) melde('Freigabe');
+    if (hat('Mehr') && hat('Zurueck')) melde('Rueckzahlung');
+    if (hat('Versand') && (hat('Beleg') || (hat('Bezahlt') && hat('Eilig', 'Anforderung')))) melde('Beleg');
+    if (hat('Fremd') && (hat('Auszahlung') || (hat('Bestaetigen') && hat('Zahlung', 'Bezahlt', 'Daten')))) melde('Zahlungslink');
   }
 
   function bereinigt(eingabe) {
@@ -211,11 +211,25 @@
       ? 'chatKlaeren' : 'chat' + stufe;
   }
 
-  function pruefe(eingabe, kontext) {
+  // Keine Texte oder Rollen in Ergebnis und Teilen übernehmen. Jede Zeile
+  // behält die Grenzen ihrer Nachricht, auch nach einer manuellen Korrektur.
+  function kontext(sichtbar, pruefbar) {
+    return sichtbar.flatMap((e,i) => {
+      const auslassen = !pruefbar(e);
+      const vor = sichtbar[i-1];
+      const antwort = vor?.von === 'ich' && e.von === 'andere' && !vor.textUnsicher &&
+        !e.textUnsicher && AC.chatpruefung.schutzAngebot(vor.text);
+      return (auslassen ? ['>'] : e.text.trim().split(/[\r\n]+/)).map((_,j) => ({
+        nr:i, von:e.von, auslassen, unsicher:!!(e.textUnsicher || e.doppelt), antwort:!!antwort && j===0
+      }));
+    });
+  }
+
+  function pruefe(eingabe, kontext, fund) {
     const text = bereinigt(eingabe);
     if (!text) return { stufe: 'Leer', gruende: [] };
     const gruende = new Set();
-    let vorher = new Set(), letzteRolle, offen = false, unsicher = false;
+    let vorher = new Set(), vorZeile, letzteRolle, offen = false, unsicher = false;
     // Vollständige Zitatzeilen und wiedergegebene Rede auslassen. Anführungszeichen
     // um einzelne Begriffe wie „Freunde“ machen eine Forderung nicht harmlos.
     for (const [i,zeile] of text.split(/[\r\n]+/).entries()) {
@@ -246,21 +260,38 @@
         zahlungsabsprache(satz, zeile[position] === '?', vorher, jetzt);
         if (!rolle && schutzAngebot(teil)) jetzt.add('Angebot');
         if (jetzt.has('Offen') || jetzt.has('KeinSchutz')) offen = true;
+        const melde = (id, zusammen = false) => {
+          gruende.add(id);
+          fund?.(id, i, zusammen ? vorZeile : i);
+        };
         if (jetzt.has('Bank') || (jetzt.has('Bankwunsch') && vorher.has('Versandkauf')) ||
-            (vorher.has('Bankwunsch') && jetzt.has('Versandkauf'))) gruende.add('Bank');
+            (vorher.has('Bankwunsch') && jetzt.has('Versandkauf'))) melde('Bank', !jetzt.has('Bank'));
         if (jetzt.has('Schutz') || (jetzt.has('KeinSchutz') && (vorher.has('Bankwunsch') || vorher.has('Versandkauf'))) ||
-            (vorher.has('KeinSchutz') && (jetzt.has('Bankwunsch') || jetzt.has('Versandkauf')))) gruende.add('Schutz');
+            (vorher.has('KeinSchutz') && (jetzt.has('Bankwunsch') || jetzt.has('Versandkauf')))) melde('Schutz', !jetzt.has('Schutz'));
         if (hinweis(satz)) {
           // „Ich kann nicht kommen“ ändert nichts am Ziel einer nachgemachten
           // Adresse. Konkrete Warnungen vor genau diesem Link bleiben neutral.
           if (jetzt.has('Phishing') && !/\b(?:warn\w*|betrug\w*|vorsicht|achtung|phishing|scam|klick\w*|oeffne\w*|click|open|beware|zitat|schrieb)\b/.test(satz)) {
-            gruende.add('Phishing');
+            melde('Phishing');
           }
+          vorZeile = i;
           vorher = jetzt.has('KeinSchutz') ? new Set(['KeinSchutz']) : new Set();
           continue;
         }
         erfasse(satz, jetzt);
-        kombiniere(new Set([...vorher, ...jetzt]), gruende);
+        // Die gemeinsame Regel entscheidet. Für die Zuordnung zusätzlich prüfen,
+        // ob bereits eine einzelne Aussage genügt. Alte Treffer nie weiterreichen.
+        const einzeln = new Set(), davor = new Set();
+        if (fund) {
+          kombiniere(jetzt, id => einzeln.add(id));
+          kombiniere(vorher, id => davor.add(id));
+        }
+        kombiniere(new Set([...vorher, ...jetzt]), id => {
+          if (!fund || einzeln.has(id)) melde(id);
+          else if (!davor.has(id)) melde(id, true);
+          else gruende.add(id);
+        });
+        vorZeile = i;
         vorher = jetzt;
       }
     }
@@ -280,5 +311,24 @@
     return ergebnis;
   }
 
-  AC.chatpruefung = { pruefe, linkHinweise, schutzAngebot, ergebnisTitel };
+  // Ausschließlich Indizes und Regelschlüssel. Unklare Rollen, eigene Beiträge
+  // und unsichere Texterkennung erhalten keine personenbezogene Markierung.
+  function mitFundstellen(text, rollen) {
+    const fundstellen = [];
+    const zeilen = bereinigt(text).split(/[\r\n]+/);
+    const passend = zeilen.length === (rollen?.length ?? String(text).trim().split(/[\r\n]+/).length);
+    const eindeutig = i => passend && Number.isInteger(i) && (!rollen ||
+      (rollen[i]?.von === 'andere' && !rollen[i].unsicher && !rollen[i].auslassen &&
+       Number.isInteger(rollen[i].nr)));
+    const ergebnis = pruefe(text, rollen, (id, ende, anfang) => {
+      if (!eindeutig(anfang) || !eindeutig(ende)) return;
+      const von = rollen ? rollen[anfang].nr : anfang;
+      const bis = rollen ? rollen[ende].nr : ende;
+      fundstellen.push({ id, von, bis, stark: STARK.has(id) });
+    });
+    // Die Schlussbereinigung kann einzelne Zahlungsgründe zusammenfassen.
+    return { ergebnis, fundstellen: fundstellen.filter(f => ergebnis.gruende.includes(f.id)) };
+  }
+
+  AC.chatpruefung = { pruefe, mitFundstellen, kontext, linkHinweise, schutzAngebot, ergebnisTitel };
 })();

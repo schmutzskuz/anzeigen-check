@@ -406,18 +406,8 @@
     return !e.meta && !e.ausgeblendet && (e.von !== 'ich' || (!e.manuell && (!bestaetigt || text || doppelt)));
   }
 
-  // Keine Texte oder Rollen in Ergebnis und Teilen übernehmen. Jede Zeile
-  // behält die Grenzen ihrer Nachricht, auch nach einer manuellen Korrektur.
   function kontext(sichtbar, bestaetigt) {
-    return sichtbar.flatMap((e,i) => {
-      const auslassen = !analysierbar(e,bestaetigt);
-      const vor = sichtbar[i-1];
-      const antwort = vor?.von === 'ich' && e.von === 'andere' && !vor.textUnsicher &&
-        !e.textUnsicher && AC.chatpruefung.schutzAngebot(vor.text);
-      return (auslassen ? ['>'] : e.text.trim().split(/[\r\n]+/)).map((_,j) => ({
-        von:e.von, auslassen, unsicher:!!(e.textUnsicher || e.doppelt), antwort:!!antwort && j===0
-      }));
-    });
+    return AC.chatpruefung.kontext(sichtbar, e => analysierbar(e,bestaetigt));
   }
 
   function alsMetadaten(e) {
@@ -593,7 +583,7 @@
       const zahlen = statusAnzeige && zaehle(sichtbar);
       leere();
       box.hidden = true;
-      const ergebnis = chat.analysiere(text,rollen);
+      const ergebnis = chat.analysiere(text,rollen,sichtbar);
       statusAnzeige?.ergebnis(zahlen, rollen.some(r => r.antwort), !!ergebnis?.hinweise?.includes('ZahlungOffen'));
     }
 

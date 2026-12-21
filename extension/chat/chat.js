@@ -88,8 +88,22 @@
       dialog.scrollTop = Math.max(0, oben * bild.width - dialog.clientHeight / 3);
     },
   };
-  const chat = AC.chatansicht.erzeuge(document.getElementById('chat'));
+  const details = AC.chatdetails.erzeuge(document.getElementById('chat-verlauf'), liste => {
+    chat.zuruecksetzen();
+    bearbeiten(liste);
+  });
+  const chat = AC.chatansicht.erzeuge(document.getElementById('chat'), null, details);
   AC.chatbilder.erzeuge(chat, bruecke, () => true).start();
-  AC.chatdirekt.erzeuge(chat);
+  const zeigeDirekt = befund => chat.zeige(befund.ergebnis, () => details.zeige(befund));
+  const bearbeiten = AC.chatdirekt.erzeuge(chat, zeigeDirekt);
   document.querySelector('main').hidden = false;
+  if (location.hash === '#details') {
+    // Auch beim Neuladen niemals eine andere Unterhaltung nachlesen.
+    document.querySelector('.direkt').hidden = true;
+    document.getElementById('chat-import').hidden = true;
+    chat.feld.parentElement.hidden = true;
+    const befund = await api.runtime.sendMessage({ typ: 'ac:chat-abholen' }).catch(() => null);
+    if (befund) zeigeDirekt(befund);
+    else document.getElementById('chat-ergebnis').textContent = AC.i18n.t('chatAbgelaufen');
+  }
 })();

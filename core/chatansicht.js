@@ -13,7 +13,7 @@
     return el;
   }
 
-  function erzeuge(wurzel, nativTeilen) {
+  function erzeuge(wurzel, nativTeilen, details) {
     const eingabe = element('div');
     const label = element('label', 'chatNachricht');
     const feld = element('textarea');
@@ -42,11 +42,17 @@
       neu.hidden = true;
       ausgabe.replaceChildren();
       teilen.replaceChildren();
+      details?.leere();
       delete ausgabe.dataset.risiko;
     }
 
-    function analysiere(text, kontext) {
-      const ergebnis = AC.chatpruefung.pruefe(text, kontext);
+    function analysiere(text, kontext, liste) {
+      if (!details) return zeige(AC.chatpruefung.pruefe(text, kontext));
+      const befund = AC.chatpruefung.mitFundstellen(text, kontext);
+      return zeige(befund.ergebnis, () => details.zeige(befund, text, liste, kontext));
+    }
+
+    function zeige(ergebnis, ergaenze) {
       const { stufe, gruende, hinweise = [] } = ergebnis;
       zuruecksetzen();
       if (stufe === 'Leer') {
@@ -62,6 +68,7 @@
       for (const id of hinweise) ausgabe.append(element('p', 'chat' + id, 'hinweis'));
       ausgabe.append(element('p', 'chatGrenzen', 'hinweis'));
       teilen.append(AC.teilen.aktion(() => AC.teilen.chat(ergebnis), nativTeilen));
+      ergaenze?.();
       ausgabe.focus();
       return ergebnis;
     }
@@ -73,7 +80,7 @@
     });
     window.addEventListener('pagehide', () => zuruecksetzen());
     zuruecksetzen();
-    return { zuruecksetzen, feld, analysiere };
+    return { zuruecksetzen, feld, analysiere, zeige };
   }
 
   AC.chatansicht = { erzeuge };

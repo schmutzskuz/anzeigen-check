@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const api = globalThis.browser ?? globalThis.chrome;
-  const { i18n } = globalThis.AnzeigenCheck;
+  const AC = globalThis.AnzeigenCheck;
+  const { i18n } = AC;
+  // Einmal beim Öffnen festhalten, auch wenn während der Prüfung der aktive Tab wechselt.
+  const quelle = api.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab?.id).catch(() => undefined);
   const t = (schluessel, werte) => i18n.t(schluessel, werte);
   const element = (id) => document.getElementById(id);
   const MAX_GRUENDE = 4;
@@ -60,8 +63,7 @@
     i18n.uebersetzeSeite();
     globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }), 'feedbackIdeeHinweis');
     try {
-      const [tab] = await api.tabs.query({ active: true, currentWindow: true });
-      const status = await api.tabs.sendMessage(tab.id, { typ: 'ac:status' });
+      const status = await api.tabs.sendMessage(await quelle, { typ: 'ac:status' });
       if (!status?.anzeigenId) meldung('popupKeineAnzeige');
       else if (!status.ergebnis) meldung('popupWirdGelesen');
       // Das Ergebnis ist in der Sprache des Panels formuliert; beide nutzen dieselbe Einstellung
@@ -79,12 +81,86 @@
     window.close();
   });
 
-  element('chat-bereich').addEventListener('click', async () => {
-    // Nur der auslösende Tab kommt als Quelle infrage. Noch keine Nachrichten lesen.
-    const [tab] = await api.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+  const start = element('schnell-start');
+  const details = element('schnell-details');
+  const status = element('schnell-status');
+  let lauf = 0, befund;
+  function leere() {
+    lauf++;
+    befund = null;
+    status.replaceChildren();
+    delete status.dataset.risiko;
+    details.hidden = true;
+    start.disabled = details.disabled = false;
+    start.className = 'haupt';
+    start.textContent = t('chatDirekt');
+    element('schnell-quelle').hidden = false;
+  }
+  window.addEventListener('pagehide', leere);
+  function wechsle(schnell) {
+    leere();
+    document.body.classList.toggle('chat-aktiv', schnell);
+    element('normal').hidden = schnell;
+    element('schnell').hidden = !schnell;
+    (schnell ? start : element('chat-bereich')).focus();
+  }
+  element('chat-bereich').onclick = () => wechsle(true);
+  element('schnell-zurueck').onclick = () => wechsle(false);
+
+  function zeigeKurz({ ergebnis, liste }) {
+    const titel = document.createElement('strong');
+    titel.textContent = t(AC.chatpruefung.ergebnisTitel(ergebnis));
+    const anzahl = document.createElement('p');
+    anzahl.textContent = AC.chatdirekt.anzahl(liste);
+    const signale = document.createElement('ul');
+    for (const key of AC.teilen.chatSignale(ergebnis.gruende).slice(0, 3)) {
+      const punkt = document.createElement('li');
+      punkt.textContent = t(key);
+      signale.append(punkt);
+    }
+    const hinweis = document.createElement('p');
+    hinweis.textContent = t('chatKurzGrenzen');
+    status.dataset.risiko = ergebnis.stufe;
+    status.replaceChildren(titel, anzahl, signale, hinweis);
+    details.hidden = false;
+    element('schnell-quelle').hidden = true;
+    start.className = '';
+  }
+
+  start.onclick = async () => {
+    leere();
+    const nr = lauf;
+    start.disabled = true;
+    status.textContent = t('chatImportAktiv');
+    const { nachrichten, fehler } = await AC.chatdirekt.hole(quelle, () => nr === lauf);
+    if (nr !== lauf) return;
+    start.disabled = false;
+    start.textContent = t('chatErneut');
+    if (fehler) status.textContent = t('chat' + fehler);
+    else if (nachrichten.some(e => e.von === 'offen')) status.textContent = t('chatRolle');
+    else if (!nachrichten.some(e => e.von === 'andere')) status.textContent = t('chatNurEigene');
+    else {
+      befund = AC.chatdirekt.auswerten(nachrichten);
+      zeigeKurz(befund);
+    }
+    status.focus();
+  };
+  details.onclick = async () => {
+    if (!befund || details.disabled) return;
+    const nr = lauf;
+    details.disabled = true;
+    const ok = await api.runtime.sendMessage({ typ: 'ac:chat-details', befund }).catch(() => false);
+    if (lauf !== nr) return;
+    leere();
+    if (!ok) status.textContent = t('chatAbgelaufen');
+  };
+
+  element('chat-alternative').addEventListener('click', async () => {
+    leere();
+    const id = await quelle;
     const url = api.runtime.getURL('chat/chat.html');
-    if (!Number.isInteger(tab?.id)) return api.tabs.create({ url });
-    await api.tabs.create({ url, openerTabId: tab.id }).catch(() => api.tabs.create({ url }));
+    if (!Number.isInteger(id)) return api.tabs.create({ url });
+    await api.tabs.create({ url, openerTabId: id }).catch(() => api.tabs.create({ url }));
   });
 
   lade();

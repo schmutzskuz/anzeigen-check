@@ -274,7 +274,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     const b = document.querySelector('#chat-bereich:enabled');
     return b?.offsetHeight > 0 && b.innerText.trim() === ${JSON.stringify(titel)} &&
       !!b.querySelector('.chat-beta') && !document.querySelector('header .chat-beta, #chat-text') &&
-      !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht;
+      !!AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht && !AnzeigenCheck.chatbilder && document.querySelector('#schnell').hidden;
   })()`);
   pruefe('Popup hell: Chat-Beta im Menü', await chatBeta(popS, 'Chat prüfen · Beta'));
 
