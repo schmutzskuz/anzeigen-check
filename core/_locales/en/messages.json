@@ -272,6 +272,9 @@
   "chatLeerImport": {
     "message": "No readable messages found. You can paste text or choose screenshots."
   },
+  "chatPlattformHinweis": {
+    "message": "Kleinanzeigen flagged this message as a possible security risk. This alone does not prove fraud."
+  },
   "chatKarteAnfrage": {
     "message": "Payment requested through Kleinanzeigen. This does not confirm receipt of payment."
   },

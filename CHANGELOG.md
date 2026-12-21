@@ -8,6 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.1 – unveröffentlicht
 
+- Den eingebetteten Kleinanzeigen-Sicherheitshinweis zwischen zweiter INBOUND-Blase und Datum prüfen. Nur die zugehörige „Warum?“-Taste zulassen und den Hinweis getrennt vom Nachrichtentext darstellen.
 - Beim Chatimport die belegte leere INBOUND-Hülle vor einer eingehenden Textblase erkennen. Bei mehrdeutigen oder inhaltstragenden Doppelblasen weiterhin abbrechen.
 - Beim Direktimport Zahlungsanfragen und abgelehnte Preisvorschläge getrennt von Nachrichten erfassen. Nur Ereignisart und Position für die Detailansicht übernehmen. Die gemeinsamen Bewertungsregeln bleiben unverändert.
 - Die interaktive Fünf-Sterne-Karte und die gespeicherte Bewertung anhand ihres Aufbaus erkennen. Abbruchgründe unterscheiden und nur in der Entwicklerfassung auf Wunsch für eine Prüfung Diagnosedetails anzeigen.
@@ -15,6 +16,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Lokale Schnellprüfung im Popup, einmalige Übergabe an den Detailtab und Fundstellen aus den gemeinsamen Chatregeln. Lesbare Unterhaltungen auch während des Seitenaufbaus prüfen. Keine neuen API-Rechte.
 
 ### Für Nutzer
+- In den Chatdetails siehst du, wenn Kleinanzeigen bei einer Nachricht auf ein mögliches Sicherheitsrisiko hinweist. Dieser Hinweis allein ändert die Einschätzung von TagCheck nicht.
 - TagCheck zählt eine eingehende Nachricht jetzt auch dann genau einmal, wenn Kleinanzeigen direkt davor eine leere Blase anzeigt.
 - Im Chatverlauf siehst du Zahlungsanfragen und abgelehnte Preisvorschläge als neutrale Hinweise. Eine Preisabsage allein löst keine Warnung aus.
 - Öffne „Chat prüfen“ (Beta) und prüfe die geladene Unterhaltung direkt im Menü. In den Details siehst du die Nachrichten mit Erklärungen zu auffälligen Stellen. Du kannst auch Text einfügen oder Screenshots auswählen und korrigieren.
@@ -22,6 +24,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
+- Chat details show when Kleinanzeigen flags a message as a possible security risk. This notice alone does not affect TagCheck’s assessment.
 - TagCheck now counts an incoming message exactly once even when Kleinanzeigen displays an empty bubble immediately before it.
 - Payment requests and declined price offers appear as neutral notes in the conversation. A declined offer alone does not trigger a warning.
 - Open “Check chat” (beta) and check the loaded conversation right in the menu. View the messages and explanations for flagged passages in the details. You can also paste text or select and review screenshots.

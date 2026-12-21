@@ -164,7 +164,10 @@
       !Number.isInteger(e?.nach) || e.nach < (i ? zahlungen[i-1].nach : 0) || e.nach > liste.length ||
       !['Anfrage', 'PreisAbgelehnt'].includes(e.art))) return { fehler: 'Unbekannt' };
     return {
-      nachrichten: liste.map(({ text, von, luecke }) => ({ text: text.trim(), von, luecke: luecke === true })),
+      nachrichten: liste.map(({ text, von, luecke, plattformHinweis }) => ({
+        text: text.trim(), von, luecke: luecke === true,
+        plattformHinweis: von === 'andere' && plattformHinweis === true,
+      })),
       zahlungen: zahlungen.map(({ nach, art }) => ({ nach, art })),
     };
   }

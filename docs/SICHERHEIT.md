@@ -74,6 +74,11 @@ und nachfolgender INBOUND-Textblase erlaubt. Die Hülle muss die bekannten Klass
 tragen und frei von Zusatzattributen, eingebetteten Elementen und per CSS
 erzeugten Inhalten sein. Die zweite Blase durchläuft die reguläre Textprüfung.
 Ob der Nutzer kauft oder verkauft, spielt für die Zuordnung keine Rolle.
+Zwischen der zweiten Eingangsblase und dem Datum darf der bekannte
+Sicherheitshinweis von Kleinanzeigen stehen. TagCheck prüft Aufbau, Symbol,
+Wortlaut und die einzelne „Warum?“-Taste, ohne sie auszulösen. Nur ein
+Ja/Nein-Merkmal an der Nachricht gelangt in die Detailansicht. Die Bewertung
+und die kopierte Zusammenfassung verwenden den Plattformhinweis nicht.
 Keine Abfrage anderer Tabs, kein Scrollen, Nachladen oder Beobachten von Chats.
 Fremde Texte erscheinen nur als Text.
 

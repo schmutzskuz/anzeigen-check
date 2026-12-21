@@ -272,6 +272,9 @@
   "chatLeerImport": {
     "message": "Keine lesbaren Nachrichten gefunden. Du kannst Text einfügen oder Screenshots auswählen."
   },
+  "chatPlattformHinweis": {
+    "message": "Kleinanzeigen weist bei dieser Nachricht auf ein mögliches Sicherheitsrisiko hin. Das allein belegt keinen Betrug."
+  },
   "chatKarteAnfrage": {
     "message": "Zahlung über Kleinanzeigen angefragt. Das bestätigt keinen Zahlungseingang."
   },

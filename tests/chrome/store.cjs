@@ -267,6 +267,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const liste = document.querySelector('#chat-verlauf ol');
       return liste.firstElementChild.textContent.startsWith('Payment requested') &&
         liste.lastElementChild.textContent.startsWith('Price offer declined') &&
+        liste.querySelector('.plattform-hinweis')?.textContent.startsWith('Kleinanzeigen flagged') &&
         liste.querySelectorAll('li[data-von]').length === 3 && document.documentElement.scrollWidth <= 320;
     })()`));
     await schuss(seite,'zahlung-en');

@@ -57,6 +57,9 @@
         const inhalt = element('div', e.text);
         inhalt.dir = 'auto';
         blase.append(inhalt);
+        if (direkt && e.plattformHinweis) {
+          blase.append(element('small', t('chatPlattformHinweis'), 'plattform-hinweis'));
+        }
         if (unklar(e) || (geprueft.has(i) && e.von === 'ich')) {
           blase.append(element('small', '? ' + t('chatUnklar')));
         }

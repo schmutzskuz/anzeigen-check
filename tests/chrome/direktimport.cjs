@@ -17,8 +17,8 @@ function eintrag(n, von, text) {
 }
 // Anonymisierte Doppelblase aus der Verkäuferansicht. Die erste Blase ist leer.
 const leererEingang = '<div data-testid="INBOUND" class="overflow-hidden bg-surface text-onSurface rounded-tl-large rounded-tr-large rounded-br-large rounded-bl-none rounded-large"></div>';
-function doppelterEingang(text) {
-  return `<li data-testid="00000000-0000-4000-8000-000000000001">
+function doppelterEingang(text, nr = 1) {
+  return `<li data-testid="00000000-0000-4000-8000-${String(nr).padStart(12, '0')}">
     <div class="my-xsmall mb-medium flex first:mt-none justify-start">
       <div class="mr-xsmall cursor-pointer self-end">
         <a class="inline-block size-xxlarge rounded-full bg-utilitySubdued text-center text-bodyRegular leading-[40px] text-onSurfaceSubdued no-underline"
@@ -33,6 +33,16 @@ function doppelterEingang(text) {
       </div>
     </div>
   </li>`;
+}
+// Belegter Hinweis zwischen zweiter Eingangsblase und Datum. Nur Testtexte.
+const sicherheit = `<div class="mt-xxsmall flex gap-xxsmall text-critical">
+  <svg data-title="infoOutline" role="img" aria-hidden="true"></svg>
+  Achtung, Sicherheitsrisiko!
+  <span class="cursor-pointer underline" role="button" tabindex="0">Warum?</span>
+</div>`;
+function mitHinweis(text, nr) {
+  const datum = '<div class="mt-xxsmall leading-[18px] text-onSurfaceSubdued">';
+  return doppelterEingang(text, nr).replace(datum, sicherheit + datum);
 }
 // Anonymisierter Aufbau der Bewertungskarte. Das äußere li hat keine Test-ID.
 const bewertung = `<li>
@@ -115,6 +125,9 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   await setze(doppelterEingang('Bestätige jetzt deine Bankdaten.') + struktur.slice(1,7).join('') +
     beide + struktur.slice(7).join('') + sterne + bewertung);
   await pruefeStand('Doppelter Eingang vor langem Verlauf mit Zahlungs- und Bewertungskarten', 1);
+  await setze(mitHinweis('Bestätige jetzt deine Bankdaten.') + struktur.slice(1,7).join('') +
+    beide + struktur.slice(7).join('') + sterne + bewertung);
+  await pruefeStand('Sicherheitshinweis im langen Verlauf mit Zahlungs- und Bewertungskarten', 0.5);
   for (const [fall, karte] of [
     ['Interaktive Bewertung', sterne],
     ['Bewertung ohne Test-ID am li', bewertung],
@@ -187,6 +200,48 @@ async function pruefeZahlungen(lies, pruefe, hole, setze) {
   }
 }
 
+async function pruefeSicherheit(lies, quelle, pruefe, hole, setze) {
+  for (const [fall, text, stufe] of [
+    ['Mehrzeiliger Eingang mit Telefonnummer', 'Guten Tag!\nPasst Abholung morgen?\nTelefonnummer 0000000000.', 'Neutral'],
+    ['E-Mail-Adresse', 'Meine E-Mail-Adresse ist test@example.invalid.', 'Neutral'],
+    ['Externer Link', 'https://example.invalid/artikel', 'Neutral'],
+    ['Kurze Antwort', 'Ja', 'Neutral'],
+    ['Langer Text', 'Details zum Artikel. '.repeat(100).trim(), 'Neutral'],
+    ['Kritischer Link', 'https://paypal.fake.invalid', 'Hoch'],
+  ]) {
+    await setze(mitHinweis(text));
+    await quelle(`window.testKlicks = 0;
+      document.querySelector('.MessageList span[role=button]').addEventListener('click', () => testKlicks++); true`);
+    await hole();
+    const korrekt = await lies(`(() => {
+      const v = document.querySelectorAll('#chat-vorschau li');
+      if (v.length !== 1 || v[0].dataset.von !== 'andere' ||
+          v[0].querySelector('div').textContent !== ${JSON.stringify(text)}) return false;
+      document.querySelector('#chat-vorschau .haupt').click();
+      const ergebnis = document.querySelector('#chat-ergebnis');
+      const blase = document.querySelector('#chat-verlauf li:only-child');
+      const hinweis = AnzeigenCheck.i18n.t('chatPlattformHinweis');
+      return ergebnis.dataset.risiko === '${stufe}' && !ergebnis.textContent.includes(hinweis) &&
+        blase?.querySelector('div').textContent === ${JSON.stringify(text)} &&
+        blase.querySelectorAll('.plattform-hinweis').length === 1 &&
+        blase.querySelector('.plattform-hinweis').textContent === hinweis &&
+        blase.querySelectorAll('p').length === ${stufe === 'Hoch' ? 1 : 0} &&
+        !!blase.querySelector('.kritisch') === ${stufe === 'Hoch'} &&
+        !/Warum\\?|Achtung, Sicherheitsrisiko!|01\\.01\\.2026/.test(blase.textContent);
+    })()`);
+    pruefe(fall + ' mit neutralem Plattformhinweis, kein Klick', korrekt && await quelle('testKlicks === 0'));
+    await lies("document.querySelector('#chat-neu')?.click(); document.querySelector('#chat-vorschau .zweit')?.click()");
+  }
+  await setze(doppelterEingang('Achtung, Sicherheitsrisiko!'));
+  await hole();
+  pruefe('Gleicher Wortlaut in der Nachricht erzeugt keinen Plattformhinweis', await lies(`(() => {
+    document.querySelector('#chat-vorschau .haupt').click();
+    return !document.querySelector('#chat-verlauf .plattform-hinweis') &&
+      document.querySelector('#chat-verlauf li div').textContent === 'Achtung, Sicherheitsrisiko!';
+  })()`));
+  await lies("document.querySelector('#chat-neu').click()");
+}
+
 async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   const speicher = () => lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
   const vorher = await speicher();
@@ -216,6 +271,7 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   await pruefeLangeListe(lies, quelle, pruefe, hole, setze);
   await pruefeZahlungen(lies, pruefe, hole, setze);
+  await pruefeSicherheit(lies, quelle, pruefe, hole, setze);
   const eingang = doppelterEingang('Ist ein Versand möglich?');
   await setze(eingang);
   await hole();
@@ -231,8 +287,27 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   const mitInhalt = html => eingang.replace(leererEingang, leererEingang.replace('</div>', html + '</div>'));
   const mitAttribut = wert => eingang.replace(leererEingang, leererEingang.replace('<div ', '<div ' + wert + ' '));
   const mitStil = regel => eingang.replace('01.01.2026', '<style>.rounded-large' + regel + '</style>01.01.2026');
+  const markiert = mitHinweis('Ist ein Versand möglich?');
   for (const [fall, inhalt, zustand, fehler] of [
+    ['Widersprüchliche Kopien mit und ohne Plattformhinweis', eingang + markiert, '', 'Widerspruch'],
+    ['Zusätzliche Aktion außerhalb des Hinweises', davor + markiert.replace('</li>','<button>Test</button></li>'), '', 'Struktur'],
+    ['Zusätzlicher Block neben dem Nachrichtenbereich', davor + markiert.replace('</li>','<div>Test</div></li>'), '', 'Struktur'],
+    ['Bedienbarer Eintrag mit Hinweis', davor + markiert.replace('<li ', '<li role="button" '), '', 'Struktur'],
+    ['Zusätzliche Aktion im Symbol', davor + markiert.replace('</svg>','<path tabindex="0"/></svg>'), '', 'Struktur'],
     ...[
+      ['Fremder Warntext', markiert.replace('Sicherheitsrisiko!', 'Test!')],
+      ['Fremdes Symbol', markiert.replace('infoOutline', 'unbekannt')],
+      ['Andere Hinweisklasse', markiert.replace('text-critical', 'text-unbekannt')],
+      ['Andere Aktion', markiert.replace('Warum?', 'Bezahlen')],
+      ['Zweite Aktion', markiert.replace('</span>', '</span><button>Test</button>')],
+      ['Link in der Taste', markiert.replace('Warum?', '<a href="#">Warum?</a>')],
+      ['Versteckte Taste', markiert.replace('tabindex="0"', 'tabindex="0" hidden')],
+      ['Fehlende Rolle', markiert.replace('role="button"', '')],
+      ['Unbekannter Zusatzcontainer', markiert.replace(sicherheit, sicherheit + '<div>Test</div>')],
+      ['Doppelter Hinweis', markiert.replace(sicherheit, sicherheit.repeat(2))],
+      ['Datum nach Hinweis fehlt', markiert.replace('01.01.2026', '')],
+      ['Falsche Position', markiert.replace(sicherheit, '').replace(leererEingang, leererEingang + sicherheit)],
+      ['Zusatzinhalt der ersten Blase trotz Hinweis', markiert.replace(leererEingang, leererEingang.replace('</div>', '<img></div>'))],
       ['Zwei verschiedene Texte', mitInhalt('<div class="whitespace-pre-wrap">Anderer Beitrag</div>')],
       ['Gleicher Text in beiden Blasen', mitInhalt('<div class="whitespace-pre-wrap">Ist ein Versand möglich?</div>')],
       ['Zwei ausgehende Blasen', eingang.replaceAll('INBOUND','OUTBOUND')],
@@ -316,7 +391,7 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
     pruefe(fall + ' ohne Teilanalyse', await lies(`${leer} && document.querySelector('.direkt [role=status]').textContent ===
       AnzeigenCheck.i18n.t('chat${fehler}') && !!document.querySelector('#chat-text').offsetWidth`));
   }
-  await setze(anfrage + ausgang + abgelehnt);
+  await setze(anfrage + ausgang.replace(eintrag(2,'INBOUND','Ja, es ist noch da.'), mitHinweis('Ja, es ist noch da.',2)) + abgelehnt);
   await hole();
   await lies("document.querySelector('#chat-vorschau .zweit').click()");
   pruefe('Direktimport verändert keinen Erweiterungsspeicher', vorher === await speicher());
@@ -331,8 +406,9 @@ async function pruefePopup(lies, quelle, pruefe) {
     tabs.sendMessage = async (...args) => {
       testImporte++;
       const antwort = await senden(...args);
-      window.nurChat = antwort.nachrichten?.every(e => Object.keys(e).every(k => ['text','von','luecke'].includes(k))) &&
-        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert|12,34|Automatische Nachricht|Neuen Preis|Preisvorschlag/.test(JSON.stringify(antwort)) &&
+      window.nurChat = antwort.nachrichten?.every(e => Object.keys(e).every(k =>
+        ['text','von','luecke'].includes(k) || (k === 'plattformHinweis' && e[k] === true))) &&
+        !/TEST_PERSON|00000000-0000|Artikel gelöscht|Bewertung gespeichert|12,34|Automatische Nachricht|Neuen Preis|Preisvorschlag|Sicherheitsrisiko|Warum/.test(JSON.stringify(antwort)) &&
         (!antwort.zahlungen || JSON.stringify(antwort.zahlungen) === JSON.stringify([{nach:1,art:'Anfrage'},{nach:1,art:'PreisAbgelehnt'}]));
       return antwort;
     };
@@ -366,7 +442,7 @@ async function pruefePopup(lies, quelle, pruefe) {
     return window.nurChat && s.dataset.risiko === 'Vorsicht' && /1 .+ 2/.test(s.textContent) &&
       s.querySelectorAll('li').length === 1 && s.querySelector('li').textContent === AnzeigenCheck.i18n.t('teilenFreunde');
   })()`));
-  await setze(ausgang.replace('</li>', '</li>' + beide));
+  await setze(ausgang.replace(eintrag(2,'INBOUND','Ja, es ist noch da.'), beide + mitHinweis('Ja, es ist noch da.',2)));
   await lies("document.querySelector('#schnell-start').onclick().then(() => true)");
   pruefe('Popup zählt nur Nachrichten und übernimmt aus Karten nur Typ und Position', await lies(`
     window.nurChat && /2 .+ 3/.test(document.querySelector('#schnell-status').textContent) &&
@@ -379,6 +455,8 @@ async function pruefeDetails(lies, quelle, pruefe) {
   pruefe('Detailtab bewahrt geprüften Stand und markiert nur die relevante Blase', await lies(`(() => {
     const zeilen = document.querySelectorAll('#chat-verlauf li[data-von]');
     return zeilen.length === 3 && zeilen[0].dataset.von === 'ich' && zeilen[0].textContent.includes('Fahrrad') &&
+      document.querySelectorAll('#chat-verlauf .plattform-hinweis').length === 1 &&
+      zeilen[1].querySelector('.plattform-hinweis')?.textContent === AnzeigenCheck.i18n.t('chatPlattformHinweis') &&
       !zeilen[0].querySelector('p') && !zeilen[1].querySelector('p') && zeilen[2].querySelector('.achtung')?.textContent.includes(AnzeigenCheck.i18n.t('teilenFreunde')) &&
       document.querySelector('#chat-ergebnis').dataset.risiko === 'Vorsicht' &&
       !location.href.includes('Fahrrad') && !sessionStorage.length && !localStorage.length &&
@@ -394,7 +472,8 @@ async function pruefeDetails(lies, quelle, pruefe) {
     rolle.value = 'ich';
     rolle.onchange();
     document.querySelector('#chat-vorschau .haupt').click();
-    return korrekt() && document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' &&
+    return korrekt() && !!document.querySelector('#chat-verlauf .plattform-hinweis') &&
+      document.querySelector('#chat-ergebnis').dataset.risiko === 'Neutral' &&
       !document.querySelector('#chat-verlauf li p');
   })()`));
   pruefe('Übergabe nur einmal, keine Speicherung', await lies(`(async () => {
@@ -453,6 +532,10 @@ async function pruefeDiagnose(lies, quelle, pruefe, foto) {
   const zahltest = await diagnose();
   pruefe('Unbekannte Zahlungsaktion ohne Kartendaten in der Diagnose', / 5 \(li\)/.test(zahltest) &&
     /Zahlungskarte|payment card/.test(zahltest) && !/PRIVAT|12,34|TEST_PERSON/.test(zahltest));
+  await setze(mitHinweis('0000000000 test@example.invalid').replace('Warum?', 'PRIVAT'));
+  const abbruch = await diagnose();
+  pruefe('Diagnose bei abweichendem Hinweis enthält keine Kontaktdaten oder fremden Texte',
+    / 1 \(li\)/.test(abbruch) && !/000000|example|PRIVAT|Sicherheitsrisiko/.test(abbruch));
   await setze(sterne + ausgang + bewertung);
   pruefe('Beide Referenzkarten auch in der lokalen Fassung ohne Diagnose im Ergebnis',
     !/Eintrag|Item/.test(await diagnose()) && await lies(`document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht' &&

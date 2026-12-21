@@ -237,7 +237,7 @@
   // einer Unterhaltung mehrfach verwendet. Keine Beträge oder Kartentexte übernehmen.
   function zahlungsart(el, s, sichtbar) {
     const z = s.zahlung;
-    const interaktiv = s.interaktiv + ',' + z.weitereAktion;
+    const interaktiv = s.interaktiv + ',' + s.weitereAktion;
     if (!el.matches(z.zeile) || el.matches(interaktiv) ||
         el.querySelector([s.system, s.bewertung, s.sterne, s.anhang].join(','))) return null;
     const einzeln = selektor => {
@@ -271,15 +271,38 @@
     return 'PreisAbgelehnt';
   }
 
+  // Nur diese konkrete Taste darf die Aktionsprüfung passieren. Nie anklicken
+  // und weder den Hinweis noch die Beschriftung als Nachricht übernehmen.
+  function warumTaste(block, s, sichtbar) {
+    const h = s.sicherheit;
+    if (!block.matches(h.block) || block.attributes.length !== 1 || !sichtbar(block) || block.shadowRoot) return null;
+    const teile = [...block.childNodes].filter(k => k.nodeType === Node.ELEMENT_NODE ||
+      (k.nodeType === Node.TEXT_NODE && k.data.trim()));
+    const [symbol, meldung, taste] = teile;
+    if (teile.length !== 3 || !symbol.matches?.(h.symbol) || symbol.textContent.trim() ||
+        symbol.querySelector(h.fremdImSymbol) ||
+        meldung.nodeType !== Node.TEXT_NODE || meldung.data.trim().replace(/\s+/gu, ' ') !== h.meldung ||
+        !taste.matches?.(h.taste) || taste.attributes.length !== 3 || taste.shadowRoot ||
+        !sichtbar(taste) || taste.childElementCount || taste.textContent.trim() !== h.frage) return null;
+    return taste;
+  }
+
   // Nur das belegte Paar aus leerer Hülle und unmittelbar folgender
   // Eingangsblase zulassen. Ein leerer sichtbarer Text allein genügt nicht.
   function nachrichtenblase(blasen, s, sichtbar) {
-    if (blasen.length === 1) return blasen[0];
+    if (blasen.length === 1) return { blase: blasen[0] };
     const [leer, folge] = blasen;
     if (blasen.length !== 2 || leer.dataset.testid !== 'INBOUND' ||
         !folge.matches(s.folgeEingang) || leer.nextElementSibling !== folge ||
-        leer.parentElement.firstElementChild !== leer || !aufbau(leer.parentElement, 'div', 'div', 'div') ||
-        !folge.nextElementSibling.matches(s.zeitEingang) || !sichtbar(leer)) return null;
+        leer.parentElement.firstElementChild !== leer || !sichtbar(leer)) return null;
+    const rahmen = leer.parentElement;
+    const zeit = rahmen.lastElementChild;
+    if (!zeit.matches(s.zeitEingang)) return null;
+    let warum;
+    if (aufbau(rahmen, 'div', 'div', 'div', 'div')) {
+      warum = warumTaste(folge.nextElementSibling, s, sichtbar);
+      if (!warum || !sichtbar(zeit) || zeit.childElementCount || !zeit.textContent.trim()) return null;
+    } else if (!aufbau(rahmen, 'div', 'div', 'div')) return null;
     // Nur class und data-testid, keine weiteren Daten, Steuerelemente oder Medien.
     if (leer.attributes.length !== 2 || leer.classList.length !== s.leererEingang.length ||
         !s.leererEingang.every(name => leer.classList.contains(name)) || leer.shadowRoot ||
@@ -288,7 +311,7 @@
       const stil = getComputedStyle(leer, pseudo);
       if (stil.backgroundImage !== 'none' || !['none', 'normal'].includes(stil.content)) return null;
     }
-    return folge;
+    return { blase: folge, warum };
   }
 
   function systemzeile(el, s) {
@@ -354,14 +377,24 @@
         continue;
       }
       if (!eintrag.matches(s.eintrag)) return stopp('Struktur', 'eintrag', eintrag);
-      const blase = nachrichtenblase(blasen, s, sichtbar);
+      const { blase, warum } = nachrichtenblase(blasen, s, sichtbar) || {};
       if (!blase) return stopp('Rolle', 'richtung', eintrag);
       if (eintrag.matches(s.system) || eintrag.querySelector(s.system)) {
         return stopp('Struktur', 'gemischt', eintrag);
       }
       if (eintrag.querySelector(s.anhang)) return stopp('Anhang', 'anhang', eintrag);
-      // Der Profil-Link neben der eingehenden Blase ist kein Nachrichteninhalt.
-      if ([...eintrag.querySelectorAll(s.interaktiv)].some(el =>
+      // Bei einem Hinweis auch den äußeren Aufbau abgleichen. Nur der
+      // Profil-Link im ersten Zweig und genau diese Warum-Taste sind erlaubt.
+      if (warum) {
+        const zeile = eintrag.firstElementChild;
+        const profil = zeile.firstElementChild;
+        if (!aufbau(eintrag, 'div') || !aufbau(zeile, 'div', 'div') ||
+            zeile.lastElementChild !== blase.parentElement || !aufbau(profil, 'a') ||
+            !profil.firstElementChild.matches(s.profil)) return stopp('Struktur', 'blase', eintrag);
+        const aktionen = s.interaktiv + ',' + s.weitereAktion;
+        if (eintrag.matches(aktionen) || [...eintrag.querySelectorAll(aktionen)].some(el =>
+          el !== warum && el !== profil.firstElementChild)) return stopp('Struktur', 'aktion', eintrag);
+      } else if ([...eintrag.querySelectorAll(s.interaktiv)].some(el =>
         blase.contains(el) || !el.matches(s.profil) || blase.dataset.testid !== 'INBOUND')) {
         return stopp('Struktur', 'aktion', eintrag);
       }
@@ -373,19 +406,23 @@
       const text = texte[0].innerText.trim();
       if (!text) return stopp('LeerImport', 'leer', eintrag);
       const von = blase.dataset.testid === 'OUTBOUND' ? 'ich' : 'andere';
+      const nachricht = { von, text, luecke };
+      if (warum) nachricht.plattformHinweis = true;
       const id = eintrag.dataset.testid;
       if (s.nachrichtenId.test(id)) {
         const alt = gesehen.get(id);
         if (alt) {
-          if (alt.text !== text || alt.von !== von) return stopp('Widerspruch', 'kopie', eintrag);
+          if (alt.text !== text || alt.von !== von || alt.plattformHinweis !== nachricht.plattformHinweis) {
+            return stopp('Widerspruch', 'kopie', eintrag);
+          }
           continue;
         }
-        gesehen.set(id, { text, von });
+        gesehen.set(id, nachricht);
       }
       laenge += text.length + (nachrichten.length ? 1 : 0);
       if (nachrichten.length >= 500) return stopp('AnzahlLimit', 'anzahl', eintrag);
       if (laenge > 48000) return stopp('Grenze', 'laenge', eintrag);
-      nachrichten.push({ von, text, luecke });
+      nachrichten.push(nachricht);
       luecke = false;
     }
     if (!nachrichten.length) return stopp('LeerImport', 'keineTexte');
