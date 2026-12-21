@@ -82,7 +82,13 @@ try {
         } catch (PDOException $e) {
             if ($e->errorInfo[1] !== 1142) throw $e;
         }
-        muss(!(int)$p->query("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER='anwendung'")->fetchColumn(), 'Sitzung');
+        // Auch die gerade geschlossene PDO-Prüfverbindung kann kurz in PROCESSLIST bleiben.
+        // Niemals eine Restsitzung übergehen oder beenden.
+        $frist = hrtime(true) + 500_000_000;
+        while ((int)$p->query("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE USER='anwendung'")->fetchColumn()) {
+            muss(hrtime(true) < $frist, 'Sitzung');
+            usleep(5000);
+        }
         schreibtest(api($cfg[$id]), false);
     }
     haltepunkt('entzogen');
@@ -118,7 +124,9 @@ try {
     haltepunkt('freigegeben');
     echo json_encode($journal->lesen());
 } catch (Throwable $e) {
-    fwrite(STDERR, 'Kontrollstopp ' . basename($e->getFile()) . ' Zeile ' . $e->getLine() .
+    $ort = $e instanceof LogicException && ($e->getTrace()[0]['function'] ?? '') === 'muss'
+        ? $e->getTrace()[0] : ['file'=>$e->getFile(), 'line'=>$e->getLine()];
+    fwrite(STDERR, 'Kontrollstopp ' . basename($ort['file']) . ' Zeile ' . $ort['line'] .
         ($e instanceof PDOException ? ' SQL ' . ($e->errorInfo[1] ?? '') : '') . PHP_EOL);
     exit(1);
 }
