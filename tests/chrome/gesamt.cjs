@@ -109,6 +109,14 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   // Die Abschnitte starten zugeklappt; zum Lesen des ganzen Texts werden sie aufgeklappt
   const panel = () => werte(tab, "(() => { document.querySelectorAll('#ac-panel .ac-klapp').forEach((d) => { d.open = true; }); return document.querySelector('#ac-panel')?.innerText ?? ''; })()");
   const suchbereich = () => werte(tab, "(() => { const s = document.querySelector('#ac-panel .ac-suche .ac-klapp-inhalt'); return s ? s.textContent.trim() : ''; })()");
+  // Die Verkäuferliste kann den gemeinsamen 10-Sekunden-Abstand zuerst belegen.
+  // Nur auf die automatische Suche warten, sie niemals selbst auslösen.
+  const warteAufAutoSuche = async () => {
+    for (let i = 0; i < 60; i++) {
+      if ((await suchbereich()).includes('Automatisch gesucht (Preisvergleich).')) return;
+      await warte(250);
+    }
+  };
   const klick = async (ms = 2500) => {
     await werte(tab, "document.querySelector('#ac-panel .ac-suchen').click()");
     await warte(ms);
@@ -300,7 +308,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(10500);
   await cdp('Page.bringToFront', {}, tab);
   await oeffne('3500000999');
-  await warte(3000);
+  await warteAufAutoSuche();
   pruefe('Testfall: automatisch gesucht, ohne Klick', (await werte(swS, 'globalThis.__ps')) === 1 && (await panel()).includes('Automatisch gesucht (Preisvergleich).'), await panel());
   pruefe('Zeile Preisvergleich mit Marktpreis kurz rechts', (await werte(tab, "document.querySelector('#ac-panel .ac-suche summary .ac-zeile-wert').textContent")).replace(/\u00a0/g, ' ') === 'Ø 625 € · 7 Angebote', await werte(tab, "document.querySelector('#ac-panel .ac-suche summary').textContent"));
   const nach = (await panel()).replace(/ /g, ' ');
@@ -394,7 +402,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   vor = await alle();
   await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000993');
-  await warte(2000);
+  await warteAufAutoSuche();
   pruefe('wieder an: sucht von selbst', (await alle()) === vor + 1, [await alle(), vor]);
   await warte(10500);
   const vkVorSp = await werte(swS, 'globalThis.__vk || 0');
@@ -580,6 +588,9 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   { await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').scrollIntoView()"); const b = await cdp('Page.captureScreenshot', {}, tab); fs.writeFileSync(path.join(S, 'verkaeufer.png'), Buffer.from(b.data, 'base64')); }
 
   // ---------- Foto-Abgleich der Vorschaubilder ----------
+  // Die Warnanzeige verlassen, bevor der Test ihren Cache leert und das
+  // Backend wechselt. Sonst kann sie die manuelle Sammelabfrage vorwegnehmen.
+  await cdp('Page.navigate', { url: 'about:blank' }, tab);
   const anfragen = [];
   // Antwort der Attrappe: art bestimmt, welche Treffer zur Sammelabfrage zurückkommen
   const attrappe = { art: 'fremd', status: 200 };

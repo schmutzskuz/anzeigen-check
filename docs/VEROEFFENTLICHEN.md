@@ -7,7 +7,7 @@ Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
 Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
 Freigabe.** Für die Website gilt eine eigene Freigabe nach dem Store-Start.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-uebersicht/` |
+| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m217/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -25,6 +25,8 @@ Keine Android-Veröffentlichung und kein Hochladen.
 
 ```powershell
 $env:TAGCHECK_RC = 'browser'
+# Entpackte, verifizierte Store-Version 2.0.0 mit chrome/ und firefox/
+$env:TAGCHECK_VORVERSION = 'dist/prueflauf/m216/vorher'
 node build.mjs
 node tests/alle.mjs
 node tests/chrome.mjs
@@ -39,7 +41,17 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
 
 - Bei einem Fehler anhalten, übersprungene Tests nachholen. Im Release-Ordner
   `SHA256SUMS.txt` gegen die ausgewählten ZIPs prüfen. Bei Abweichung die Ursache
-  klären. Keine Kandidaten überschreiben. Nur die beiden geprüften ZIPs hochladen.
+  klären. Keine Kandidaten überschreiben. Für die Installation nur die beiden
+  Browser-ZIPs verwenden. Für AMO zusätzlich das Quellarchiv getrennt prüfen.
+  In einem leeren Ordner nach README.md ohne TAGCHECK_RC neu bauen und das
+  erzeugte Firefox-ZIP byteweise mit dem geprüften Kandidaten vergleichen.
+  ```powershell
+  Set-Location dist/browser-2.0.1-m217
+  Get-Content SHA256SUMS.txt | ForEach-Object {
+    $soll, $name = $_ -split '  ', 2
+    if ((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash -ne $soll) { throw $name }
+  }
+  ```
 - Manifest direkt im ZIP-Stamm, MV3, Version 2.0.1, beide Sprachen, Statusicons,
   festes Backend `https://api.tagcheck.info`. Chrome nutzt einen Service Worker,
   Firefox Hintergrundskripte ab Desktop 140 und Android 142. Keine eigene Chrome-ID
@@ -61,10 +73,16 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Öffnen der Details das Popup schließen und den geprüften Stand, Reihenfolge,
    Absender und Markierungen vergleichen. Nach Neuladen müssen die Inhalte
    verschwunden sein. Keine echten Nachrichten an die Prüfer geben.
+   Bei geschütztem Bild mit Begleittext zunächst die Zahl ungeprüfter Bilder,
+   dann „Nur Textnachrichten prüfen“ und die Markierung in den Details prüfen.
+   Keine Bilder öffnen. Unbekannte Strukturen müssen den Import abbrechen.
    Die Datenschutzergänzung zur lokalen Browser-Chatprüfung inklusive Direktimport
    in STORE.md prüfen, getrennt freigeben und auf beiden Datenschutzseiten
    (tagcheck.info und api.tagcheck.info) verifizieren. Bestehende Erklärungen
-   und Betreiberangaben vor der Bestätigung abgleichen. Keine Chatdaten als
+   und Betreiberangaben vor der Bestätigung abgleichen. Der Ordner
+   `datenschutz-entwurf/` enthält nur vorbereitete Texte. Die Limited-Use-Zusage
+   erst nach Prüfung der tatsächlichen Einhaltung separat freigeben. Die
+   offenen Nachweise aus [STORE.md](STORE.md) beachten. Keine Chatdaten als
    Serverübertragung angeben. Keine Store-Änderungen ohne Freigabe.
    Im Release-Ordner liegen die Formulartexte unter `texte/`, die Bilder unter
    `bilder/`. Die vier Aufnahmen in der Reihenfolge aus STORE.md verwenden,
@@ -73,11 +91,23 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Firefox-Beschreibungen und Firefox-Versionshinweise mit Datenfreigaben wählen.
    Nur die ZIPs in der Tabelle sind Erweiterungen. Edge erhält das Chrome-Update.
 
+   **Prüfzugang vorab klären.** Der Live-Direktimport setzt eine angemeldete
+   Kleinanzeigen-Unterhaltung voraus. [Mozilla verlangt für zugangsbeschränkte
+   Funktionen Testzugang](https://extensionworkshop.com/documentation/publish/add-on-policies/).
+   Nur einen hierfür zulässigen Zugang mit erfundenen Testdaten im vertraulichen
+   Prüferfeld bereitstellen oder vorab Mozillas Zustimmung zum beigefügten
+   Offline-Test einholen. Die Anleitung im Quellarchiv ersetzt diese Zustimmung
+   nicht. Keine persönlichen Konten, privaten Unterhaltungen oder Zugangsdaten
+   in Paketen, öffentlichen Feldern, Git oder Chat verwenden.
+
 1. **Chrome für Chrome und Edge vorlegen.** Mit dem Inhaberkonto im
    [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole)
    TagCheck über die obige ID öffnen. Unter Paket das neue Chrome-ZIP auswählen.
    Unter Store-Eintrag Deutsch und Englisch, Logo und Bilder abgleichen, unter
-   Datenschutz Einzelzweck, Hosts und Datenverwendung prüfen. Beim Einreichen
+   Datenschutz Einzelzweck, Hosts und Datenverwendung prüfen. Unter
+   [Test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions)
+   `texte/Chrome-Pruefer-EN.txt` verwenden. Der Chat lässt sich ohne Anmeldung
+   mit eingegebenem Text oder Screenshots prüfen. Beim Einreichen
    die automatische Veröffentlichung nach der Prüfung abwählen. Den zurückgestellten
    Status kontrollieren. Für die spätere Veröffentlichung bleiben nach der Genehmigung
    [bis zu 30 Tage](https://developer.chrome.com/docs/webstore/update).
@@ -85,7 +115,8 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    [AMO Developer Hub](https://addons.mozilla.org/de/developers/addons) den vorhandenen
    TagCheck-Eintrag öffnen, neue Version hochladen, Firefox-ZIP wählen und den
    gelisteten Kanal beibehalten. Nicht den Kanal für Selbstverteilung wählen. Validierungsbericht prüfen. Versionshinweise DE/EN,
-   Datenschutz und Prüferhinweise übernehmen. Im Quellcodefeld separat `tagcheck-firefox-source.zip`
+   Datenschutz und Prüferhinweise übernehmen. Die beiden Firefox-Beschreibungen
+   enthalten den Zusatz zu optionalen Freigaben bereits. Im Quellcodefeld separat `tagcheck-firefox-source.zip`
    mit README.md anhängen. In die Prüferhinweise den vollständigen Inhalt
    von `texte/Pruefer-EN.txt` einschließlich Fremdquellen kopieren. Die [AMO-Einreichung](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
    kann direkt zur öffentlichen Auslieferung führen. Änderungen am bestehenden

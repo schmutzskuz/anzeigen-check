@@ -107,21 +107,21 @@ async function start() {
     context = seite.context;
     await bis(() => lies("!!document.querySelector('#backend')"));
   }
-  if (vorher) {
-    const alt = path.resolve(vorher, 'firefox');
-    const startseite = context;
-    const test = await befehl('webExtension.install', { extensionData: { type: 'path', path: alt } });
-    pruefe('Vorversion mit derselben ID', test.extension === id);
-    await lade(anzeige);
-    await bis(() => lies("!!document.querySelector('.ac-optionen')"));
-    await optionenOeffnen();
-    pruefe('Ausgangsversion', await lies("browser.runtime.getManifest().version === '2.0.0'"));
-    await lies("browser.storage.local.set({sprache:'de',darstellung:'dunkel',teilen:false,autoSuche:false})");
-    await befehl('browsingContext.close', { context });
-    context = startseite;
-    await lade('about:blank');
-  }
-  const addon = await befehl('webExtension.install', { extensionData: { type: 'path', path: paket } });
+  const installieren = pfad => befehl('webExtension.install', { extensionData: { type: 'path', path: pfad } });
+  const startseite = context;
+  const test = await installieren(vorher ? path.resolve(vorher, 'firefox') : paket);
+  if (vorher) pruefe('Vorversion mit derselben ID', test.extension === id);
+  // Auch ohne Vorversion vor dem eigentlichen Test Deutsch einstellen und die
+  // Preissuche der Testanzeige vom unveränderten Speichervergleich im Chat trennen.
+  await lade(anzeige);
+  await bis(() => lies("!!document.querySelector('.ac-optionen')"));
+  await optionenOeffnen();
+  if (vorher) pruefe('Ausgangsversion', await lies("browser.runtime.getManifest().version === '2.0.0'"));
+  await lies("browser.storage.local.set({sprache:'de',darstellung:'dunkel',teilen:false,autoSuche:false})");
+  await befehl('browsingContext.close', { context });
+  context = startseite;
+  await lade('about:blank');
+  const addon = vorher ? await installieren(paket) : test;
   pruefe('Store-Paket temporär geladen', addon.extension === id);
   await lade(anzeige);
   pruefe('Automatisches Panel', await bis(() => lies("!!document.querySelector('#ac-panel .ac-zahl')")));
