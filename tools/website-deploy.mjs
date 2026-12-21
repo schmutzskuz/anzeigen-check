@@ -94,36 +94,63 @@ async function live(rev) {
   console.log(dateien.length, 'öffentliche Dateien stimmen überein. Backend 1.12.0.', bilder, 'WebP,', bytes, 'Bytes, sequenziell', Math.round(ms), 'ms.');
 }
 
-// AMO liefert 2.0.0, der Chrome Web Store (auch für Edge) noch 1.6.1.
+// Öffentliche Versionen getrennt von Entwicklungsständen und dem Website-Build prüfen.
 function pruefeFreigabe(p, html) {
   const sichtbar = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
   fordere(!/panel-gelb\.png|apps\/testing|#tester/i.test(html), 'Gesperrter Inhalt: ' + p);
-  fordere(!/(?:Erweiterung|Extension|Chrome|Edge):?\s+(?:version\s+)?2\.0\b|TagCheck 2\.0 (?:ist da|is here)|Chrome, Edge (?:und|and) Firefox/i.test(sichtbar),
-    'Gemeinsame Browser-Freigabe fehlt: ' + p);
+  const en = p.startsWith('website/en/');
+  const produktversionen = sichtbar.matchAll(/\b(?:TagCheck|App|Android|Erweiterung|Extension|Firefox|Chrome|Edge)\s*[:·]?\s*(?:version\s+)?(\d+(?:\.\d+)+)/gi);
+  for (const [, version] of produktversionen) {
+    fordere(/^(?:1\.\d+\.\d+|2\.0(?:\.0)?)$/.test(version), 'Unbestätigte Produktversion: ' + p);
+  }
+  if (/(?:index|neu|app)\.html$/.test(p)) {
+    // Frühere Releases bleiben im Archiv. Die aktuelle Zeile und alle neuen Einträge sind gesperrt für Folgeversionen.
+    const aktuell = p.endsWith('neu.html')
+      ? html.replace(/<article class="neu-eintrag">\s*<h2>(?:Erweiterung|Extension|App) 1\.[\s\S]*?<\/article>/g, '')
+      : html;
+    const nummern = aktuell.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').match(/\b\d+\.\d+(?:\.\d+)*\b/g) || [];
+    fordere(nummern.length && nummern.every(n => n === '2.0' || n === '2.0.0'), 'Nicht freigegebene Version: ' + p);
+  }
+  if (p.endsWith('index.html') || p.endsWith('app.html')) {
+    const apk = 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk';
+    const downloads = [...html.matchAll(/href="([^"]*\.apk[^"]*)"/g)];
+    fordere(downloads.length && downloads.every(m => m[1] === apk), 'APK-Ziel prüfen: ' + p);
+  }
   if (p.endsWith('index.html')) {
-    const versionen = { erweiterung: '1.6.1', firefox: '2.0.0', app: '2.0.0' };
+    const versionen = { erweiterung: '2.0.0', firefox: '2.0.0', app: '2.0.0' };
     for (const [art, nr] of Object.entries(versionen)) {
       const anfang = '<!-- version:' + art + ' -->';
       const stellen = html.split(anfang).slice(1);
       fordere(stellen.length && stellen.every(t => t.startsWith(nr + '<!-- /version:' + art + ' -->')), 'Versionsfreigabe prüfen: ' + art);
     }
     const banner = html.match(/<section class="auftakt"[\s\S]*?<\/section>/)?.[0] || '';
-    fordere(banner.includes('Android') && banner.includes('Firefox') && banner.includes('1.6.1') && !banner.includes('chromewebstore'),
-      'Store-Freigabe im Banner prüfen');
+    const titel = en ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!';
+    const namen = en ? 'Android, Chrome, Microsoft Edge and Mozilla Firefox' : 'Android, Chrome, Microsoft Edge und Mozilla Firefox';
+    fordere(banner.includes('<!-- release:titel -->' + titel + '<!-- /release:titel -->') && banner.includes(namen) &&
+      banner.includes('data-release-start="2026-12-19"') && banner.includes('<!-- release:status --><!-- /release:status -->') &&
+      banner.includes(en ? 'exclusive to the Android app' : 'nur in der Android-App') && !banner.includes('chromewebstore'),
+      'Gemeinsame Freigabe und Zeitraum prüfen');
     const stores = html.match(/<div class="stores">([\s\S]*?)<div class="alternativen">/)?.[1] || '';
     const ziele = [...stores.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
     fordere(ziele.length === 3 && ziele[0] === 'https://play.google.com/store/apps/details?id=info.tagcheck.app' &&
       ziele[1] === 'https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/' &&
       ziele[2] === 'https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm',
       'Store-Ziele prüfen');
+    for (const [name, art] of [['Android', 'app'], ['Firefox', 'firefox'], ['Chrome &amp; Edge', 'erweiterung']]) {
+      fordere(stores.includes('<span>' + name + ' <!-- version:' + art + ' -->2.0.0'), 'Versionsangabe am Badge: ' + name);
+    }
     const programm = html.match(/<aside class="beta-programm"[\s\S]*?<\/aside>/)?.[0] || '';
     fordere(programm.includes('aria-describedby="beta-status" disabled>') && !/<a\s|<form/.test(programm),
       'Beta-Beitritt nicht freigegeben');
-    fordere(html.split('<!-- release:browser -->').slice(1).every(t => t.startsWith('Firefox<!-- /release:browser -->')),
-      'Browser-Funktionen noch auf Firefox beschränken');
+    const browser = en ? 'Chrome, Edge and Firefox' : 'Chrome, Edge und Firefox';
+    const stellen = html.split('<!-- release:browser -->').slice(1);
+    fordere(stellen.length === 3 && stellen.every(t => t.startsWith(browser + '<!-- /release:browser -->')) &&
+      html.includes(en ? '“In development”' : '„In Arbeit“'), 'Browser-Funktionen und Chatstatus prüfen');
   }
   if (p.endsWith('neu.html')) {
-    fordere(sichtbar.includes('Android 2.0.0 · Firefox 2.0.0 · Chrome/Edge 1.6.1') && html.includes('<h2>Firefox 2.0.0</h2>'),
+    const titel = [...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(t => t[1]);
+    fordere(sichtbar.includes('Android 2.0.0 · Firefox 2.0.0 · Chrome/Edge 2.0.0') &&
+      titel[0] === (en ? 'Extension 2.0.0' : 'Erweiterung 2.0.0') && titel[1] === 'Firefox 2.0.0' && titel[2] === 'App 2.0.0',
       'Versionsfreigabe der Neuigkeiten prüfen');
   }
 }

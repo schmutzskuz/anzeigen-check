@@ -8,6 +8,10 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 21.12.2026
 
+- Nach Prüfung des öffentlichen Chrome-Pakets zeigen beide Startseiten,
+  FAQ und Neuigkeiten den gemeinsamen Stand 2.0.0. Der Hinweis läuft
+  weiterhin vom 19.12.2026 bis einschließlich 15.01.2027.
+
 - Die Startseiten zeigen die drei originalen Store-Grafiken direkt als Links
   mit zentrierten Versionsangaben. Der doppelte Installationslink entfällt
   in der Desktop- und Mobilnavigation auf Deutsch und Englisch.
@@ -51,33 +55,26 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Gezielte Website-Auslieferung über Git und Plesk mit getrennter Freigabe
   für Serveränderungen. Die Startseite wechselt von Cache 1.11.0 auf 1.12.0.
 
-## Erweiterung 2.0.0 – unveröffentlicht
+## Erweiterung 2.0.0 – 21.12.2026
 
-- Der gemeinsame Eintrag wartet noch auf Chrome und Edge. Firefox ist separat datiert.
+- Der Chrome Web Store liefert Version 2.0.0 für Chrome und Edge aus. Firefox ist separat datiert.
 
 - Vor dem Absenden einer Browser-Bewertung wird die manuelle Prüfung der Anzeigenkopie erklärt.
   Firefox trennt optionale Datenfreigaben von der Anzeigenprüfung und schließt private Fenster aus.
 - Die Browser-ZIPs enthalten nur die benötigten Laufzeitdateien. Lokale Zusatzdateien und SVG-Vorlagen bleiben draußen.
-- Neues Design, Logo, Ergebnis kopieren und Feedback im Erweiterungsmenü
-  vorbereitet. Die Store-Fassung bleibt bis zur eigenen Freigabe zurückgestellt.
+- Neues Design, Logo, Ergebnis kopieren und Feedback im Erweiterungsmenü.
 
 ### Für Nutzer
-- Du bestätigst Bewertungsrückmeldungen vor dem Senden. In Firefox kannst du die Freigaben dafür in den Einstellungen verwalten.
-- TagCheck hat ein neues Logo und ein vollständig überarbeitetes Design. Wir haben auch Fehler behoben.
-- Das neue grüne Preisschild und die übersichtlichere Ansicht machen TagCheck leichter erkennbar. Direkt unter dem Score kannst du sagen, ob die Einschätzung passt.
-- Erweiterung: Kopiere das Prüfergebnis im Panel oder Popup. Die Anzeige wird weiterhin automatisch geprüft.
-- Über „Feedback & Ideen“ kannst du unabhängig von einer Anzeige Vorschläge oder technische Probleme melden.
-- TagCheck erkennt in Anzeigen auch manche verfremdeten Schreibweisen von PayPal-Zahlungen ohne Käuferschutz.
-- Die englischen Texte sind klarer. Wer TagCheck freiwillig unterstützen möchte, findet einen dezenten Link.
+- TagCheck 2.0 ist jetzt auch für Chrome und Microsoft Edge im Chrome Web Store verfügbar. Beide nutzen dieselbe Erweiterung.
+- Wie in Firefox siehst du beim Öffnen einer Anzeige automatisch den neuen Prüfbericht. Du kannst das Ergebnis im Panel oder im Erweiterungsmenü kopieren.
+- Direkt unter dem Score kannst du die Einschätzung bewerten. Vor dem Senden bestätigst du, welche Daten du teilst. Für allgemeine Vorschläge gibt es „Feedback & Ideen“.
+- Die Chatprüfung ist im Browser noch in Arbeit. Nur die Android-App kann Chatnachrichten aus Screenshots prüfen.
 
 ### For users
-- Confirm assessment feedback before sending. In Firefox, manage feedback permissions in settings.
-- TagCheck has a new logo and a redesigned interface. We also fixed bugs.
-- Look for the new green price tag and a cleaner layout. Tell us whether the assessment fits directly below the score.
-- Extension: Copy the result from the panel or popup. Listings are still checked automatically.
-- Use “Feedback & ideas” to suggest improvements or report technical problems without a listing.
-- TagCheck can now spot some disguised spellings of PayPal payments without buyer protection in listings.
-- English wording is clearer. A discreet link lets you support TagCheck if you wish.
+- TagCheck 2.0 is now available for Chrome and Microsoft Edge in the Chrome Web Store. Both browsers use the same extension.
+- As in Firefox, the redesigned report appears automatically when you open a listing. Copy the result from the panel or the extension menu.
+- Rate the assessment below the score and confirm what you share before sending it. For general suggestions, use “Feedback & ideas”.
+- Chat checks are still in development for browsers. Only the Android app can check chat messages from screenshots.
 
 ## Firefox 2.0.0 – 20.12.2026
 
@@ -116,14 +113,14 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   eindeutigen Index für das Tageslimit. Die App prüft Downloadziele auch aus dem Cache.
 
 ### Für Nutzer
-- Die Android-App hat ein neues Logo und ein überarbeitetes Design.
+- Die Android-App hat ein neues Logo und ein überarbeitetes Design. Du kannst verdächtige Links prüfen, ohne sie zu öffnen.
 - Mit der Chatprüfung (Beta) kannst du Nachrichten einfügen oder Text aus Screenshots auf dem Gerät erkennen lassen.
 - Teile eine Zusammenfassung des Ergebnisses. Auf Wunsch merkt sich die App bis zu 50 Prüfungen für 30 Tage.
 - Über „Feedback & Ideen“ kannst du Vorschläge und technische Probleme melden.
 - Die App erkennt mehr Schreibweisen für PayPal-Zahlungen ohne Käuferschutz. Wir haben englische Texte verbessert und Fehler behoben.
 
 ### For users
-- The Android app has a new logo and a redesigned interface.
+- The Android app has a new logo and a redesigned interface. Check suspicious links without opening them.
 - With chat checks (Beta), paste a message or read text from screenshots on your device.
 - Share a summary of your result. Optionally keep up to 50 checks for 30 days.
 - Send suggestions and report technical issues via “Feedback & ideas”.

@@ -42,21 +42,23 @@ Ein beliebiger Push auf main allein darf die Website nicht ersetzen.
    Außerdem Downloadziele und geänderte Bedienabläufe prüfen. Bei Fehlern
    keinen automatischen weiteren Push auslösen.
 
-## Getrennte Store-Freigaben für 2.0
+## Gemeinsame Store-Freigabe für 2.0
 
-Am 21.12.2026 bestätigten die öffentliche AMO-API und das ausgelieferte XPI
-Firefox 2.0.0 (Freigabe am 20.12.). Der Chrome Web Store und sein CRX lieferten
-1.6.1 für Chrome und Edge. Google Play bot Android 2.0.0 an. Die Freigabe
-umfasst nur die drei im Helfer mit Git-Objekt-ID hinterlegten Browserbilder.
+Am 21.12.2026 bestätigten der öffentliche Chrome Web Store und das ausgelieferte
+CRX Version 2.0.0 für Chrome und Microsoft Edge. Edge nutzt denselben Eintrag.
+AMO und das XPI bestätigten Firefox 2.0.0 (20.12.), Google Play Android 2.0.0.
+Die Freigabe umfasst weiterhin nur die drei im Helfer hinterlegten Browserbilder.
 Die Ankündigung endet unverändert am 16.01.2027 um 00:00 Uhr in Berlin.
 
-Vor der gemeinsamen Ankündigung den öffentlichen Chrome-Eintrag **und** die
-Manifestversion des Downloads prüfen. Eine Genehmigung im Portal genügt nicht.
-Erst dann den über dem Firefox-Abschnitt stehenden Eintrag „Erweiterung 2.0.0“
-im Changelog mit dem tatsächlichen Datum versehen. Der Website-Build setzt den
-gemeinsamen Titel, die Browsernamen und die Versionszeilen. Die drei Store-Links sind dauerhaft sichtbar. Im Helfer
-und in den Tests die erwarteten Versionen, Titel, Links und Neuigkeiten gezielt
-auf diesen Stand umstellen. Den normalen Ablauf samt Baumprüfung beibehalten.
+Vor einer Folgeversion die öffentliche Store-Seite **und** die Manifestversion
+des Downloads prüfen. Eine Genehmigung im Portal genügt nicht. Bei zeitlich
+getrennter Freigabe die betroffenen Vertriebswege einzeln ausweisen. Erst nach
+Bestätigung den passenden Changelog-Eintrag datieren. Der Website-Build setzt
+Titel, Browsernamen und Versionszeilen. Die drei Store-Links bleiben sichtbar.
+Im Helfer und in den Tests die konkreten Versions-, APK-, Titel- und
+Neuigkeitenprüfungen anpassen. Die Chatprüfung bleibt der Android-App
+vorbehalten. Den normalen Ablauf samt Baumprüfung beibehalten.
+
 Für reine Website-Arbeiten ohne Paketbau im Testprojekt TAGCHECK_WEB_ONLY=1
 setzen und die schnelle Testsuite mit --ohne-build starten.
 

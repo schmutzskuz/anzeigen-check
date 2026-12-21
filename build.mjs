@@ -818,7 +818,7 @@ function schreibeStartseite(datei, sprache) {
   const release = {
     titel: alle ? (de ? 'TagCheck 2.0 ist da!' : 'TagCheck 2.0 is here!')
       : (de ? 'TagCheck 2.0 für Android und Firefox' : 'TagCheck 2.0 for Android and Firefox'),
-    untertitel: alle ? (de ? 'Das neue TagCheck für Android, Chrome, Edge und Firefox.' : 'The new TagCheck for Android, Chrome, Edge and Firefox.')
+    untertitel: alle ? (de ? 'Jetzt verfügbar für Android, Chrome, Microsoft Edge und Mozilla Firefox.' : 'Now available for Android, Chrome, Microsoft Edge and Mozilla Firefox.')
       : (de ? 'In der App teilst du Ergebnisse, in Firefox kopierst du sie direkt aus dem Prüfbericht.' : 'Share results in the app or copy them directly from the Firefox panel.'),
     status: alle ? '' : (de ? '<small>Für Chrome und Edge ist Version ' + browser + ' verfügbar.</small>'
       : '<small>Version ' + browser + ' is available for Chrome and Edge.</small>'),

@@ -75,7 +75,7 @@ for (const sprache of ['', 'en/']) {
   pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Getrennte Versionen');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');
   pruefe(sichtbar.includes(sprache ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!') &&
-    sichtbar.includes(sprache ? 'The new TagCheck for Android, Chrome, Edge and Firefox.' : 'Das neue TagCheck für Android, Chrome, Edge und Firefox.') &&
+    sichtbar.includes(sprache ? 'Now available for Android, Chrome, Microsoft Edge and Mozilla Firefox.' : 'Jetzt verfügbar für Android, Chrome, Microsoft Edge und Mozilla Firefox.') &&
     sichtbar.includes('<!-- version:firefox -->' + manifest.version) && sichtbar.includes('Chrome &amp; Edge <!-- version:erweiterung -->' + manifest.version) && !sichtbar.includes('<!-- release:status --><small>'),
     'Gemeinsamer Auftritt nach datierter Freigabe');
   pruefe(sichtbar.includes(punkt) && lesen('website/' + sprache + 'neu.html').includes(punkt), 'Neuigkeiten');
