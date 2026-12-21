@@ -1,0 +1,23 @@
+name: TagCheck Sicherung über SSH
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  sicherung:
+    if: github.repository == 'schmutzskuz/anzeigen-check' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Getrennte Quelle, Annahme und Offline-Wiederherstellung
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          git init -q
+          git fetch -q --depth=1 --no-tags https://github.com/schmutzskuz/anzeigen-check.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          mkdir labor
+          git archive FETCH_HEAD backend/schema.sql tests/api/linux/netcup.sh tests/api/linux/netcup-intern.sh \
+            tests/api/linux/Netcup.Dockerfile docs/betrieb/netcup | tar -x -C labor
+          cd labor
+          bash tests/api/linux/netcup.sh

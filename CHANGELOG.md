@@ -8,6 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Datenschutz – 21.12.2026
 
+- Externes Sicherungsziel bei netcup vorbereitet. Verschlüsselten Export, SSH-Nachlieferung, Manipulationserkennung und isolierte Wiederherstellung aller neun Tabellen mit Testdaten geprüft. Keine produktive Aktivierung oder Schlüsselfreigabe.
 - Verschlüsselte externe Sicherung von TagCheck geplant und mit synthetischen Daten geprüft. Übertragungen, Speichergrenzen, Ausfälle und Zweitkopie wurden lokal simuliert. Keine produktive Aktivierung.
 - Datenbankwechsel mit dauerhaftem Journal, Prozessabbrüchen, Containerneustarts und verschlüsselter Rücksicherung auf ein separates Ersatzsystem im Labor geprüft. Keine produktive Änderung.
 - Linux-Labor für Verschlüsselung, Wiederherstellung und Wechsel unter paralleler API-Nutzung mit systemd, nginx und PHP-FPM ergänzt. Keine produktive Migration.
