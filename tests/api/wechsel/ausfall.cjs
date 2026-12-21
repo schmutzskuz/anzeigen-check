@@ -40,7 +40,7 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
     muss(r.status === 0, 'Steuerung ' + art + ' ' + r.stderr.toString().match(/Kontrollstopp [\w.]+ Zeile \d+( SQL \d+)?/)?.[0]);
     return JSON.parse(r.stdout);
   }
-  if (neuaufbau) steuere('start', { generation });
+  if (neuaufbau && !ersatz) steuere('start', { generation });
   const signatur = d => hash(sql(d, 'USE tclabor;\n' +
     "SELECT TABLE_NAME,INDEX_NAME,SEQ_IN_INDEX,COLUMN_NAME,NON_UNIQUE FROM information_schema.statistics WHERE table_schema=DATABASE() ORDER BY 1,2,3;\n" +
     "SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME FROM information_schema.KEY_COLUMN_USAGE WHERE table_schema=DATABASE() AND referenced_table_name IS NOT NULL ORDER BY 1,2;\n" +
@@ -57,6 +57,8 @@ module.exports = async function ({ neuaufbau, muss, datei, neu, lies, zufall, la
     await bereit(db.a);
     muss(signatur(db.a) === process.argv[4], 'Vergleich Ersatz');
     kontrolliere('a', 14);
+    // Erst nach Import, Datenvergleich und Verschlüsselungsprüfung eine Route anlegen.
+    steuere('start', { generation });
     await phpStart();
     await api('a','health');
     console.log('Ersatz mit eigenen Schlüsseln, neun Tabellen verglichen, 14 Meldungen und API geprüft');

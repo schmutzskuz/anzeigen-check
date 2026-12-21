@@ -26,8 +26,7 @@ try {
     muss(flock($einzeln, LOCK_EX | LOCK_NB), 'Zweiter Controller');
     $neu = $argv[1] === 'start';
     $journal = new Generation(true, $neu);
-    if ($neu) $journal->start($lauf['generation']);
-    $s = $journal->lesen();
+    $s = $neu ? ['quelle'=>'a', 'generation'=>$lauf['generation'], 'auftrag'=>'-'] : $journal->lesen();
     $a = $s['quelle'];
     $b = $a === 'a' ? 'b' : 'a';
     $g = $s['generation'];
@@ -62,7 +61,11 @@ try {
     if (!$weiter) {
         schreibtest(api($cfg[$a]), true);
         schreibtest(api($cfg[$b]), false);
-        if ($neu) { echo json_encode($s); exit; }
+        if ($neu) {
+            $journal->start($g);
+            echo json_encode($journal->lesen());
+            exit;
+        }
         haltepunkt('vorSperre');
         $journal->wechsel($s, $a, $g, $t);
         $s = $journal->lesen();
