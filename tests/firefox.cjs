@@ -1,5 +1,6 @@
 // Optional nach node build.mjs. Nur Testprofil, keine Verbindung zu echten Anzeigen oder Servern.
 'use strict';
+const direkt = require('./chrome/direktimport.cjs');
 const H = require('./hilfe.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -66,10 +67,10 @@ async function start() {
     const m = JSON.parse(data);
     if (m.method === 'network.beforeRequestSent' && m.params.isBlocked) {
       const { request, url } = m.params.request;
-      if (url === anzeige) {
+      if (url === anzeige || url === direkt.url) {
         befehl('network.provideResponse', { request, statusCode: 200,
           headers: [{ name: 'Content-Type', value: { type: 'string', value: 'text/html; charset=utf-8' } }],
-          body: { type: 'string', value: html }
+          body: { type: 'string', value: url === anzeige ? html : direkt.html }
         }).catch(e => { netzfehler = e; });
       } else befehl('network.failRequest', { request }).catch(e => { netzfehler = e; });
     }
@@ -79,8 +80,8 @@ async function start() {
   console.log('Firefox', sitzung.capabilities.browserVersion);
   let [{ context }] = (await befehl('browsingContext.getTree')).contexts;
   const lade = url => befehl('browsingContext.navigate', { context, url, wait: 'complete' });
-  async function lies(expression) {
-    const r = await befehl('script.evaluate', { expression, target: { context }, awaitPromise: true });
+  async function lies(expression, ziel = context) {
+    const r = await befehl('script.evaluate', { expression, target: { context: ziel }, awaitPromise: true });
     if (r.type === 'exception') throw Error('Skriptfehler im Test: ' + r.exceptionDetails.text.slice(0, 120));
     return r.result.value;
   }
@@ -146,16 +147,28 @@ async function start() {
   pruefe('Ohne Absendung geschlossen', await bis(() => lies("!document.querySelector('#ac-panel .ac-melde-text')")));
   await lies("document.querySelector('#viewad-description-text').textContent = 'Nur Abholung'");
   pruefe('Automatische Neubewertung', await bis(() => lies("Number(document.querySelector('#ac-panel .ac-zahl').textContent) > 69")));
+  const quellKontext = context;
   await optionenOeffnen();
   if (vorher) pruefe('Version und Einstellungen nach Update', await lies(`(async () => {
     const w = await AnzeigenCheck.einstellungen.lade();
     return browser.runtime.getManifest().version === '${manifest.version}' && w.sprache === 'de' &&
       w.darstellung === 'dunkel' && w.autoSuche === false && w.teilen === false;
   })()`));
+  await befehl('browsingContext.navigate', { context: quellKontext, url: direkt.url, wait: 'complete' });
   // Externe Seiten dürfen keine privaten moz-extension-Ressourcen aufrufen.
-  await lies("location.assign('../chat/chat.html')");
-  await warte(400);
-  await bis(() => lies("!!document.querySelector('#chat-text')"));
+  await lies(`(async () => {
+    const [tab] = await browser.tabs.query({ url: 'https://www.kleinanzeigen.de/*' });
+    await browser.tabs.create({ url: browser.runtime.getURL('chat/chat.html'), openerTabId: tab.id });
+    return true;
+  })()`);
+  await bis(async () => {
+    const chat = (await befehl('browsingContext.getTree')).contexts.find(c =>
+      c.url.startsWith('moz-extension://') && c.url.endsWith('/chat/chat.html'));
+    if (chat) context = chat.context;
+    return !!chat;
+  });
+  await bis(() => lies("!!document.querySelector('#chat-direkt')"));
+  await direkt.pruefeImport(lies, a => lies(a, quellKontext), pruefe);
   await require('./chrome/browserchat.cjs')(lies, pruefe);
   if (netzfehler) throw netzfehler;
   console.log(`${n} / ${n} bestanden`);

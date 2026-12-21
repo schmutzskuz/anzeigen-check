@@ -12,11 +12,11 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
   Android-Regelwerk und lokaler Texterkennung im Worker. Keine neuen API-Rechte.
 
 ### Für Nutzer
-- Öffne „Chat prüfen“ (Beta) im Erweiterungsmenü. Füge Nachrichten ein oder wähle Screenshots aus. Prüfe den erkannten Text und die Absender vor der Analyse.
+- Öffne „Chat prüfen“ (Beta) im Erweiterungsmenü. Importiere die bereits geladenen Nachrichten der offenen Kleinanzeigen-Unterhaltung per Klick, füge Text ein oder wähle Screenshots aus. Prüfe den erkannten Text und die Absender vor der Analyse.
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
-- Open “Check chat” (beta) in the extension menu. Paste messages or select screenshots. Review the recognised text and senders before analysis.
+- Open “Check chat” (beta) in the extension menu. Click to import the messages already loaded in the open Kleinanzeigen conversation, paste text or select screenshots. Review the recognised text and senders before analysis.
 - Text and images stay on your device. You can copy a summary without private messages.
 
 ## Webseite – 21.12.2026

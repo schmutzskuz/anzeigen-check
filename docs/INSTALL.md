@@ -227,6 +227,40 @@ Lade danach die geöffnete Anzeige neu.
 
 ## Teil C: Erweiterung und Server verbinden
 
+### Lokal testen
+
+Für die Chatprüfung brauchst du keinen Server. Lade die Entwicklerfassung
+in einem separaten Browserprofil und leere in **Einstellungen → Erweitert**
+die Server-Adresse. Speichere die Einstellung vor dem ersten Anzeigenaufruf.
+Die Chatprüfung funktioniert lokal, beim Anzeigencheck entfällt der
+Datenbankvergleich. Für den vollständigen Abgleich eine eigene Test-API mit
+separater Datenbank verwenden und nur dort die konkrete Testkennung zulassen.
+
+Bei lokal geladenen Chrome- und Edge-Ordnern hängt die Kennung vom Pfad ab.
+Ein lokal entpacktes Store-Paket hat eine feste Server-Adresse, bekommt aber
+eine andere Kennung als der Store-Eintrag. Ein HTTP 403 beim Abgleich kann
+daran liegen. Für diesen Test keine produktiven Freigaben ändern.
+
+**Direktimport ab Browser 2.0.1 (Testfassung)**
+
+Für den lokalen Kandidaten mit `TAGCHECK_RC=browser` gilt bei der Installation
+aus Teil B für Chrome und Edge weiterhin `extension/`. Für Firefox wählst du
+in diesem Fall `dist/browser-build/firefox/manifest.json`. Verwende jeweils
+ein separates Testprofil, damit die Store-Installation unverändert bleibt.
+
+1. Lade nach der Installation oder Aktualisierung den Kleinanzeigen-Tab neu.
+   Öffne dort eine Testunterhaltung. Lade ältere Nachrichten bei Bedarf selbst.
+2. Öffne in diesem Tab **TagCheck → Chat prüfen → Aktuelle Unterhaltung prüfen**.
+   Erst dieser letzte Klick übernimmt die geladenen Texte in die lokale Vorschau.
+3. Vergleiche Reihenfolge und Absender. Korrigiere bei Bedarf „Ich“ oder
+   „Gegenüber“. Wähle **Chat analysieren** oder **Verwerfen**.
+
+Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
+bricht der Import ab. Auch bei mehr als 500 Nachrichten oder über 48.000
+Zeichen kannst du stattdessen Text einfügen oder Screenshots auswählen.
+
+### Eigener Server für die Entwicklerfassung
+
 1. Klicke auf das TagCheck-Symbol (Etikett) in der Werkzeugleiste und dann auf **Einstellungen**.
 2. Klicke unten auf **Erweitert**. Dort steht die **Kennung dieser Erweiterung**, in Chrome etwa
    `chrome-extension://abcdefgh…`. Klicke auf **Kopieren**.
@@ -250,8 +284,7 @@ Lade danach die geöffnete Anzeige neu.
 5. Richtig ist: *Verbindung in Ordnung (Server-Version 1.2.0).* Steht dort eine ältere Version,
    aktualisiere den Server (Teil A, „Später aktualisieren“).
 
-Die Kennung ändert sich in Chrome, wenn du den Ordner `extension` verschiebst, und bei einer
-späteren Installation aus dem Store. Dann trägst du die neue Kennung zusätzlich ein.
+Prüfe bei einem Ordnerwechsel die lokale Kennung erneut.
 
 ### Sprache
 

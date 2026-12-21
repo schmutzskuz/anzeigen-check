@@ -187,11 +187,51 @@
     anker.before(ansicht.bilderleiste(bilder));
   }
 
+  // Ausschließlich auf Anfrage aus dem eigenen Chat-Tab. Keine Referenz auf
+  // die Liste behalten, keine Seitenwechsel, Netzabrufe oder Nachladeversuche.
+  function unterhaltung() {
+    const s = AC.selectors.unterhaltung;
+    const unbekannt = { fehler: 'Unbekannt' };
+    const sichtbar = el => !el.closest(s.verborgen) && el.checkVisibility({
+      checkOpacity: true, checkVisibilityCSS: true,
+    });
+    const listen = [...document.querySelectorAll(s.liste)].filter(sichtbar);
+    if (!listen.length) return { fehler: 'KeinChat' };
+    if (listen.length !== 1) return unbekannt;
+    const [liste] = listen;
+    if (document.readyState === 'loading' || liste.closest(s.laedt) || liste.querySelector(s.laedt)) {
+      return { fehler: 'Laedt' };
+    }
+
+    const nachrichten = [];
+    let laenge = 0;
+    for (const eintrag of liste.children) {
+      // Unbekannte Karten weder als Nachricht noch als sicher auslassen.
+      // Bei einem Layoutwechsel darf kein scheinbar vollständiger Teilchat entstehen.
+      if (!eintrag.matches(s.eintrag) || !sichtbar(eintrag)) return unbekannt;
+      const blasen = eintrag.querySelectorAll(s.richtung);
+      const texte = eintrag.querySelectorAll(s.text);
+      if (blasen.length !== 1 || texte.length !== 1 || texte[0].parentElement !== blasen[0] ||
+          !sichtbar(texte[0]) || [...texte[0].children].some(el => el.tagName !== 'BR')) return unbekannt;
+      // Nur den gerenderten Nachrichtentext, nie Avatar, Datum, IDs oder HTML übernehmen.
+      const text = texte[0].innerText.trim();
+      if (!text) return { fehler: 'LeerImport' };
+      laenge += text.length + (nachrichten.length ? 1 : 0);
+      if (nachrichten.length >= 500 || laenge > 48000) return { fehler: 'Grenze' };
+      nachrichten.push({ von: blasen[0].dataset.testid === 'OUTBOUND' ? 'ich' : 'andere', text });
+    }
+    return nachrichten.length ? { nachrichten } : { fehler: 'LeerImport' };
+  }
+
   /* ---------- Ablauf ---------- */
 
   function aktualisiere() {
     const anzeigenId = AC.parser.anzeigenIdAusUrl(location.href);
     if (anzeigenId !== zustand.anzeigenId) {
+      // Nur auf Anzeigen Änderungen im DOM beobachten. Für die Navigation
+      // reichen andernorts popstate und die bestehende URL-Prüfung.
+      beobachter.disconnect();
+      if (anzeigenId) beobachter.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
       entferneAlles();
       zustand = AC.ablauf.leererZustand(anzeigenId);
     }
@@ -273,7 +313,14 @@
     if (!kontextGueltig()) return;
 
     // Für das Popup in der Werkzeugleiste
-    api.runtime.onMessage.addListener((nachricht, _absender, antworte) => {
+    api.runtime.onMessage.addListener((nachricht, absender, antworte) => {
+      if (nachricht?.typ === 'ac:unterhaltung') {
+        if (window !== window.top || location.origin !== 'https://www.kleinanzeigen.de' ||
+            !kontextGueltig() || absender.id !== api.runtime.id ||
+            absender.url !== mitApi(() => api.runtime.getURL('chat/chat.html'))) return false;
+        try { antworte(unterhaltung()); } catch { antworte({ fehler: 'Unbekannt' }); }
+        return false;
+      }
       if (nachricht?.typ !== 'ac:status') return false;
       antworte({ anzeigenId: zustand.anzeigenId, titel: zustand.titel, ergebnis: zustand.ergebnis });
       return false;
@@ -301,7 +348,6 @@
 
     // SPA-Navigation: DOM-Änderungen, Zurück/Vor und als Sicherheitsnetz ein URL-Vergleich
     beobachter = new MutationObserver(plane);
-    beobachter.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
     window.addEventListener('popstate', plane);
     document.addEventListener('visibilitychange', beiSichtbarkeit);
     intervall = setInterval(() => {

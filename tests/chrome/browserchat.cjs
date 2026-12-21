@@ -36,6 +36,101 @@ module.exports = async function browserchat(lies, pruefe, foto = async () => {})
   pruefe('Chat-Beta im eigenen Tab', await lies("!!document.querySelector('h1 .chat-beta') && !!document.querySelector('#chat-text')"));
   const vorher = await lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
   await foto('eingabe');
+  // Nur die Antwort des Quelltabs simulieren. Keine Messenger-Seite oder Nutzerdaten.
+  pruefe('Chat-Tab hat einen eindeutigen Öffner', await lies(
+    "(globalThis.browser ?? chrome).tabs.getCurrent().then(tab => Number.isInteger(tab.openerTabId))"));
+  await lies(`(async () => {
+    const tabs = (globalThis.browser ?? chrome).tabs;
+    const id = (await tabs.getCurrent()).openerTabId;
+    const { get, sendMessage } = tabs;
+    window.testChat = { anzahl: 0, ende: () => { tabs.get = get; tabs.sendMessage = sendMessage; } };
+    tabs.get = async ziel => {
+      if (ziel !== id) throw new Error();
+      return {url:'https://www.kleinanzeigen.de/',status:'complete'};
+    };
+    tabs.sendMessage = async (ziel,frage,option) => {
+      if (ziel !== id || frage.typ !== 'ac:unterhaltung' || option.frameId !== 0) throw new Error();
+      testChat.anzahl++;
+      return testChat.antwort;
+    };
+    testChat.hole = () => document.querySelector('#chat-direkt').onclick();
+    return true;
+  })()`);
+  pruefe('Entwurf geschützt, kein Zugriff vor ausdrücklicher Auswahl', await lies(`
+    (async () => {
+      const feld = document.querySelector('#chat-text');
+      feld.value = 'Entwurf';
+      await testChat.hole();
+      const ok = !testChat.anzahl && feld.value === 'Entwurf';
+      feld.value = '';
+      return ok;
+    })()`));
+  pruefe('Fehler lassen Texteingabe und Bildimport verfügbar', await lies(`
+    (async () => {
+      for (const fehler of ['LeerImport','Unbekannt','Laedt','Zugriff','KeinChat','Grenze']) {
+        testChat.antwort = {fehler};
+        await testChat.hole();
+        if (document.querySelector('.direkt [role=status]').textContent !== AnzeigenCheck.i18n.t('chat'+fehler) ||
+            !document.querySelector('#chat-text').offsetWidth || !document.querySelector('#chat-import button').offsetWidth ||
+            document.querySelector('#chat-ergebnis').textContent) return false;
+      }
+      return true;
+    })()`));
+  pruefe('Leere oder beschädigte Antwort startet keine Analyse', await lies(`
+    (async () => {
+      for (const nachrichten of [[],[{von:'fremd',text:'Falsch'}],[{von:'ich',text:' '}], [{von:'andere',text:'x'.repeat(48001)}]]) {
+        testChat.antwort = {nachrichten};
+        await testChat.hole();
+        if (document.querySelector('#chat-vorschau').childElementCount ||
+            !document.querySelector('.direkt [role=status]').textContent ||
+            document.querySelector('#chat-ergebnis').textContent) return false;
+      }
+      return true;
+    })()`));
+  pruefe('30 Nachrichten in Reihenfolge, mehrzeilig und unklare Rolle blockiert', await lies(`
+    (async () => {
+      testChat.antwort = {nachrichten: Array.from({length:30},(_,i) => ({
+        von: i === 2 ? 'offen' : i<2 ? 'ich' : 'andere',
+        text: !i ? '<img src=x> https://paypal.fake.invalid' : i===2 ? 'Nur PayPal Freunde\\nund Familie' : 'Beispiel '+i
+      }))};
+      await testChat.hole();
+      const v = document.querySelector('#chat-vorschau'), zeilen = v.querySelectorAll('li');
+      return zeilen.length===30 && zeilen[0].textContent.includes('<img') && !v.querySelector('img') &&
+        zeilen[2].textContent.includes('Freunde\\nund') && zeilen[29].textContent.includes('Beispiel 29') &&
+        v.querySelector('.haupt').disabled && !document.querySelector('#chat-ergebnis').textContent;
+    })()`));
+  await foto('direkt');
+  pruefe('Absender korrigieren, eigene Warnung auslassen, gemeinsames Regelwerk', await lies(`
+    (() => {
+      const v = document.querySelector('#chat-vorschau'), rolle = v.querySelectorAll('select')[2];
+      rolle.value = 'andere';
+      rolle.dispatchEvent(new Event('change'));
+      v.querySelector('.haupt').click();
+      const ok = !!document.querySelector('#chat-ergebnis [data-i18n=chatFreunde]') &&
+        !document.querySelector('#chat-ergebnis [data-i18n=chatPhishing]') && !v.childElementCount;
+      document.querySelector('#chat-neu').click();
+      return ok;
+    })()`));
+  pruefe('Verwerfen und Verlassen löschen Direktvorschau', await lies(`
+    (async () => {
+      await testChat.hole();
+      const v = document.querySelector('#chat-vorschau');
+      v.querySelector('.zweit').click();
+      if (v.textContent || !document.querySelector('#chat-text').offsetWidth) return false;
+      await testChat.hole();
+      window.dispatchEvent(new Event('pagehide'));
+      const nachrichten = testChat.antwort;
+      let fertig;
+      testChat.antwort = new Promise(ok => { fertig = ok; });
+      const spaet = testChat.hole();
+      await new Promise(ok => setTimeout(ok, 20));
+      window.dispatchEvent(new Event('pagehide'));
+      fertig(nachrichten);
+      await spaet;
+      testChat.ende();
+      delete window.testChat;
+      return !v.textContent && !document.querySelector('#chat-ergebnis').textContent;
+    })()`));
   pruefe('Manuell, lokale Warnung ohne HTML und ohne Übernahme des Inhalts', await lies(`
     document.querySelector('#chat-text').value = '<img src=x> Privatmarker https://paypal.fake.invalid';
     document.querySelector('#chat-start').click();

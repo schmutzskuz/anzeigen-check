@@ -10,10 +10,19 @@ const chrome = spawn(HILFE.chrome(), [
   '--headless=new', '--blink-settings=preferredColorScheme=1', `--user-data-dir=${path.join(S, 'chrome-store-' + Date.now())}`, '--remote-debugging-pipe',
   '--enable-unsafe-extension-debugging', '--disable-background-networking', '--host-resolver-rules=MAP * ~NOTFOUND', '--no-first-run', '--no-default-browser-check', '--window-size=900,900', '--lang=de-DE', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const direkt = require('./direktimport.cjs');
+let quellS;
 let nummer = 0; const offen = new Map(); let puffer = '';
 chrome.stdio[4].on('data', (d) => {
   puffer += d.toString('utf8'); let i;
-  while ((i = puffer.indexOf('\0')) >= 0) { const m = JSON.parse(puffer.slice(0, i)); puffer = puffer.slice(i + 1); if (m.id) { offen.get(m.id)?.(m); offen.delete(m.id); } }
+  while ((i = puffer.indexOf('\0')) >= 0) { const m = JSON.parse(puffer.slice(0, i)); puffer = puffer.slice(i + 1);
+    if (m.method === 'Fetch.requestPaused' && m.sessionId === quellS) {
+      cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200,
+        responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }],
+        body: Buffer.from(direkt.html).toString('base64') }, quellS);
+    }
+    if (m.id) { offen.get(m.id)?.(m); offen.delete(m.id); }
+  }
 });
 const cdp = (method, params = {}, sessionId) => new Promise((ok, nein) => {
   const id = ++nummer; const zeit = setTimeout(() => nein(new Error('Timeout ' + method)), 60000);
@@ -33,7 +42,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const zip = fs.readFileSync(paket).toString('latin1');
       pruefe(browser + ': Store-ZIP mit lokaler Chatprüfung ohne Testdiagnose', zip.includes('popup/popup.html') &&
         ['core/linkpruefung.js', 'core/chatansicht.js', 'core/chatpruefung.js', 'core/chatbilder.js',
-          'chat/chat.html', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
+          'chat/chat.html', 'chat/direkt.js', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
           'chat/ocr/deu.traineddata'].every(pfad => zip.includes(pfad)) && !zip.includes('teststand.js'));
     }
     // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
@@ -59,6 +68,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       fs.cpSync(paket, zielordner, { recursive: true });
     }
     const { id } = await cdp('Extensions.loadUnpacked', { path: zielordner });
+    if (!vorher) console.log('Lokale Store-Testfassung:', id);
     if (vorher) pruefe('Update unter gleicher ID', id === alt.id);
     // Während des Updates kann das alte Ziel kurz sichtbar bleiben.
     let swS;
@@ -174,6 +184,18 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Popup: bei Kopierfehler nur bereinigter Klartext', await werte(p, "document.querySelector('#anzeige-teilen textarea').readOnly && document.querySelector('#anzeige-teilen textarea').value === window.kopien[0] && window.kopien.length === 1 && !document.querySelector('#anzeige-teilen button').disabled && !document.querySelector('#anzeige-teilen img') && window.abrufe === 0"));
     await werte(p, "window.gesperrt = false; document.querySelector('#anzeige-teilen button').click(); 'ok'");
     pruefe('Popup: erneutes Kopieren möglich, Fehler entfernt', await werte(p, "window.kopien.length === 2 && !document.querySelector('#anzeige-teilen textarea')"));
+    const q = await cdp('Target.createTarget', { url: 'about:blank' });
+    quellS = await verbinde(q.targetId);
+    await cdp('Fetch.enable', { patterns: [{ urlPattern: direkt.url, resourceType: 'Document' }] }, quellS);
+    await cdp('Page.navigate', { url: direkt.url }, quellS);
+    await warte(700);
+    pruefe('Einstellungsseite darf keinen Chat lesen', await werte(o, `(async () => {
+      const [tab] = await chrome.tabs.query({ url: '${direkt.url}' });
+      if (!tab) return false;
+      const antwort = await chrome.tabs.sendMessage(tab.id, { typ: 'ac:unterhaltung' }).catch(() => undefined);
+      return antwort == null;
+    })()`));
+    await cdp('Target.activateTarget', { targetId: q.targetId });
     await werte(p, "document.querySelector('#chat-bereich').click()");
     await warte(700);
     const ziel = (await cdp('Target.getTargets')).targetInfos.find(t => t.url === 'chrome-extension://' + id + '/chat/chat.html');
@@ -192,6 +214,8 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       fs.writeFileSync(path.join(process.env.TAGCHECK_SCHOTS || S, 'chat-' + name + '.png'), Buffer.from(data, 'base64'));
     };
     await werte(seite, "window.kopien=[];Object.defineProperty(navigator,'clipboard',{value:{writeText: async t=>{window.kopien.push(t)}}}); true");
+    await direkt.pruefeImport(a => werte(seite, a), a => werte(quellS, a), pruefe, foto);
+    pruefe('Import ohne Backend-Aufruf', await werte(swS, 'ideenTest.length === 1'));
     await require('./browserchat.cjs')(a => werte(seite, a), pruefe, foto);
     await werte(seite, "chrome.storage.local.set({sprache:'en',darstellung:'dunkel'})");
     await cdp('Page.reload', {}, seite);
@@ -200,6 +224,14 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Englisch, dunkel und schmal', await werte(seite,
       "document.documentElement.matches('.dunkel[lang=en]') && document.querySelector('h1').innerText.includes('Check chat') && document.documentElement.scrollWidth <= 320"));
     await foto('dunkel');
+    pruefe('Englische Direktvorschau im schmalen Dunkelmodus', await werte(seite, `(async () => {
+      const taste = document.querySelector('#chat-direkt');
+      await taste.onclick();
+      const v = document.querySelector('#chat-vorschau');
+      return taste.textContent === 'Check current conversation' && v.querySelectorAll('li').length === 3 &&
+        v.querySelector('h2').textContent === 'Loaded messages (3)' && document.documentElement.scrollWidth <= 320;
+    })()`));
+    await foto('import-dunkel');
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);

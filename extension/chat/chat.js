@@ -90,5 +90,6 @@
   };
   const chat = AC.chatansicht.erzeuge(document.getElementById('chat'));
   AC.chatbilder.erzeuge(chat, bruecke, () => true).start();
+  AC.chatdirekt.erzeuge(chat);
   document.querySelector('main').hidden = false;
 })();

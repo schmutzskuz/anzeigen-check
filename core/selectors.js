@@ -9,6 +9,16 @@
   const AC = (globalThis.AnzeigenCheck = globalThis.AnzeigenCheck || {});
 
   AC.selectors = {
+    // Desktop-Nachrichten, anhand anonymisierter Originalelemente bestätigt.
+    unterhaltung: {
+      liste: '.MessageList',
+      eintrag: 'li[data-testid]',
+      richtung: 'div[data-testid="INBOUND"], div[data-testid="OUTBOUND"]',
+      text: 'div.whitespace-pre-wrap',
+      verborgen: '[hidden], [inert], [aria-hidden="true"]',
+      laedt: '[aria-busy="true"]',
+    },
+
     // Pfad einer Anzeigenseite: /s-anzeige/<titel>/<anzeigenId>-<kategorie>-<ort>
     anzeigenPfad: /^\/s-anzeige\/(?:[^/]*\/)?(\d{6,})(?:-\d+)*\/?$/,
 

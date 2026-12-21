@@ -233,6 +233,48 @@
   "chatInArbeit": {
     "message": "· In Arbeit"
   },
+  "chatDirekt": {
+    "message": "Aktuelle Unterhaltung prüfen"
+  },
+  "chatQuelle": {
+    "message": "Öffne TagCheck aus deiner Kleinanzeigen-Unterhaltung. Erst auf Klick übernimmt TagCheck die dort geladenen Nachrichten zur lokalen Vorschau."
+  },
+  "chatKeinChat": {
+    "message": "Öffne eine Unterhaltung auf kleinanzeigen.de und starte dort „Chat prüfen“ erneut."
+  },
+  "chatZugriff": {
+    "message": "Kein Zugriff auf den ursprünglichen Tab. Prüfe den Website-Zugriff und öffne TagCheck nach dem Neuladen der Unterhaltung erneut."
+  },
+  "chatUnbekannt": {
+    "message": "Der Nachrichtenbereich lässt sich nicht eindeutig erkennen. Bitte füge Text ein oder wähle Screenshots aus."
+  },
+  "chatLaedt": {
+    "message": "Die Unterhaltung lädt noch. Warte, bis die Nachrichten sichtbar sind, und versuche es erneut."
+  },
+  "chatLeerImport": {
+    "message": "Keine lesbaren Nachrichten gefunden. Du kannst Text einfügen oder Screenshots auswählen."
+  },
+  "chatGrenze": {
+    "message": "Zu viele Nachrichten oder zu viel Text. Bitte füge den gewünschten Ausschnitt als Text ein."
+  },
+  "chatVorschau": {
+    "message": "Geladene Nachrichten"
+  },
+  "chatKontrolle": {
+    "message": "Prüfe die Absender. Eigene Nachrichten dienen nur als Kontext. Ältere, noch nicht geladene Nachrichten und Anhänge fehlen."
+  },
+  "chatRolle": {
+    "message": "Wähle für jede unklare Nachricht den Absender aus."
+  },
+  "chatNurEigene": {
+    "message": "Es gibt keine Nachricht vom Gegenüber zu prüfen."
+  },
+  "chatEingabeBelegt": {
+    "message": "Leere zuerst das Textfeld, damit dein Entwurf erhalten bleibt."
+  },
+  "chatImportAktiv": {
+    "message": "Nachrichten werden übernommen …"
+  },
   "chatTitel": {
     "message": "Chat prüfen"
   },

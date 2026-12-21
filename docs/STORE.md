@@ -22,7 +22,7 @@ keine neue Erweiterung anlegen. Ablauf und Freigabegrenzen in
 | 1-gruen.png | Gründe für einen hohen Score | Why a listing scored 100 |
 | 2-gelb.png | Ähnliche Fotos bei einem anderen Verkäufer | Similar photos from another seller |
 | 3-rot.png | Mehrere Warnsignale im selben Angebot | Several warning signs in one listing |
-| 4-chat-beta.png | Chatprüfung (Beta) – Text und Absender vor der Analyse prüfen | Chat check (beta) – review text and senders before analysis |
+| 4-chat-direkt.png | Chatprüfung (Beta) – vor der Analyse die importierten Nachrichten und Absender prüfen | Chat check (beta) – review imported messages and senders before analysis |
 
 ## Kurzbeschreibung aus dem Manifest
 
@@ -47,7 +47,7 @@ Scam alerts for classified ads: checks the open Kleinanzeigen listing for signs 
 • Fotos und Text prüfen. Erfahre, ob andere Verkäufer ähnliche Fotos oder Textpassagen verwenden. Ähnlichkeit allein beweist keine Kopie.
 • Zahlungsrisiken erkennen. TagCheck achtet etwa auf Vorkasse, Zeitdruck und verschleierte Aufforderungen zur PayPal-Zahlung ohne Käuferschutz.
 • Verkäufer einschätzen. Kontoalter, Bewertungen und weitere Angebote helfen, Hinweise einzuordnen.
-• Chat prüfen (Beta). Füge im Erweiterungsmenü über „Chat prüfen“ eine Nachricht ein oder wähle bis zu zwölf Screenshots aus. Prüfe den erkannten Text und die Absender, bevor du die Analyse startest. Die Verarbeitung läuft lokal im eigenen Tab. TagCheck überträgt die Chatdaten nicht und legt keinen Chatverlauf an.
+• Chat prüfen (Beta). Öffne in der Kleinanzeigen-Unterhaltung das Erweiterungsmenü und wähle „Chat prüfen“. Erst mit „Aktuelle Unterhaltung prüfen“ übernimmt TagCheck die bereits geladenen Textnachrichten. Alternativ kannst du Text einfügen oder bis zu zwölf Screenshots auswählen. Prüfe den erkannten Text und die Absender, bevor du die Analyse startest. Die Verarbeitung läuft lokal im eigenen Tab. TagCheck überträgt die Chatdaten nicht und legt keinen Chatverlauf an.
 
 Kopiere eine Kurzfassung im Panel oder im Erweiterungsmenü. Direkt unter dem Score kannst du eine Bewertung kommentieren. Über „Feedback & Ideen“ erreichst du das Projekt auch ohne geöffnete Anzeige.
 
@@ -67,7 +67,7 @@ Open a listing on kleinanzeigen.de. TagCheck automatically shows a traffic light
 • Check photos and text. Find out if other sellers use similar photos or passages. A match alone does not prove that someone copied the listing.
 • Spot risky payment requests. TagCheck looks for advance payment, pressure to act quickly and some disguised requests for PayPal payments without buyer protection.
 • Assess the seller. Account age, ratings and other listings help put the findings in context.
-• Check a chat (beta). Open the chat check from the extension menu. Paste a message or select up to twelve screenshots. Review the text and senders before starting the analysis. Processing takes place locally in a separate tab. TagCheck does not send your chat data or keep a chat history.
+• Check a chat (beta). Open the extension menu from a Kleinanzeigen conversation and choose “Check chat”. Only clicking “Check current conversation” imports the text messages already loaded there. Alternatively, paste text or select up to twelve screenshots. Review the text and senders before starting the analysis. Processing takes place locally in a separate tab. TagCheck does not send your chat data or keep a chat history.
 
 Copy a short summary from the panel or extension menu. Rate an assessment just below the score. Use “Feedback & ideas” to reach the project even when no listing is open.
 
@@ -83,13 +83,13 @@ The automated assessment is not proof and cannot guarantee safety. TagCheck is a
 **Deutsch**
 
 ```text
-Neu im Erweiterungsmenü ist „Chat prüfen“ (Beta). Füge Nachrichten ein oder wähle Screenshots aus. Du kannst Text und Absender vor der Analyse korrigieren. TagCheck prüft alles lokal und erklärt Warnsignale. Kopiere bei Bedarf eine Zusammenfassung ohne private Nachrichten.
+Neu im Erweiterungsmenü ist „Chat prüfen“ (Beta). Importiere die geladene Kleinanzeigen-Unterhaltung per Klick, füge Text ein oder wähle Screenshots aus. Prüfe vor der Analyse die Nachrichten und korrigiere bei Bedarf die Absender. TagCheck prüft alles lokal und erklärt Warnsignale. Kopiere bei Bedarf eine Zusammenfassung ohne private Nachrichten.
 ```
 
 **English**
 
 ```text
-Check chats (beta) from the extension menu. Paste messages or select screenshots. You can correct the text and senders before analysis. TagCheck checks the chat locally and explains warning signs. Copy a summary without private messages if needed.
+Check chats (beta) from the extension menu. Click to import the loaded Kleinanzeigen conversation, paste text or select screenshots. Review the messages and correct senders if needed before analysis. TagCheck checks the chat locally and explains warning signs. Copy a summary without private messages if needed.
 ```
 
 **Nur bei Firefox an die jeweilige Beschreibung und die Versionshinweise anhängen**
@@ -102,13 +102,13 @@ Check chats (beta) from the extension menu. Paste messages or select screenshots
 **Einzelzweck / Single purpose**
 
 ```text
-TagCheck helps users spot scams on Kleinanzeigen by explaining warning signs in open listings and in messages they choose to check locally.
+TagCheck helps users spot scams on Kleinanzeigen by explaining warning signs in open listings and in messages they choose to import, paste or provide as screenshots for local analysis.
 ```
 
 | Manifest | Begründung DE | Justification EN |
 |---|---|---|
 | `storage` | Speichert Einstellungen, zeitlich begrenzte Prüfergebnisse und Abrufsperren lokal. | Saves preferences, time-limited comparison results and request limits locally to avoid repeated requests. |
-| `https://www.kleinanzeigen.de/*` | Liest die geöffnete Anzeige, zeigt das Panel an und lädt bei Bedarf Vergleichsangebote und weitere Anzeigen des Verkäufers. | Reads the open listing, displays the result panel and loads comparable offers and public listings by the seller when needed. |
+| `https://www.kleinanzeigen.de/*` | Liest die geöffnete Anzeige, zeigt das Panel an und lädt bei Bedarf Vergleichsangebote und weitere Anzeigen des Verkäufers. Liest auf Klick die geladenen Nachrichten der offenen Unterhaltung für die lokale Vorschau. | Reads the open listing, displays the result panel and loads comparable offers and public listings by the seller when needed. On explicit request, reads loaded messages in the open conversation for local review. |
 | `https://img.kleinanzeigen.de/*` | Lädt Angebotsbilder und Vorschaubilder für den lokalen Fotovergleich. | Loads listing and preview images to calculate perceptual hashes locally for comparisons. |
 
 Kein extern geladener Code. Der feste Server liefert Daten als JSON. Kein zusätzlicher
@@ -117,7 +117,7 @@ Hostzugriff auf alle Seiten. Die Kopie erfolgt auf Klick ohne zusätzliche Manif
 **Angaben zur Datenverwendung für die Prüfer**
 
 ```text
-The chat check only processes pasted messages and selected screenshots locally. It neither uploads them nor keeps a chat history. Only a summary is copied on request. TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. Comparison storage is on by default and can be disabled. Listing IDs identify visited listings. Listing records expire 365 days after the last shared check. Price checks use title words on Kleinanzeigen and hashed queries on TagCheck. Market reports include median and count when sharing is enabled. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Only explicit submissions allow the developer to review the supplied data. Reports expire 180 days after the last change, suggestions 180 days after receipt. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
+The chat check processes messages imported on request from the open conversation, pasted text and selected screenshots locally. It neither uploads them nor keeps a chat history. Only a summary is copied on request. TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. Comparison storage is on by default and can be disabled. Listing IDs identify visited listings. Listing records expire 365 days after the last shared check. Price checks use title words on Kleinanzeigen and hashed queries on TagCheck. Market reports include median and count when sharing is enabled. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Only explicit submissions allow the developer to review the supplied data. Reports expire 180 days after the last change, suggestions 180 days after receipt. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
 ```
 
 ### Auswahl für die Portale
@@ -173,16 +173,16 @@ aktualisierte Datenschutzerklärung einfügen. Diese Vorlage allein genügt nich
 ergänzen. Im Abschnitt zur Chatprüfung neben der bestehenden Android-Erklärung
 folgende Absätze einfügen. Vor Freigabe keine Änderung der öffentlichen Texte.
 
-> In der Browser-Erweiterung prüfst du Chats (Beta) in einem eigenen Tab. TagCheck verarbeitet nur Nachrichten, die du einfügst, und Screenshots, die du auswählst. Die Texterkennung und die Analyse laufen auf deinem Gerät. TagCheck liest keine Messenger automatisch aus, überträgt die Chatdaten nicht und speichert keinen Chatverlauf. Beim Verlassen verwirft TagCheck die Eingaben und die Vorschau. Auf Wunsch kopierst du eine Zusammenfassung ohne Chattexte und Bilder in die Zwischenablage. Deine Originaldateien und die Zwischenablage verwaltest du selbst.
+> In der Browser-Erweiterung prüfst du Chats (Beta) in einem eigenen Tab. Mit „Aktuelle Unterhaltung prüfen“ übernimmst du einmalig die bereits geladenen Textnachrichten und ihre Absenderrollen aus der offenen Kleinanzeigen-Unterhaltung im Ausgangstab. TagCheck lädt keine Nachrichten nach. Alternativ kannst du Text einfügen oder Screenshots auswählen. Die Texterkennung und die Analyse laufen auf deinem Gerät. TagCheck liest keine Messenger automatisch aus, überträgt die Chatdaten nicht und speichert keinen Chatverlauf. Beim Verlassen verwirft TagCheck die Eingaben und die Vorschau. Auf Wunsch kopierst du eine Zusammenfassung ohne Chattexte und Bilder in die Zwischenablage. Deine Originaldateien und die Zwischenablage verwaltest du selbst.
 
-> In the browser extension, you can check chats (beta) in a separate tab. TagCheck only processes messages you paste and screenshots you select. Text recognition and analysis run on your device. TagCheck does not automatically read messaging services, send your chat data or keep a chat history. Leaving the check discards your input and preview. You can copy a summary without chat text or images to the clipboard. You control your original files and clipboard.
+> In the browser extension, you can check chats (beta) in a separate tab. “Check current conversation” imports the text messages and sender roles already loaded in the open Kleinanzeigen conversation in the original tab once per click. TagCheck does not load more messages. Alternatively, paste text or select screenshots. Text recognition and analysis run on your device. TagCheck does not automatically read messaging services, send your chat data or keep a chat history. Leaving the check discards your input and preview. You can copy a summary without chat text or images to the clipboard. You control your original files and clipboard.
 
 **Reviewer notes**
 
 ```text
 Open a listing on www.kleinanzeigen.de and grant site access if prompted. The panel appears automatically. Expand the reasons and copy the result. Both rating buttons below the score require confirmation before sending the snapshot for human review. Cancel to avoid sending. In Firefox, optional permissions are in TagCheck settings. Messages require personalCommunications and assessment reports require technicalAndInteraction for browser type and extension version. A commented report requires both. Listing checks work without either. Private Firefox windows are excluded. In the extension menu, open Feedback & ideas and cancel to avoid submitting data. No account is needed. The comparison endpoint is fixed.
 
-Open the chat check (beta) from the extension menu. Paste "Nur PayPal Freunde und Familie" or select a PNG screenshot containing that sample. Review OCR text and senders, then run the check. The worker loads only bundled files. There is no remote code, upload or persistent history for chats. wasm-unsafe-eval allows local WebAssembly for OCR.
+Open the chat check (beta) from the extension menu. For direct import, use a test conversation on www.kleinanzeigen.de (requires a Kleinanzeigen login). Click “Check current conversation” to read loaded text messages once from the original tab. Review senders, then analyse or discard. No chat monitoring or automatic loading. Unknown layouts including unsupported system cards stop import. To test without signing in, paste "Nur PayPal Freunde und Familie" or select a PNG screenshot containing that sample. Review OCR text and senders, then run the check. The worker loads only bundled files. There is no remote code, upload or persistent history for chats. wasm-unsafe-eval allows local WebAssembly for OCR.
 
 Extract the source ZIP and run node build.mjs --browser with Node.js 26.13.0 and TAGCHECK_RC unset. No installation or network required. Compare dist/tagcheck-firefox.zip with the submitted Firefox package. See README.md. TagCheck sources are readable. The following third-party files in chat/ocr are unchanged. The build verifies SHA-256 hashes. Licences and notices are in LICENSE.txt and QUELLEN.txt.
 https://github.com/naptha/tesseract.js-core/tree/v6.1.2

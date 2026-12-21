@@ -7,7 +7,7 @@ Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
 Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
 Freigabe.** Für die Website gilt eine eigene Freigabe nach dem Store-Start.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1/` |
+| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-direkt/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -55,7 +55,10 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
 
 ## 2. Freigabe und Reihenfolge
 
-0. **Vor jedem Upload.** Die Datenschutzergänzung zur lokalen Browser-Chatprüfung
+0. **Vor jedem Upload.** Mit einer eigenen Testunterhaltung auf Kleinanzeigen den
+   Direktimport aus dem Erweiterungsmenü prüfen. Reihenfolge und Absender vor
+   der Analyse vergleichen. Keine echten Nachrichten an die Prüfer geben.
+   Die Datenschutzergänzung zur lokalen Browser-Chatprüfung inklusive Direktimport
    in STORE.md prüfen, getrennt freigeben und auf beiden Datenschutzseiten
    (tagcheck.info und api.tagcheck.info) verifizieren. Bestehende Erklärungen
    und Betreiberangaben vor der Bestätigung abgleichen. Keine Chatdaten als
@@ -93,7 +96,7 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    und nach dem Update vergleichen. Kein Entfernen der Erweiterung. Den einmaligen
    Hinweis und das Panel auf einer bewusst geöffneten Anzeige prüfen. Fotozugriff,
    Preis, Text, Kopieren und Abbrechen beider Formulare kontrollieren. Chatprüfung in beiden Sprachen mit
-   synthetischem Text und Bild prüfen, Vorschau korrigieren, Ergebnis kopieren.
+   Direktimport, synthetischem Text und Bild prüfen, Vorschau korrigieren, Ergebnis kopieren.
    Firefox Android zusätzlich auf einem Gerät prüfen. Alte Suchergebnisse sind versionsgebunden.
 5. **Störungen.** Bei Ablehnung zuerst den Prüfgrund klären und die übrige
    Veröffentlichung möglichst zurückhalten. Bei einem Fehler nach dem Start die

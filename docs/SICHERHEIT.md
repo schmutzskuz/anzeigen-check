@@ -55,6 +55,16 @@ JavaScript-Eval bleibt gesperrt. Der Chat-Tab beschränkt Verbindungen auf eigen
 Ressourcen. Der kurzlebige Worker lädt nur die mitgelieferte Tesseract-Laufzeit
 und zwei Modelle. Der Build prüft diese vier Dateien anhand ihrer SHA-256-Werte.
 
+**Direktimport ab Browser 2.0.1.** Der Chat-Tab merkt sich nur die ID seines
+Öffners. Erst auf ausdrücklichen Klick fragt er dessen Hauptframe ab. Das
+Content Script prüft Herkunft, Erweiterungs-ID und die genaue URL der eigenen
+Chatseite. Es liest nur eine eindeutig sichtbare `.MessageList` mit bekannten
+Textblasen und gibt ausschließlich Text und Richtung zurück. Keine Abfrage
+anderer Tabs, kein Nachladen oder Beobachten von Chats. Die Vorschau verwendet
+`textContent`. Die Erweiterung verwirft den Import beim Abbrechen, beim
+Wechsel zum Ergebnis und beim Verlassen der Seite. Keine Chatdaten in
+Erweiterungsspeicher, Protokollen, Serveranfragen oder Ergebniszusammenfassungen.
+
 ## 4. Berechtigungen
 
 **Befund:** In Ordnung, keine Änderung nötig.

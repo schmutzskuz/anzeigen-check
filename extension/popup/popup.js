@@ -79,8 +79,12 @@
     window.close();
   });
 
-  element('chat-bereich').addEventListener('click', () => {
-    api.tabs.create({ url: api.runtime.getURL('chat/chat.html') });
+  element('chat-bereich').addEventListener('click', async () => {
+    // Nur der auslösende Tab kommt als Quelle infrage. Noch keine Nachrichten lesen.
+    const [tab] = await api.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+    const url = api.runtime.getURL('chat/chat.html');
+    if (!Number.isInteger(tab?.id)) return api.tabs.create({ url });
+    await api.tabs.create({ url, openerTabId: tab.id }).catch(() => api.tabs.create({ url }));
   });
 
   lade();

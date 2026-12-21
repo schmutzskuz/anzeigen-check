@@ -13,7 +13,26 @@ main { width: min(100% - 28px, 640px); margin: clamp(16px, 5vh, 60px) auto; }
 header { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 700; margin-bottom: 18px; }
 section { padding: clamp(16px, 4vw, 28px); background: var(--hinter); border-radius: 12px; box-shadow: 0 4px 20px #0001; }
 h1 { margin: 0 0 22px; font-size: 24px; line-height: 1.3; }
-#chat-import:not([hidden]) { border-bottom: 1px solid var(--rand); padding-bottom: 20px; margin-bottom: 20px; }
+#chat-import:not([hidden]) { border-top: 1px solid var(--rand); padding-top: 20px; margin-top: 20px; }
+#chat .direkt { border-bottom: 1px solid var(--rand); padding-bottom: 20px; margin-bottom: 20px; }
+#chat .direkt button { margin: 0; }
+#chat-vorschau h2 { font-size: 18px; margin: 0; }
+#chat-vorschau ol { list-style: none; padding: 0 4px; max-height: 48vh; overflow-y: auto; }
+#chat-vorschau li {
+  background: var(--flaeche); border-radius: 12px 12px 12px 2px; padding: 10px 14px;
+  max-width: 90%; width: fit-content; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#chat-vorschau li[data-von="ich"] {
+  margin-left: auto; border-radius: 12px 12px 2px 12px;
+  background: color-mix(in srgb, var(--akzent) 13%, var(--hinter));
+}
+#chat-vorschau li[data-von="offen"] { outline: 1px dashed var(--gelb); }
+#chat-vorschau select {
+  max-width: 100%; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: var(--hinter); color: var(--akzent); padding: 5px; margin: 0 0 6px;
+  border: 1px solid var(--rand); border-radius: 6px;
+}
+#chat-vorschau button:disabled { background: var(--flaeche); color: var(--leise); border-color: var(--rand); cursor: default; }
 #chat-import:has(.ocr-verlauf) { margin: 0; border: 0; padding: 0; }
 #chat-import .ocr-titel .chat-beta { display: none; }
 #chat label { font-weight: 600; }

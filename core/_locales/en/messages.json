@@ -233,6 +233,48 @@
   "chatInArbeit": {
     "message": "· In development"
   },
+  "chatDirekt": {
+    "message": "Check current conversation"
+  },
+  "chatQuelle": {
+    "message": "Open TagCheck from your Kleinanzeigen conversation. Only when you click will TagCheck import the messages already loaded there for local review."
+  },
+  "chatKeinChat": {
+    "message": "Open a conversation on kleinanzeigen.de and open the chat check again from there."
+  },
+  "chatZugriff": {
+    "message": "Cannot access the original tab. Check site permissions, reload the conversation and open TagCheck again."
+  },
+  "chatUnbekannt": {
+    "message": "Cannot identify the message area reliably. Paste text or choose screenshots instead."
+  },
+  "chatLaedt": {
+    "message": "The conversation is still loading. Wait for the messages to appear and try again."
+  },
+  "chatLeerImport": {
+    "message": "No readable messages found. You can paste text or choose screenshots."
+  },
+  "chatGrenze": {
+    "message": "Too many messages or too much text. Paste the relevant part as text instead."
+  },
+  "chatVorschau": {
+    "message": "Loaded messages"
+  },
+  "chatKontrolle": {
+    "message": "Check the senders. Your messages provide context only. Older messages not yet loaded and attachments are excluded."
+  },
+  "chatRolle": {
+    "message": "Choose the sender for each message marked as unclear."
+  },
+  "chatNurEigene": {
+    "message": "There are no messages from the other person to check."
+  },
+  "chatEingabeBelegt": {
+    "message": "Clear the text box first to avoid replacing your draft."
+  },
+  "chatImportAktiv": {
+    "message": "Importing messages…"
+  },
   "chatTitel": {
     "message": "Check chat"
   },
