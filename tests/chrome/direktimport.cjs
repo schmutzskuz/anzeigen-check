@@ -44,7 +44,16 @@ function mitHinweis(text, nr) {
   const datum = '<div class="mt-xxsmall leading-[18px] text-onSurfaceSubdued">';
   return doppelterEingang(text, nr).replace(datum, sicherheit + datum);
 }
-// Gekürzte Referenz der geschlossenen Karte. Keine Bildadresse oder privaten Inhalte.
+// Belegter Kleinanzeigen-Button mit beiden Zwischenebenen. Die bisherige
+// Kurzfassung bleibt ein eigener Vergleichsfall und ist nicht der Standard.
+const bildtaste = `<button type="button">
+  <div class="relative flex items-center justify-center">
+    <div class="flex items-center justify-center gap-xsmall">
+      <span>Bild anzeigen</span>
+    </div>
+  </div>
+</button>`;
+const kurzeBildtaste = '<button type="button"><span>Bild anzeigen</span></button>';
 const schutzkarte = `<div class="jsx-1281678088 ImgFraudProtection">
   <div class="flex flex-col gap-small break-normal p-medium">
     <h3>Vorsicht bei Bildschirmfotos</h3>
@@ -52,7 +61,7 @@ const schutzkarte = `<div class="jsx-1281678088 ImgFraudProtection">
       Bei „Sicher bezahlen“ brauchst du keine privaten Daten im Chat teilen.
       <a href="https://themen.kleinanzeigen.de/sicherheitshinweise/#Chat-Nachricht">Mehr erfahren</a>
     </p>
-    <button type="button"><span>Bild anzeigen</span></button>
+    ${bildtaste}
   </div>
 </div>`;
 function mitBild(text, nr) {
@@ -261,13 +270,20 @@ async function pruefeSicherheit(lies, quelle, pruefe, hole, setze) {
 
 async function pruefeBildschutz(lies, quelle, pruefe, hole, setze, foto) {
   const bild = mitBild('Abholung morgen?');
-  await setze(bild + bild + eintrag(2, 'OUTBOUND', 'Nur Vorkasse!') + mitBild('Ja.', 3));
+  const kurz = mitBild('Ja.', 3).replace(bildtaste, kurzeBildtaste);
+  await setze(bild + bild + eintrag(2, 'OUTBOUND', 'Nur Vorkasse!') + kurz);
+  pruefe('Bildschutz im DOM mit zwei verschachtelten div und mit direktem span', await quelle(`(() => {
+    const tasten = document.querySelectorAll('.ImgFraudProtection button[type=button]');
+    return tasten.length === 3 && tasten[0].querySelector(
+      ':scope > div.relative.flex.items-center.justify-center:only-child > div.flex.items-center.justify-center.gap-xsmall:only-child > span:only-child'
+    )?.textContent === 'Bild anzeigen' && tasten[2].querySelector(':scope > span:only-child')?.textContent === 'Bild anzeigen';
+  })()`));
   await quelle(`window.bildKlicks = 0;
     for (const el of document.querySelectorAll('.ImgFraudProtection button, .ImgFraudProtection a'))
       el.addEventListener('click', e => { e.preventDefault(); bildKlicks++; });
     performance.clearResourceTimings(); true`);
   await hole();
-  pruefe('Zwei Bilder, eine Renderkopie, drei Texte in Reihenfolge, Bestätigung ausstehend', await lies(`(() => {
+  pruefe('Beide Bildtasten, eine Renderkopie, jeder Begleittext genau einmal, Bestätigung ausstehend', await lies(`(() => {
     const v = document.querySelector('#chat-vorschau');
     const zeilen = [...v.querySelectorAll('li')];
     return !document.querySelector('#chat-ergebnis').textContent &&
@@ -368,10 +384,19 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
     ['Geschütztes Bild ohne Begleittext', davor + mitBild('  '), '', 'LeerImport'],
     ['Zusätzliche Aktion neben Bildkarte', davor + bild.replace('</li>', '<button>Test</button></li>'), '', 'Struktur'],
     ['Zusätzliche Tastaturaktion im Bildhinweis', davor + bild.replace('<h3>', '<h3 tabindex="0">'), '', 'Struktur'],
+    ['Bedienbarer Innenrahmen der Bildtaste', davor + bild.replace('class="flex items-center justify-center gap-xsmall"', 'class="flex items-center justify-center gap-xsmall" role="button"'), '', 'Struktur'],
     ['Warntext ohne Schutzklasse', davor + bild.replace('ImgFraudProtection', 'Fremd'), '', 'Rolle'],
     ...[
       ['Falscher Hilfelink', bild.replace('themen.kleinanzeigen.de', 'example.invalid')],
       ['Unbekannte Bildaktion', bild.replace('Bild anzeigen', 'Öffnen')],
+      ['Nur eine Zwischenebene der Bildtaste', bild.replace(bildtaste, '<button type="button"><div class="relative flex items-center justify-center"><span>Bild anzeigen</span></div></button>')],
+      ['Dritte Zwischenebene der Bildtaste', bild.replace('<span>Bild anzeigen</span>', '<div><span>Bild anzeigen</span></div>')],
+      ['Fremder Außenrahmen der Bildtaste', bild.replace('relative flex items-center', 'fremd flex items-center')],
+      ['Fremder Innenrahmen der Bildtaste', bild.replace('gap-xsmall', 'fremd')],
+      ['Verdeckter Innenrahmen der Bildtaste', bild.replace('gap-xsmall"', 'gap-xsmall" aria-hidden="true"')],
+      ['Zusatz neben der Bildbeschriftung', bild.replace('</span>', '</span><span></span>')],
+      ['Aktion in der Bildbeschriftung', bild.replace('Bild anzeigen', '<a href="#">Bild anzeigen</a>')],
+      ['Zusatz in der kurzen Bildtaste', bild.replace(bildtaste, kurzeBildtaste.replace('</span>', '</span><i></i>'))],
       ['Abweichende Warnung', bild.replace('Bildschirmfotos', 'Test')],
       ['Fremder Absatz', bild.replace('private Daten', 'Test')],
       ['Zweite Bildaktion', bild.replace('</button>', '</button><button>Test</button>')],

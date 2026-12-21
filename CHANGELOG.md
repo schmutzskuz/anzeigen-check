@@ -8,7 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.1 – unveröffentlicht
 
-- Geschlossene ImgFraudProtection-Karte vor einer INBOUND-Textblase erkennen. Die eingeschränkte Prüfung des Begleittexts muss ausdrücklich bestätigt werden. Unbekannte Anhänge stoppen den Import.
+- Geschlossene ImgFraudProtection-Karte vor einer INBOUND-Textblase erkennen, auch bei „Bild anzeigen“ mit zwei verschachtelten div-Containern. Die eingeschränkte Prüfung des Begleittexts muss ausdrücklich bestätigt werden. Unbekannte Anhänge stoppen den Import.
 - Den eingebetteten Kleinanzeigen-Sicherheitshinweis zwischen zweiter INBOUND-Blase und Datum prüfen. Nur die zugehörige „Warum?“-Taste zulassen und den Hinweis getrennt vom Nachrichtentext darstellen.
 - Beim Chatimport die belegte leere INBOUND-Hülle vor einer eingehenden Textblase erkennen. Bei mehrdeutigen oder inhaltstragenden Doppelblasen weiterhin abbrechen.
 - Beim Direktimport Zahlungsanfragen und abgelehnte Preisvorschläge getrennt von Nachrichten erfassen. Nur Ereignisart und Position für die Detailansicht übernehmen. Die gemeinsamen Bewertungsregeln bleiben unverändert.

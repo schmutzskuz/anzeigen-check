@@ -298,6 +298,18 @@
     if (!block.matches(b.inhalt) || !aufbau(block, 'h3', 'p', 'button')) return null;
     const [titel, absatz, taste] = block.children;
     const link = absatz.firstElementChild;
+    // Die Beschriftung steht direkt in der Taste oder unter genau den
+    // beiden belegten Rahmen. Auf jeder Ebene nur ein einziges Kindelement.
+    let traeger = taste;
+    if (taste.firstElementChild?.localName === 'div') {
+      for (const muster of b.tastenrahmen) {
+        if (!aufbau(traeger, 'div')) return null;
+        traeger = traeger.firstElementChild;
+        if (!traeger.matches(muster) || traeger.shadowRoot || !sichtbar(traeger)) return null;
+      }
+    }
+    if (!taste.matches(b.taste) || !aufbau(traeger, 'span')) return null;
+    const beschriftung = traeger.firstElementChild;
     // Abstand vor dem Link und generierte JSX-Klassen sind keine Erkennungsmerkmale.
     const wortlaut = el => el.textContent.trim().replace(/\s+/gu, ' ');
     const teile = [...absatz.childNodes].filter(k => k === link || (k.nodeType === Node.TEXT_NODE && k.data.trim()));
@@ -305,9 +317,8 @@
         absatz.childElementCount !== 1 || !link.matches(b.link) || link.childElementCount ||
         wortlaut(link) !== b.mehr || teile.at(-1) !== link ||
         teile.slice(0, -1).map(wortlaut).join(' ') !== b.text ||
-        !taste.matches(b.taste) || !aufbau(taste, 'span') || taste.firstElementChild.childElementCount ||
-        wortlaut(taste) !== b.anzeigen ||
-        [karte, block, titel, absatz, link, taste, taste.firstElementChild].some(el => el.shadowRoot || !sichtbar(el))) {
+        beschriftung.childElementCount || wortlaut(beschriftung) !== b.anzeigen ||
+        [karte, block, titel, absatz, link, taste, beschriftung].some(el => el.shadowRoot || !sichtbar(el))) {
       return null;
     }
     return { link, taste };

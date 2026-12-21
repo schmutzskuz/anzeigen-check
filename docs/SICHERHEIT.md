@@ -74,7 +74,9 @@ Klassen eine INBOUND-Textblase folgen. Die leere Hülle muss frei von
 Zusatzattributen, eingebetteten Elementen und per CSS erzeugten Inhalten sein.
 Alternativ darf die erste Blase die geschlossene Karte `ImgFraudProtection`
 enthalten. TagCheck prüft Aufbau, Wortlaut, Hilfelink und „Bild anzeigen“,
-ohne Link oder Taste auszulösen. Ein Ja/Nein-Merkmal am zugehörigen Text
+ohne Link oder Taste auszulösen. Das einzelne Beschriftungs-`span` muss direkt
+in der Taste oder in den beiden bekannten, verschachtelten `div`-Elementen
+liegen. Weitere Kindelemente sind unzulässig. Ein Ja/Nein-Merkmal am zugehörigen Text
 kennzeichnet das ungeprüfte Bild. Ohne zugehörige Textblase, bei unbekannten
 Anhängen oder zusätzlichen Aktionen bricht der Import ab.
 

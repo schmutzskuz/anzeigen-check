@@ -55,6 +55,7 @@
         link: 'a[href="https://themen.kleinanzeigen.de/sicherheitshinweise/#Chat-Nachricht"]',
         mehr: 'Mehr erfahren',
         taste: 'button[type="button"]:enabled',
+        tastenrahmen: ['div.relative.flex.items-center.justify-center', 'div.flex.items-center.justify-center.gap-xsmall'],
         anzeigen: 'Bild anzeigen',
         profil: 'div.mr-xsmall.cursor-pointer.self-end',
       },
