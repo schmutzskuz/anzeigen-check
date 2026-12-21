@@ -45,7 +45,7 @@ case $1 in
     usermod -aG sudo tcadmin
     install -d -o tcadmin -g tcadmin -m700 /home/tcadmin/.ssh
     install -o tcadmin -g tcadmin -m600 admin.pub /home/tcadmin/.ssh/authorized_keys
-    sudo -l -U tcadmin | grep -q '(ALL : ALL) ALL'
+    sudo -l -U tcadmin | grep -F '(ALL : ALL) ALL' >/dev/null
     bash vorbereiten.sh ziel
     install -d -m755 /run/sshd
     /usr/sbin/sshd -t
@@ -58,7 +58,10 @@ case $1 in
     systemctl daemon-reload
     systemd-analyze verify /etc/systemd/system/tc-*
     systemctl start tc-filter.service
-    nft list table inet tc_backup | grep -q 'policy drop'
+    # Ausgabe komplett abnehmen, damit pipefail keinen vorzeitigen Lesestopp meldet.
+    nft list table inet tc_backup > /lab/filter
+    [[ $(grep -c 'policy drop' /lab/filter) = 2 ]]
+    nein nft -f /etc/tc-zugang.nft
     # Nachweis mit einem tatsächlich lauschenden, inhaltslosen Testport.
     systemd-run --quiet --unit=tc-testport /usr/bin/python3 -I -c \
       'import socket,time; s=socket.socket(); s.bind(("0.0.0.0",8443)); s.listen(); time.sleep(360)'
@@ -135,12 +138,12 @@ PY
     nein runuser -u tc-inbox -- ls "$a"
     nein runuser -u tc-archive -- "$prog" archive
     systemctl start ssh.service
-    ss -ltn | grep -q ':8443 '
+    ss -ltn | grep ':8443 ' >/dev/null
     ;;
   zugang)
     ssh -F /dev/null -i /lab/admin -o HostKeyAlias=tc-vault -o BatchMode=yes \
       -o UserKnownHostsFile="$etc/known_hosts" -o StrictHostKeyChecking=yes \
-      "tcadmin@$2" 'id -nG' | grep -qw sudo
+      "tcadmin@$2" 'id -nG' | grep -w sudo >/dev/null
     python3 -I - "$2" <<'PY'
 import socket, sys
 try:
@@ -160,7 +163,7 @@ PY
         grep -qx "$wert" /lab/effektiv
     done
     systemctl reload ssh.service
-    nft list chain inet tc_backup eingang | grep -Eq 'counter packets [1-9][0-9]* bytes'
+    nft list chain inet tc_backup eingang | grep -E 'counter packets [1-9][0-9]* bytes' >/dev/null
     echo 'Eingangsfilter und wirksame SSH-Richtlinie geprüft'
     ;;
   senden)
@@ -169,7 +172,7 @@ PY
     [[ $(find /var/lib/tc-send -name '*.ok' | wc -l) = 2 ]]
     sshweg=(runuser -u tc-send -- ssh -F "$etc/ssh.conf" -T tc-vault)
     files=("$q"/*.tcb)
-    "${sshweg[@]}" put < "${files[0]}" | grep -q '^OK '
+    "${sshweg[@]}" put < "${files[0]}" | grep '^OK ' >/dev/null
     nein "${sshweg[@]}" id </dev/null
     head -c 700 "${files[0]}" | nein "${sshweg[@]}" put
     echo 'SSH-Nachholen, Empfangsbestätigung, Wiederholung, Fremdkommando und Abbruch geprüft'
@@ -179,7 +182,7 @@ PY
     systemctl start tc-archive.service
     systemctl start tc-archive.timer
     systemctl is-active --quiet tc-archive.timer
-    systemctl show tc-archive.timer -p NextElapseUSecRealtime --value | grep -q '[0-9]'
+    systemctl show tc-archive.timer -p NextElapseUSecRealtime --value | grep '[0-9]' >/dev/null
     echo 'Debian-Archivdienst ausgeführt und Timer mit nächstem Termin aktiv'
     files=("$a"/*.tcb)
     [[ ${#files[@]} = 2 ]]
