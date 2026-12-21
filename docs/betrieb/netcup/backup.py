@@ -176,6 +176,12 @@ def send():
             continue
         try:
             stamp, sha, _ = check(p)
+            require(p.name == f'{stamp}.tcb')
+        except (ValueError, OSError, sp.SubprocessError):
+            # Einen lokalen Defekt melden, intakte Folgestände trotzdem zustellen.
+            failed = True
+            continue
+        try:
             expected = f'OK {stamp} {sha}\n'.encode()
             with p.open('rb') as f:
                 result = run(['ssh', '-F', ETC / 'ssh.conf', '-T', 'tc-vault', 'put'], stdin=f)
@@ -184,10 +190,9 @@ def send():
                 tmp = Path(work) / 'ok'
                 tmp.write_bytes(expected)
                 publish(tmp, marker)
-        except (ValueError, OSError, sp.SubprocessError) as exc:
-            if isinstance(exc, sp.SubprocessError):
-                raise  # Keine Verbindungsschleife. Nächster Versuch per Timer.
+        except (ValueError, OSError):
             failed = True
+        # Bei Verbindungsfehler keine Schleife. Nächster Versuch per Timer.
     require(not failed)
 
 def watch(root):
@@ -238,5 +243,9 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except Exception:
-        sys.exit('TagCheck: Sicherung oder Prüfung fehlgeschlagen')
+    except Exception as exc:
+        # Nur Programmstelle und Fehlerklasse, keine Kommandoargumente oder fremden Ausgaben.
+        trace = exc.__traceback__
+        while trace.tb_next and trace.tb_next.tb_frame.f_code.co_filename == __file__:
+            trace = trace.tb_next
+        sys.exit(f'TagCheck: Fehler {type(exc).__name__} in Zeile {trace.tb_lineno}')

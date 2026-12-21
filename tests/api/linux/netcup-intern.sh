@@ -63,7 +63,7 @@ INSERT INTO general_feedback(category,message,created_utc,daily_slot)
  VALUES ('idee','TC_SYNTHETISCH_4711',UTC_TIMESTAMP(),UNHEX(REPEAT('1',64)));
 SQL
     stand > /lab/soll
-    pw=$(openssl rand -hex 32)
+    pw=$(python3 -I -c 'import secrets; print(secrets.token_hex(32))')
     echo "CREATE USER 'tc_dumper'@'127.0.0.1' IDENTIFIED BY '$pw'; GRANT SELECT ON anzeigen_check.* TO 'tc_dumper'@'127.0.0.1';" | mariadb 2>/dev/null
     printf '[client]\nuser=tc_dumper\npassword=%s\n' "$pw" > "$etc/client.cnf"
     unset pw
