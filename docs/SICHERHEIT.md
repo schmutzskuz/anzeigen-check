@@ -67,6 +67,13 @@ Widersprüchliche Kopien und unbekannte Karten stoppen den gesamten Import.
 Keine Abfrage anderer Tabs, kein Scrollen, Nachladen oder Beobachten von Chats.
 Fremde Texte erscheinen nur als Text.
 
+Die optionale Diagnose der Entwicklerfassung ist nur für einen ausdrücklich
+angeforderten Import im Popup aktiv. Bei Abbruch liefert sie ausschließlich
+einen festen Abbruchgrund und gegebenenfalls die Zeilenposition, eine
+vorgegebene Elementart, bekannte Strukturmerkmale und die Sichtbarkeit von
+Bedienelementen. Kein HTML, keine frei gewählten Attribute, keine Protokolle.
+Der Store-Build entfernt das Diagnosemodul und seine beiden Einbindungen.
+
 Beim Öffnen der Details reserviert der Hintergrund einen neuen Tab. Nur die
 eigene Chatseite in genau diesem Tab kann den geprüften Stand einmal abrufen.
 Die Zuordnung liegt ausschließlich im Arbeitsspeicher. Abruf, Tab-Schließung,

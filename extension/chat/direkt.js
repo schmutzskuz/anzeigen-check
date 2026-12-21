@@ -5,7 +5,7 @@
   const api = globalThis.browser ?? globalThis.chrome;
   const t = key => AC.i18n.t(key);
 
-  async function lesen(quelle, aktiv) {
+  async function lesen(quelle, aktiv, diagnose) {
     if (!aktiv() || !Number.isInteger(quelle)) return { fehler: 'KeinChat' };
     const tab = await api.tabs.get(quelle);
     if (!aktiv()) return;
@@ -13,7 +13,9 @@
     if (!tab.url) return { fehler: 'Zugriff' };
     if (new URL(tab.url).origin !== 'https://www.kleinanzeigen.de') return { fehler: 'KeinChat' };
     try {
-      return await api.tabs.sendMessage(quelle, { typ: 'ac:unterhaltung' }, { frameId: 0 });
+      const anfrage = { typ: 'ac:unterhaltung' };
+      if (diagnose) anfrage.diagnose = true;
+      return await api.tabs.sendMessage(quelle, anfrage, { frameId: 0 });
     } catch {
       return { fehler: tab.status === 'loading' ? 'Laedt' : 'Zugriff' };
     }
@@ -127,12 +129,12 @@
     return zeige;
   }
 
-  async function hole(quelle, aktiv) {
+  async function hole(quelle, aktiv, diagnose = false) {
     let antwort;
     let zeit;
     try {
       antwort = await Promise.race([
-        lesen(await quelle, aktiv),
+        lesen(await quelle, aktiv, diagnose),
         new Promise(ok => { zeit = setTimeout(() => ok({ fehler: 'Zugriff' }), 5000); }),
       ]);
     } catch {
@@ -141,14 +143,18 @@
       clearTimeout(zeit);
     }
     const fehler = antwort?.fehler;
-    if (['KeinChat','Zugriff','Laedt','LeerImport','Grenze','Unbekannt','Rolle'].includes(fehler)) {
+    if (['KeinChat','Zugriff','Laedt','LeerImport','Grenze','AnzahlLimit','Unbekannt','Rolle',
+         'Struktur','Anhang','Mehrere','Widerspruch'].includes(fehler)) {
+      if (diagnose && AC.chatdiagnose && antwort.diagnose) {
+        return { fehler, hinweis: AC.chatdiagnose.beschreibe(antwort.diagnose) };
+      }
       return { fehler };
     }
     const liste = antwort?.nachrichten;
     if (Array.isArray(liste) && !liste.length) {
       return { fehler: 'LeerImport' };
     }
-    if (!Array.isArray(liste) || liste.length > 500 ||
+    if (fehler || !Array.isArray(liste) || liste.length > 500 ||
         liste.some(e => typeof e?.text !== 'string' || !e.text.trim() || !['ich','andere','offen'].includes(e.von)) ||
         liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
       return { fehler: 'Unbekannt' };

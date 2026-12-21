@@ -268,10 +268,20 @@ ein separates Testprofil, damit die Store-Installation unverändert bleibt.
    Personen gezeigt. Kontrolliere bei Bildern den erkannten Ausschnitt und die
    Rollen. Bei unklarer Zuordnung kann ein Hinweis nur im Gesamtergebnis stehen.
 
-Erkannte Datumszeilen, Bewertungsbestätigungen und Löschhinweise zählen nicht
+Erkannte Datumszeilen, Bewertungsfragen mit fünf Sternen, Bestätigungen und Löschhinweise zählen nicht
 als Chatbeiträge. Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
 bricht der Import ab. Auch bei mehr als 500 Nachrichten oder über 48.000
 Zeichen kannst du stattdessen Text einfügen oder Screenshots auswählen.
+
+**Bei Importproblemen in der Entwicklerfassung** lade in Chrome oder Edge
+den Ordner `extension/`. Öffne nach dem Neuladen des Kleinanzeigen-Tabs
+„Chat prüfen“. Setze das Häkchen bei „Lokale Diagnose für diese Prüfung“
+und klicke auf „Aktuelle Unterhaltung prüfen“ oder „Erneut prüfen“.
+Bei einem Abbruch steht unter der Meldung ein technischer Hinweis.
+„Eintrag 4“ meint die vierte geladene Zeile einschließlich Systemkarten
+und Trennzeilen. Die Position zählt von oben, unabhängig vom Scrollstand.
+Für die Fehlersuche genügt dieser Hinweis. Bitte keine privaten Nachrichten
+oder vollständigen Chats weitergeben. Das Häkchen gilt für einen Versuch.
 
 ### Eigener Server für die Entwicklerfassung
 

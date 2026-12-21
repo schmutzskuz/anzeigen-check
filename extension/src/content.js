@@ -187,33 +187,54 @@
     anker.before(ansicht.bilderleiste(bilder));
   }
 
-  // Nur neutrale Zwischenebenen auflösen. Unbekannte Geschwister und freier
-  // Text dürfen bei einer Suche nach passenden Nachrichten nicht verloren gehen.
+  // Nur direkte Zeilen und neutrale Gruppen. Auch ein Fremdknoten belegt
+  // eine Position, damit ein Abbruch der richtigen Zeile zugeordnet wird.
   function* chatZeilen(container, s, tiefe = 0) {
     for (const kind of container.childNodes) {
       if (kind.nodeType === Node.COMMENT_NODE ||
           (kind.nodeType === Node.TEXT_NODE && !kind.textContent.trim())) continue;
-      if (kind.nodeType !== Node.ELEMENT_NODE) { yield null; return; }
-      if (kind.matches(s.zeile)) yield kind;
-      else if (tiefe < 5 && kind.matches(s.gruppe) && kind.childElementCount && !kind.matches(s.liste)) {
+      if (kind.nodeType === Node.ELEMENT_NODE && !kind.matches(s.zeile) &&
+          tiefe < 5 && kind.matches(s.gruppe) && kind.childElementCount && !kind.matches(s.liste)) {
         yield* chatZeilen(kind, s, tiefe + 1);
-      } else { yield null; return; }
+      } else yield kind;
     }
   }
 
-  // Nur vollständige, richtungslose Systemtexte. Ein einzelnes Stichwort
-  // oder ein beliebiger SYSTEM-Block genügt nicht zum Überspringen.
+  // Keine Geschwister oder freien Texte neben den bekannten Bestandteilen.
+  function aufbau(el, ...typen) {
+    return el.children.length === typen.length &&
+      typen.every((typ, i) => el.children[i].localName === typ) &&
+      ![...el.childNodes].some(k => k.nodeType === Node.TEXT_NODE && k.textContent.trim());
+  }
+
+  function kartenFehler(el, s) {
+    if (el.localName !== 'li') return 'eintrag';
+    const aktionen = el.querySelectorAll(s.interaktiv);
+    // Neutrale Einzelhüllen ändern die Bedeutung der Karte nicht.
+    while (aufbau(el, 'div') && el.firstElementChild.matches(s.gruppe)) el = el.firstElementChild;
+    if (!aufbau(el, 'section')) return 'rahmen';
+    const karte = el.firstElementChild;
+    const offen = karte.matches(s.sterne);
+    if ((!offen && !karte.matches(s.bewertung)) || !aufbau(karte, 'div', 'div')) return 'rahmen';
+    const [inhalt, fuss] = karte.children;
+    if (!aufbau(inhalt, 'div') || !aufbau(fuss, 'p')) return 'aufbau';
+    const block = inhalt.firstElementChild;
+    if (!aufbau(block, 'p', offen ? 'button' : 'p')) return 'aufbau';
+    const zeilen = [...karte.querySelectorAll('p')];
+    if (zeilen.some(p => p.childElementCount || !p.textContent.trim())) return 'absatz';
+    if (!offen) return aktionen.length ? 'aktion' : null;
+    // Ein einziger Bewertungsbutton mit genau fünf fest definierten Symbolen.
+    const knopf = block.lastElementChild;
+    if (aktionen.length !== 1 || aktionen[0] !== knopf) return 'aktion';
+    const stimmt = aufbau(knopf, 'span', 'span', 'span', 'span', 'span') &&
+      [...knopf.children].every(span => aufbau(span, 'svg') &&
+        span.firstElementChild.matches(s.stern) && aufbau(span.firstElementChild, 'path') &&
+        aufbau(span.firstElementChild.firstElementChild));
+    return stimmt ? null : 'symbole';
+  }
+
   function systemzeile(el, s) {
-    if (el.querySelector(s.interaktiv)) return null;
-    // Die Test-ID der bestätigten Bewertung sitzt auf der section im li.
-    // Keine Namens- oder Datumsheuristik. Zusätzliche Inhalte nicht übergehen.
-    const karte = el.querySelector(s.bewertung);
-    if (karte) {
-      const zeilen = karte.querySelectorAll(s.bewertungszeilen);
-      const kompakt = text => text.replace(/\s+/gu, '');
-      return zeilen.length === 3 && kompakt(el.textContent) ===
-        kompakt([...zeilen].map(z => z.textContent).join('')) ? 'info' : null;
-    }
+    if (el.matches(s.interaktiv) || el.querySelector(s.interaktiv) || el.querySelector(s.anhang)) return null;
     const text = el.innerText.trim().replace(/\s+/gu, ' ');
     if (s.datum.test(text)) return 'info';
     if (!el.matches(s.system) && !el.querySelector(s.system)) return null;
@@ -223,18 +244,24 @@
 
   // Ausschließlich auf Anfrage aus Popup oder Chat-Tab. Keine Referenz auf
   // die Liste behalten, keine Seitenwechsel, Netzabrufe oder Nachladeversuche.
-  function unterhaltung() {
+  function unterhaltung(diagnose) {
     const s = AC.selectors.unterhaltung;
-    const unbekannt = { fehler: 'Unbekannt' };
     const sichtbar = el => !el.closest(s.verborgen) && el.checkVisibility({
       checkOpacity: true, checkVisibilityCSS: true,
     });
+    let position = 0;
+    function stopp(fehler, grund, el) {
+      if (diagnose && AC.chatdiagnose) {
+        return { fehler, diagnose: AC.chatdiagnose.befund(grund, position, el, s, sichtbar) };
+      }
+      return { fehler };
+    }
     const listen = [...document.querySelectorAll(s.liste)].filter(sichtbar);
-    if (!listen.length) return { fehler: document.readyState === 'loading' ? 'Laedt' : 'KeinChat' };
-    if (listen.length !== 1) return unbekannt;
+    if (!listen.length) return stopp(document.readyState === 'loading' ? 'Laedt' : 'KeinChat', 'keineListe');
+    if (listen.length !== 1) return stopp('Mehrere', 'mehrereListen');
     const [liste] = listen;
     if ((!liste.childElementCount && document.readyState !== 'complete') || liste.closest(s.laedt) || liste.querySelector(s.laedt)) {
-      return { fehler: 'Laedt' };
+      return stopp('Laedt', 'laedt');
     }
 
     const nachrichten = [];
@@ -242,40 +269,60 @@
     let laenge = 0, luecke = false;
     // Sichtbarkeit im Layout prüfen, ohne den Scrollausschnitt abzufragen.
     for (const eintrag of chatZeilen(liste, s)) {
-      if (!eintrag || !sichtbar(eintrag) || eintrag.querySelector(s.verschachtelt)) return unbekannt;
+      position++;
+      if (eintrag.nodeType !== Node.ELEMENT_NODE || !eintrag.matches(s.zeile)) return stopp('Struktur', 'knoten', eintrag);
+      if (!sichtbar(eintrag)) return stopp('Struktur', 'verdeckt', eintrag);
+      if (eintrag.querySelector(s.verschachtelt)) return stopp('Struktur', 'verschachtelt', eintrag);
       const blasen = eintrag.querySelectorAll(s.richtung);
       const texte = eintrag.querySelectorAll(s.text);
+      if (eintrag.querySelector(s.bewertung) || eintrag.querySelector(s.sterne)) {
+        if (blasen.length || texte.length) return stopp('Struktur', 'gemischt', eintrag);
+        const grund = kartenFehler(eintrag, s);
+        if (grund) return stopp('Unbekannt', grund, eintrag);
+        continue;
+      }
       if (!blasen.length && !texte.length) {
         const art = systemzeile(eintrag, s);
-        if (!art) return unbekannt;
+        if (!art) return stopp('Unbekannt', 'karte', eintrag);
         if (art === 'luecke') luecke = true;
         continue;
       }
-      if (!eintrag.matches(s.eintrag)) return unbekannt;
-      if (blasen.length !== 1) return texte.length ? { fehler: 'Rolle' } : unbekannt;
-      if (texte.length !== 1 || texte[0].parentElement !== blasen[0] ||
-          !sichtbar(texte[0]) || [...texte[0].children].some(el => el.tagName !== 'BR')) return unbekannt;
+      if (!eintrag.matches(s.eintrag)) return stopp('Struktur', 'eintrag', eintrag);
+      if (blasen.length !== 1) return stopp('Rolle', 'richtung', eintrag);
+      const [blase] = blasen;
+      if (eintrag.matches(s.system) || eintrag.querySelector(s.system)) {
+        return stopp('Struktur', 'gemischt', eintrag);
+      }
+      if (eintrag.querySelector(s.anhang)) return stopp('Anhang', 'anhang', eintrag);
+      // Der Profil-Link neben der eingehenden Blase ist kein Nachrichteninhalt.
+      if ([...eintrag.querySelectorAll(s.interaktiv)].some(el =>
+        blase.contains(el) || !el.matches(s.profil) || blase.dataset.testid !== 'INBOUND')) {
+        return stopp('Struktur', 'aktion', eintrag);
+      }
+      if (texte.length !== 1) return stopp('Struktur', 'textzahl', eintrag);
+      if (texte[0].parentElement !== blase || !aufbau(blase, 'div')) return stopp('Struktur', 'blase', eintrag);
+      if (!sichtbar(texte[0])) return stopp('Struktur', 'textVerdeckt', eintrag);
+      if ([...texte[0].children].some(el => el.tagName !== 'BR')) return stopp('Struktur', 'textinhalt', eintrag);
       // Nur den gerenderten Nachrichtentext, nie Avatar, Datum, IDs oder HTML übernehmen.
       const text = texte[0].innerText.trim();
-      if (!text) return { fehler: 'LeerImport' };
-      const von = blasen[0].dataset.testid === 'OUTBOUND' ? 'ich' : 'andere';
-      // Nur identische Renderkopien derselben Nachrichten-ID zusammenfassen.
-      // Gleicher Wortlaut bei eigener ID bleibt ein weiterer Beitrag.
+      if (!text) return stopp('LeerImport', 'leer', eintrag);
+      const von = blase.dataset.testid === 'OUTBOUND' ? 'ich' : 'andere';
       const id = eintrag.dataset.testid;
       if (s.nachrichtenId.test(id)) {
         const alt = gesehen.get(id);
         if (alt) {
-          if (alt.text !== text || alt.von !== von) return unbekannt;
+          if (alt.text !== text || alt.von !== von) return stopp('Widerspruch', 'kopie', eintrag);
           continue;
         }
         gesehen.set(id, { text, von });
       }
       laenge += text.length + (nachrichten.length ? 1 : 0);
-      if (nachrichten.length >= 500 || laenge > 48000) return { fehler: 'Grenze' };
+      if (nachrichten.length >= 500) return stopp('AnzahlLimit', 'anzahl', eintrag);
+      if (laenge > 48000) return stopp('Grenze', 'laenge', eintrag);
       nachrichten.push({ von, text, luecke });
       luecke = false;
     }
-    return nachrichten.length ? { nachrichten } : { fehler: 'LeerImport' };
+    return nachrichten.length ? { nachrichten } : stopp('LeerImport', 'keineTexte');
   }
 
   /* ---------- Ablauf ---------- */
@@ -373,7 +420,7 @@
         if (window !== window.top || location.origin !== 'https://www.kleinanzeigen.de' ||
             !kontextGueltig() || absender.id !== api.runtime.id ||
             !mitApi(() => ['chat/chat.html', 'popup/popup.html'].some(p => absender.url === api.runtime.getURL(p)))) return false;
-        try { antworte(unterhaltung()); } catch { antworte({ fehler: 'Unbekannt' }); }
+        try { antworte(unterhaltung(nachricht.diagnose === true)); } catch { antworte({ fehler: 'Struktur' }); }
         return false;
       }
       if (nachricht?.typ !== 'ac:status') return false;

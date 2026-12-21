@@ -246,16 +246,31 @@
     "message": "Cannot access the original tab. Check site permissions, reload the conversation and open TagCheck again."
   },
   "chatUnbekannt": {
-    "message": "The conversation is ambiguous or contains an unsupported card. No partial check was run. Paste text or choose screenshots instead."
+    "message": "Unrecognised chat item. The check stopped. Paste text or choose screenshots instead."
+  },
+  "chatMehrere": {
+    "message": "Multiple message lists are visible. Open a single conversation and try again."
+  },
+  "chatStruktur": {
+    "message": "The message layout is unclear. No partial check was run. Reload the page or use text or screenshots."
+  },
+  "chatAnhang": {
+    "message": "An attachment could not be read reliably. The check stopped. Use text or screenshots instead."
+  },
+  "chatWiderspruch": {
+    "message": "Conflicting copies of a message were loaded. Reload the page and try again."
+  },
+  "chatAnzahlLimit": {
+    "message": "More than 500 messages loaded. Paste the relevant part as text instead."
+  },
+  "chatGrenze": {
+    "message": "More than 48,000 characters loaded. Paste the relevant part as text instead."
   },
   "chatLaedt": {
     "message": "The conversation is still loading. Wait for the messages to appear and try again."
   },
   "chatLeerImport": {
     "message": "No readable messages found. You can paste text or choose screenshots."
-  },
-  "chatGrenze": {
-    "message": "Too many messages or too much text. Paste the relevant part as text instead."
   },
   "chatVorschau": {
     "message": "Loaded messages"

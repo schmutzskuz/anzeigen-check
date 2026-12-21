@@ -61,6 +61,7 @@
     darstellung.wendeAn(gespeichert.darstellung);
     await i18n.laden();
     i18n.uebersetzeSeite();
+    AC.chatdiagnose?.einrichten(start);
     globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }), 'feedbackIdeeHinweis');
     try {
       const status = await api.tabs.sendMessage(await quelle, { typ: 'ac:status' });
@@ -98,6 +99,7 @@
   }
   window.addEventListener('pagehide', leere);
   function wechsle(schnell) {
+    AC.chatdiagnose?.zuruecksetzen();
     leere();
     document.body.classList.toggle('chat-aktiv', schnell);
     element('normal').hidden = schnell;
@@ -134,12 +136,19 @@
     const nr = lauf;
     start.disabled = true;
     status.textContent = t('chatImportAktiv');
-    const { nachrichten, fehler } = await AC.chatdirekt.hole(quelle, () => nr === lauf);
+    const diagnose = AC.chatdiagnose?.zuruecksetzen();
+    const { nachrichten, fehler, hinweis } = await AC.chatdirekt.hole(quelle, () => nr === lauf, diagnose);
     if (nr !== lauf) return;
     start.disabled = false;
     start.textContent = t('chatErneut');
-    if (fehler) status.textContent = t('chat' + fehler);
-    else if (nachrichten.some(e => e.von === 'offen')) status.textContent = t('chatRolle');
+    if (fehler) {
+      status.textContent = t('chat' + fehler);
+      if (hinweis) {
+        const absatz = document.createElement('p');
+        absatz.textContent = hinweis;
+        status.append(absatz);
+      }
+    } else if (nachrichten.some(e => e.von === 'offen')) status.textContent = t('chatRolle');
     else if (!nachrichten.some(e => e.von === 'andere')) status.textContent = t('chatNurEigene');
     else {
       befund = AC.chatdirekt.auswerten(nachrichten);

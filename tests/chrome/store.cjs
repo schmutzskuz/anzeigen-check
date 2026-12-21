@@ -43,7 +43,9 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       pruefe(browser + ': Store-ZIP mit lokaler Chatprüfung ohne Testdiagnose', zip.includes('popup/popup.html') &&
         ['core/linkpruefung.js', 'core/chatansicht.js', 'core/chatpruefung.js', 'core/chatbilder.js',
           'chat/chat.html', 'chat/direkt.js', 'chat/details.js', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
-          'chat/ocr/deu.traineddata'].every(pfad => zip.includes(pfad)) && !zip.includes('teststand.js'));
+          'chat/ocr/deu.traineddata'].every(pfad => zip.includes(pfad)) && !zip.includes('teststand.js') &&
+        !zip.includes('chatdiagnose.js') && ['manifest.json','popup/popup.html'].every(datei =>
+          !fs.readFileSync(path.join(HILFE.DIST,'store',browser,datei),'utf8').includes('chatdiagnose.js')));
     }
     // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
     for (const ordner of ['firefox', 'store/firefox']) {
@@ -118,6 +120,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     await warte(1200);
     const p = await verbinde(pop.targetId);
     pruefe('Popup: Datenschutz-Link', await werte(p, "document.getElementById('datenschutz').href === 'https://tagcheck.info/datenschutz.html'"));
+    pruefe('Store-Popup ohne Diagnose', await werte(p, "!AnzeigenCheck.chatdiagnose && !document.querySelector('#chat-diagnose')"));
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
     pruefe('Popup: Beta am Chat, keine OCR im Popup und kein Überlauf', await werte(p,
       "document.querySelector('#chat-bereich:enabled .chat-beta').innerText.includes('Beta') && !!AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatbilder && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
@@ -287,6 +290,16 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       return document.querySelector('#schnell-details').hidden &&
         document.querySelector('#schnell-status').textContent === AnzeigenCheck.i18n.t('chatLaedt');
     })()`));
+
+    // Entwicklerfassung im selben isolierten Browser, mit eigener Erweiterungs-ID.
+    const lokal = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.WURZEL,'extension') });
+    await cdp('Page.reload', {}, quellS);
+    await warte(700);
+    await cdp('Target.activateTarget', { targetId: q.targetId });
+    await cdp('Page.navigate', { url: 'chrome-extension://' + lokal.id + '/popup/popup.html' }, menue);
+    await warte(700);
+    await cdp('Target.activateTarget', { targetId: eng.targetId });
+    await direkt.pruefeDiagnose(a => werte(menue,a), a => werte(quellS,a), pruefe, name => schuss(menue,name));
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);

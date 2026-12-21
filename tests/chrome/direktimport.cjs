@@ -29,6 +29,17 @@ const bewertung = `<li>
     </div>
   </section>
 </li>`;
+// Zweite anonymisierte Referenz. Nur die Geometrie der fünf SVG-Pfade ist gekürzt.
+const stern = '<span><svg viewBox="0 0 24 24" fill="none" data-title="starOutline" stroke="none" role="img" aria-hidden="true" focusable="false" class="shrink-0 fill-current  block align-middle w-xxlarge h-xxlarge text-utility"><path clip-rule="evenodd" d="M1 1L2 2" fill="currentColor" fill-rule="evenodd"></path></svg></span>';
+const sterne = `<li><section class="my-small" data-testid="user-feedback-star-inline-banner">
+  <div class="shadow-sm rounded-[12px] border-[0.5px] border-solid border-utilitySubdued bg-surface p-small">
+    <div class="flex flex-col justify-center gap-small">
+      <p class="m-none text-center text-bodyRegularStrong text-onSurface">Wie war deine Erfahrung mit TEST_PERSON?</p>
+      <button class="mx-auto flex cursor-pointer gap-small bg-transparent" aria-label="Bewertung abgeben">${stern.repeat(5)}</button>
+    </div>
+  </div>
+  <div class="mt-xxsmall flex justify-start"><p class="m-none text-bodyRegular text-onSurfaceSubdued">01.01.2026 · Automatische Nachricht</p></div>
+</section></li>`;
 const ausgang = eintrag(1, 'OUTBOUND', 'Hallo, ist das Fahrrad noch verfügbar?') +
   eintrag(2, 'INBOUND', 'Ja, es ist noch da.') +
   eintrag(3, 'INBOUND', 'Nur PayPal Freunde und Familie.<br>Dann kann ich es reservieren.');
@@ -68,13 +79,15 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   await setze(struktur.join(''));
   for (const pos of [0, 0.5, 1]) await pruefeStand('Scrollposition ' + pos + ' unverändert, alle 60 Texte und Rollen', pos);
   for (const [fall, karte] of [
+    ['Interaktive Bewertung', sterne],
     ['Bewertung ohne Test-ID am li', bewertung],
+    ['Bestätigung in verschachtelter Liste', '<div><ol>' + bewertung + '</ol></div>'],
     ['Automatischer Hinweis', '<li data-testid="SYSTEM">Automatische Nachricht</li>'],
     ['Datum', '<li role="separator"><time datetime="2026-01-01">01.01.2026</time></li>'],
     ['Gelöschte Nachricht', '<li data-testid="SYSTEM">Diese Nachricht wurde gelöscht.</li>'],
   ]) {
     await setze(struktur.slice(0,30).join('') + karte + struktur.slice(30).join(''));
-    for (const pos of karte === bewertung ? [0, 0.5, 1] : [1]) {
+    for (const pos of karte.includes('user-feedback-') ? [0, 0.5, 1] : [1]) {
       await pruefeStand(fall + ' zwischen normalen Nachrichten bei Scrollposition ' + pos, pos);
     }
   }
@@ -82,6 +95,9 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   // verschiedener Nachrichten bleiben trotzdem eigenständige Beiträge.
   await setze('<div><ol>' + struktur.join('') + struktur[0] + '</ol></div>');
   await pruefeStand('Neutrale Zwischenebenen und doppelte ID', 0.5);
+  await setze(struktur.slice(0,30).join('') + sterne + '<li role="separator">Heute</li>' +
+    bewertung.replace('<li>', '<li><div>').replace('</li>', '</div></li>') + struktur.slice(30).join(''));
+  await pruefeStand('Beide Bewertungen und Datumszeile in einem Verlauf', 1);
   await setze(eintrag(1,'INBOUND','Ein Kurier holt es ab.') +
     '<li data-testid="SYSTEM">Diese Nachricht wurde gelöscht.</li>' +
     eintrag(2,'INBOUND','Die Versicherung musst du auslegen.') +
@@ -92,6 +108,12 @@ async function pruefeLangeListe(lies, quelle, pruefe, hole, setze) {
   await lies("document.querySelector('#chat-vorschau .haupt').click()");
   pruefe('Keine falsche Kurierforderung über gelöschten Beitrag hinweg', await lies(
     "!document.querySelector('#chat-ergebnis [data-i18n=chatKurier]') && !document.querySelector('#chat-verlauf li p')"));
+  await lies("document.querySelector('#chat-neu').click()");
+  await setze(eintrag(1,'INBOUND','Ist es noch da?') + sterne + eintrag(2,'OUTBOUND','Ich zahle nicht per Vorkasse.'));
+  await hole();
+  await lies("document.querySelector('#chat-vorschau .haupt').click()");
+  pruefe('Eigene Ablehnung nach Bewertung bleibt ohne Warnung', await lies(
+    "document.querySelectorAll('#chat-verlauf li').length === 2 && !document.querySelector('#chat-verlauf li p')"));
   await lies("document.querySelector('#chat-neu').click()");
   await quelle("document.querySelector('.MessageList').removeAttribute('style'); true");
 }
@@ -127,21 +149,35 @@ async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
   for (const [fall, inhalt, zustand, fehler] of [
     ['Leere Liste', '', '', 'LeerImport'],
     ['Keine sichtbare Liste', ausgang, 'l.hidden=true', 'KeinChat'],
-    ['Mehrere Listen', ausgang, 'l.nextElementSibling.hidden=false', 'Unbekannt'],
+    ['Mehrere Listen', ausgang, 'l.nextElementSibling.hidden=false', 'Mehrere'],
     ['Ladevorgang', ausgang, 'l.ariaBusy="true"', 'Laedt'],
     ['Systemkarte', ausgang + '<li data-testid="SYSTEM">Hinweis</li>', '', 'Unbekannt'],
+    ['Anderer Kartentyp mit fünf Sternen', ausgang + sterne.replace('user-feedback-star-inline-banner','unbekannt'), '', 'Unbekannt'],
+    ['Unvollständige Sterne', ausgang + sterne.replace(stern,''), '', 'Unbekannt'],
+    ['Zusätzliche Schaltfläche', ausgang + sterne.replace('</button>','</button><button>Test</button>'), '', 'Unbekannt'],
+    ['Zusätzlicher Text im Stern', ausgang + sterne.replace('</svg>','Bitte zahlen</svg>'), '', 'Unbekannt'],
+    ['Fremder Link in Bewertungsfrage', ausgang + sterne.replace('TEST_PERSON','<a href="#">Test</a>'), '', 'Unbekannt'],
+    ['Unbekanntes interaktives Element', ausgang + '<li><button>Weiter</button></li>', '', 'Unbekannt'],
+    ['Schaltfläche neben Nachricht', ausgang.replace('</li>','<button>Test</button></li>'), '', 'Struktur'],
+    ['Fremder Link neben Nachricht', ausgang.replace('/s-bestandsliste.html','/fremd'), '', 'Struktur'],
+    ['Sterne und Text im selben Eintrag', ausgang.replace('</li>', sterne.slice(4)), '', 'Struktur'],
+    ['Nachricht mit Anhang', eintrag(5,'INBOUND','Hallo<img alt="Bild">') + ausgang, '', 'Anhang'],
+    ['Zusatzinhalt der Blase', ausgang.replace('Hallo,','Hallo,</div><div>Bitte zahlen'), '', 'Struktur'],
+    ['Verschachtelter Listeneintrag', '<li><ol>' + ausgang + '</ol></li>', '', 'Struktur'],
+    ['Verdeckte Nachricht', ausgang, 'l.firstChild.hidden=true', 'Struktur'],
+    ['Zu viele Nachrichten', Array.from({length:501},(_,i) => eintrag(i+1,'INBOUND','Test')).join(''), '', 'AnzahlLimit'],
     ['Karte mit unbekanntem Typ', ausgang + bewertung.replace('user-feedback-rated-message','unknown-message'), '', 'Unbekannt'],
     ['Bewertung plus weiterer Inhalt', ausgang + bewertung.replace('</li>','<div>Nur Vorkasse!</div></li>'), '', 'Unbekannt'],
     ['Bewertung mit Zahlungslink', ausgang + bewertung.replace('</section>','<a href="#">Zahle sofort</a></section>'), '', 'Unbekannt'],
     ['Unbekannte Karte mit Zahlungslink', ausgang + '<li data-testid="SYSTEM"><a href="#">Jetzt bezahlen</a></li>', '', 'Unbekannt'],
     ['Kein Wegfiltern anhand von Stichwörtern', ausgang + '<li data-testid="SYSTEM">Bewertung gespeichert. Nur Vorkasse!</li>', '', 'Unbekannt'],
-    ['Unbekannter freier Text', ausgang + 'Jetzt bezahlen', '', 'Unbekannt'],
+    ['Unbekannter freier Text', ausgang + 'Jetzt bezahlen', '', 'Struktur'],
     ['Verschachtelter Fremdinhalt', ausgang + '<div><ul><li>Jetzt bezahlen</li></ul></div>', '', 'Unbekannt'],
-    ['Widersprüchliche Nachrichten-ID', ausgang + eintrag(1,'INBOUND','Nur Vorkasse!'), '', 'Unbekannt'],
+    ['Widersprüchliche Nachrichten-ID', ausgang + eintrag(1,'INBOUND','Nur Vorkasse!'), '', 'Widerspruch'],
     ['Unfertiger Teilbaum', ausgang + '<div aria-busy="true"></div>', '', 'Laedt'],
     ['Unbekannte Richtung', ausgang.replace('OUTBOUND','NEU'), '', 'Rolle'],
     ['Zusätzliche Blase', ausgang, 'l.firstChild.append(l.querySelector("[data-testid=INBOUND]").cloneNode(true))', 'Rolle'],
-    ['Anderer Textcontainer', ausgang.replace('whitespace-pre-wrap','anders'), '', 'Unbekannt'],
+    ['Anderer Textcontainer', ausgang.replace('whitespace-pre-wrap','anders'), '', 'Struktur'],
     ['Nachricht ohne Text', ausgang + eintrag(4,'INBOUND','  '), '', 'LeerImport'],
     ['Zu viel Text', ausgang, 'l.querySelector(".whitespace-pre-wrap").textContent="x".repeat(48001)', 'Grenze'],
   ]) {
@@ -189,7 +225,7 @@ async function pruefePopup(lies, quelle, pruefe) {
   })()`));
   const setze = inhalt => quelle("document.querySelector('.MessageList').innerHTML = " + JSON.stringify(inhalt) + "; true");
   const lang = Array.from({length: 40}, (_,i) => eintrag(i+4, i%2 ? 'OUTBOUND' : 'INBOUND', 'Test ' + i)).join('');
-  await setze(lang + bewertung + '<li data-testid="SYSTEM">Artikel gelöscht</li>' + ausgang);
+  await setze(lang + sterne + bewertung + '<li data-testid="SYSTEM">Artikel gelöscht</li>' + ausgang);
   pruefe('Keine Aktualisierung im Hintergrund', await lies('testImporte === 1'));
   pruefe('Erst erneuter Klick übernimmt neuen Stand ohne Systemkarte und mit Hinweis auf Ausschnitt',
     await lies(`(async () => {
@@ -220,4 +256,53 @@ async function pruefeDetails(lies, quelle, pruefe) {
   pruefe('Verlassen entfernt Detailtexte', await lies("window.dispatchEvent(new Event('pagehide')); !document.querySelector('#chat-verlauf').textContent"));
   await quelle("document.querySelector('.MessageList').innerHTML = " + JSON.stringify(ausgang) + "; true");
 }
-module.exports = { url, html, pruefeImport, pruefePopup, pruefeDetails };
+async function pruefeDiagnose(lies, quelle, pruefe, foto) {
+  const setze = inhalt => quelle("document.querySelector('.MessageList').innerHTML = " + JSON.stringify(inhalt) + "; true");
+  await setze(ausgang + '<li data-testid="PRIVAT"><button aria-label="PRIVAT">PRIVAT</button></li>');
+  pruefe('Diagnose standardmäßig aus, keine Details oder Teilprüfung', await lies(`(async () => {
+    document.querySelector('#chat-bereich').click();
+    const tabs = chrome.tabs, sende = tabs.sendMessage.bind(tabs);
+    window.testAntworten = [];
+    tabs.sendMessage = async (...args) => {
+      const a = await sende(...args);
+      testAntworten.push(Object.keys(a).sort().join());
+      return a;
+    };
+    await document.querySelector('#schnell-start').onclick();
+    return !document.querySelector('#chat-diagnose').checked && testAntworten.join() === 'fehler' &&
+      document.querySelector('#schnell-status').textContent === AnzeigenCheck.i18n.t('chatUnbekannt') &&
+      document.querySelector('#schnell-details').hidden;
+  })()`));
+  const diagnose = () => lies(`(async () => {
+    document.querySelector('#chat-diagnose').click();
+    await document.querySelector('#schnell-start').onclick();
+    return document.querySelector('#schnell-status p')?.textContent || '';
+  })()`);
+  const hinweis = await diagnose();
+  pruefe('Genau ein Klick liefert nur Position, Struktur und Bedienbarkeit',
+    /^(Eintrag|Item) 4 \(li\)/.test(hinweis) && / (ja|yes)\.$/.test(hinweis) &&
+    !/PRIVAT|Fahrrad|00000000|https|TEST_PERSON/.test(hinweis) && await lies(`
+      !document.querySelector('#chat-diagnose').checked && testAntworten[1] === 'diagnose,fehler' &&
+      document.documentElement.scrollWidth <= 280`));
+  await foto('diagnose');
+  pruefe('Erneute Prüfung wieder ohne Diagnose', await lies(`(async () => {
+    await document.querySelector('#schnell-start').onclick();
+    return testAntworten[2] === 'fehler' && !document.querySelector('#schnell-status p');
+  })()`));
+  await setze(bewertung + '<div><ul>' + eintrag(5, 'OUTBOUND', '<span>PRIVAT</span>') + '</ul></div>');
+  const verschachtelt = await diagnose();
+  pruefe('Verschachtelter Textfehler mit Position und Richtung', / 2 \(li\)/.test(verschachtelt) &&
+    /ausgehend|outgoing/.test(verschachtelt) && /Textfeld|text field/.test(verschachtelt) &&
+    / (nein|no)\.$/.test(verschachtelt) && !verschachtelt.includes('PRIVAT'));
+  await setze('<x-privat data-testid="PRIVAT">PRIVAT</x-privat>');
+  pruefe('Frei gewählte Elementnamen unterdrückt', / 1 \(–\)/.test(await diagnose()));
+  await setze(ausgang + sterne.replace(stern,''));
+  const sterntest = await diagnose();
+  pruefe('Unvollständige Bewertung konkret benannt', / 4 \(li\)/.test(sterntest) &&
+    /fünf Sterne|star layout/.test(sterntest) && !/TEST_PERSON|user-feedback/.test(sterntest));
+  await setze(sterne + ausgang + bewertung);
+  pruefe('Beide Referenzkarten auch in der lokalen Fassung ohne Diagnose im Ergebnis',
+    !/Eintrag|Item/.test(await diagnose()) && await lies(`document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht' &&
+      testAntworten.at(-1) === 'nachrichten' && !document.body.textContent.includes('TEST_PERSON')`));
+}
+module.exports = { url, html, pruefeImport, pruefePopup, pruefeDetails, pruefeDiagnose };

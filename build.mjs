@@ -325,6 +325,8 @@ function storeDateien() {
       pfade.add(posix.join(posix.dirname(seite), ziel));
     }
   }
+  // Die lokale Diagnose ist nur in der Entwicklerfassung eingebunden.
+  pfade.delete('src/chatdiagnose.js');
   for (const pfad of pfade) {
     if (!/^[\w/-]+\.(?:js|css|html|json|png|txt|traineddata|wasm)$/.test(pfad) || pfad.startsWith('/') || AUSGESCHLOSSEN.test(pfad)) {
       abbrechen('Unzulässige Store-Datei: ' + pfad);
@@ -339,7 +341,17 @@ function baue(ziel, zielManifest, { store }) {
   const quellDateien = new Set(store ? storeDateien() : dateien(QUELLE).filter(datei => !AUSGESCHLOSSEN.test(datei)));
   for (const datei of quellDateien) {
     if (datei === 'manifest.json' || (store && datei === join('src', 'ausgabe.js'))) continue;
-    cpSync(join(QUELLE, datei), join(ziel, datei));
+    if (store && datei === join('popup', 'popup.html')) {
+      const popup = readFileSync(join(QUELLE, datei), 'utf8').replace('  <script src="../src/chatdiagnose.js"></script>', '');
+      if (popup.includes('chatdiagnose.js')) abbrechen('Lokale Diagnose im Store-Popup');
+      mkdirSync(dirname(join(ziel, datei)), { recursive: true });
+      writeFileSync(join(ziel, datei), popup);
+    } else cpSync(join(QUELLE, datei), join(ziel, datei));
+  }
+  if (store) {
+    zielManifest = { ...zielManifest, content_scripts: zielManifest.content_scripts.map(e => ({
+      ...e, js: e.js.filter(pfad => pfad !== 'src/chatdiagnose.js'),
+    })) };
   }
   writeFileSync(join(ziel, 'manifest.json'), `${JSON.stringify(zielManifest, null, 2)}\n`);
   if (store) writeFileSync(join(ziel, 'src', 'ausgabe.js'), STORE_AUSGABE);

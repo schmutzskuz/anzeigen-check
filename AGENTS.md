@@ -78,8 +78,27 @@ Entwicklungsablauf Builds, Tests oder Commits vorsieht.
 - Unsicherheiten und festgestellte Probleme offen benennen.
 - Nach jeder abgeschlossenen Phase kurz zusammenfassen,
   was geändert wurde und was der Projektinhaber testen soll.
-- Anschließend entsprechend der vereinbarten Arbeitsweise
-  auf die Freigabe für die nächste Phase warten.
+- Vor der nächsten Phase auf die Freigabe warten, sofern sie nicht
+  bereits durch den Auftrag oder die Dauerfreigabe in Abschnitt 5
+  abgedeckt ist. Notwendige Rückfragen bleiben verbindliche Stopppunkte.
+
+### Verbindliche Rückfragen ab M2.16b
+
+- Für alle TagCheck-Aufträge, auch nach Sitzungswechsel oder
+  Kontextkomprimierung, zuerst prüfen, ob eine notwendige Antwort
+  noch aussteht. Die offene Frage bei einer Übergabe festhalten.
+- Fehlt für die korrekte oder sichere Fortsetzung eine Information
+  oder Freigabe, nur die konkret benötigte Angabe erfragen. Dann
+  anhalten und auf die ausdrückliche Antwort des Projektinhabers
+  warten. Keine davon abhängigen Schritte beginnen oder fortsetzen.
+- Wenn das Fragewerkzeug nicht zuverlässig wartet, den Durchlauf
+  mit der offenen Frage beenden. Erst nach Eingang und Auswertung
+  der tatsächlichen Antwort weiterarbeiten. Schweigen, Zeitablauf,
+  Vermutungen und vorausgewählte Antworten gelten nie als Zustimmung.
+- Eindeutig beauftragte und bereits freigegebene Arbeiten ohne
+  unnötige Rückfragen selbstständig ausführen, testen und gemäß
+  Abschnitt 5 committen und pushen. Besondere Freigabegrenzen gelten
+  unverändert.
 
 ## 4. Arbeitsverzeichnis und Projektgrenzen
 

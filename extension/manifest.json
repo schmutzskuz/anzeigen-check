@@ -35,7 +35,7 @@
   "content_scripts": [
     {
       "matches": ["https://www.kleinanzeigen.de/*"],
-      "js": ["core/i18n.js", "core/darstellung.js", "core/selectors.js", "core/parser.js", "core/verkaeufer.js", "core/hash-text.js", "core/hash-image.js", "core/suche.js", "core/rules.js", "core/ablauf.js", "core/tipps.js", "core/teilen.js", "core/ansicht.js", "core/neuigkeiten.js", "src/content.js"],
+      "js": ["core/i18n.js", "core/darstellung.js", "core/selectors.js", "core/parser.js", "core/verkaeufer.js", "core/hash-text.js", "core/hash-image.js", "core/suche.js", "core/rules.js", "core/ablauf.js", "core/tipps.js", "core/teilen.js", "core/ansicht.js", "core/neuigkeiten.js", "src/chatdiagnose.js", "src/content.js"],
       "css": ["core/panel.css", "src/panel.css"],
       "run_at": "document_idle"
     }

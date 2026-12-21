@@ -8,17 +8,18 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.1 – unveröffentlicht
 
+- Die interaktive Fünf-Sterne-Karte und die gespeicherte Bewertung anhand ihres Aufbaus erkennen. Abbruchgründe unterscheiden und nur in der Entwicklerfassung auf Wunsch für eine Prüfung Diagnosedetails anzeigen.
 - Bereits geladene Chatnachrichten auch außerhalb des Scrollausschnitts berücksichtigen. Bekannte Trennzeilen und Systemhinweise erkennen, bei unbekannten Karten sicher abbrechen.
 - Lokale Schnellprüfung im Popup, einmalige Übergabe an den Detailtab und Fundstellen aus den gemeinsamen Chatregeln. Lesbare Unterhaltungen auch während des Seitenaufbaus prüfen. Keine neuen API-Rechte.
 
 ### Für Nutzer
 - Öffne „Chat prüfen“ (Beta) und prüfe die geladene Unterhaltung direkt im Menü. In den Details siehst du die Nachrichten mit Erklärungen zu auffälligen Stellen. Du kannst auch Text einfügen oder Screenshots auswählen und korrigieren.
-- Auch lange Chats lassen sich prüfen. TagCheck liest nur bereits geladene Nachrichten und lädt keine älteren Beiträge nach.
+- Auch lange Chats mit Bewertungskarten lassen sich prüfen. TagCheck liest nur bereits geladene Nachrichten. Wenn der Import abbricht, siehst du den Grund.
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
 - Open “Check chat” (beta) and check the loaded conversation right in the menu. View the messages and explanations for flagged passages in the details. You can also paste text or select and review screenshots.
-- You can also check long chats. TagCheck reads only messages already loaded and does not fetch older messages.
+- You can also check long chats with rating cards. TagCheck reads only messages already loaded. If the import stops, you can see why.
 - Text and images stay on your device. You can copy a summary without private messages.
 
 ## Webseite – 21.12.2026

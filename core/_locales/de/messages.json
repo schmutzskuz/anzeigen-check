@@ -246,16 +246,31 @@
     "message": "Kein Zugriff auf den ursprünglichen Tab. Prüfe den Website-Zugriff und öffne TagCheck nach dem Neuladen der Unterhaltung erneut."
   },
   "chatUnbekannt": {
-    "message": "Der Chat ist nicht eindeutig erkennbar oder enthält eine unbekannte Karte. Keine Teilprüfung. Füge Text ein oder wähle Screenshots aus."
+    "message": "Unbekanntes Element im Chat. Die Prüfung wurde abgebrochen. Füge Text ein oder wähle Screenshots aus."
+  },
+  "chatMehrere": {
+    "message": "Mehrere Nachrichtenlisten sichtbar. Öffne nur eine Unterhaltung und versuche es erneut."
+  },
+  "chatStruktur": {
+    "message": "Der Aufbau einer Nachricht ist unklar. Keine Teilprüfung. Lade die Seite neu oder verwende Text oder Screenshots."
+  },
+  "chatAnhang": {
+    "message": "Ein Anhang lässt sich nicht sicher einlesen. Die Prüfung wurde abgebrochen. Verwende Text oder Screenshots."
+  },
+  "chatWiderspruch": {
+    "message": "Eine Nachricht ist in unterschiedlichen Fassungen geladen. Lade die Seite neu und versuche es erneut."
+  },
+  "chatAnzahlLimit": {
+    "message": "Mehr als 500 Nachrichten geladen. Füge den gewünschten Ausschnitt als Text ein."
+  },
+  "chatGrenze": {
+    "message": "Mehr als 48.000 Zeichen geladen. Füge den gewünschten Ausschnitt als Text ein."
   },
   "chatLaedt": {
     "message": "Die Unterhaltung lädt noch. Warte, bis die Nachrichten sichtbar sind, und versuche es erneut."
   },
   "chatLeerImport": {
     "message": "Keine lesbaren Nachrichten gefunden. Du kannst Text einfügen oder Screenshots auswählen."
-  },
-  "chatGrenze": {
-    "message": "Zu viele Nachrichten oder zu viel Text. Bitte füge den gewünschten Ausschnitt als Text ein."
   },
   "chatVorschau": {
     "message": "Geladene Nachrichten"
