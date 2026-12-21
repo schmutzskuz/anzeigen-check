@@ -118,10 +118,12 @@
       punkt.textContent = t(key);
       signale.append(punkt);
     }
+    const umfang = document.createElement('p');
+    umfang.textContent = t('chatAusschnitt');
     const hinweis = document.createElement('p');
     hinweis.textContent = t('chatKurzGrenzen');
     status.dataset.risiko = ergebnis.stufe;
-    status.replaceChildren(titel, anzahl, signale, hinweis);
+    status.replaceChildren(titel, anzahl, signale, umfang, hinweis);
     details.hidden = false;
     element('schnell-quelle').hidden = true;
     start.className = '';

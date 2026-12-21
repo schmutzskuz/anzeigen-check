@@ -153,12 +153,17 @@
         liste.reduce((n,e) => n + e.text.length + 1, 0) > 48001) {
       return { fehler: 'Unbekannt' };
     }
-    return { nachrichten: liste.map(({ text, von }) => ({ text: text.trim(), von })) };
+    return { nachrichten: liste.map(({ text, von, luecke }) => ({ text: text.trim(), von, luecke: luecke === true })) };
   }
 
   function auswerten(liste) {
-    const rollen = AC.chatpruefung.kontext(liste, e => e.von === 'andere');
-    const text = liste.map(e => e.von === 'ich' ? '>' : e.text).join('\n');
+    // Auf beiden Seiten einer gelöschten Nachricht unabhängig prüfen. Die
+    // bestehende Zitatgrenze trennt die Regeln, die Nummern bleiben erhalten.
+    const rollen = AC.chatpruefung.kontext(liste, e => e.von === 'andere').flatMap((rolle, i, alle) => {
+      if (!liste[rolle.nr].luecke || alle[i-1]?.nr === rolle.nr) return [rolle];
+      return [{ auslassen:true }, { ...rolle, antwort:false }];
+    });
+    const text = liste.map(e => (e.luecke ? '>\n' : '') + (e.von === 'ich' ? '>' : e.text)).join('\n');
     return { ...AC.chatpruefung.mitFundstellen(text, rollen), liste };
   }
 

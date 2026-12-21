@@ -248,12 +248,16 @@ aus Teil B für Chrome und Edge weiterhin `extension/`. Für Firefox wählst du
 in diesem Fall `dist/browser-build/firefox/manifest.json`. Verwende jeweils
 ein separates Testprofil, damit die Store-Installation unverändert bleibt.
 
-1. Lade nach der Installation oder Aktualisierung den Kleinanzeigen-Tab neu.
-   Öffne dort eine Testunterhaltung. Lade ältere Nachrichten bei Bedarf selbst.
+1. Klicke bei der entpackten Chrome-Erweiterung unter `chrome://extensions`
+   auf **Neu laden**. Aktualisiere anschließend den Kleinanzeigen-Tab und
+   öffne dort eine längere Testunterhaltung mit einer Bewertungsbestätigung.
 2. Öffne in diesem Tab **TagCheck → Chat prüfen → Aktuelle Unterhaltung prüfen**.
    Erst der letzte Klick liest die geladenen Nachrichten. Das Menü zeigt
    die Einschätzung und getrennt die Zahl geprüfter und geladener Beiträge.
-   Mit **Erneut prüfen** liest du den aktuellen Stand im selben Tab einmal neu.
+   Schon geladene Texte außerhalb des Scrollausschnitts zählen mit. TagCheck
+   scrollt nicht und fordert keine älteren Nachrichten an. Prüfe bei gleichem
+   Ladestand oben, in der Mitte und unten. Die Zahlen sollten gleich bleiben.
+   Lade ältere Beiträge bei Bedarf selbst. Erst **Erneut prüfen** übernimmt sie.
 3. Wähle **Details und Nachrichten ansehen**. Vergleiche die Nachrichten mit
    dem Stand beim Prüfen. Eigene Beiträge stehen rechts und liefern nur Kontext.
    Zusammengehörige Warnungen nennen die Nummer des jeweils anderen Beitrags.
@@ -264,7 +268,8 @@ ein separates Testprofil, damit die Store-Installation unverändert bleibt.
    Personen gezeigt. Kontrolliere bei Bildern den erkannten Ausschnitt und die
    Rollen. Bei unklarer Zuordnung kann ein Hinweis nur im Gesamtergebnis stehen.
 
-Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
+Erkannte Datumszeilen, Bewertungsbestätigungen und Löschhinweise zählen nicht
+als Chatbeiträge. Bei unbekannten Karten, mehreren sichtbaren Listen oder unklarer Struktur
 bricht der Import ab. Auch bei mehr als 500 Nachrichten oder über 48.000
 Zeichen kannst du stattdessen Text einfügen oder Screenshots auswählen.
 

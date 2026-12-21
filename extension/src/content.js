@@ -187,7 +187,41 @@
     anker.before(ansicht.bilderleiste(bilder));
   }
 
-  // Ausschließlich auf Anfrage aus dem eigenen Chat-Tab. Keine Referenz auf
+  // Nur neutrale Zwischenebenen auflösen. Unbekannte Geschwister und freier
+  // Text dürfen bei einer Suche nach passenden Nachrichten nicht verloren gehen.
+  function* chatZeilen(container, s, tiefe = 0) {
+    for (const kind of container.childNodes) {
+      if (kind.nodeType === Node.COMMENT_NODE ||
+          (kind.nodeType === Node.TEXT_NODE && !kind.textContent.trim())) continue;
+      if (kind.nodeType !== Node.ELEMENT_NODE) { yield null; return; }
+      if (kind.matches(s.zeile)) yield kind;
+      else if (tiefe < 5 && kind.matches(s.gruppe) && kind.childElementCount && !kind.matches(s.liste)) {
+        yield* chatZeilen(kind, s, tiefe + 1);
+      } else { yield null; return; }
+    }
+  }
+
+  // Nur vollständige, richtungslose Systemtexte. Ein einzelnes Stichwort
+  // oder ein beliebiger SYSTEM-Block genügt nicht zum Überspringen.
+  function systemzeile(el, s) {
+    if (el.querySelector(s.interaktiv)) return null;
+    // Die Test-ID der bestätigten Bewertung sitzt auf der section im li.
+    // Keine Namens- oder Datumsheuristik. Zusätzliche Inhalte nicht übergehen.
+    const karte = el.querySelector(s.bewertung);
+    if (karte) {
+      const zeilen = karte.querySelectorAll(s.bewertungszeilen);
+      const kompakt = text => text.replace(/\s+/gu, '');
+      return zeilen.length === 3 && kompakt(el.textContent) ===
+        kompakt([...zeilen].map(z => z.textContent).join('')) ? 'info' : null;
+    }
+    const text = el.innerText.trim().replace(/\s+/gu, ' ');
+    if (s.datum.test(text)) return 'info';
+    if (!el.matches(s.system) && !el.querySelector(s.system)) return null;
+    if (s.geloescht.test(text)) return 'luecke';
+    return s.hinweis.test(text) ? 'info' : null;
+  }
+
+  // Ausschließlich auf Anfrage aus Popup oder Chat-Tab. Keine Referenz auf
   // die Liste behalten, keine Seitenwechsel, Netzabrufe oder Nachladeversuche.
   function unterhaltung() {
     const s = AC.selectors.unterhaltung;
@@ -204,22 +238,42 @@
     }
 
     const nachrichten = [];
-    let laenge = 0;
-    for (const eintrag of liste.children) {
-      // Unbekannte Karten weder als Nachricht noch als sicher auslassen.
-      // Bei einem Layoutwechsel darf kein scheinbar vollständiger Teilchat entstehen.
-      if (!eintrag.matches(s.eintrag) || !sichtbar(eintrag)) return unbekannt;
+    const gesehen = new Map();
+    let laenge = 0, luecke = false;
+    // Sichtbarkeit im Layout prüfen, ohne den Scrollausschnitt abzufragen.
+    for (const eintrag of chatZeilen(liste, s)) {
+      if (!eintrag || !sichtbar(eintrag) || eintrag.querySelector(s.verschachtelt)) return unbekannt;
       const blasen = eintrag.querySelectorAll(s.richtung);
       const texte = eintrag.querySelectorAll(s.text);
+      if (!blasen.length && !texte.length) {
+        const art = systemzeile(eintrag, s);
+        if (!art) return unbekannt;
+        if (art === 'luecke') luecke = true;
+        continue;
+      }
+      if (!eintrag.matches(s.eintrag)) return unbekannt;
       if (blasen.length !== 1) return texte.length ? { fehler: 'Rolle' } : unbekannt;
       if (texte.length !== 1 || texte[0].parentElement !== blasen[0] ||
           !sichtbar(texte[0]) || [...texte[0].children].some(el => el.tagName !== 'BR')) return unbekannt;
       // Nur den gerenderten Nachrichtentext, nie Avatar, Datum, IDs oder HTML übernehmen.
       const text = texte[0].innerText.trim();
       if (!text) return { fehler: 'LeerImport' };
+      const von = blasen[0].dataset.testid === 'OUTBOUND' ? 'ich' : 'andere';
+      // Nur identische Renderkopien derselben Nachrichten-ID zusammenfassen.
+      // Gleicher Wortlaut bei eigener ID bleibt ein weiterer Beitrag.
+      const id = eintrag.dataset.testid;
+      if (s.nachrichtenId.test(id)) {
+        const alt = gesehen.get(id);
+        if (alt) {
+          if (alt.text !== text || alt.von !== von) return unbekannt;
+          continue;
+        }
+        gesehen.set(id, { text, von });
+      }
       laenge += text.length + (nachrichten.length ? 1 : 0);
       if (nachrichten.length >= 500 || laenge > 48000) return { fehler: 'Grenze' };
-      nachrichten.push({ von: blasen[0].dataset.testid === 'OUTBOUND' ? 'ich' : 'andere', text });
+      nachrichten.push({ von, text, luecke });
+      luecke = false;
     }
     return nachrichten.length ? { nachrichten } : { fehler: 'LeerImport' };
   }

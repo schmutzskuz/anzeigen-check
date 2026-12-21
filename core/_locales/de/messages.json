@@ -246,7 +246,7 @@
     "message": "Kein Zugriff auf den ursprünglichen Tab. Prüfe den Website-Zugriff und öffne TagCheck nach dem Neuladen der Unterhaltung erneut."
   },
   "chatUnbekannt": {
-    "message": "Der Nachrichtenbereich lässt sich nicht eindeutig erkennen. Bitte füge Text ein oder wähle Screenshots aus."
+    "message": "Der Chat ist nicht eindeutig erkennbar oder enthält eine unbekannte Karte. Keine Teilprüfung. Füge Text ein oder wähle Screenshots aus."
   },
   "chatLaedt": {
     "message": "Die Unterhaltung lädt noch. Warte, bis die Nachrichten sichtbar sind, und versuche es erneut."
@@ -261,7 +261,7 @@
     "message": "Geladene Nachrichten"
   },
   "chatKontrolle": {
-    "message": "Prüfe die Absender. Eigene Nachrichten dienen nur als Kontext. Ältere, noch nicht geladene Nachrichten und Anhänge fehlen."
+    "message": "Prüfe die Absender. Eigene Nachrichten liefern nur Kontext. Nur geladene Texte sind enthalten. Ältere Beiträge können fehlen. Anhänge und gelöschte Nachrichten sind ausgenommen."
   },
   "chatRolle": {
     "message": "Absender nicht eindeutig. Prüfe die Zuordnung oder verwende Text oder Screenshots."
@@ -1799,5 +1799,8 @@
   },
   "chatZeileZusammen": {
     "message": "Zusammen mit Zeile"
+  },
+  "chatAusschnitt": {
+    "message": "Nur geladene Textnachrichten geprüft. Ältere Beiträge können fehlen."
   }
 }

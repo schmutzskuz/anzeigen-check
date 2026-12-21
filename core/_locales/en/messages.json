@@ -246,7 +246,7 @@
     "message": "Cannot access the original tab. Check site permissions, reload the conversation and open TagCheck again."
   },
   "chatUnbekannt": {
-    "message": "Cannot identify the message area reliably. Paste text or choose screenshots instead."
+    "message": "The conversation is ambiguous or contains an unsupported card. No partial check was run. Paste text or choose screenshots instead."
   },
   "chatLaedt": {
     "message": "The conversation is still loading. Wait for the messages to appear and try again."
@@ -261,7 +261,7 @@
     "message": "Loaded messages"
   },
   "chatKontrolle": {
-    "message": "Check the senders. Your messages provide context only. Older messages not yet loaded and attachments are excluded."
+    "message": "Check the senders. Your messages only provide context. Only loaded texts are included. Older messages may be missing. Attachments and deleted messages are excluded."
   },
   "chatRolle": {
     "message": "Unclear sender. Check the assignment or use text or screenshots."
@@ -1799,5 +1799,8 @@
   },
   "chatZeileZusammen": {
     "message": "Together with line"
+  },
+  "chatAusschnitt": {
+    "message": "Only loaded text messages were checked. Older messages may be missing."
   }
 }

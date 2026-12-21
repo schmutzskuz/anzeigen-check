@@ -278,6 +278,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Englisches Popup, Tastatur, Dunkelmodus und schmale Ansicht', await werte(menue, `
       document.documentElement.matches('.dunkel[lang=en]') && document.documentElement.scrollWidth <= 280 &&
       document.activeElement.id === 'schnell-status' && document.querySelector('#schnell-start').textContent === 'Check again' &&
+      document.querySelector('#schnell-status').textContent.includes('Only loaded text messages') &&
       document.querySelector('#schnell-status').dataset.risiko === 'Vorsicht'`));
     await schuss(menue,'kurz-en');
     await werte(quellS, "document.querySelector('.MessageList').setAttribute('aria-busy','true')");

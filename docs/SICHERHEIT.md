@@ -59,9 +59,13 @@ und zwei Modelle. Der Build prüft diese vier Dateien anhand ihrer SHA-256-Werte
 des aktiven Tabs. Der alternative Eingabetab nutzt seinen Öffner. Nur ein
 ausdrücklicher Klick startet die einzelne Abfrage des ursprünglichen Hauptframes.
 Das Content Script prüft Herkunft, Erweiterungs-ID und die genaue URL von
-Popup oder Eingabeseite. Es liest nur eine eindeutig sichtbare `.MessageList` mit bekannten
-Textblasen und gibt ausschließlich Text und Richtung zurück. Keine Abfrage
-anderer Tabs, kein Nachladen oder Beobachten von Chats. Fremde Texte erscheinen nur als Text.
+Popup oder Eingabeseite. Es liest nur die bereits geladenen Textblasen einer
+eindeutig sichtbaren `.MessageList`. Zurückgegeben werden Text, Richtung und
+gegebenenfalls eine Lückenmarkierung nach einer gelöschten Nachricht. UUIDs
+dienen nur während des Auslesens dazu, identische Renderkopien zu erkennen.
+Widersprüchliche Kopien und unbekannte Karten stoppen den gesamten Import.
+Keine Abfrage anderer Tabs, kein Scrollen, Nachladen oder Beobachten von Chats.
+Fremde Texte erscheinen nur als Text.
 
 Beim Öffnen der Details reserviert der Hintergrund einen neuen Tab. Nur die
 eigene Chatseite in genau diesem Tab kann den geprüften Stand einmal abrufen.
