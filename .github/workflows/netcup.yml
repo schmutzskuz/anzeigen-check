@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Getrennte Quelle, Annahme und Offline-Wiederherstellung
+      - name: Ubuntu-Quelle, Debian-13-Archiv und Offline-Wiederherstellung
         shell: bash
         run: |
           set -euo pipefail
