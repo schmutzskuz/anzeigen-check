@@ -14,10 +14,12 @@ function muss(ok, text) { if (!ok) throw Error(text); }
 muss(basis.startsWith(pfad(H.WURZEL) + '/dist/prueflauf/') && /^[\w:/.-]+$/.test(basis) &&
   (win || (process.platform === 'linux' && process.getuid() && !(fs.statSync(basis).mode & 0o077))), 'Laborpfad');
 process.umask(0o077);
-const tmp = pfad(fs.mkdtempSync(basis + '/w-'));
+const ausfall = !win && process.env.TC_AUSFALL === '1';
+if (ausfall) muss(fs.existsSync('/.dockerenv') && process.env.TC_FPM === '1', 'Nur Testcontainer');
+const tmp = ausfall ? pfad(basis + '/betrieb') : pfad(fs.mkdtempSync(basis + '/w-'));
 const datei = p => tmp + '/' + p;
 const fpm = !win && process.env.TC_FPM === '1';
-const entsperrung = (win ? tmp : fs.mkdtempSync('/dev/shm/tc-db-')) + '/test.wert';
+const entsperrung = ausfall ? '/freigabe/test.wert' : (win ? tmp : fs.mkdtempSync('/dev/shm/tc-db-')) + '/test.wert';
 const lies = p => fs.readFileSync(H.WURZEL + '/' + p, 'utf8');
 const neu = (p, wert) => fs.writeFileSync(datei(p), wert, { flag: 'wx', mode: 0o600 });
 const zufall = () => randomBytes(32).toString('hex');
@@ -52,23 +54,27 @@ function sql(d, befehl) {
   muss(d.bereit && d.prozess.exitCode === null, 'Keine Laborverbindung');
   return lauf(tool('mariadb'), [...d.client, '-N', '-B', '--default-character-set=utf8mb4'], befehl).toString().replaceAll('\r', '').trim();
 }
-async function starten(d, tcp) {
+async function starten(d, tcp, fehlschluessel = false) {
   const { id, dir, sock } = d;
   const args = ['--no-defaults', '--datadir=' + dir, '--tmpdir=' + tmp, '--socket=' + sock,
     '--pid-file=' + dir + '/test.pid', '--innodb-buffer-pool-size=64M', '--innodb-log-file-size=16M',
     '--skip-log-bin', '--local-infile=0', '--innodb-fast-shutdown=0',
     ...(tcp ? ['--skip-name-resolve', '--bind-address=127.0.0.1', '--port=' + cfg[id].port] : ['--skip-networking'])];
   if (win) args.push('--console', '--enable-named-pipe', '--basedir=' + basisDB, '--plugin-dir=' + basisDB + '/lib/plugin');
-  if (id === 'b') {
+  if (id === 'b' || ausfall) {
     const optionen = lies('docs/betrieb/tagcheck-db.cnf.example').split(/\r?\n/)
       .filter(z => /^(?:innodb_|encrypt_|file_key_management(?:=|_encryption_algorithm)|plugin_load_add|general_log|slow_query_log)/.test(z));
-    args.push(...optionen.map(z => '--' + z), '--file-key-management-filename=' + datei('test.enc'),
-      '--file-key-management-filekey=FILE:' + entsperrung);
+    args.push(...optionen.map(z => '--' + z), '--file-key-management-filename=' + datei(ausfall ? id + '.enc' : 'test.enc'),
+      '--file-key-management-filekey=FILE:' + entsperrung + (fehlschluessel ? '.falsch' : ''));
   }
   const proc = d.prozess = spawn(tool('mariadbd'), args, { ...opt, stdio: ['ignore', 'pipe', 'pipe'] });
-  let bereit = false;
-  for (const stream of [proc.stderr, proc.stdout]) stream.on('data', b => { if (b.toString().includes('ready for connections')) bereit = true; });
+  let bereit = false, abgewiesen = false;
+  for (const stream of [proc.stderr, proc.stdout]) stream.on('data', b => {
+    if (b.toString().includes('ready for connections')) bereit = true;
+    if (/file_key_management|decrypt|filekey/i.test(b.toString())) abgewiesen = true;
+  });
   for (let i = 0; !bereit && i < 300 && proc.exitCode === null; i++) await warte(100);
+  if (fehlschluessel) return muss(!bereit && abgewiesen && proc.exitCode > 0, 'Falscher Schlüssel');
   muss(bereit && proc.exitCode === null, 'DB-Start ' + id);
   const zeile = lauf(tool('mariadb'), [...d.client, '-N', '-B'],
     'SELECT @@datadir,@@version,@@socket,@@skip_networking,@@port,@@log_bin').toString().trim().split('\t');
@@ -94,6 +100,11 @@ async function datenbank(id) {
   const dir = datei('db-' + id), sock = win ? zufall().slice(0, 30) : datei(id + '.sock');
   const d = { id, dir, sock, client: ['--no-defaults', '--protocol=' + (win ? 'pipe' : 'socket'), '--socket=' + sock, '--user=root'] };
   dienste.push(d);
+  if (ausfall && fs.existsSync(dir)) {
+    d.client[0] = '--defaults-file=' + datei(id + '.cnf');
+    await starten(d, true);
+    return d;
+  }
   muss(!fs.existsSync(dir), 'Labor belegt');
   lauf(tool('mariadb-install-db'), win ? ['--datadir=' + dir, '--skip-networking', '--silent'] :
     ['--no-defaults', '--datadir=' + dir, '--auth-root-authentication-method=normal', '--skip-test-db']);
@@ -111,6 +122,10 @@ async function datenbank(id) {
     "GRANT SELECT,INSERT,UPDATE,DELETE,ALTER ON tclabor.* TO " + abgleich + " WITH GRANT OPTION;" +
     "GRANT PROCESS ON *.* TO " + abgleich + ";" +
     "ALTER USER 'root'@'localhost' IDENTIFIED BY '" + pass + "';");
+  if (ausfall) {
+    sql(d, "CREATE DATABASE tcstand; CREATE TABLE tcstand.zeuge(id INT PRIMARY KEY, wert CHAR(36) NOT NULL) ENGINE=InnoDB;" +
+      "GRANT SELECT ON tcstand.zeuge TO " + api + "; GRANT SELECT,UPDATE ON tcstand.zeuge TO " + abgleich + ";");
+  }
   neu(id + '.cnf', '[client]\npassword=' + pass + '\n');
   d.client[0] = '--defaults-file=' + datei(id + '.cnf');
   await beenden(d);
@@ -149,7 +164,8 @@ async function phpStart() {
   if (fpm) {
     const n = await port();
     const sock = datei('fpm.sock');
-    neu('fpm.conf', `[global]
+    const boot = ausfall ? zufall().slice(0, 6) : '';
+    neu('fpm' + boot + '.conf', `[global]
 daemonize = no
 error_log = ${tmp}/fpm.log
 pid = ${tmp}/fpm.pid
@@ -162,7 +178,7 @@ php_admin_flag[display_errors] = off
 php_admin_flag[opcache.enable] = on
 php_admin_value[opcache.file_update_protection] = 0
 `);
-    neu('nginx.conf', `daemon off;
+    neu('nginx' + boot + '.conf', `daemon off;
 pid ${tmp}/nginx.pid;
 error_log ${tmp}/nginx.log;
 events {}
@@ -189,12 +205,12 @@ http {
       worker.push(p);
       return p;
     };
-    const pool = start('/usr/sbin/php-fpm8.3', ['-F','-y',datei('fpm.conf')]);
+    const pool = start('/usr/sbin/php-fpm8.3', ['-F','-y',datei('fpm' + boot + '.conf')]);
     for (let i = 0; !fs.existsSync(sock); i++) {
       muss(pool.exitCode === null && i < 200, 'FPM-Start');
       await warte(50);
     }
-    const nginx = start('/usr/sbin/nginx', ['-p', tmp, '-e', datei('nginx.log'), '-c', datei('nginx.conf')]);
+    const nginx = start('/usr/sbin/nginx', ['-p', tmp, '-e', datei('nginx.log'), '-c', datei('nginx' + boot + '.conf')]);
     for (let i = 0; ; i++) {
       muss(nginx.exitCode === null && i < 100, 'nginx-Start');
       try {
@@ -308,12 +324,14 @@ function messung(d) {
   }
 }
 async function probe() {
+  if (ausfall && fs.existsSync(datei('test.json'))) return ausfallprobe(false);
   for (const ordner of ['src','public','cron']) fs.mkdirSync(datei(ordner));
   for (const f of ['public/api.php','cron/cleanup.php', ...fs.readdirSync(H.WURZEL + '/backend/src').filter(x => x.endsWith('.php')).map(x => 'src/' + x)]) {
     neu(f, lies('backend/' + f));
   }
   neu('config.php', lies('tests/api/wechsel/zugang.php'));
   neu('abgleich.php', lies('tests/api/wechsel/abgleich.php'));
+  if (ausfall) return ausfallprobe(true);
   fs.writeFileSync(entsperrung, zufall(), { flag: 'wx', mode: 0o600 });
   neu('test.enc', lauf(openssl, ['enc','-aes-256-cbc','-salt','-md','sha1','-pass','file:' + entsperrung],
     '1;' + zufall() + '\n2;' + zufall() + '\n'));
@@ -408,6 +426,10 @@ async function probe() {
   dauer.sort((x,y) => x-y);
   console.log('Alle HTTP-Antworten geprüft', nummer, 'Routen', routen.size, 'ms p50/p95/max',
     [.5,.95,1].map(q => Math.round(dauer[Math.ceil(q*dauer.length)-1])));
+}
+function ausfallprobe(neuaufbau) {
+  return require('./wechsel/ausfall.cjs')({ neuaufbau, muss, datei, neu, lies, zufall, lauf, opt, php,
+    entsperrung, openssl, datenbank, bereit, sql, cfg, steuerung, phpStart, api, web, meldung, starten, cron, dauer });
 }
 probe().finally(async () => {
   for (const p of worker) if (p.exitCode === null) p.kill();
