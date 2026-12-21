@@ -23,7 +23,8 @@ const prefs = {
 fs.writeFileSync(path.join(profil, 'user.js'), Object.entries(prefs)
   .map(([k, v]) => `user_pref(${JSON.stringify(k)}, ${JSON.stringify(v)});`).join('\n'));
 const prozess = spawn(firefox, ['-headless', '-no-remote', '-profile', profil, '--remote-debugging-port', '0', 'about:blank'],
-  { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  // BiDi benötigt nur für das isolierte Wegwerfprofil Zugriff auf eigene Erweiterungsseiten.
+  { windowsHide: true, env: { ...process.env, MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: '1' }, stdio: ['ignore', 'ignore', 'pipe'] });
 const warte = ms => new Promise(ok => setTimeout(ok, ms));
 const offen = new Map();
 let ws, nr = 0, n = 0;
@@ -76,7 +77,7 @@ async function start() {
   };
   const sitzung = await befehl('session.new', { capabilities: {} });
   console.log('Firefox', sitzung.capabilities.browserVersion);
-  const [{ context }] = (await befehl('browsingContext.getTree')).contexts;
+  let [{ context }] = (await befehl('browsingContext.getTree')).contexts;
   const lade = url => befehl('browsingContext.navigate', { context, url, wait: 'complete' });
   async function lies(expression) {
     const r = await befehl('script.evaluate', { expression, target: { context }, awaitPromise: true });
@@ -92,6 +93,33 @@ async function start() {
   }
   await befehl('session.subscribe', { events: ['network.beforeRequestSent'] });
   await befehl('network.addIntercept', { phases: ['beforeRequestSent'], urlPatterns: [{ type: 'pattern', protocol: 'https' }, { type: 'pattern', protocol: 'http' }] });
+  const vorher = process.env.TAGCHECK_VORVERSION;
+  async function optionenOeffnen() {
+    await lies("document.querySelector('.ac-optionen').click()");
+    let seite;
+    await bis(async () => {
+      seite = (await befehl('browsingContext.getTree')).contexts.find(c =>
+        c.url.startsWith('moz-extension://') && c.url.endsWith('/options/options.html'));
+      return !!seite;
+    });
+    pruefe('Einstellungsseite geöffnet', !!seite);
+    context = seite.context;
+    await bis(() => lies("!!document.querySelector('#backend')"));
+  }
+  if (vorher) {
+    const alt = path.resolve(vorher, 'firefox');
+    const startseite = context;
+    const test = await befehl('webExtension.install', { extensionData: { type: 'path', path: alt } });
+    pruefe('Vorversion mit derselben ID', test.extension === id);
+    await lade(anzeige);
+    await bis(() => lies("!!document.querySelector('.ac-optionen')"));
+    await optionenOeffnen();
+    pruefe('Ausgangsversion', await lies("browser.runtime.getManifest().version === '2.0.0'"));
+    await lies("browser.storage.local.set({sprache:'de',darstellung:'dunkel',teilen:false,autoSuche:false})");
+    await befehl('browsingContext.close', { context });
+    context = startseite;
+    await lade('about:blank');
+  }
   const addon = await befehl('webExtension.install', { extensionData: { type: 'path', path: paket } });
   pruefe('Store-Paket temporär geladen', addon.extension === id);
   await lade(anzeige);
@@ -118,11 +146,17 @@ async function start() {
   pruefe('Ohne Absendung geschlossen', await bis(() => lies("!document.querySelector('#ac-panel .ac-melde-text')")));
   await lies("document.querySelector('#viewad-description-text').textContent = 'Nur Abholung'");
   pruefe('Automatische Neubewertung', await bis(() => lies("Number(document.querySelector('#ac-panel .ac-zahl').textContent) > 69")));
-  await lies("document.querySelector('.ac-optionen').click()");
-  pruefe('Einstellungsseite geöffnet', await bis(async () => {
-    const seiten = (await befehl('browsingContext.getTree')).contexts;
-    return seiten.some(c => c.url.startsWith('moz-extension://') && c.url.endsWith('/options/options.html'));
-  }));
+  await optionenOeffnen();
+  if (vorher) pruefe('Version und Einstellungen nach Update', await lies(`(async () => {
+    const w = await AnzeigenCheck.einstellungen.lade();
+    return browser.runtime.getManifest().version === '${manifest.version}' && w.sprache === 'de' &&
+      w.darstellung === 'dunkel' && w.autoSuche === false && w.teilen === false;
+  })()`));
+  // Externe Seiten dürfen keine privaten moz-extension-Ressourcen aufrufen.
+  await lies("location.assign('../chat/chat.html')");
+  await warte(400);
+  await bis(() => lies("!!document.querySelector('#chat-text')"));
+  await require('./chrome/browserchat.cjs')(lies, pruefe);
   if (netzfehler) throw netzfehler;
   console.log(`${n} / ${n} bestanden`);
 }

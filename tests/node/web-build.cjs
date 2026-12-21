@@ -10,7 +10,8 @@ const lesen = datei => fs.readFileSync(ziel(datei), 'utf8');
 const schreiben = (datei, wert) => fs.writeFileSync(ziel(datei), wert);
 const build = () => execFileSync(process.execPath, ['build.mjs', '--webseite'], { cwd: ordner, windowsHide: true, stdio: 'pipe' });
 const html = ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html'];
-for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'tools/chat-android.mjs', 'CHANGELOG.md',
+for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'tools/chat-android.mjs',
+  'app/test/chatbilder.js', 'app/test/chatbilder.css', 'app/test/texte', 'CHANGELOG.md',
   'app/version.json', 'website/produkt.css', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
   ...html.map(datei => 'website/' + datei)]) {
   fs.cpSync(path.join(HILFE.WURZEL, datei), ziel(datei), { recursive: true });
@@ -49,7 +50,7 @@ if (process.env.TAGCHECK_WEB_ONLY === '1') {
 } else {
   // Nur in der Kopie: Auch gültig benannte lokale Skripte und Altlasten dürfen nicht ins ZIP.
   schreiben('extension/src/lokal.js', '/* Test */');
-  const dist = ziel(process.env.TAGCHECK_RC === '1' ? 'dist/rc-build' : 'dist');
+  const dist = ziel(path.relative(HILFE.WURZEL, HILFE.DIST));
   for (const browser of ['chrome', 'firefox']) {
     fs.mkdirSync(path.join(dist, 'store', browser), { recursive: true });
     fs.writeFileSync(path.join(dist, 'store', browser, 'veraltet.js'), '/* Test */');

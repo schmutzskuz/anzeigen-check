@@ -79,5 +79,9 @@
     window.close();
   });
 
+  element('chat-bereich').addEventListener('click', () => {
+    api.tabs.create({ url: api.runtime.getURL('chat/chat.html') });
+  });
+
   lade();
 })();

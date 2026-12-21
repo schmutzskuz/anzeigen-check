@@ -270,15 +270,13 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(800);
   const popS = await verbinde(popup.targetId);
   pruefe('Popup lädt', (await werte(popS, 'document.body.innerText')).includes('TagCheck'));
-  // Auch ein künstlicher Klick darf die gesperrte Funktion nicht aktivieren.
-  const chatGesperrt = (s, titel) => werte(s, `(() => {
-    const b = document.querySelector('#chat-bereich:disabled');
-    if (!b || !b.offsetHeight || b.innerText.trim() !== ${JSON.stringify(titel)}) return false;
-    b.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    return !document.querySelector('#chat-text, #chat-start, .chat-beta') &&
-      !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht && !document.body.innerText.includes('Beta');
+  const chatBeta = (s, titel) => werte(s, `(() => {
+    const b = document.querySelector('#chat-bereich:enabled');
+    return b?.offsetHeight > 0 && b.innerText.trim() === ${JSON.stringify(titel)} &&
+      !!b.querySelector('.chat-beta') && !document.querySelector('header .chat-beta, #chat-text') &&
+      !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht;
   })()`);
-  pruefe('Popup hell: Chat gesperrt', await chatGesperrt(popS, 'Chat prüfen · In Arbeit'));
+  pruefe('Popup hell: Chat-Beta im Menü', await chatBeta(popS, 'Chat prüfen · Beta'));
 
   // Datenbank meldet: diese Anzeige war zuerst da
   const server2 = require('http').createServer((q, a) => {
@@ -495,7 +493,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p3 = await verbinde(pop3.targetId);
   pruefe('Popup englisch', (await werte(p3, "document.getElementById('einstellungen').textContent")) === 'Settings');
-  pruefe('Popup englisch: Chat gesperrt', await chatGesperrt(p3, 'Check chat · In development'));
+  pruefe('Popup englisch: Chat-Beta im Menü', await chatBeta(p3, 'Check chat · Beta'));
   await schnappschuss(p3, 'popup-englisch.png', 320, 260);
   await pruefeFusszeile(p3, 'englisch', '☕ TagCheck is free.');
   pruefe('Popup: englisches grünes Urteil und Score-Hinweis', await werte(p3,
@@ -523,7 +521,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(1000);
   const p4 = await verbinde(pop4.targetId);
   pruefe('Popup dunkel', (await werte(p4, "document.documentElement.classList.contains('dunkel') + '|' + getComputedStyle(document.body).backgroundColor")) === 'true|rgb(30, 33, 37)');
-  pruefe('Popup dunkel: Chat gesperrt', await chatGesperrt(p4, 'Chat prüfen · In Arbeit'));
+  pruefe('Popup dunkel: Chat-Beta im Menü', await chatBeta(p4, 'Chat prüfen · Beta'));
   await schnappschuss(p4, 'popup-dunkel.png', 320, 260);
   await pruefeFusszeile(p4, 'dunkel', '☕ TagCheck ist kostenlos.');
   await werte(o3, "(() => { const s = document.getElementById('darstellung'); s.value = 'system'; s.dispatchEvent(new Event('change')); })()");

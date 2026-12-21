@@ -49,8 +49,11 @@ keine externen Skripte, keine Inline-Skripte und keine Inline-Handler in `popup.
 `options.html`. JSON wird nur per `JSON.parse` gelesen.
 
 **Maßnahme (gehärtet):** Ausdrückliche CSP im Manifest:
-`script-src 'self'; object-src 'none'; base-uri 'none'`. Chrome lädt das Manifest ohne Warnungen
-(Chrome-Test und Ladetest der Store-Fassung).
+`script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; base-uri 'none'`.
+Seit Browser 2.0.1 erlaubt die Ausnahme WebAssembly für die lokale Texterkennung.
+JavaScript-Eval bleibt gesperrt. Der Chat-Tab beschränkt Verbindungen auf eigene
+Ressourcen. Der kurzlebige Worker lädt nur die mitgelieferte Tesseract-Laufzeit
+und zwei Modelle. Der Build prüft diese vier Dateien anhand ihrer SHA-256-Werte.
 
 ## 4. Berechtigungen
 

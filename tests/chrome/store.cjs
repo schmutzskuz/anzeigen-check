@@ -31,8 +31,10 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const paket = path.join(HILFE.DIST, 'tagcheck-' + browser + '.zip');
       // Dateinamen stehen im ZIP-Verzeichnis unkomprimiert, unabhängig vom Kompressionsverfahren.
       const zip = fs.readFileSync(paket).toString('latin1');
-      pruefe(browser + ': Store-ZIP ohne Chatmodule oder Testdiagnose', zip.includes('popup/popup.html') &&
-        zip.includes('core/linkpruefung.js') && !/chatansicht\.js|chatpruefung\.js|chatbilder\.js|teststand\.js/.test(zip));
+      pruefe(browser + ': Store-ZIP mit lokaler Chatprüfung ohne Testdiagnose', zip.includes('popup/popup.html') &&
+        ['core/linkpruefung.js', 'core/chatansicht.js', 'core/chatpruefung.js', 'core/chatbilder.js',
+          'chat/chat.html', 'chat/lesen.js', 'chat/ocr/tesseract-core-lstm.wasm', 'chat/ocr/eng.traineddata',
+          'chat/ocr/deu.traineddata'].every(pfad => zip.includes(pfad)) && !zip.includes('teststand.js'));
     }
     // Firefox-Fassungen: Mindestversion getrennt für Desktop und Android
     for (const ordner of ['firefox', 'store/firefox']) {
@@ -40,11 +42,48 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const b = m.browser_specific_settings ?? {};
       pruefe(`dist/${ordner}: Desktop ab 140, Android ab 142`, m.version === VERSION && b.gecko?.strict_min_version === '140.0' && b.gecko_android?.strict_min_version === '142.0', b);
     }
-    const { id } = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.DIST, 'store', 'chrome') });
-    let sw;
-    for (let i = 0; i < 40 && !sw; i++) { await warte(250); sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id)); }
-    const swS = await verbinde(sw.targetId);
+    const paket = path.join(HILFE.DIST, 'store', 'chrome');
+    const vorher = process.env.TAGCHECK_VORVERSION;
+    const zielordner = vorher ? path.join(S, 'update') : paket;
+    let alt;
+    if (vorher) {
+      // Beide Fassungen unter demselben temporären Pfad laden. Dadurch bleibt die lokale ID stabil.
+      fs.cpSync(path.join(vorher, 'chrome'), zielordner, { recursive: true });
+      alt = await cdp('Extensions.loadUnpacked', { path: zielordner });
+      const test = await cdp('Target.createTarget', { url: 'chrome-extension://' + alt.id + '/options/options.html' });
+      await warte(700);
+      const kontext = await verbinde(test.targetId);
+      pruefe('Vorversion geladen', await werte(kontext, "chrome.runtime.getManifest().version === '2.0.0'"));
+      await werte(kontext, "chrome.storage.local.set({sprache:'de',darstellung:'hell',teilen:false,autoSuche:false})");
+      await cdp('Target.closeTarget', { targetId: test.targetId });
+      fs.cpSync(paket, zielordner, { recursive: true });
+    }
+    const { id } = await cdp('Extensions.loadUnpacked', { path: zielordner });
+    if (vorher) pruefe('Update unter gleicher ID', id === alt.id);
+    // Während des Updates kann das alte Ziel kurz sichtbar bleiben.
+    let swS;
+    for (let i = 0; i < 40 && !swS; i++) {
+      await warte(250);
+      const ziele = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos;
+      for (const t of ziele.filter(t => t.type === 'service_worker' && t.url.includes(id))) {
+        const s = await verbinde(t.targetId).catch(() => null);
+        if (!s) continue;
+        if (await werte(s, `!!globalThis.AnzeigenCheck?.ausgabe && chrome.runtime.getManifest().version === '${VERSION}'`).catch(() => false)) {
+          swS = s;
+          break;
+        }
+        await cdp('Target.detachFromTarget', { sessionId: s }).catch(() => {});
+      }
+    }
+    if (!swS) throw Error('Neuer Service Worker fehlt');
     pruefe('Store-Fassung geladen', await werte(swS, 'AnzeigenCheck.ausgabe.store === true'));
+    if (vorher) {
+      pruefe('Version und Einstellungen nach Update', await werte(swS, `(async () => {
+        const w = await AnzeigenCheck.einstellungen.lade();
+        return chrome.runtime.getManifest().version === '${VERSION}' && w.sprache === 'de' &&
+          w.darstellung === 'hell' && w.autoSuche === false && w.teilen === false;
+      })()`));
+    }
     // Selbst eine gespeicherte andere Adresse zählt nicht
     await werte(swS, "chrome.storage.local.set({ backendUrl: 'https://example.invalid' })");
     pruefe('Server fest eingebaut', (await werte(swS, 'AnzeigenCheck.einstellungen.lade().then((w) => w.backendUrl)')) === 'https://api.tagcheck.info');
@@ -70,9 +109,8 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     const p = await verbinde(pop.targetId);
     pruefe('Popup: Datenschutz-Link', await werte(p, "document.getElementById('datenschutz').href === 'https://tagcheck.info/datenschutz.html'"));
     await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 600, deviceScaleFactor: 1, mobile: false }, p);
-    await werte(p, "document.querySelector('#chat-bereich').click(); 'ok'");
-    pruefe('Popup: Chat gesperrt, keine Chatmodule und kein Überlauf', await werte(p,
-      "document.querySelector('#chat-bereich:disabled').innerText.includes('In Arbeit') && !AnzeigenCheck.chatpruefung && !AnzeigenCheck.chatansicht && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
+    pruefe('Popup: Beta am Chat, keine OCR im Popup und kein Überlauf', await werte(p,
+      "document.querySelector('#chat-bereich:enabled .chat-beta').innerText.includes('Beta') && !AnzeigenCheck.chatpruefung && !document.querySelector('#chat-text') && document.documentElement.scrollWidth <= 320"));
     const chat = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, p);
     fs.writeFileSync(path.join(S, 'store-chat.png'), Buffer.from(chat.data, 'base64'));
 
@@ -136,6 +174,32 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Popup: bei Kopierfehler nur bereinigter Klartext', await werte(p, "document.querySelector('#anzeige-teilen textarea').readOnly && document.querySelector('#anzeige-teilen textarea').value === window.kopien[0] && window.kopien.length === 1 && !document.querySelector('#anzeige-teilen button').disabled && !document.querySelector('#anzeige-teilen img') && window.abrufe === 0"));
     await werte(p, "window.gesperrt = false; document.querySelector('#anzeige-teilen button').click(); 'ok'");
     pruefe('Popup: erneutes Kopieren möglich, Fehler entfernt', await werte(p, "window.kopien.length === 2 && !document.querySelector('#anzeige-teilen textarea')"));
+    await werte(p, "document.querySelector('#chat-bereich').click()");
+    await warte(700);
+    const ziel = (await cdp('Target.getTargets')).targetInfos.find(t => t.url === 'chrome-extension://' + id + '/chat/chat.html');
+    const seite = await verbinde(ziel.targetId);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false }, seite);
+    const foto = async name => {
+      if (name === 'ergebnis') {
+        pruefe('Chat kopiert nur die bereinigte Zusammenfassung auf Klick', await werte(seite, `
+          !window.kopien.length && (() => {
+            document.querySelector('#chat .teilaktion button').click();
+            return window.kopien.length === 1 && window.kopien[0].includes('Chat') &&
+              !/Privatmarker|fake.invalid|img src/.test(window.kopien[0]);
+          })()`));
+      }
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png' }, seite);
+      fs.writeFileSync(path.join(process.env.TAGCHECK_SCHOTS || S, 'chat-' + name + '.png'), Buffer.from(data, 'base64'));
+    };
+    await werte(seite, "window.kopien=[];Object.defineProperty(navigator,'clipboard',{value:{writeText: async t=>{window.kopien.push(t)}}}); true");
+    await require('./browserchat.cjs')(a => werte(seite, a), pruefe, foto);
+    await werte(seite, "chrome.storage.local.set({sprache:'en',darstellung:'dunkel'})");
+    await cdp('Page.reload', {}, seite);
+    await warte(500);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 720, deviceScaleFactor: 1, mobile: false }, seite);
+    pruefe('Englisch, dunkel und schmal', await werte(seite,
+      "document.documentElement.matches('.dunkel[lang=en]') && document.querySelector('h1').innerText.includes('Check chat') && document.documentElement.scrollWidth <= 320"));
+    await foto('dunkel');
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }
   console.log(`${n - bad} / ${n} bestanden`);
   chrome.kill(); process.exit(bad ? 1 : 0);

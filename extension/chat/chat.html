@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self'; img-src 'self' blob:; form-action 'none'; base-uri 'none'">
+  <title>TagCheck</title>
+  <link rel="icon" href="../icons/icon-48.png">
+  <link rel="stylesheet" href="../core/chat.css">
+  <link rel="stylesheet" href="../core/chatbilder.css">
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <main hidden>
+    <header><img src="../icons/icon-48.png" width="32" height="32" alt="">TagCheck</header>
+    <section id="ansicht-chat">
+      <h1><span data-i18n="chatTitel"></span> <span class="chat-beta" data-i18n="chatBeta"></span></h1>
+      <div id="chat"></div>
+    </section>
+  </main>
+  <input hidden type="file" multiple accept="image/png,image/jpeg,image/webp" autocomplete="off">
+  <script src="../core/i18n.js"></script>
+  <script src="../core/darstellung.js"></script>
+  <script src="../core/linkpruefung.js"></script>
+  <script src="../core/chatpruefung.js"></script>
+  <script src="../core/teilen.js"></script>
+  <script src="../core/chatansicht.js"></script>
+  <script src="../core/chatbilder.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+* -text
+*.wasm binary
+*.traineddata binary
+# Originale Apache-Lizenz endet mit einer Leerzeile.
+LICENSE.txt whitespace=-blank-at-eof

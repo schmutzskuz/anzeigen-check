@@ -30,6 +30,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { apkName, downloadUrl, leseVersion } from './release-app.mjs';
 
@@ -38,7 +39,7 @@ const QUELLE = join(WURZEL, 'extension');
 const nurAndroid = process.argv.includes('--android');
 const APP_WWW = join(WURZEL, 'app', 'www');
 // Lokale Prüfläufe dürfen vorhandene Store-Pakete nicht überschreiben.
-const DIST = join(WURZEL, 'dist', process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
+const DIST = join(WURZEL, 'dist', process.env.TAGCHECK_RC === 'browser' ? 'browser-build' : process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
 
 // Server der Store-Fassung; seine allowed_origins müssen die Store-Kennungen enthalten.
 const STORE_BACKEND = 'https://api.tagcheck.info';
@@ -60,8 +61,14 @@ const GECKO = {
 // Firefox für Android kennt data_collection_permissions erst ab 142 (sonst Warnung bei AMO)
 const GECKO_ANDROID = { strict_min_version: '142.0' };
 
-// Chatmodule bleiben nur im Quellbaum und in der separaten Android-Test-App.
-const AUSGESCHLOSSEN = /(^|[\\/])(\.DS_Store|Thumbs\.db|desktop\.ini|chatansicht\.js|chatpruefung\.js)$/i;
+// Nur die LSTM-Laufzeit und die beiden geprüften Modelle aus dem Android-Release.
+const OCR = {
+  'tesseract-core-lstm.js': '48a3ee8e00924cb8c7f0cc0d099b1318fea120af56b3ee8fb3a70dd2311806c2',
+  'tesseract-core-lstm.wasm': '220e2e87551edccb85519796a170469f8ab2a8055216789e3b8b1ada18b7bc2b',
+  'deu.traineddata': '19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d',
+  'eng.traineddata': '7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2',
+};
+const AUSGESCHLOSSEN = /(^|[\\/])(\.DS_Store|Thumbs\.db|desktop\.ini|\.gitattributes)$/i;
 
 function abbrechen(meldung) {
   console.error(`Build abgebrochen: ${meldung}`);
@@ -116,6 +123,26 @@ function kopiereKern() {
     }
     cpSync(join(kern, '_locales'), locales, { recursive: true, force: true });
     schreibeNeuigkeiten(ordner, ordner.startsWith(APP_WWW) ? 'App' : 'Erweiterung');
+  }
+  if (!nurAndroid && !process.argv.includes('--webseite')) {
+    // Dieselbe Vorschau, Nachrichtenrekonstruktion und Korrektur wie im Android-Release.
+    for (const datei of ['chatbilder.js', 'chatbilder.css']) {
+      cpSync(join(WURZEL, 'app/test', datei), join(QUELLE, 'core', datei));
+    }
+    for (const sprache of ['de', 'en']) {
+      const pfad = join(QUELLE, '_locales', sprache, 'messages.json');
+      const texte = JSON.parse(readFileSync(pfad, 'utf8'));
+      const ocr = JSON.parse(readFileSync(join(WURZEL, 'app/test/texte', sprache + '.json'), 'utf8'));
+      for (const key of Object.keys(ocr)) {
+        if (key.startsWith('ocr') && !/^ocr(Diagnose|Bilder|Beitraege|Systemteile|Unklar|Lesefehler|Geprueft|Antwortbezug|Berechnet|Gerendert|Ja|Nein)$/.test(key)) texte[key] = ocr[key];
+      }
+      // Auf dem Desktop auch per Maus und Tastatur bedienbar.
+      texte.ocrPruefen.message = sprache === 'de'
+        ? 'Nachricht zum Bearbeiten auswählen. Unklare Beiträge werden geprüft, selbst als „Ich“ markierte ausgelassen.'
+        : 'Select a message to edit it. Unclear senders are included. Messages you mark as “Me” are skipped.';
+      texte.ocrZuViele.message = sprache === 'de' ? 'Höchstens 12 Bilder pro Chat.' : 'Up to 12 images per chat.';
+      writeFileSync(pfad, JSON.stringify(texte, null, 2) + '\n');
+    }
   }
   if (existsSync(APP_WWW)) {
     ergaenzeAppTexte();
@@ -283,13 +310,15 @@ const STORE_AUSGABE = `/** Store-Fassung (erzeugt von build.mjs): Server-Adresse
 function storeDateien() {
   const pfade = new Set([
     'manifest.json', '_locales/de/messages.json', '_locales/en/messages.json',
+    'chat/lesen.js', 'chat/blasen.js', 'chat/ocr/LICENSE.txt', 'chat/ocr/QUELLEN.txt',
+    ...Object.keys(OCR).map(name => 'chat/ocr/' + name),
     ...skripte, ...manifest.content_scripts.flatMap(e => [...e.js, ...e.css]),
     ...Object.values(manifest.icons), ...Object.values(manifest.action.default_icon),
   ]);
   for (const farbe of ['gruen', 'gelb', 'rot', 'neutral']) {
     for (const groesse of [16, 32, 48, 128]) pfade.add(`icons/${farbe}-${groesse}.png`);
   }
-  for (const seite of [manifest.action.default_popup, manifest.options_ui.page]) {
+  for (const seite of [manifest.action.default_popup, manifest.options_ui.page, 'chat/chat.html']) {
     pfade.add(seite);
     const html = readFileSync(join(QUELLE, seite), 'utf8');
     for (const [, ziel] of html.matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)=["']([^"']+)["']/gi)) {
@@ -297,7 +326,7 @@ function storeDateien() {
     }
   }
   for (const pfad of pfade) {
-    if (!/^[\w/-]+\.(?:js|css|html|json|png)$/.test(pfad) || pfad.startsWith('/') || AUSGESCHLOSSEN.test(pfad)) {
+    if (!/^[\w/-]+\.(?:js|css|html|json|png|txt|traineddata|wasm)$/.test(pfad) || pfad.startsWith('/') || AUSGESCHLOSSEN.test(pfad)) {
       abbrechen('Unzulässige Store-Datei: ' + pfad);
     }
   }
@@ -378,6 +407,23 @@ function zippe(ordner, zipDatei, liste) {
   writeFileSync(zipDatei, Buffer.concat([...lokal, zentral, ende]));
   return verzeichnis.length / 2;
 }
+
+// Separater Browser-Build für AMO ohne Anbieterdatei oder Website.
+// Der isolierte Webseitentest benötigt keine Browser-Pakete.
+let anzahlChrome, anzahlFirefox;
+if (!process.argv.includes('--webseite')) {
+  for (const [name, hash] of Object.entries(OCR)) {
+    const daten = readFileSync(join(QUELLE, 'chat/ocr', name));
+    if (createHash('sha256').update(daten).digest('hex') !== hash) abbrechen('OCR-Prüfsumme: ' + name);
+  }
+  const firefox = firefoxManifest();
+  baue(join(DIST, 'firefox'), firefox, { store: false });
+  const listeChrome = baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
+  const listeFirefox = baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
+  anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'), listeChrome);
+  anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'), listeFirefox);
+}
+if (process.argv.includes('--browser')) process.exit(0);
 
 /* ---------- Datenschutz-Webseite aus Markdown ---------- */
 
@@ -747,16 +793,6 @@ ${anschrift(a.land === 'Deutschland' ? 'Germany' : a.land)}
 
 /* ---------- Ablauf ---------- */
 
-// Der isolierte Webseitentest benötigt keine Browser-Pakete.
-let anzahlChrome, anzahlFirefox;
-if (!process.argv.includes('--webseite')) {
-  const firefox = firefoxManifest();
-  baue(join(DIST, 'firefox'), firefox, { store: false });
-  const listeChrome = baue(join(DIST, 'store', 'chrome'), manifest, { store: true });
-  const listeFirefox = baue(join(DIST, 'store', 'firefox'), firefox, { store: true });
-  anzahlChrome = zippe(join(DIST, 'store', 'chrome'), join(DIST, 'tagcheck-chrome.zip'), listeChrome);
-  anzahlFirefox = zippe(join(DIST, 'store', 'firefox'), join(DIST, 'tagcheck-firefox.zip'), listeFirefox);
-}
 schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
 schreibeAnbieter('PRIVACY.md', 'Email');
 const seite = datenschutzSeite();

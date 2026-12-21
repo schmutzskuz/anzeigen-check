@@ -1,0 +1,37 @@
+:root {
+  --flaeche: #f4f5f6; --hinter: white; --text: #1c1f23; --leise: #56616b;
+  --akzent: #126840; --knopf: #147649; --rand: #d6dcd8; --rot: #a23832; --gelb: #805700;
+}
+:root.dunkel {
+  --flaeche: #151719; --hinter: #1e2125; --text: #e6e7e9; --leise: #adb4bc;
+  --akzent: #71db9f; --knopf: #106a45; --rand: #48515a; --rot: #ff8473; --gelb: #f2b63c;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--flaeche); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main { width: min(100% - 28px, 640px); margin: clamp(16px, 5vh, 60px) auto; }
+header { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 700; margin-bottom: 18px; }
+section { padding: clamp(16px, 4vw, 28px); background: var(--hinter); border-radius: 12px; box-shadow: 0 4px 20px #0001; }
+h1 { margin: 0 0 22px; font-size: 24px; line-height: 1.3; }
+#chat-import:not([hidden]) { border-bottom: 1px solid var(--rand); padding-bottom: 20px; margin-bottom: 20px; }
+#chat-import:has(.ocr-verlauf) { margin: 0; border: 0; padding: 0; }
+#chat-import .ocr-titel .chat-beta { display: none; }
+#chat label { font-weight: 600; }
+textarea, button.haupt, button.zweit, .original button {
+  font: inherit; padding: 10px 14px; border: 1px solid var(--rand); border-radius: 8px;
+  background: var(--hinter); color: var(--akzent); min-height: 44px;
+}
+textarea { display: block; width: 100%; color: var(--text); resize: vertical; margin-top: 8px; }
+button { cursor: pointer; }
+button.haupt, button.zweit, .original button { font-weight: 600; }
+#chat .haupt, #chat .zweit { width: 100%; margin-top: 14px; }
+button.haupt { background: var(--knopf); border-color: var(--knopf); color: white; }
+button:hover:not(:disabled) { border-color: var(--akzent); text-decoration: underline; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--akzent); outline-offset: 3px; }
+.hinweis, .teilaktion [role=status] { color: var(--leise); font-size: 14px; }
+.fehler { color: var(--rot); }
+.ocr-dialog, .original { inset: 0; margin: auto; border-radius: 12px; }
+.original { width: min(96vw, 860px); max-height: 95vh; padding: 12px; background: var(--hinter); border: none; }
+.original img { display: block; width: 100%; }
+.original button { position: sticky; top: 0; display: block; margin: 0 0 8px auto; }
+.original::backdrop { background: #050d16a6; }

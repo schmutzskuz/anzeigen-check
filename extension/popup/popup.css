@@ -98,8 +98,9 @@ footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 #chat-bereich {
   margin-top: 16px; width: 100%; text-align: left; font: inherit; font-size: 14px;
   padding: 11px 12px; border: 1px solid var(--rand); border-radius: 10px;
-  font-weight: 600; background: transparent; color: var(--leise); cursor: default;
+  font-weight: 600; background: transparent; color: var(--akzent); cursor: pointer;
 }
+#chat-bereich:hover, #chat-bereich:focus-visible { border-color: var(--akzent); }
 #chat textarea, #chat button, .teilaktion textarea, .teilaktion button {
   width: 100%; margin-top: 8px; padding: 8px 10px; font: inherit;
   background: var(--hinter); color: var(--text); border: 1px solid var(--rand); border-radius: 8px;

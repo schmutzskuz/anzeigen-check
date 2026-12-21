@@ -6,6 +6,19 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Erweiterung 2.0.1 – unveröffentlicht
+
+- Browser-Chatprüfung in einem eigenen Erweiterungstab mit dem gemeinsamen
+  Android-Regelwerk und lokaler Texterkennung im Worker. Keine neuen API-Rechte.
+
+### Für Nutzer
+- Öffne „Chat prüfen“ (Beta) im Erweiterungsmenü. Füge Nachrichten ein oder wähle Screenshots aus. Prüfe den erkannten Text und die Absender vor der Analyse.
+- Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
+
+### For users
+- Open “Check chat” (beta) in the extension menu. Paste messages or select screenshots. Review the recognised text and senders before analysis.
+- Text and images stay on your device. You can copy a summary without private messages.
+
 ## Webseite – 21.12.2026
 
 - Nach Prüfung des öffentlichen Chrome-Pakets zeigen beide Startseiten,
