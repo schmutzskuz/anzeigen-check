@@ -1,0 +1,26 @@
+[Unit]
+Description=TagCheck Datenbank verschlüsselt exportieren
+After=tagcheck-db.service
+Requisite=tagcheck-db.service
+RequiresMountsFor=/var/backups/tagcheck-db /etc/tagcheck-backup
+
+[Service]
+Type=oneshot
+User=tagcheck-backup
+Group=tagcheck-backup
+UMask=0077
+ExecStart=/bin/bash /etc/tagcheck-backup/export.sh
+RuntimeDirectory=tagcheck-backup
+RuntimeDirectoryMode=0700
+ProtectSystem=strict
+ReadWritePaths=/var/backups/tagcheck-db
+ProtectHome=true
+PrivateTmp=true
+NoNewPrivileges=true
+LimitCORE=0
+MemorySwapMax=0
+TimeoutStartSec=30min
+IPAddressDeny=any
+IPAddressAllow=localhost
+StandardOutput=null
+StandardError=null

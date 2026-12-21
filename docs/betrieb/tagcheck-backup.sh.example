@@ -1,0 +1,38 @@
+#!/bin/bash
+# Entwurf für die separate Zielinstanz. Nur nach Laborabnahme als eigener Dienst.
+set -euo pipefail
+umask 077
+export PATH=/usr/bin:/bin LC_ALL=C
+unset MYSQL_PWD MYSQL_HOST MYSQL_HOME MARIADB_HOME
+[[ $(id -un) == tagcheck-backup ]]
+[[ -d /var/backups/tagcheck-db && ! -L /var/backups/tagcheck-db ]]
+[[ $(stat -c '%U:%a' /var/backups/tagcheck-db) == tagcheck-backup:700 ]]
+cd /etc/tagcheck-backup
+[[ $(stat -c '%U:%a' .) == root:750 ]]
+for f in client.cnf empfaenger.gpg empfaenger.sha256; do
+    [[ -f $f && ! -L $f && $(stat -c '%U:%a' "$f") == root:640 ]]
+done
+[[ $(sha256sum empfaenger.gpg) == "$(cat empfaenger.sha256)" ]]
+exec 9>/run/tagcheck-backup/lauf.lock
+flock -n 9
+db=(--defaults-file=/etc/tagcheck-backup/client.cnf --protocol=tcp --host=127.0.0.1 --port=3307)
+# Bei anderer Instanz, fehlender Tabelle oder Schemaänderung zunächst neu abnehmen.
+probe="SELECT @@datadir='/var/lib/mysql-tagcheck/' AND @@port=3307
+  AND @@innodb_encrypt_tables='FORCE' AND @@innodb_encrypt_log=1
+  AND COUNT(*)=9 AND SUM(ENGINE='InnoDB' AND TABLE_NAME IN
+    ('ads','ad_images','ad_words','ad_sentences','feedback','general_feedback',
+     'testers','market_reports','rate_limit'))=9
+  FROM information_schema.tables WHERE TABLE_SCHEMA='anzeigen_check'"
+[[ $(mariadb "${db[@]}" -N -B -e "$probe") == 1 ]]
+ziel=$(mktemp -d "/var/backups/tagcheck-db/$(date -u +%Y%m%dT%H%M%SZ)-XXXXXXXX")
+cd "$ziel"
+# Kein SQL auf Platte. Nur vollständig abgeschlossene Läufe erhalten die Markierung.
+mariadb-dump "${db[@]}" --single-transaction --quick --hex-blob --no-tablespaces \
+    --skip-add-drop-table --triggers --routines --events anzeigen_check |
+    gpg --no-options --homedir /run/tagcheck-backup --batch --no-tty --no-autostart \
+        --no-auto-key-retrieve --cipher-algo AES256 --recipient-file /etc/tagcheck-backup/empfaenger.gpg \
+        --output daten.sql.gpg --encrypt
+[[ -s daten.sql.gpg ]]
+sha256sum --binary daten.sql.gpg > SHA256SUMS
+sha256sum --status -c SHA256SUMS
+printf '%s\n' 'Export abgeschlossen, externe Prüfung steht aus' > EXPORT_OK

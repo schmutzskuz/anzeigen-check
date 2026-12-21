@@ -2,6 +2,8 @@
 
 Stand 21.12.2026 · Entscheidung **Store-Freigabe offen**. Die öffentliche Information darf den Istzustand und den geplanten Import erklären. Sie ersetzt weder die Sicherheitsnachweise noch die Betreiberentscheidung. Keine neue Paketversion allein wegen der Website. Bei nötigen Änderungen an Speicherung, Einwilligung oder Manifest zuerst gesondert über Neubau und Wiederabnahme entscheiden.
 
+**Nachtrag [M2.18a](betrieb/M2.18a.md)** – Die GnuPG-Pipeline wurde inzwischen mit synthetischen Daten unter Git Bash geprüft. Linux-Dienst, Schlüsselbereitstellung und Produktivbetrieb sind weiterhin offen.
+
 ## Prüfgrundlage und Datenwege
 
 Verglichen wurden die freigegebenen 2.0.0-Archive mit den M2.17-Kandidaten, Manifesten und ausgelieferten Skripten, die Android-APK 2.0.0 mit dem Release-Stand sowie der Backend-Code 1.12.0. Kein Zugriff auf produktive Meldungen. Anwendungslogik, gemeldete Serverkonfiguration und rechtliche Einordnung sind verschiedene Nachweise. Einzelheiten und Betroffenenkontakt in [DE](DATENSCHUTZ.md) und [EN](PRIVACY.md).

@@ -8,6 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Datenschutz – 21.12.2026
 
+- Verschlüsselte Sicherungen, Wiederherstellung mit neuen Schlüsseln, Bereinigungsrechte und lokale Cachefristen mit synthetischen Daten geprüft. Betriebsplan und Linux-Abnahme ergänzt. Keine Änderung an ausgelieferten Paketen oder produktiven Diensten.
 - Datenflüsse, Rückmeldungen, Sicherungen und Löschfristen auf Deutsch und Englisch präzisiert. Lokale Chatprüfung der App und geplante Browserfunktion getrennt. Hinweise für die Store-Prüfung und einen isolierten Verschlüsselungsversuch ergänzt.
 
 ## Erweiterung 2.0.1 – unveröffentlicht

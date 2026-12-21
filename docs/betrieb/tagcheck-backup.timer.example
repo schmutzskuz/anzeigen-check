@@ -1,0 +1,10 @@
+[Unit]
+Description=TagCheck nach täglicher Bereinigung sichern
+
+[Timer]
+OnCalendar=*-*-* 05:00:00 Europe/Berlin
+Persistent=true
+Unit=tagcheck-backup.service
+
+[Install]
+WantedBy=timers.target

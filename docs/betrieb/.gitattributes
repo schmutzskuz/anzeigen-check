@@ -1,0 +1,2 @@
+# Linux-Dienst und Bash-Vorlage auch bei einem Windows-Checkout mit LF ausliefern.
+tagcheck-backup.*.example text eol=lf
