@@ -20,7 +20,12 @@ if (isset($_SERVER['HTTP_X_PHASE'])) {
 if (!flock($tor, LOCK_SH)) throw new RuntimeException('Eingang');
 $GLOBALS['laborSperre'] = fopen($basis . 'aktiv', 'rb');
 if (!flock($GLOBALS['laborSperre'], LOCK_SH)) throw new RuntimeException('Anfrage');
-$ziel = file_get_contents($basis . 'route');
+if (($cfg['steuerung'] ?? null) === 'generation') {
+    require_once $basis . 'generation.php';
+    $ziel = Generation::freigabe($cfg);
+} else {
+    $ziel = file_get_contents($basis . 'route');
+}
 fclose($tor);
 if (!in_array($ziel, ['a', 'b'], true)) throw new RuntimeException('Kein freigegebenes Ziel');
 if (PHP_SAPI !== 'cli') {

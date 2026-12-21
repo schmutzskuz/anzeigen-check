@@ -50,7 +50,7 @@ function pruefe(PDO $db): void {
         muss(!$db->query("SELECT 1 FROM $t c LEFT JOIN ads a ON a.id=c.ad_ref WHERE a.id IS NULL LIMIT 1")->fetchColumn(), 'Verwaist');
     }
 }
-function gleichziehen(PDO $von, PDO $nach, bool $fehler, bool $final, bool $parallel = false): array {
+function gleichziehen(PDO $von, PDO $nach, bool $fehler, bool $final, bool $parallel = false, ?callable $probe = null): array {
     $a = stand($von, $parallel);
     $b = stand($nach);
     $n = ['neu'=>0,'aktualisiert'=>0,'entfernt'=>0];
@@ -93,7 +93,9 @@ function gleichziehen(PDO $von, PDO $nach, bool $fehler, bool $final, bool $para
             $nach->exec('INSERT INTO ads SELECT * FROM ads LIMIT 1');
             throw new LogicException('Fehlende Abweisung');
         }
+        if ($probe) $probe('vorCommit');
         $nach->commit();
+        if ($probe) $probe('nachCommit');
     } catch (Throwable $e) {
         if ($nach->inTransaction()) $nach->rollBack();
         if (!$fehler || !($e instanceof PDOException) || $e->errorInfo[1] !== 1062) throw $e;
@@ -130,6 +132,7 @@ function schreibtest(PDO $db, bool $erlaubt): void {
 function api(array $cfg): PDO {
     return Db::verbinde($cfg);
 }
+if (defined('NUR_ABGLEICH')) return;
 try {
     require 'src/Db.php';
     $cfg = json_decode(file_get_contents('test.json'), true, flags: JSON_THROW_ON_ERROR);

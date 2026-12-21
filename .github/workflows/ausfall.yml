@@ -1,0 +1,24 @@
+name: TagCheck Ausfalltest
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  neustart:
+    if: github.repository == 'schmutzskuz/anzeigen-check' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Isolierte Neustarts und Wiederherstellung
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          git init -q
+          git fetch -q --depth=1 --no-tags https://github.com/schmutzskuz/anzeigen-check.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          mkdir labor
+          git archive FETCH_HEAD backend/src backend/cron/cleanup.php backend/public/api.php backend/schema.sql \
+            tests/hilfe.cjs tests/api/wechsel.cjs tests/api/wechsel tests/api/linux \
+            docs/betrieb/tagcheck-db.cnf.example | tar -x -C labor
+          cd labor
+          bash tests/api/linux/ausfall.sh
