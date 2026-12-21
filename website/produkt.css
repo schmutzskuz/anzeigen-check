@@ -21,8 +21,6 @@ body { background: var(--papier); line-height: 1.6; }
 .marke img { width: 146px; height: auto; }
 .kopf .menue-zeile { align-items: center; gap: clamp(18px, 2.45vw, 36px); font-size: 14px; }
 .sprache { color: var(--grau); }
-.kopf .laden { border: 1px solid #aeb5b6; border-radius: 7px; padding: 9px 16px; }
-.kopf .laden:hover { background: white; text-decoration: none; }
 .abschnitt, #tester, .band-dunkel .abschnitt { padding-block: var(--abstand); }
 .abschnitt h2, .tester-links h2 {
   font-size: clamp(29px, 3.1vw, 40px);
@@ -641,19 +639,21 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
 #installieren { width: min(100%, 654px); justify-self: center; text-align: center; }
 .auftakt[hidden] + #installieren { grid-column: 1/-1; }
 .stores {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px;
+  display: grid; grid-template-columns: repeat(3, max-content); justify-content: center; gap: 18px 28px;
   color: var(--grau); font-size: 13px; font-weight: 580; font-variant-numeric: tabular-nums;
 }
 .stores a {
-  display: flex; justify-content: center; align-items: center; height: 84px;
-  background: #fff; border: 1px solid #899a93; border-radius: 8px; margin-bottom: 6px;
+  display: flex; align-items: center; width: max-content; height: 54px; margin: 0 auto 14px;
 }
-.stores a:hover { background: #edf6ef; border-color: #277052; }
-/* Unveränderte Badges, jeweils 54 px sichtbare Höhe.
-   Beim Play-PNG sind von 250 Pixeln nur 192 (DE) bzw. 168 (EN) deckend. */
 .stores img { display: block; width: auto; height: 54px; }
-.stores .play-badge img { height: calc(54px * 250 / 192); }
-:lang(en) .stores .play-badge img { height: calc(54px * 250 / 168); }
+/* Play liefert 192 (DE) bzw. 168 (EN) sichtbare Zeilen von 250.
+   Die seitlich transparenten 41 Pixel im englischen PNG zählen nicht zum Abstand. */
+.stores .play-badge img { height: calc(54px * 250 / 192); aspect-ratio: 646 / 250; }
+:lang(en) .stores .play-badge img {
+  height: calc(54px * 250 / 168); margin-inline: calc(-54px * 41 / 168);
+}
+/* Das Chrome-Original hat rundum einen transparenten Pixel. */
+.stores img[src$="chrome-web-store.png"] { height: calc(54px * 150 / 148); }
 .alternativen { margin-top: 12px; color: var(--grau-hell); font-size: 14px; }
 .alternativen a { display: inline-block; padding: 8px; color: #185c41; text-underline-offset: 3px; }
 .beta-programm {
@@ -677,8 +677,10 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .downloadbereich { grid-template-columns: minmax(0, 1fr); }
   .auftakt { justify-self: center; max-width: 73ch; }
 }
+@media (max-width: 660px) {
+  .stores { grid-template-columns: max-content; }
+}
 @media (max-width: 760px) {
-  .stores { grid-template-columns: 210px; justify-content: center; }
   .beta-programm { flex-direction: column; align-items: start; gap: 14px; }
 }
 @media (max-width: 600px) {

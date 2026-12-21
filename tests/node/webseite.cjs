@@ -112,7 +112,8 @@ for (const seite of ['index.html', 'en/index.html']) {
   const anker = (teil) => [...teil.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);
   const zeile = anker(kopf.match(/<nav class="menue-zeile"[\s\S]*?<\/nav>/)?.[0] ?? '');
   const handy = anker(kopf.match(/<details class="menue-klapp">[\s\S]*?<\/details>/)?.[0] ?? '');
-  pruefe(`${seite}: Menü-Anker vorhanden`, zeile.filter((id) => !inhalt[seite].includes(`id="${id}"`)).concat(zeile.length === 5 ? [] : ["Anzahl"]), []);
+  pruefe(`${seite}: Menü-Anker vorhanden`, zeile.filter((id) => !inhalt[seite].includes(`id="${id}"`)), []);
+  pruefe(`${seite}: Navigation ohne doppelten Installationslink`, zeile, ['so-gehts', 'pruefungen', 'datenschutz', 'faq']);
   pruefe(`${seite}: Handy-Menü mit denselben Ankern und Sprache`, [handy.sort().join(), /<div class="menue-handy">\s*<a class="sprache"/.test(kopf), /<summary>[\s\S]*?(Menü|Menu)<\/summary>/.test(kopf)], [zeile.sort().join(), true, true]);
 }
 

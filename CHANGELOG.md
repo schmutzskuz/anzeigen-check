@@ -8,6 +8,10 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Webseite – 21.12.2026
 
+- Die Startseiten zeigen die drei originalen Store-Grafiken direkt als Links
+  mit zentrierten Versionsangaben. Der doppelte Installationslink entfällt
+  in der Desktop- und Mobilnavigation auf Deutsch und Englisch.
+
 - Die drei Store-Links haben auf beiden Startseiten gleich große, sichtbare
   Rahmen und einen gemeinsamen Hover-Effekt. Die Versionsnummern stehen
   auch auf dem Smartphone unter den unveränderten Originalgrafiken.

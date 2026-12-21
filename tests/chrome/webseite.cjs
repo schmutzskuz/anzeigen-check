@@ -120,36 +120,50 @@ const server = http.createServer(async (req, res) => {
       }
       await lies("Date.now = echt; banner.dataset.releaseStart = '2030-03-20'; Date.now = () => Date.parse('2030-03-21'); window.dispatchEvent(new Event('pageshow')); 'ok'");
       await cdp('Emulation.setEmulatedMedia', { features: [{name:'prefers-reduced-motion',value:'reduce'}] }, s);
-      for (const width of [320, 379, 390, 600, 760, 761, 768, 901, 1299, 1300, 1366]) {
+      for (const width of [320, 379, 390, 600, 660, 661, 760, 761, 768, 820, 821, 901, 1299, 1300, 1366]) {
         await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
         await lies("Promise.all([...document.querySelectorAll('.neuheiten img')].map(i => { i.loading = 'eager'; return i.decode(); }))");
         pruefe('Ankündigung, Bild und Downloads ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
-          [...document.querySelectorAll('.auftakt, .stores span, .beta-programm, .beta-programm button, .angebot h1, .browser-neu, .browser-neu img, .app-einblicke, #installieren a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
-        pruefe('Gleiche Store-Flächen, Abstände und Originalproportionen ' + width, await lies(`(() => {
+          [...document.querySelectorAll('.auftakt, .stores span, .beta-programm, .beta-programm button, .angebot h1, .browser-neu, .browser-neu img, .app-einblicke, .alternativen a, .app-einblicke img')].every(el => el.offsetWidth && el.getBoundingClientRect().right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1)`), true);
+        pruefe('Unverzerrte Store-Badges ohne zusätzliche Flächen ' + width, await lies(`(() => {
           const bilder = [...document.querySelectorAll('.stores img')];
           const links = bilder.map(img => img.closest('a').getBoundingClientRect());
-          const reihe = innerWidth > 760;
           const [a, b, c] = links;
-          const vorlage = getComputedStyle(bilder[0].closest('a'));
           return bilder.length === 3 && bilder.every((img, i) => {
-            const r = img.getBoundingClientRect(), l = links[i];
-            const ratio = [646/250, 172/60, 496/150][i];
-            const link = img.closest('a'), stil = getComputedStyle(link);
+            const link = img.closest('a'), l = links[i], r = img.getBoundingClientRect();
             const version = link.nextElementSibling.getBoundingClientRect();
-            const anteil = i === 0 ? (document.documentElement.lang === 'de' ? 192 : 168) / 250 : 1;
-            return l.width === 210 && l.height === 84 &&
-              stil.borderTopWidth === '1px' && stil.borderTopStyle === 'solid' && stil.backgroundColor !== 'rgba(0, 0, 0, 0)' &&
-              ['backgroundColor', 'border', 'padding', 'borderRadius', 'fontSize'].every(p => stil[p] === vorlage[p]) &&
-              Math.abs(r.height * anteil - 54) < 0.1 && Math.abs(r.left + r.right - l.left - l.right) < 0.1 &&
-              Math.abs(r.top + r.bottom - l.top - l.bottom) < 0.1 && version.top >= l.bottom &&
-              Math.abs(version.left + version.right - l.left - l.right) < 1 &&
-              img.complete && img.naturalWidth && Math.abs(r.width - ratio * r.height) < 0.1 &&
-              r.left >= l.left && r.right <= l.right && r.top >= l.top && r.bottom <= l.bottom &&
-              (reihe ? l.y === a.y : l.x === a.x);
-          }) && (reihe ? b.left > a.right && b.left - a.right === c.left - b.right
+            // Sichtbare Bildgrenzen aus den Originalen ohne transparente Randpixel.
+            const [w, h, x, y] = [
+              document.documentElement.lang === 'de' ? [646,250,0,29] : [646,250,41,41],
+              [172,60,0,0], [496,150,1,1]
+            ][i];
+            const sichtbar = r.height * (h - 2*y) / h;
+            const mitte = el => el.left + el.width / 2;
+            return [link, img].every(el => {
+              const stil = getComputedStyle(el);
+              return stil.backgroundColor === 'rgba(0, 0, 0, 0)' && stil.boxShadow === 'none' &&
+                stil.borderWidth === '0px' && stil.borderRadius === '0px' && stil.padding === '0px';
+            }) && img.complete && img.naturalWidth && Math.abs(r.width - w / h * r.height) < 0.1 &&
+              Math.abs(sichtbar - 54) < 0.1 && Math.abs(l.width - r.width * (w - 2*x) / w) < 1 &&
+              Math.abs(mitte(r) - mitte(l)) < 0.1 && Math.abs(r.top + r.bottom - l.top - l.bottom) < 0.1 &&
+              r.left >= 0 && r.right <= innerWidth && version.top - l.bottom >= 13.5 &&
+              Math.abs(mitte(version) - mitte(r)) < 0.5 &&
+              (innerWidth > 660 ? l.y === a.y : Math.abs(mitte(l) - mitte(a)) < 0.1);
+          }) && (innerWidth > 660 ? b.left > a.right && b.left - a.right === c.left - b.right
             : b.top > a.bottom && b.top - a.bottom === c.top - b.bottom);
         })()`), true);
-        if (width === 390 || width === 1366) {
+        pruefe('Navigation ohne Installationslink ' + width, await lies(`(() => {
+          const menue = document.querySelector('.menue-klapp');
+          const mobil = innerWidth <= 820;
+          if (mobil) menue.querySelector('summary').click();
+          const nav = document.querySelector(mobil ? '.menue-liste' : '.menue-zeile');
+          const links = [...nav.querySelectorAll('a[href^="#"]')];
+          const ok = !document.querySelector('header a[href="#installieren"]') &&
+            links.length === 4 && links.every(a => a.offsetWidth && document.querySelector(a.hash));
+          if (mobil) menue.querySelector('summary').click();
+          return ok && !menue.open;
+        })()`), true);
+        if (width === 390 || width === 768 || width === 1366) {
           const { data } = await cdp('Page.captureScreenshot', { format:'png', captureBeyondViewport:true,
             clip: { x:0, y:0, width, height: Math.ceil(await lies("document.querySelector('#tagcheck-20').getBoundingClientRect().bottom")), scale:1 } }, s);
           fs.writeFileSync(path.join(S, 'web-' + sprache + width + '.png'), Buffer.from(data, 'base64'));
