@@ -645,15 +645,15 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   color: var(--grau); font-size: 13px; font-weight: 580; font-variant-numeric: tabular-nums;
 }
 .stores a {
-  display: flex; justify-content: center; align-items: center; height: 80px;
-  border-radius: 8px; margin-bottom: 4px;
+  display: flex; justify-content: center; align-items: center; height: 84px;
+  background: #fff; border: 1px solid #899a93; border-radius: 8px; margin-bottom: 6px;
 }
-.stores a:hover { background: #fff; }
-/* Google liefert je Sprache unterschiedlich viel transparenten Rand mit.
-   Gleiche sichtbare Höhe bei unverändertem Seitenverhältnis. */
+.stores a:hover { background: #edf6ef; border-color: #277052; }
+/* Unveränderte Badges, jeweils 54 px sichtbare Höhe.
+   Beim Play-PNG sind von 250 Pixeln nur 192 (DE) bzw. 168 (EN) deckend. */
 .stores img { display: block; width: auto; height: 54px; }
-.stores .play-badge img { height: 70px; }
-:lang(en) .stores .play-badge img { height: 80px; }
+.stores .play-badge img { height: calc(54px * 250 / 192); }
+:lang(en) .stores .play-badge img { height: calc(54px * 250 / 168); }
 .alternativen { margin-top: 12px; color: var(--grau-hell); font-size: 14px; }
 .alternativen a { display: inline-block; padding: 8px; color: #185c41; text-underline-offset: 3px; }
 .beta-programm {
@@ -678,10 +678,7 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .auftakt { justify-self: center; max-width: 73ch; }
 }
 @media (max-width: 760px) {
-  .stores { grid-template-columns: 1fr; gap: 6px; justify-items: center; }
-  .stores > div { width: min(100%, 390px); display: grid; grid-template-columns: 210px 1fr; align-items: center; }
-  .stores a { margin: 0; }
-  .stores span { text-align: left; padding-left: 12px; }
+  .stores { grid-template-columns: 210px; justify-content: center; }
   .beta-programm { flex-direction: column; align-items: start; gap: 14px; }
 }
 @media (max-width: 600px) {
@@ -689,11 +686,6 @@ button.nach-oben:focus-visible { outline: 3px solid #347956; outline-offset: 3px
   .auftakt p { font-size: 15px; }
 }
 @media (max-width: 379px) {
-  .stores > div { grid-template-columns: 176px 1fr; }
-  .stores a { height: 68px; }
-  .stores img { height: 45px; }
-  .stores .play-badge img { height: 59px; }
-  :lang(en) .stores .play-badge img { height: 67px; }
   .alternativen { font-size: 13px; }
   .alternativen a { padding-inline: 3px; }
 }
