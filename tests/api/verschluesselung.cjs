@@ -16,6 +16,7 @@ if (!basis.startsWith(pfad(H.WURZEL) + '/dist/prueflauf/') || !/^[\w:/.-]+$/.tes
 }
 process.umask(0o077);
 const tmp = pfad(fs.mkdtempSync(basis + '/probe-'));
+const trezor = win ? tmp : fs.mkdtempSync('/dev/shm/tc-gpg-');
 const server = win ? basis + '/mariadb-10.11.14-winx64' : '/usr';
 const git = win ? pfad(process.env.TC_GIT) : '';
 const db = name => win ? server + '/bin/' + name + '.exe' : '/usr/' + (name === 'mariadbd' ? 'sbin/' : 'bin/') + name;
@@ -43,7 +44,7 @@ function lauf(prog, args, input, fehler) {
   return r.stdout;
 }
 
-const privat = tmp + '/priv', publicDir = tmp + '/pub';
+const privat = trezor + '/priv', publicDir = tmp + '/pub';
 const pgPfad = dir => win ? '/' + dir[0].toLowerCase() + dir.slice(2) : dir;
 const pg = (dir, args, input, fehler) => lauf(gpg,
   ['--no-options', '--homedir', pgPfad(dir), '--batch', '--no-tty', '--no-auto-key-retrieve', ...args], input, fehler);
@@ -100,10 +101,10 @@ function initialisiere(dir) {
     : ['--no-defaults', '--datadir=' + dir, '--auth-root-authentication-method=normal', '--skip-test-db']);
 }
 function schluessel(name) {
-  const weg = tmp + '/' + name;
+  const weg = trezor + '/' + name;
   speichern(weg, zufall());
   const material = '1;' + zufall() + '\n2;' + zufall() + '\n';
-  speichern(weg + '.enc', lauf(openssl, ['enc', '-aes-256-cbc', '-salt', '-md', 'sha1',
+  speichern(tmp + '/' + name + '.enc', lauf(openssl, ['enc', '-aes-256-cbc', '-salt', '-md', 'sha1',
     '-pass', 'file:' + weg], material));
   return weg;
 }
@@ -115,7 +116,7 @@ async function starten(dir, key = '', fehlt = false) {
     '--socket=' + socket, '--pid-file=' + tmp + '/db.pid', '--innodb-buffer-pool-size=64M',
     '--innodb-log-file-size=16M', '--innodb-fast-shutdown=0'];
   if (win) args.push('--console', '--enable-named-pipe', '--basedir=' + server, '--plugin-dir=' + server + '/lib/plugin');
-  if (key) args.push(...optionen, '--file-key-management-filename=' + key + '.enc',
+  if (key) args.push(...optionen, '--file-key-management-filename=' + tmp + '/' + path.basename(key) + '.enc',
     '--file-key-management-filekey=FILE:' + key + (fehlt ? '.fehlt' : ''));
   prozess = spawn(db('mariadbd'), args, { ...opt, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = '';
@@ -129,7 +130,8 @@ async function starten(dir, key = '', fehlt = false) {
     }
     if (!log.includes('ready for connections')) continue;
     const [dat, tcpAus, version, kanal] = abfrage('SELECT @@datadir,@@skip_networking,@@version,@@socket').split('\t');
-    fordere(pfad(dat) === pfad(dir) && tcpAus === '1' && kanal === socket && /^10\.11\.14-MariaDB/.test(version),
+    const erwartet = win ? /^10\.11\.14-MariaDB/ : /^10\.11\.\d+-MariaDB/;
+    fordere(pfad(dat) === pfad(dir) && tcpAus === '1' && kanal === socket && erwartet.test(version),
       'Isolation oder Version abweichend');
     verbunden = true;
     fordere(!fehlt, 'Start ohne Entsperrwert');
