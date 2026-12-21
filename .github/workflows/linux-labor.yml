@@ -1,0 +1,39 @@
+name: TagCheck Linux-Labor
+on:
+  workflow_dispatch:
+
+permissions: {}
+jobs:
+  abnahme:
+    if: github.repository == 'schmutzskuz/anzeigen-check' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - name: Exakten öffentlichen Stand ohne Token auswählen
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          grep -qx 'VERSION_ID="24.04"' /etc/os-release
+          test "$(cat /proc/1/comm)" = systemd
+          systemd --version | head -1
+          git init -q
+          git fetch -q --depth=1 --no-tags https://github.com/schmutzskuz/anzeigen-check.git "$GITHUB_SHA"
+          test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
+          git archive FETCH_HEAD backend/src backend/cron/cleanup.php backend/public/api.php backend/schema.sql \
+            tests/hilfe.cjs tests/api/verschluesselung.cjs tests/api/wechsel.cjs tests/api/wechsel \
+            tests/api/linux docs/betrieb | tar -x
+      - id: pakete
+        name: Werkzeuge nur in der temporären VM
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l bash tests/api/linux/runner.sh "$RUNNER_ENVIRONMENT" "$(command -v node)"
+      - name: Verschlüsselung und Wiederherstellung
+        run: sudo bash tests/api/linux/probe.sh verschluesselung
+      - name: Dienst, Schlüsselverlust, Cron und Sicherung
+        if: ${{ !cancelled() && steps.pakete.outcome == 'success' }}
+        run: sudo bash tests/api/linux/dienst.sh
+      - name: Drei Wechsel mit nginx, PHP-FPM und OPcache
+        if: ${{ !cancelled() && steps.pakete.outcome == 'success' }}
+        run: sudo bash tests/api/linux/probe.sh wechsel

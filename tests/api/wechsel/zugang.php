@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli' && !hash_equals($cfg['labor'], $_SERVER['HTTP_X_LABOR'] ?
     http_response_code(403);
     exit;
 }
+$beginn = hrtime(true);
 $tor = fopen($basis . 'tor', 'rb');
 if (isset($_SERVER['HTTP_X_PHASE'])) {
     $phase = $_SERVER['HTTP_X_PHASE'];
@@ -22,13 +23,28 @@ if (!flock($GLOBALS['laborSperre'], LOCK_SH)) throw new RuntimeException('Anfrag
 $ziel = file_get_contents($basis . 'route');
 fclose($tor);
 if (!in_array($ziel, ['a', 'b'], true)) throw new RuntimeException('Kein freigegebenes Ziel');
-if (PHP_SAPI !== 'cli') header('X-Labor-Ziel: ' . $ziel);
+if (PHP_SAPI !== 'cli') {
+    header('X-Labor-Ziel: ' . $ziel);
+    header('X-Labor-PHP: ' . PHP_SAPI);
+    header('X-Labor-PID: ' . getmypid());
+    header('X-Labor-Wartezeit: ' . round((hrtime(true) - $beginn) / 1e6, 2));
+    if (PHP_SAPI === 'fpm-fcgi') {
+        header('X-Labor-OPcache: ' . (int)(opcache_get_status(false)['opcache_enabled'] ?? false));
+    }
+}
 // Eine zugelassene, langsame Altanfrage kontrolliert bis zur Schließung aufhalten.
 if (isset($_SERVER['HTTP_X_LANGSAM'])) {
     touch($basis . 'wartet');
     for ($i = 0; !is_file($basis . 'geschlossen'); $i++) {
         if ($i > 5000) throw new RuntimeException('Zeitlimit');
         usleep(2000);
+    }
+    if (PHP_SAPI === 'fpm-fcgi') {
+        $vorher = hrtime(true);
+        $pdo = Db::verbinde($cfg[$ziel]);
+        if ((int)$pdo->query('SELECT SLEEP(0.25)')->fetchColumn() !== 0) throw new RuntimeException('Abbruch');
+        unset($pdo);
+        header('X-Labor-SQLZeit: ' . round((hrtime(true) - $vorher) / 1e6, 2));
     }
 }
 return ['db' => $cfg[$ziel], 'allowed_origins' => $cfg['origins'], 'salt' => $cfg['salt'],

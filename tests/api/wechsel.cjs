@@ -16,6 +16,8 @@ muss(basis.startsWith(pfad(H.WURZEL) + '/dist/prueflauf/') && /^[\w:/.-]+$/.test
 process.umask(0o077);
 const tmp = pfad(fs.mkdtempSync(basis + '/w-'));
 const datei = p => tmp + '/' + p;
+const fpm = !win && process.env.TC_FPM === '1';
+const entsperrung = (win ? tmp : fs.mkdtempSync('/dev/shm/tc-db-')) + '/test.wert';
 const lies = p => fs.readFileSync(H.WURZEL + '/' + p, 'utf8');
 const neu = (p, wert) => fs.writeFileSync(datei(p), wert, { flag: 'wx', mode: 0o600 });
 const zufall = () => randomBytes(32).toString('hex');
@@ -24,7 +26,7 @@ if (win) Object.assign(umgebung, { SystemRoot: process.env.SystemRoot, USERPROFI
 const opt = { cwd: tmp, env: umgebung, windowsHide: true };
 const basisDB = win ? basis + '/mariadb-10.11.14-winx64' : '/usr';
 const tool = name => win ? basisDB + '/bin/' + name + '.exe' : '/usr/' + (name === 'mariadbd' ? 'sbin/' : 'bin/') + name;
-const php = win ? require('./umgebung.cjs').PHP() : '/usr/bin/php';
+const php = win ? require('./umgebung.cjs').PHP() : fpm ? '/usr/bin/php8.3' : '/usr/bin/php';
 const openssl = win ? pfad(process.env.TC_GIT) + '/mingw64/bin/openssl.exe' : '/usr/bin/openssl';
 function lauf(prog, args, input) {
   const r = spawnSync(prog, args, { ...opt, timeout: 60000, input, maxBuffer: 8 * 1024 ** 2 });
@@ -61,7 +63,7 @@ async function starten(d, tcp) {
     const optionen = lies('docs/betrieb/tagcheck-db.cnf.example').split(/\r?\n/)
       .filter(z => /^(?:innodb_|encrypt_|file_key_management(?:=|_encryption_algorithm)|plugin_load_add|general_log|slow_query_log)/.test(z));
     args.push(...optionen.map(z => '--' + z), '--file-key-management-filename=' + datei('test.enc'),
-      '--file-key-management-filekey=FILE:' + datei('test.wert'));
+      '--file-key-management-filekey=FILE:' + entsperrung);
   }
   const proc = d.prozess = spawn(tool('mariadbd'), args, { ...opt, stdio: ['ignore', 'pipe', 'pipe'] });
   let bereit = false;
@@ -70,8 +72,10 @@ async function starten(d, tcp) {
   muss(bereit && proc.exitCode === null, 'DB-Start ' + id);
   const zeile = lauf(tool('mariadb'), [...d.client, '-N', '-B'],
     'SELECT @@datadir,@@version,@@socket,@@skip_networking,@@port,@@log_bin').toString().trim().split('\t');
-  muss(pfad(zeile[0]) === dir && zeile[1].startsWith('10.11.14-MariaDB') && zeile[2] === sock &&
+  const erwartet = win ? /^10\.11\.14-MariaDB/ : /^10\.11\.\d+-MariaDB/;
+  muss(pfad(zeile[0]) === dir && erwartet.test(zeile[1]) && zeile[2] === sock &&
     +zeile[3] === +!tcp && (!tcp || +zeile[4] === cfg[id].port) && zeile[5] === '0', 'Instanzprüfung');
+  if (tcp) console.log('MariaDB', id, zeile[1]);
   d.bereit = true;
 }
 async function beenden(d) {
@@ -142,6 +146,65 @@ function steuerungStart(modus) {
   } };
 }
 async function phpStart() {
+  if (fpm) {
+    const n = await port();
+    const sock = datei('fpm.sock');
+    neu('fpm.conf', `[global]
+daemonize = no
+error_log = ${tmp}/fpm.log
+pid = ${tmp}/fpm.pid
+[labor]
+listen = ${sock}
+listen.mode = 0600
+pm = static
+pm.max_children = 10
+php_admin_flag[display_errors] = off
+php_admin_flag[opcache.enable] = on
+php_admin_value[opcache.file_update_protection] = 0
+`);
+    neu('nginx.conf', `daemon off;
+pid ${tmp}/nginx.pid;
+error_log ${tmp}/nginx.log;
+events {}
+http {
+    access_log off;
+    client_body_temp_path ${tmp}/body;
+    fastcgi_temp_path ${tmp}/fcgi;
+    proxy_temp_path ${tmp}/proxy;
+    scgi_temp_path ${tmp}/scgi;
+    uwsgi_temp_path ${tmp}/uwsgi;
+    server {
+        listen 127.0.0.1:${n};
+        location = /api.php {
+            include /etc/nginx/fastcgi_params;
+            fastcgi_param SCRIPT_FILENAME ${tmp}/public/api.php;
+            fastcgi_pass unix:${sock};
+        }
+        location / { return 404; }
+    }
+}
+`);
+    const start = (exe, args) => {
+      const p = spawn(exe, args, { ...opt, stdio: 'ignore' });
+      worker.push(p);
+      return p;
+    };
+    const pool = start('/usr/sbin/php-fpm8.3', ['-F','-y',datei('fpm.conf')]);
+    for (let i = 0; !fs.existsSync(sock); i++) {
+      muss(pool.exitCode === null && i < 200, 'FPM-Start');
+      await warte(50);
+    }
+    const nginx = start('/usr/sbin/nginx', ['-p', tmp, '-e', datei('nginx.log'), '-c', datei('nginx.conf')]);
+    for (let i = 0; ; i++) {
+      muss(nginx.exitCode === null && i < 100, 'nginx-Start');
+      try {
+        if ((await fetch('http://127.0.0.1:' + n + '/intern', { redirect: 'error' })).status === 404) break;
+      } catch { /* Noch kein Listener */ }
+      await warte(50);
+    }
+    web.push('http://127.0.0.1:' + n + '/api.php?action=');
+    return;
+  }
   for (let i = 0; i < 7; i++) {
     const n = await port();
     const p = spawn(php, ['-d', 'display_errors=0', '-d', 'log_errors=0', '-S', '127.0.0.1:' + n, '-t', datei('public')],
@@ -163,7 +226,7 @@ function cron() {
 }
 const basisDaten = { platform: 'kleinanzeigen', adId: '880000', sellerHash: 'a'.repeat(64) };
 const foto = 'fedcba9876543210';
-const anzeige = { ...basisDaten, titleHash: foto, titleWords: [foto], descHash: null, priceCents: 35700,
+const anzeige = { ...basisDaten, titleHash: foto, titleWords: [foto], descHash: foto, priceCents: 35700,
   category: '279', plz2: null, imageHashes: [foto], share: true };
 const meldung = { platform: 'kleinanzeigen', adId: '810000', version: '2.0.0', client: 'chrome',
   verdict: 'passt', score: 90, reasons: [], comment: 'Labor', snapshot: {
@@ -173,7 +236,7 @@ const meldung = { platform: 'kleinanzeigen', adId: '810000', version: '2.0.0', c
       nurAbholung: false, sicherBezahlen: true },
     konto: { aktivSeit: '2020-01-01', gewerblich: false, impressum: false, anzeigenOnline: 3,
       bewertungen: 12, allgemeinerName: false }, preis: null } };
-const dauer = [], routen = new Set();
+const dauer = [], routen = new Set(), prozesse = new Set(), sperrzeiten = [];
 let nummer = 0;
 async function api(ziel, aktion, daten, extra = {}) {
   const start = performance.now(), nr = nummer++;
@@ -189,6 +252,12 @@ async function api(ziel, aktion, daten, extra = {}) {
     redirect: 'manual', signal: AbortSignal.timeout(20000) });
   const t = await r.text();
   dauer.push(performance.now() - start);
+  if (fpm) {
+    muss(r.headers.get('x-labor-opcache') === '1' && r.headers.get('x-labor-php') === 'fpm-fcgi', 'OPcache/FPM');
+    prozesse.add(r.headers.get('x-labor-pid'));
+    sperrzeiten.push(Number(r.headers.get('x-labor-wartezeit')));
+    if (extra['X-Langsam']) muss(+r.headers.get('x-labor-sqlzeit') >= 240, 'Langsame SQL-Abfrage');
+  }
   routen.add(aktion);
   muss(r.headers.get('x-labor-ziel') === ziel, aktion + ' falscher Dienst ' + r.status);
   if (formular) return muss(r.status === 303 && r.headers.get('location')?.endsWith('#tester-danke'), 'Formular');
@@ -203,7 +272,7 @@ async function welle(ziel, i, phase) {
   const [f, a, b, s, m, g, , bereinigt] = await Promise.all([
     api(ziel, 'feedback', { ...meldung, adId: String(810000 + i), comment: 'Welle ' + i,
       client: ['chrome','firefox','android'][i % 3] }, phase ? { 'X-Phase': phase } : {}),
-    api(ziel, 'check', { ...anzeige, ...sender, sellerHash: String(i).repeat(64), imageHashes: ['0000000000000000'] }),
+    api(ziel, 'check', { ...anzeige, ...sender, sellerHash: String(i).repeat(64), descHash: '0000000000000000', imageHashes: ['0000000000000000'] }),
     api(ziel, 'checkImages', bild),
     api(ziel, 'sentences', { ...sender, sellerKey: 'b'.repeat(64), sentences: [foto], share: true }),
     api(ziel, 'market', { platform: 'kleinanzeigen', queryHash: foto, median: 10000 + i, count: 8, share: true }),
@@ -232,8 +301,10 @@ function messung(d) {
         '; $p.PeakWorkingSet64; $p.TotalProcessorTime.TotalMilliseconds']).toString().trim().split(/\s+/);
     console.log(d.id, 'max. Working Set (Bytes), CPU (ms)', werte);
   } else {
+    const ticks = fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(' ');
+    const hz = Number(lauf('/usr/bin/getconf', ['CLK_TCK']));
     console.log(d.id, fs.readFileSync('/proc/' + pid + '/status', 'utf8').match(/^VmHWM:.+$/m)?.[0],
-      'CPU (s)', lauf('/usr/bin/ps', ['-p', String(pid), '-o', 'cputimes=']).toString().trim());
+      'CPU (ms)', 1000 * (+ticks[13] + +ticks[14]) / hz);
   }
 }
 async function probe() {
@@ -243,8 +314,8 @@ async function probe() {
   }
   neu('config.php', lies('tests/api/wechsel/zugang.php'));
   neu('abgleich.php', lies('tests/api/wechsel/abgleich.php'));
-  neu('test.wert', zufall());
-  neu('test.enc', lauf(openssl, ['enc','-aes-256-cbc','-salt','-md','sha1','-pass','file:' + datei('test.wert')],
+  fs.writeFileSync(entsperrung, zufall(), { flag: 'wx', mode: 0o600 });
+  neu('test.enc', lauf(openssl, ['enc','-aes-256-cbc','-salt','-md','sha1','-pass','file:' + entsperrung],
     '1;' + zufall() + '\n2;' + zufall() + '\n'));
   neu('tor', ''); neu('aktiv', ''); neu('route', 'a'); neu('abgleich', '');
   const a = await datenbank('a'), b = await datenbank('b');
@@ -265,6 +336,7 @@ async function probe() {
   delete alt.titleWords;
   const antwort = async ziel => JSON.stringify(await api(ziel, 'check', alt));
   const referenz = await antwort('a');
+  muss(JSON.parse(referenz).textMatches.some(x => x.adId === '880000'), 'Referenztext');
   muss(JSON.parse(referenz).imageMatches.some(x => x.adId === '880000' && x.priceCents === 35700), 'Referenzpreis');
   const nr = ab("SELECT id FROM feedback WHERE ad_id='810000'");
   const t0 = performance.now();
@@ -322,6 +394,17 @@ async function probe() {
   muss(Object.values(gleich).every(n => n === 0), 'Wiederholung');
   muss(verschluesselt(b), 'Schlussprüfung');
   for (const d of dienste) messung(d);
+  if (fpm) {
+    muss(prozesse.size >= 3 && Math.max(...sperrzeiten) >= 200, 'Parallelität oder Sperre');
+    console.log('FPM mit OPcache, Prozesse', prozesse.size, 'maximale Sperrwartezeit ms', Math.max(...sperrzeiten));
+    // Nach der letzten Welle die Route absichtlich sperren und niemals selbst zurücksetzen.
+    fs.writeFileSync(datei('route'), '-');
+    const ergebnis = lauf(php, ['-r', `require 'src/Db.php';
+      try { Db::config(); } catch (RuntimeException $e) { echo $e->getMessage(); }`]);
+    muss(ergebnis.toString() === 'Kein freigegebenes Ziel' && fs.readFileSync(datei('route'), 'utf8') === '-',
+      'Unklare Route nicht gesperrt');
+    console.log('Unbekannte Route abgewiesen, keine automatische Ersatzverbindung');
+  }
   dauer.sort((x,y) => x-y);
   console.log('Alle HTTP-Antworten geprüft', nummer, 'Routen', routen.size, 'ms p50/p95/max',
     [.5,.95,1].map(q => Math.round(dauer[Math.ceil(q*dauer.length)-1])));
