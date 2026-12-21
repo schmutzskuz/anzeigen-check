@@ -4,11 +4,11 @@ on:
 permissions: {}
 jobs:
   sicherung:
-    if: github.repository == 'schmutzskuz/anzeigen-check' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    if: github.repository == 'schmutzskuz/anzeigen-check' && github.event.repository.private == false && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/m218h-abnahme')
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Getrennte Quelle, Annahme und Offline-Wiederherstellung
+      - name: Ubuntu-Quelle, Debian-13-Archiv und Offline-Wiederherstellung
         shell: bash
         run: |
           set -euo pipefail

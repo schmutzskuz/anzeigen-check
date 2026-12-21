@@ -1,0 +1,19 @@
+# Nur für einen zuvor ungefilterten Einzelserver mit SSH auf Port 22.
+# Kein globales Leeren und kein Ersetzen einer vorhandenen Tabelle.
+create table inet tc_backup
+table inet tc_backup {
+    chain eingang {
+        type filter hook input priority filter; policy drop;
+        iifname "lo" accept
+        ct state established,related accept
+        ct state invalid drop
+        meta l4proto { icmp, ipv6-icmp } accept
+        udp sport 67 udp dport 68 accept
+        ip6 saddr fe80::/10 udp sport 547 udp dport 546 accept
+        tcp dport 22 accept
+        counter drop
+    }
+    chain weiterleitung {
+        type filter hook forward priority filter; policy drop;
+    }
+}
