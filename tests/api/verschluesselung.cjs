@@ -167,10 +167,14 @@ function exportieren() {
 }
 // Den echten Pipeline-Abschnitt der Vorlage mit dem lokalen Socket prüfen.
 // Anmeldung, Hostprüfung und Verzeichnisse des späteren Dienstes bleiben außen vor.
-function exportProbe(empfaenger) {
+function exportProbe(empfaenger, extern = false) {
   const vorlage = lesen('docs/betrieb/tagcheck-backup.sh.example').replaceAll('\r', '');
   const probe = vorlage.match(/^probe="(SELECT [^"]+)"/m)?.[1];
-  fordere(verbunden && probe && sql(probe.replace('anzeigen_check', 'tcprobe')
+  // Das externe Backup muss schon vor der Migration auf der bisherigen Quelle funktionieren.
+  // Ausschließlich im Labor ersetzt die bereits verifizierte lokale Pipe den TCP-Endpunkt.
+  const vorpruefung = extern ? probe?.replace("@@innodb_encrypt_tables='FORCE' AND @@innodb_encrypt_log=1",
+    "@@innodb_encrypt_tables='OFF' AND @@innodb_encrypt_log=0") : probe;
+  fordere(verbunden && vorpruefung && sql(vorpruefung.replace('anzeigen_check', 'tcprobe')
     .replace('@@datadir=\'/var/lib/mysql-tagcheck/\' AND @@port=3307', '@@skip_networking=1')) === '1', 'Exportvorprüfung');
   const teil = vorlage.slice(vorlage.indexOf('mariadb-dump "'));
   fordere(teil.startsWith('mariadb-dump "') && !teil.includes('127.0.0.1'), 'Exportvorlage');
@@ -179,23 +183,26 @@ function exportProbe(empfaenger) {
   // setzt eine unabhängige Bestätigung dieses Bestands vor dem Einsatz voraus.
   sql("CREATE USER 'export'@'localhost'; GRANT SELECT ON tcprobe.* TO 'export'@'localhost';");
   sql('DELETE FROM ads WHERE 0', 'export', /1142|1143/);
-  for (const art of ['ok', 'nurLesen', 'dumpfehler', 'ohneSchluessel']) {
-    const minimal = art === 'nurLesen';
+  let externesPaket;
+  for (const art of extern ? ['nurLesen', 'dumpfehler', 'ohneSchluessel'] : ['ok', 'nurLesen', 'dumpfehler', 'ohneSchluessel']) {
+    const minimal = extern || art === 'nurLesen';
     const ausgabe = tmp + '/' + art;
     fs.mkdirSync(ausgabe);
     const vorbereitung = minimal ? teil.replace('--triggers --routines --events', '--skip-triggers') : teil;
-    const befehl = vorbereitung.replace('anzeigen_check', art === 'dumpfehler' ? 'tcfehlt' : 'tcprobe')
+    const befehl = vorbereitung.replace('--skip-triggers', extern ? '--skip-triggers --skip-lock-tables' : '--skip-triggers')
+      .replace('anzeigen_check', art === 'dumpfehler' ? 'tcfehlt' : 'tcprobe')
       .replace('mariadb-dump', '"$1"').replace('gpg --no-options', '"$2" --no-options')
       .replace('/run/tagcheck-backup', '"$3"').replace('/etc/tagcheck-backup/empfaenger.gpg', '"$4"');
     const script = 'set -euo pipefail\numask 077\ncd "$5"\ndb=("${@:6}")\n' + befehl;
     const r = spawnSync(bash, ['--noprofile', '--norc', '-c', script, 'test', pgPfad(db('mariadb-dump')),
       pgPfad(gpg), pgPfad(publicDir), art === 'ohneSchluessel' ? empfaenger + '.fehlt' : empfaenger,
       pgPfad(ausgabe), ...client(minimal ? 'export' : 'root')], { ...opt, timeout: 30000 });
-    const ok = art === 'ok' || minimal;
+    const ok = art === 'ok' || art === 'nurLesen';
     fordere(!r.error && r.status !== null && (r.status === 0) === ok
       && fs.existsSync(ausgabe + '/EXPORT_OK') === ok, 'Pipeline ' + art);
     if (ok) {
       const paket = fs.readFileSync(ausgabe + '/daten.sql.gpg');
+      if (extern) externesPaket = paket;
       fordere(fs.readFileSync(ausgabe + '/SHA256SUMS', 'utf8').trim() === hash(paket) + ' *daten.sql.gpg', 'Prüfsumme');
       const dump = pg(privat, ['--output', '-', '--decrypt'], paket).toString();
       fordere(dump.includes(marker) && tabellen.every(t =>
@@ -203,6 +210,7 @@ function exportProbe(empfaenger) {
     }
   }
   console.log('Dump direkt an GnuPG, auch mit reinem SELECT, beide Fehlerpfade ohne Freigabemarke');
+  return externesPaket;
 }
 function stand() {
   return hash(sql(tabellen.map(t => 'SELECT * FROM ' + t + ' ORDER BY 1,2;').join('\n') +
@@ -289,6 +297,23 @@ async function probe() {
   importieren(lesen('backend/schema.sql'));
   fuellen();
   const erwartet = stand();
+  if (process.argv[2] === '--extern') {
+    const paket = exportProbe(dateipfad, true);
+    fordere(stand() === erwartet && !paket.includes(marker), 'Quellvergleich und Verschlüsselung');
+    await stoppen();
+    const kopie = require('./backup-ziel.cjs')(tmp, paket);
+    const entschluesseln = ['--output', '-', '--decrypt'];
+    pg(publicDir, entschluesseln, kopie, /secret key|decryption failed/i);
+    const defekt = Buffer.from(kopie);
+    defekt[defekt.length - 9] ^= 1;
+    pg(privat, entschluesseln, defekt, /manipulated|integrity|bad data|decryption failed|invalid packet/i);
+    initialisiere(ersatz);
+    await starten(ersatz, schluessel('ersatz-key'));
+    importieren(pg(privat, entschluesseln, kopie));
+    await abnehmen(erwartet);
+    console.log('OK: Wiederherstellung aus Pi-Kopie, neun Tabellen, Daten, Indizes, Fremdschlüssel und Zielschutz');
+    return;
+  }
   const vor = sichern(exportieren(), dateipfad, 'Vorher');
   await stoppen();
   initialisiere(ziel);
