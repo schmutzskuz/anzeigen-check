@@ -39,7 +39,7 @@ chgrp tagcheck-db /etc/tagcheck-db/keys.enc
 chmod 640 /etc/tagcheck-db/keys.enc
 if systemctl start tagcheck-db.service 2>/dev/null; then echo 'Unerwarteter Start ohne Schlüssel'; exit 1; fi
 systemctl stop tagcheck-db.service
-systemctl reset-failed tagcheck-db.service || true
+if systemctl is-failed --quiet tagcheck-db.service; then systemctl reset-failed tagcheck-db.service; fi
 systemd-creds encrypt --with-key=host --name=unlock "$priv/wert" /etc/tagcheck-db/unlock.cred
 systemctl start tagcheck-db.service
 db() { mariadb --no-defaults --protocol=socket --socket=/run/tagcheck-db/mariadb.sock -uroot -NB "$@"; }
@@ -111,6 +111,7 @@ chgrp tagcheck-backup /etc/tagcheck-backup/*
 chmod 640 /etc/tagcheck-backup/*
 systemctl start tagcheck-backup.timer
 systemctl is-active --quiet tagcheck-backup.timer
+systemctl stop tagcheck-backup.timer
 systemctl start tagcheck-backup.service
 ausgabe=(/var/backups/tagcheck-db/*/EXPORT_OK)
 [[ $# = 0 && -f $ausgabe ]]
@@ -125,15 +126,31 @@ for schema in anzeigen_check wiederherstellung; do
 done
 cmp -s "$priv/anzeigen_check.sha" "$priv/wiederherstellung.sha"
 [[ $(db -e 'SELECT COUNT(*) FROM kontrolle.probe') = 1 ]]
-echo 'systemd-Timer aktiv, manueller Dienstlauf und GPG-Restore mit 512 identischen Zeilen'
-# Nur für einen einzelnen Dienstlauf ein winziges privates Dateisystem. Hostplatte nicht füllen.
+echo 'systemd-Timer aktiviert und gestoppt, manueller Dienstlauf und GPG-Restore mit 512 identischen Zeilen'
+# Separates, messbares Dateisystem. Kein Überlagern des ersten Sicherungsziels.
+eng=/run/tclab/engpass
+install -d -m 700 "$eng"
+mount -t tmpfs -o size=4096,mode=0700,uid="$(id -u tagcheck-backup)",gid="$(id -g tagcheck-backup)" tmpfs "$eng"
+[[ $(df -B1 --output=avail "$eng" | tail -1) -eq 4096 && $(stat -c %s "$ziel/daten.sql.gpg") -gt 4096 ]]
+sed "s|/var/backups/tagcheck-db|$eng|g" /etc/tagcheck-backup/export.sh > /etc/tagcheck-backup/eng.sh
+chgrp tagcheck-backup /etc/tagcheck-backup/eng.sh
+chmod 640 /etc/tagcheck-backup/eng.sh
 install -d -m 755 /run/systemd/system/tagcheck-backup.service.d
-printf '[Service]\nTemporaryFileSystem=/var/backups/tagcheck-db:rw,size=4096,mode=0700,uid=%s,gid=%s\n' \
-    "$(id -u tagcheck-backup)" "$(id -g tagcheck-backup)" > /run/systemd/system/tagcheck-backup.service.d/engpass.conf
+cat > /run/systemd/system/tagcheck-backup.service.d/engpass.conf <<'UNIT'
+[Service]
+ExecStart=
+ExecStart=/bin/bash /etc/tagcheck-backup/eng.sh
+ReadWritePaths=
+ReadWritePaths=/run/tclab/engpass
+StandardError=file:/run/tclab/privat/engpass.log
+UNIT
 systemctl daemon-reload
 if systemctl start tagcheck-backup.service 2>/dev/null; then echo 'Speichergrenze wirkungslos'; exit 1; fi
 [[ $(systemctl show tagcheck-backup.service -p Result --value) = exit-code ]]
+grep -qi 'No space left on device' "$priv/engpass.log"
+[[ -z $(find "$eng" -name EXPORT_OK -print -quit) ]]
 (cd "$ziel" && sha256sum --status -c SHA256SUMS)
-echo 'Sicherungsdienst bei begrenztem Dateisystem fehlgeschlagen, vorherige Sicherung intakt'
+echo '4096 Byte frei, ENOSPC, keine Freigabemarke, vorherige Sicherung intakt'
 systemctl show tagcheck-db.service -p CPUUsageNSec -p MemoryCurrent -p MemoryPeak -p NRestarts
+systemctl show tagcheck-db.service -p MainPID --value > "$priv/pid"
 echo 'Dienstprobe bestanden'

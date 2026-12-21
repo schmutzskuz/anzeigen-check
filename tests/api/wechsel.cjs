@@ -301,8 +301,10 @@ function messung(d) {
         '; $p.PeakWorkingSet64; $p.TotalProcessorTime.TotalMilliseconds']).toString().trim().split(/\s+/);
     console.log(d.id, 'max. Working Set (Bytes), CPU (ms)', werte);
   } else {
+    const ticks = fs.readFileSync('/proc/' + pid + '/stat', 'utf8').split(' ');
+    const hz = Number(lauf('/usr/bin/getconf', ['CLK_TCK']));
     console.log(d.id, fs.readFileSync('/proc/' + pid + '/status', 'utf8').match(/^VmHWM:.+$/m)?.[0],
-      'CPU (s)', lauf('/usr/bin/ps', ['-p', String(pid), '-o', 'cputimes=']).toString().trim());
+      'CPU (ms)', 1000 * (+ticks[13] + +ticks[14]) / hz);
   }
 }
 async function probe() {
@@ -395,6 +397,13 @@ async function probe() {
   if (fpm) {
     muss(prozesse.size >= 3 && Math.max(...sperrzeiten) >= 200, 'Parallelität oder Sperre');
     console.log('FPM mit OPcache, Prozesse', prozesse.size, 'maximale Sperrwartezeit ms', Math.max(...sperrzeiten));
+    // Nach der letzten Welle die Route absichtlich sperren und niemals selbst zurücksetzen.
+    fs.writeFileSync(datei('route'), '-');
+    const ergebnis = lauf(php, ['-r', `require 'src/Db.php';
+      try { Db::config(); } catch (RuntimeException $e) { echo $e->getMessage(); }`]);
+    muss(ergebnis.toString() === 'Kein freigegebenes Ziel' && fs.readFileSync(datei('route'), 'utf8') === '-',
+      'Unklare Route nicht gesperrt');
+    console.log('Unbekannte Route abgewiesen, keine automatische Ersatzverbindung');
   }
   dauer.sort((x,y) => x-y);
   console.log('Alle HTTP-Antworten geprüft', nummer, 'Routen', routen.size, 'ms p50/p95/max',
