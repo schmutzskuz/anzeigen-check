@@ -63,6 +63,9 @@ def main():
 if __name__ == '__main__':
     try:
         main()
-    except Exception:
+    except Exception as fehler:
         # Auch eine manipulierte HTTP-Antwort darf nicht im Journal landen.
-        sys.exit('TagCheck: HTTPS-Meldung nicht bestätigt.')
+        stelle = fehler.__traceback__
+        while stelle.tb_next and stelle.tb_next.tb_frame.f_code.co_filename == __file__:
+            stelle = stelle.tb_next
+        sys.exit(f'TagCheck: Fehler {type(fehler).__name__} in Zeile {stelle.tb_lineno}')

@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 from pathlib import Path
 import re
+import socket
 import ssl
 import subprocess as sp
 import sys
@@ -26,18 +27,20 @@ sign = etc / 'sign'
 ereignisse = []
 
 
+def diagnose(unit):
+    journal = sp.check_output(['journalctl', '--no-pager', '-u', unit, '-o', 'cat'])
+    for info in re.findall(rb'TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+|status=[0-9]+/[A-Z_]+', journal):
+        print(info.decode())
+
+
 def aufruf(*args, daten=None, ok=True):
     p = sp.run(args, input=daten, capture_output=True, timeout=40)
     if (p.returncode == 0) != ok:
         for zeile in p.stderr.splitlines():
             if re.fullmatch(rb'Einrichtung gestoppt in Zeile [0-9]+[.].*', zeile):
                 print(zeile.split(b'.')[0].decode())
-            if re.fullmatch(rb'(?:.*: )?TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+', zeile):
-                print(zeile.split(b'TagCheck: ')[-1].decode())
         if args[:2] == ('systemctl', 'start'):
-            journal = sp.check_output(['journalctl', '--no-pager', '-u', args[2], '-o', 'cat'])
-            for info in re.findall(rb'TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+|status=[0-9]+/[A-Z_]+', journal):
-                print(info.decode())
+            diagnose(args[2])
         raise RuntimeError('Unerwarteter Status ' + args[0] + ' ' + str(p.returncode))
     return p.stdout
 
@@ -66,6 +69,7 @@ def lauf(dienst, erfolgreich):
     time.sleep(.3)
     if ereignisse != vorher + ['ok' if erfolgreich else 'fehler']:
         handler = 'tc-alert@' + ('ok-' if erfolgreich else '') + 'tc-' + dienst + '.service'
+        diagnose(handler)
         print(aufruf('systemctl', 'show', handler, '-p', 'Result', '-p', 'ExecMainStatus'))
         raise AssertionError((dienst, ereignisse))
     print(dienst, ereignisse[-1], flush=True)
@@ -80,10 +84,18 @@ assert not ereignisse
 
 with open('/etc/hosts', 'a') as datei:
     datei.write('\n127.0.0.1 ' + host + '\n')
-zertifikat = '/usr/local/share/ca-certificates/labor.crt'
+ca = '/usr/local/share/ca-certificates/labor.crt'
+zertifikat = '/run/test.crt'
 aufruf('openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
-       '-keyout', '/run/test.key', '-out', zertifikat, '-subj', '/CN=' + host,
-       '-addext', 'subjectAltName=DNS:' + host)
+       '-keyout', '/run/ca.key', '-out', ca, '-subj', '/CN=TC-Labor',
+       '-addext', 'basicConstraints=critical,CA:TRUE',
+       '-addext', 'keyUsage=critical,keyCertSign,cRLSign')
+aufruf('openssl', 'req', '-new', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=' + host,
+       '-keyout', '/run/test.key', '-out', '/run/test.csr')
+Path('/run/ext').write_text('basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature,'
+                            'keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=DNS:' + host + '\n')
+aufruf('openssl', 'x509', '-req', '-in', '/run/test.csr', '-CA', ca, '-CAkey', '/run/ca.key',
+       '-days', '1', '-extfile', '/run/ext', '-out', zertifikat)
 server = HTTPServer(('127.0.0.1', 443), Empfaenger)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(zertifikat, '/run/test.key')
@@ -93,6 +105,9 @@ probe = ['systemctl', 'start', 'tc-alert@tc-probe.service']
 aufruf(*probe, ok=False)
 assert not ereignisse
 aufruf('update-ca-certificates')
+with socket.create_connection((host, 443), timeout=5) as sock:
+    with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as test:
+        print('Lokaler TLS-Handshake', test.version(), flush=True)
 aufruf(*probe)
 assert ereignisse == ['fehler']
 
