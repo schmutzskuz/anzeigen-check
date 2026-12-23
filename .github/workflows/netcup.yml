@@ -38,6 +38,14 @@ jobs:
             docker run -d --name "$rolle" --network none --cgroupns=private --pids-limit 512 \
               --cap-add=SYS_ADMIN --security-opt apparmor=unconfined --tmpfs /run --tmpfs /tmp \
               --memory 1g --memory-swap 1g --ulimit core=0 -e TC_SYNTHETISCH=1 tc-monitor >/dev/null
-            timeout 90 docker exec "$rolle" systemctl is-system-running --wait || test "$(docker exec "$rolle" systemctl is-system-running)" = degraded
+            for i in {1..60}; do
+              docker exec "$rolle" systemctl is-active --quiet multi-user.target 2>/dev/null && break
+              test "$(docker inspect -f '{{.State.Running}}' "$rolle")" = true || break
+              sleep 1
+            done
+            docker exec "$rolle" systemctl is-active multi-user.target || {
+              docker logs "$rolle" 2>&1 | grep -Ei 'failed|cgroup|permission denied' | tail -10
+              exit 1
+            }
             docker exec -i "$rolle" python3 -I - "$rolle" < tests/api/linux/monitor.py
           done

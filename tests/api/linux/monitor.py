@@ -32,6 +32,16 @@ def aufruf(*args, daten=None, ok=True):
         for zeile in p.stderr.splitlines():
             if re.fullmatch(rb'Einrichtung gestoppt in Zeile [0-9]+[.].*', zeile):
                 print(zeile.split(b'.')[0].decode())
+            if re.fullmatch(rb'(?:.*: )?TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+', zeile):
+                print(zeile.split(b'TagCheck: ')[-1].decode())
+        if args[:2] == ('systemctl', 'start'):
+            journal = sp.check_output(['journalctl', '--no-pager', '-u', args[2], '-o', 'cat'])
+            for info in re.findall(rb'TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+|status=[0-9]+/[A-Z_]+', journal):
+                print(info.decode())
+        if args[0] == 'systemd-run':
+            for grund in (b'Failed to connect', b'Permission denied', b'not found', b'nicht best'):
+                if grund in p.stderr:
+                    print(grund.decode())
         raise RuntimeError('Unerwarteter Status ' + args[0] + ' ' + str(p.returncode))
     return p.stdout
 
