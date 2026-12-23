@@ -2,9 +2,9 @@
 """Nur Betriebsstatus melden. Keine Verbindung zu Datenbank, Archiv oder API."""
 from http.client import HTTPSConnection
 import os
-from pathlib import Path
 import re
 import ssl
+import stat
 import sys
 
 HOST = 'hc-ping.com'
@@ -55,9 +55,11 @@ def main():
         return
     rolle, instanz = sys.argv[1:]
     status = ereignis(rolle, instanz, os.environ)
-    datei = Path(os.environ['CREDENTIALS_DIRECTORY']) / 'ping'
-    with datei.open('rb') as quelle:
-        melden(pfad(quelle.read(128)) + status)
+    # systemd öffnet die root-Datei vor dem Benutzerwechsel nur zum Lesen.
+    quelle = os.fstat(0)
+    if quelle.st_uid != 0 or quelle.st_mode != stat.S_IFREG | 0o600:
+        raise ValueError
+    melden(pfad(sys.stdin.buffer.read(128)) + status)
 
 
 if __name__ == '__main__':

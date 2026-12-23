@@ -1,5 +1,7 @@
 """Lokale Tests ohne DNS, externe Adressen, Schlüssel oder Sicherungen."""
 import os
+import io
+import stat
 from pathlib import Path
 import runpy
 import ssl
@@ -85,11 +87,24 @@ class Monitor(unittest.TestCase):
                 verbindung.request.side_effect = fehler
                 self.assertRaises(fehler, senden, '/' + kennung)
 
-    def test_fehlende_datei(self):
-        with patch.dict(os.environ, lauf('tc-archive') | {'CREDENTIALS_DIRECTORY': str(PROGRAMM)}), \
+    def test_konfiguration(self):
+        senden = MagicMock()
+        with patch.dict(os.environ, lauf('tc-archive')), patch('os.fstat') as info, \
                 patch.object(sys, 'argv', [str(PROGRAMM), 'ziel', 'ok-tc-archive']), \
-                patch.dict(monitor['main'].__globals__, melden=MagicMock()):
-            self.assertRaises(OSError, monitor['main'])
+                patch.object(sys, 'stdin') as eingabe, \
+                patch.dict(monitor['main'].__globals__, melden=senden):
+            info.side_effect = FileNotFoundError
+            self.assertRaises(FileNotFoundError, monitor['main'])
+            info.side_effect = None
+            for uid, modus, daten in [(1, 0o600, adresse), (0, 0o644, adresse), (0, 0o600, b'')]:
+                info.return_value.st_uid = uid
+                info.return_value.st_mode = stat.S_IFREG | modus
+                eingabe.buffer = io.BytesIO(daten)
+                self.assertRaises(ValueError, monitor['main'])
+            senden.assert_not_called()
+            eingabe.buffer = io.BytesIO(adresse)
+            monitor['main']()
+            self.assertTrue(senden.call_args.args == ('/' + kennung,))
 
 
 if __name__ == '__main__':

@@ -54,7 +54,7 @@ RefuseManualStart=yes
 [Service]
 ExecStart=
 ExecStart=$prog $1 %i
-LoadCredential=ping:$datei
+StandardInput=file:$datei
 UnsetEnvironment=SSLKEYLOGFILE SSL_CERT_FILE SSL_CERT_DIR
 TimeoutStartSec=20s
 EOF

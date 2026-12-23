@@ -107,6 +107,9 @@ assert not ereignisse
 aufruf('update-ca-certificates')
 with socket.create_connection((host, 443), timeout=5) as sock:
     with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as test:
+        test.sendall(b'HEAD / HTTP/1.0\r\n\r\n')
+        while test.recv(1024):
+            pass
         print('Lokaler TLS-Handshake', test.version(), flush=True)
 aufruf(*probe)
 assert ereignisse == ['fehler']
