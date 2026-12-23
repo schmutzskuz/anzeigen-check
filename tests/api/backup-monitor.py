@@ -56,7 +56,7 @@ class Monitor(unittest.TestCase):
                     env['MONITOR_SERVICE_RESULT'] = fehler
                     self.assertEqual(status(rolle, job, env), '/fail')
                     self.assertRaises(ValueError, status, rolle, ok, env)
-                self.assertEqual(status(rolle, 'probe', {}), '/fail')
+                self.assertEqual(status(rolle, 'tc-probe', {}), '/fail')
         self.assertRaises(ValueError, status, 'ziel', 'ok-tc-export', lauf('tc-export'))
 
     def test_https(self):

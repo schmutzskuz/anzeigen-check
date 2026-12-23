@@ -38,10 +38,6 @@ def aufruf(*args, daten=None, ok=True):
             journal = sp.check_output(['journalctl', '--no-pager', '-u', args[2], '-o', 'cat'])
             for info in re.findall(rb'TagCheck: Fehler [A-Za-z]+ in Zeile [0-9]+|status=[0-9]+/[A-Z_]+', journal):
                 print(info.decode())
-        if args[0] == 'systemd-run':
-            for grund in (b'Failed to connect', b'Permission denied', b'not found', b'nicht best'):
-                if grund in p.stderr:
-                    print(grund.decode())
         raise RuntimeError('Unerwarteter Status ' + args[0] + ' ' + str(p.returncode))
     return p.stdout
 
@@ -93,8 +89,7 @@ tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(zertifikat, '/run/test.key')
 server.socket = tls.wrap_socket(server.socket, server_side=True)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-probe = ['systemd-run', '--wait', '--collect', '-p', 'User=tc-alert', '-p',
-         'LoadCredential=ping:/etc/tc-backup/healthchecks', '/usr/local/sbin/tc-monitor', rolle, 'probe']
+probe = ['systemctl', 'start', 'tc-alert@tc-probe.service']
 aufruf(*probe, ok=False)
 assert not ereignisse
 aufruf('update-ca-certificates')

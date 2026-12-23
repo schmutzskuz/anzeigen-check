@@ -21,7 +21,7 @@ def pfad(daten):
 
 
 def ereignis(rolle, instanz, env):
-    if instanz == 'probe':
+    if instanz == 'tc-probe':
         return '/fail'  # Nur ausdrücklich angeforderter Alarmtest, niemals grün.
     job = instanz.removeprefix('ok-')
     if (job not in JOBS[rolle] or env.get('MONITOR_UNIT') != job + '.service'

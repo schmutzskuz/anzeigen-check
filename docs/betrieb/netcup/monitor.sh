@@ -16,6 +16,7 @@ prog=/usr/local/sbin/tc-monitor
 units=/etc/systemd/system
 alarm=$units/tc-alert@.service.d
 erfolg=$units/tc-$job.service.d
+probe=$units/tc-alert@tc-probe.service.d
 datei=$etc/healthchecks
 trap 'echo "Einrichtung gestoppt in Zeile $LINENO. Zustand prüfen, Timer auslassen." >&2' ERR
 [[ $(stat -c '%U:%G:%a' "$etc") = root:root:755 ]]
@@ -31,7 +32,7 @@ for d in "${dienste[@]}"; do
     grep -Fxq "ExecStart=/usr/local/sbin/tc-backup $d" "$units/$name.service"
     [[ -z $(systemctl show "$name.service" -p DropInPaths --value) ]]
 done
-for p in "$datei" "$prog" "$alarm" "$erfolg"; do
+for p in "$datei" "$prog" "$alarm" "$erfolg" "$probe"; do
     [[ ! -e $p && ! -L $p ]] || { echo 'Ziel belegt. Nichts überschrieben.'; exit 2; }
 done
 
@@ -45,7 +46,7 @@ printf '%s\n' "$adresse" > "$datei"
 unset adresse
 [[ $(stat -c '%U:%G:%a' "$datei") = root:root:600 ]]
 install -m 0755 -o root -g root monitor.py "$prog"
-install -d -m 0755 -o root -g root "$alarm" "$erfolg"
+install -d -m 0755 -o root -g root "$alarm" "$erfolg" "$probe"
 # Eigene Instanz für Erfolg. Bei identischen Handlern fehlen MONITOR_* unter systemd 255.
 cat > "$alarm/70-https.conf" <<EOF
 [Unit]
@@ -61,11 +62,15 @@ cat > "$erfolg/70-https.conf" <<EOF
 [Unit]
 OnSuccess=tc-alert@ok-tc-$job.service
 EOF
-chmod 0644 "$alarm/70-https.conf" "$erfolg/70-https.conf"
+# Ausschließlich der Fehlerprobe erlauben, manuell zu starten.
+printf '[Unit]\nRefuseManualStart=no\n' > "$probe/80-probe.conf"
+chmod 0644 "$alarm/70-https.conf" "$erfolg/70-https.conf" "$probe/80-probe.conf"
 systemd-analyze verify "$units/tc-alert@.service" "$units/tc-$job.service"
 systemctl daemon-reload
 [[ $(systemctl show "tc-$job.service" -p OnSuccess --value) = "tc-alert@ok-tc-$job.service" ]]
-for d in "${dienste[@]}" "ok-tc-$job"; do
+[[ $(systemctl show tc-alert@tc-probe.service -p RefuseManualStart --value) = no ]]
+[[ $(systemctl show "tc-alert@ok-tc-$job.service" -p RefuseManualStart --value) = yes ]]
+for d in "${dienste[@]}" probe "ok-tc-$job"; do
     [[ $d = ok-* ]] || d=tc-$d
     [[ $(systemctl show "tc-alert@$d.service" -p ExecStart --value) = *"$prog $1 $d"* ]]
 done
