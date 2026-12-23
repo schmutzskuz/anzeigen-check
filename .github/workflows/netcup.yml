@@ -1,6 +1,11 @@
 name: TagCheck Sicherung über SSH
 on:
   workflow_dispatch:
+    inputs:
+      nur_alarm:
+        description: Nur HTTPS-Alarmierung mit systemd und synthetischen Daten
+        type: boolean
+        default: false
 permissions: {}
 jobs:
   sicherung:
@@ -8,7 +13,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - name: Ubuntu-Quelle, Debian-13-Archiv und Offline-Wiederherstellung
+      - name: Geprüften Stand für das isolierte Labor bereitstellen
         shell: bash
         run: |
           set -euo pipefail
@@ -17,7 +22,22 @@ jobs:
           git fetch -q --depth=1 --no-tags https://github.com/schmutzskuz/anzeigen-check.git "$GITHUB_SHA"
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           mkdir labor
-          git archive FETCH_HEAD backend/schema.sql tests/api/linux/netcup.sh tests/api/linux/netcup-intern.sh \
+          git archive FETCH_HEAD backend/schema.sql tests/api/linux/netcup.sh tests/api/linux/netcup-intern.sh tests/api/linux/monitor.py \
             tests/api/linux/Netcup.Dockerfile docs/betrieb/netcup | tar -x -C labor
-          cd labor
-          bash tests/api/linux/netcup.sh
+      - name: Ubuntu-Quelle, Debian-13-Archiv und Offline-Wiederherstellung
+        if: ${{ !inputs.nur_alarm }}
+        working-directory: labor
+        run: bash tests/api/linux/netcup.sh
+      - name: Nur Alarmweg ohne externes Netz oder Backup-Timer
+        if: inputs.nur_alarm
+        working-directory: labor
+        run: |
+          set -euo pipefail
+          docker build --quiet --target archiv -t tc-monitor -f tests/api/linux/Netcup.Dockerfile .
+          for rolle in quelle ziel; do
+            docker run -d --name "$rolle" --network none --cgroupns=private --pids-limit 512 \
+              --cap-add=SYS_ADMIN --security-opt apparmor=unconfined --tmpfs /run --tmpfs /tmp \
+              --memory 1g --memory-swap 1g --ulimit core=0 -e TC_SYNTHETISCH=1 tc-monitor >/dev/null
+            timeout 90 docker exec "$rolle" systemctl is-system-running --wait || test "$(docker exec "$rolle" systemctl is-system-running)" = degraded
+            docker exec -i "$rolle" python3 -I - "$rolle" < tests/api/linux/monitor.py
+          done

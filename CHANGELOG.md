@@ -6,6 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Datenschutz – 23.12.2026
+
+- Getrennte HTTPS-Alarme für den täglichen verschlüsselten Export und die stündliche Archivprüfung vorbereitet. Keine Änderung der laufenden Dienste oder Timer.
+
 ## Datenschutz – 21.12.2026
 
 - Backupziel für Debian 13 vorbereitet. Zugangsfilter, SSH-Rollen, Archivdienst, Timer und vollständige synthetische Rücksicherung im Linux-Labor geprüft. Produktivbetrieb unverändert.
