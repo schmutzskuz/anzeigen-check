@@ -3,9 +3,11 @@
 from http.client import HTTPSConnection
 import os
 import re
+import socket
 import ssl
 import stat
 import sys
+import time
 
 HOST = 'hc-ping.com'
 JOBS = {'quelle': {'tc-export', 'tc-source', 'tc-send'}, 'ziel': {'tc-archive'}}
@@ -37,8 +39,36 @@ def ereignis(rolle, instanz, env):
     raise ValueError
 
 
-def melden(ziel):
+def archiv_tcp(adresse, timeout, quelle):
+    # Nur den TCP-Aufbau auf netcup eingrenzen. TLS, SNI und Host bleiben bei HTTPSConnection.
+    if adresse != (HOST, 443) or quelle is not None:
+        raise ValueError
+    ende = time.monotonic() + timeout
+    fehler = socket.gaierror('Keine IPv4-Adresse')
+    for familie, typ, protokoll, _, ip in socket.getaddrinfo(
+            HOST, 443, socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP):
+        if familie != socket.AF_INET:
+            continue
+        rest = ende - time.monotonic()
+        if rest <= 0:
+            raise TimeoutError
+        sock = socket.socket(familie, typ, protokoll)
+        try:
+            sock.settimeout(rest)
+            sock.connect(ip)
+            sock.settimeout(timeout)
+            return sock
+        except OSError as exc:
+            sock.close()
+            fehler = exc
+    raise fehler
+
+
+def melden(ziel, rolle):
     verbindung = HTTPSConnection(HOST, timeout=6, context=ssl.create_default_context())
+    if rolle == 'ziel':
+        # Instanzlokale TCP-Fabrik von CPython. Keine globale Änderung der Auflösung.
+        verbindung._create_connection = archiv_tcp
     try:
         # Keine Weiterleitungen, Proxys, Inhalte oder Wiederholung alter Erfolge.
         verbindung.request('GET', ziel)
@@ -59,7 +89,7 @@ def main():
     quelle = os.fstat(0)
     if quelle.st_uid != 0 or quelle.st_mode != stat.S_IFREG | 0o600:
         raise ValueError
-    melden(pfad(sys.stdin.buffer.read(128)) + status)
+    melden(pfad(sys.stdin.buffer.read(128)) + status, rolle)
 
 
 if __name__ == '__main__':

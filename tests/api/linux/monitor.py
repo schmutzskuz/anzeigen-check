@@ -83,6 +83,9 @@ aufruf('systemctl', 'start', 'tc-alert@ok-tc-' + job, ok=False)
 assert not ereignisse
 
 with open('/etc/hosts', 'a') as datei:
+    if rolle == 'ziel':
+        # Nur auf IPv4 lauscht der Empfänger. IPv6 besitzt hier keinen HTTPS-Dienst.
+        datei.write('\n::1 ' + host + '\n')
     datei.write('\n127.0.0.1 ' + host + '\n')
 ca = '/usr/local/share/ca-certificates/labor.crt'
 zertifikat = '/run/test.crt'
@@ -99,6 +102,7 @@ aufruf('openssl', 'x509', '-req', '-in', '/run/test.csr', '-CA', ca, '-CAkey', '
 server = HTTPServer(('127.0.0.1', 443), Empfaenger)
 tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 tls.load_cert_chain(zertifikat, '/run/test.key')
+tls.sni_callback = lambda sock, name, ctx: None if name == host else ssl.ALERT_DESCRIPTION_UNRECOGNIZED_NAME
 server.socket = tls.wrap_socket(server.socket, server_side=True)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 probe = ['systemctl', 'start', 'tc-alert@tc-probe.service']
@@ -107,10 +111,10 @@ assert not ereignisse
 aufruf('update-ca-certificates')
 with socket.create_connection((host, 443), timeout=5) as sock:
     with ssl.create_default_context().wrap_socket(sock, server_hostname=host) as test:
+        print('Lokaler TLS-Handshake', test.version(), flush=True)
         test.sendall(b'HEAD / HTTP/1.0\r\n\r\n')
         while test.recv(1024):
             pass
-        print('Lokaler TLS-Handshake', test.version(), flush=True)
 aufruf(*probe)
 assert ereignisse == ['fehler']
 

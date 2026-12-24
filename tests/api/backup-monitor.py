@@ -4,6 +4,7 @@ import io
 import stat
 from pathlib import Path
 import runpy
+import socket
 import ssl
 import subprocess
 import sys
@@ -73,9 +74,9 @@ class Monitor(unittest.TestCase):
                 antwort.read.return_value = text
                 verbindung.reset_mock()
                 if code == 200 and text == b'OK':
-                    senden('/' + kennung)
+                    senden('/' + kennung, 'quelle')
                 else:
-                    self.assertRaises(ValueError, senden, '/' + kennung)
+                    self.assertRaises(ValueError, senden, '/' + kennung, 'quelle')
                 self.assertEqual(client.call_args.args, ('hc-ping.com',))
                 kontext = client.call_args.kwargs['context']
                 self.assertTrue(kontext.check_hostname and kontext.verify_mode == ssl.CERT_REQUIRED)
@@ -85,7 +86,60 @@ class Monitor(unittest.TestCase):
                 verbindung.close.assert_called_once()
             for fehler in (TimeoutError, ConnectionRefusedError, ssl.SSLCertVerificationError):
                 verbindung.request.side_effect = fehler
-                self.assertRaises(fehler, senden, '/' + kennung)
+                self.assertRaises(fehler, senden, '/' + kennung, 'quelle')
+
+    def test_adressauswahl_und_tls(self):
+        # Echte HTTPSConnection bis an die Socket- und TLS-Grenze. Keine externe Verbindung.
+        host = monitor['HOST']
+        ipv4 = (socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('192.0.2.1', 443))
+        ipv6 = (socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('2001:db8::1', 443, 0, 0))
+        for rolle in ('ziel', 'quelle'):
+            with self.subTest(rolle=rolle), patch('socket.getaddrinfo') as dns, \
+                    patch('socket.socket') as tcp, patch.object(ssl.SSLContext, 'wrap_socket', autospec=True) as tls:
+                # Ohne Familienfilter käme das nicht erreichbare IPv6-Ziel zuerst.
+                dns.side_effect = lambda name, port, familie, *args: [ipv4] if familie == socket.AF_INET else [ipv6, ipv4]
+                def verbinden(ip):
+                    if ip == ipv6[-1]:
+                        raise TimeoutError
+                    self.assertEqual(ip, ipv4[-1])
+                tcp.return_value.connect.side_effect = verbinden
+                kanal = tls.return_value
+                kanal.makefile.return_value = io.BytesIO(b'HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK')
+                monitor['melden']('/' + kennung + '/fail', rolle)
+                self.assertEqual(dns.call_args.args[:2], (host, 443))
+                if rolle == 'ziel':
+                    self.assertEqual(dns.call_args.args[2], socket.AF_INET)
+                    tcp.return_value.connect.assert_called_once_with(ipv4[-1])
+                else:
+                    self.assertEqual(dns.call_args.args[2], socket.AF_UNSPEC)
+                    self.assertEqual(tcp.return_value.connect.call_count, 2)
+                self.assertEqual(tls.call_args.kwargs['server_hostname'], host)
+                kontext = tls.call_args.args[0]
+                self.assertTrue(kontext.check_hostname and kontext.verify_mode == ssl.CERT_REQUIRED)
+                self.assertEqual(kanal.sendall.call_count, 1)
+                anfrage = kanal.sendall.call_args.args[0]
+                self.assertTrue(anfrage.startswith(b'GET /' + kennung.encode() + b'/fail HTTP/1.1\r\n'))
+                self.assertIn(b'Host: hc-ping.com\r\n', anfrage.split(b'\r\n', 1)[1])
+
+    def test_kein_erfolg_bei_ausfall(self):
+        for fehler in (socket.gaierror, TimeoutError, ssl.SSLCertVerificationError):
+            with self.subTest(fehler=fehler), patch('socket.getaddrinfo') as dns, \
+                    patch('socket.socket') as tcp, patch.object(ssl.SSLContext, 'wrap_socket') as tls:
+                dns.return_value = [(socket.AF_INET, socket.SOCK_STREAM, socket.IPPROTO_TCP, '', ('192.0.2.2', 443))]
+                if fehler is socket.gaierror:
+                    dns.side_effect = fehler
+                elif fehler is TimeoutError:
+                    tcp.return_value.connect.side_effect = fehler
+                else:
+                    tls.side_effect = fehler
+                self.assertRaises(fehler, monitor['melden'], '/' + kennung, 'ziel')
+                dns.assert_called_once()
+                tcp.return_value.sendall.assert_not_called()
+                tls.return_value.sendall.assert_not_called()
+                if fehler is socket.gaierror:
+                    tcp.assert_not_called()
+                if fehler is TimeoutError:
+                    tcp.return_value.close.assert_called_once()
 
     def test_konfiguration(self):
         senden = MagicMock()
@@ -104,7 +158,7 @@ class Monitor(unittest.TestCase):
             senden.assert_not_called()
             eingabe.buffer = io.BytesIO(adresse)
             monitor['main']()
-            self.assertTrue(senden.call_args.args == ('/' + kennung,))
+            self.assertTrue(senden.call_args.args == ('/' + kennung, 'ziel'))
 
 
 if __name__ == '__main__':
