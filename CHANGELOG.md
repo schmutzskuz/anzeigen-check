@@ -6,6 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Datenschutz – 26.12.2026
+
+- M2.18 dokumentiert die aktivierten Backup-Timer laut Betreiber, den offenen echten Restore, die Bindung des Exports an die Datenquelle und die getrennten Freigabekriterien für Browser 2.0.1. Keine Änderung der Anwendungen oder des Serverbetriebs.
+
 ## Datenschutz – 24.12.2026
 
 - HTTPS-Alarmierung für das netcup-Archiv auf IPv4 begrenzt. STRATO behält die bisherige Adressauswahl. Keine Änderung der laufenden Server.

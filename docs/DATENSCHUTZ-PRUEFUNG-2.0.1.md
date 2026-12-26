@@ -1,8 +1,46 @@
 # M2.18 · Prüfung vor dem Browser-Update 2.0.1
 
-Stand 21.12.2026 · Entscheidung **Store-Freigabe offen**. Die öffentliche Information darf den Istzustand und den geplanten Import erklären. Sie ersetzt weder die Sicherheitsnachweise noch die Betreiberentscheidung. Keine neue Paketversion allein wegen der Website. Bei nötigen Änderungen an Speicherung, Einwilligung oder Manifest zuerst gesondert über Neubau und Wiederabnahme entscheiden.
+## Abschlussplanung vom 26.12.2026
 
-**Nachtrag [M2.18a](betrieb/M2.18a.md)** – Die GnuPG-Pipeline wurde inzwischen mit synthetischen Daten unter Git Bash geprüft. Linux-Dienst, Schlüsselbereitstellung und Produktivbetrieb sind weiterhin offen.
+**Entwicklung und interne Tests können weitergehen. Einreichung und Veröffentlichung bleiben offen.** Der Betreiber bestätigt vier aktive Backup-Timer seit 26.12. Die vollständige Rücksicherung eines echten Pakets steht aus. [Nur noch erforderliche Betriebsnachweise](betrieb/M2.18j.md). Kein erneutes Einrichten der Sicherung.
+
+### Was verbindlich ist
+
+| Bereich | Maßstab und Konsequenz |
+|---|---|
+| Chrome Web Store einschließlich Edge über diesen Eintrag | [Google-FAQ 3, 8–10 und 14](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) fordert sichere Übertragung und starke Verschlüsselung gespeicherter Nutzerdaten. Auch rein lokale Verarbeitung fällt unter die Datenregeln. Google nennt AES als Beispiel. Keine Vorgabe für TPM, externen Schlüsseldienst oder Vollverschlüsselung beliebiger Rechner. HTTPS, Hashes und Dateirechte allein belegen den Speicherschutz nicht. |
+| Transparenz im Store | [Offenlegung und Zustimmung](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements) und [Limited Use](https://developer.chrome.com/docs/webstore/program-policies/limited-use) beachten. Nur für sichtbare Funktionen erforderliche Daten, eng beschränkte Weitergabe und menschliche Einsicht, zutreffende Erklärung zur Einhaltung auf der Website auf einen Klick. Vor Installation deutlich informieren und aktive informierte Zustimmung nachweisen, in der Produktoberfläche vor der Verarbeitung absichern. Änderungen der Datenpraxis deutlich erklären. |
+| Datenschutzrecht | [DSGVO Art. 5, 6, 13/14, 28 und 32](https://eur-lex.europa.eu/eli/reg/2016/679/oj/deu) verlangt je Verarbeitung u. a. Rechtsgrundlage, Minimierung, transparente Zwecke, Empfänger und Fristen oder Kriterien, erforderliche Auftragsverträge und risikogerechte, überprüfte Sicherheit einschließlich Wiederherstellbarkeit. Drittangaben in Meldungen, etwaige Drittlandtransfers und [Endgerätespeicherung nach § 25 TDDDG](https://www.gesetze-im-internet.de/ttdsg/__25.html) gesondert bewerten. Keine pauschale Freigabe aus der Wahl eines Algorithmus. |
+| Eigene Betriebsziele | Gleichzeitiger Schutz bei vollständiger Datenträgerkopie und automatischer Wiederanlauf, abgewiesener Klon, zwei Tageszyklen und unveränderliche Kopie sind konkrete Projektkriterien aus [M2.18d](betrieb/M2.18d.md). Google schreibt dieses Verfahren nicht vor. Die tatsächliche Wirksamkeit bleibt auch bei abweichenden Projektzielen zu beurteilen. |
+
+### Entscheidung für STRATO
+
+**Empfehlung bei ausdrücklich akzeptiertem engerem Schutzziel** – Den erprobten separaten TagCheck-Dienst auf Loopback 3307 mit eigenem Datenverzeichnis, Dienstkonto und [MariaDB File Key Management](https://mariadb.com/docs/server/security/encryption/data-at-rest-encryption/key-management-and-encryption-plugins/file-key-management-encryption-plugin) verwenden. AES-256 für TagCheck erzwingen. Den gemeinsamen Plesk-Dienst auf 3306 und seine übrigen Projekte unverändert lassen. Entsperrwert mit [systemd-creds](https://www.freedesktop.org/software/systemd/man/258/systemd-creds.html) an den lokalen Hostschlüssel binden, Zugriff auf Root und erforderliche Dienstlaufzeit begrenzen. Nur flüchtig und ohne Swap bereitstellen. Automatischer Start, bei fehlendem Schlüssel gesperrt bleiben und alarmieren. Zwei getrennte, geschützte Offline-Kopien des versionierten Datenbankschlüsselmaterials unabhängig von GPG vorhalten und Wiederanlauf auf Ersatzhost mit neuer Hostbindung nachweisen.
+
+Das schützt einzeln entwendete Datenbankdateien. Ein vollständiger RAID-1-Datenträger kann sowohl die verschlüsselten Schlüssel als auch das Hostgeheimnis enthalten. Ein Klon kann damit ebenfalls entsperren. Auch ein kompromittierter laufender Root-Zugang bleibt ein Risiko. **Diese Lösung erfüllt das bisherige Klonschutzziel nicht.** Keine stillschweigende Ausnahme und keine Migrationsfreigabe.
+
+**Rückfalloption bei unverändertem Klonschutzziel** – Externe automatische Freigabe nur mit vom Datenträger unabhängiger Identität, geprüftem Ausfall- und Notfallzugang sowie nachgewiesener Ablehnung eines Klons. Ein kopierbares SSH-Geheimnis und der vorhandene netcup-Archivserver allein leisten das nicht. Am aktuellen Host ist kein nutzbares TPM oder gleichwertiger Identitätsnachweis belegt. Bis zur Entscheidung keine Umschaltung.
+
+### Abnahme in Prioritätsreihenfolge
+
+1. **Browserarbeit sofort parallel.** In `extension/src/background.js` und `core/dienst.js` fließen Suchauszüge, URLs, Anzeigen- und Verkäuferkennungen sowie Merker in `storage.local`. Starke Verschlüsselung ist dafür nicht belegt. Empfindliche Einträge möglichst vermeiden oder [flüchtig halten](https://developer.chrome.com/docs/extensions/reference/api/storage), verbleibende und alte Einträge berücksichtigen. Abrufsperren und Einstellungen erhalten. Teilen ist voreingestellt, der Abgleich läuft auch ohne Teilen. Eine vorgeschaltete aktive Chrome-Zustimmung ist nicht nachgewiesen. Installations- und Updatepfad mit Testprofil abgleichen, Lücken vor erneuter Paketabnahme schließen. Kein Chatversand durch den lokalen Direktimport.
+2. **Serverprüfung abschließen**, wenn Schutzentscheidung, minimale Rechte und Hosts, Fristen, Schlüsselwiederanlauf, Backup und echter Restore belegt sind. Für die spätere freigegebene Umstellung die vorhandenen [Abbruchgrenzen](betrieb/M2.18d.md) für Plesk, FPM, Zeitlimits, Last und RAID anwenden. Alle Tabellen und Indizes, System-/Undo-Bereich, Redo, temporäre Dateien und Logstatus am Ziel nachweisen. Nur einen Schreiber zulassen. API, Cron und Export auf dieselbe aktive Quelle prüfen. Andere Projekte und Clients 2.0.0 müssen mit unveränderten Schnittstellen weiterlaufen. Vor dem ersten Zielschreiben nur bei identischem Stand zurückschalten. Danach auch bei Rate-Limit-Schreibzugriffen erst vollständig rückabgleichen und verifizieren.
+3. **Restkopien und Transparenz** parallel schließen. nginx, Apache, PHP, Journal, Proxy-Puffer, Dumps, Swap, Plesk-Kopien und zwei früher festgestellte lokale SQL-ZIPs einbeziehen. Nutzinhalte, IPs, Kennungen, Header und Parameter möglichst vor dem Protokollieren entfernen. Verbleibende Nutzerdaten einschließlich Rotation verschlüsseln, Zugriff und Löschfristen belegen. Keine Altbestände ohne eigene Freigabe löschen. Beide öffentlichen Datenschutzseiten entsprachen beim Abruf den lokalen Fassungen und beschreiben den lokalen Chatimport. Die aktive netcup-Sicherung fehlt. Auftragsverarbeitung, Empfänger, Speicherorte und Fristen bestätigen. Healthchecks.io erhält Betriebsstatus und technische Verbindungsdaten, keine vorgesehenen Chat- oder SQL-Inhalte. Rolle gesondert einordnen. DE/EN auf beiden Domains aktualisieren und die ausdrückliche Limited-Use-Erklärung erst bei belegter Einhaltung abgeben. Auch 2.0.0 ist betroffen.
+4. **Je Store entscheiden.** Gemeinsame Datenschutz- und Betriebsrisiken bewerten und schließen, Portalangaben und tatsächlich ausgeliefertes Paket abgleichen. Für Chrome und Edge die Google-Nachweise oben abschließen. Für Firefox unabhängig davon die [AMO-Prüfbarkeit](https://extensionworkshop.com/documentation/publish/add-on-policies/) mit zulässigem isoliertem Testkonto oder schriftlich akzeptierter Ersatzprüfung für den angemeldeten Import belegen. Ein lokaler Test allein genügt dafür nicht. Kontaktangaben im freiwillig gesendeten Anzeigentext mit den [Datenkategorien](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) abgleichen. Beides ist offen. Die [vorbereitete Anfrage](STORE.md) wurde hier nicht versandt. Keine Chrome-spezifische Hardwarebedingung auf AMO übertragen. Einreichung und Veröffentlichung jeweils erst nach ausdrücklicher Freigabe.
+
+### Technischer Stand M2.17
+
+Unter `dist/browser-2.0.1-m217/` stimmen die SHA-256-Werte mit der Abnahme überein. ZIP-Integrität und Paketinhalt geprüft. Die damalige technische Abnahme umfasst Chrome, Edge, Firefox Desktop und den reproduzierbaren Firefox-Bau. Keine neue Store- oder Mobilabnahme. Die beiden MV3-Kandidaten tragen 2.0.1. Nur intern in Testprofilen verwenden. Bei Änderungen an Code oder Manifest betroffene Pakete erneut bauen und abnehmen. Reine externe Dokumentation ändert die Pakete nicht.
+
+| Datei | Verwendung | SHA-256 |
+|---|---|---|
+| `tagcheck-chrome.zip` | Chrome und Edge, entpackt laden | `fa37eb9c2bb38981f9880d4ac7f96171db203d6616244d6d1e2c35799e3f34e8` |
+| `tagcheck-firefox.zip` | Firefox Desktop, temporär laden | `afd207326acc5138aa2d3cce6340c9235cbe6e929740448714fda8044be081f1` |
+| `tagcheck-firefox-source.zip` | Quellen zur Prüfung, kein Installationspaket | `5281b37d5c630598cf6db8ef946935d34d629280e570322cc144a850cc94ddea` |
+
+## Ursprünglicher Prüfbefund vom 21.12.2026 mit Nachtrag M2.18a
+
+Die folgenden Planungsstände dokumentieren den damaligen Befund. Für den Wechsel gilt M2.18d und für laufende Sicherungen M2.18j mit dem obigen Stand. Abgeschlossene Labor- und Einrichtungsschritte nicht wiederholen.
 
 ## Prüfgrundlage und Datenwege
 

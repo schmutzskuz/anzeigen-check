@@ -10,9 +10,12 @@ Für die Ankündigung von 2.0.1 gilt die gesonderte Freigabe nach dem Store-Star
 
 **M2.18** – [Prüfung und Betrieb](DATENSCHUTZ-PRUEFUNG-2.0.1.md) und
 [Portalangaben](STORE.md) haben Vorrang vor den eingefrorenen M2.17-Texten.
-Nur bei geklärtem Datenschutz und Prüferzugang fortfahren. Das gilt auch
-für die bereits öffentlichen Einträge. Eine reine Änderung der Datenschutzseite
-erfordert keinen Neubau der ZIPs.
+Bestehende Einträge ebenfalls auf korrekte Angaben prüfen. Nach Klärung der
+gemeinsamen Datenschutz- und Betriebsfragen je Store separat entscheiden.
+Chrome und Edge brauchen den Nachweis zu Speicherung und Einwilligung,
+Firefox die geklärten Datenkategorien und den zulässigen Prüferzugang
+oder die von Mozilla bestätigte Alternative. Die Reihenfolge unten ist eine
+Empfehlung. Reine Textänderungen außerhalb der Pakete erfordern keinen Neubau.
 Ein Live-Health-Aufruf verändert die Abrufzählung und benötigt entsprechende Freigabe.
 
 | Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m217/` |
