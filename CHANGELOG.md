@@ -8,6 +8,8 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Datenschutz – 26.12.2026
 
+- M2.25 integriert den vorbereiteten Datenbankwechsel für API, Verwaltung, Bereinigung und Export. Nur im isolierten Linux-Labor zur Abnahme vorgesehen. Keine produktive Aktivierung oder Änderung des API-Vertrags.
+
 - M2.24 bereitet die separate TagCheck-Datenbank mit lokaler Schlüsselbereitstellung und den an die aktive Zielgeneration gebundenen Export vor. Keine produktive Umstellung.
 - M2.18 dokumentiert die aktivierten Backup-Timer laut Betreiber, den offenen echten Restore, die Bindung des Exports an die Datenquelle und die getrennten Freigabekriterien für Browser 2.0.1. Keine Änderung der Anwendungen oder des Serverbetriebs.
 

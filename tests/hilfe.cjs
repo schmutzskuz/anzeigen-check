@@ -14,7 +14,10 @@ const os = require('os');
 const path = require('path');
 
 const WURZEL = path.resolve(__dirname, '..').replace(/\\/g, '/');
-const SAMPLES = `${WURZEL}/docs/samples/`;
+// Für Betriebsproben auch bei lokal vorhandenen Privatbeispielen ohne Echtdaten laufen.
+const SAMPLES = process.env.TAGCHECK_SYNTHETISCH === '1'
+  ? `${WURZEL}/tests/ohne-privatbeispiele/` : `${WURZEL}/docs/samples/`;
+if (process.env.TAGCHECK_SYNTHETISCH === '1' && fs.existsSync(SAMPLES)) throw Error('Beispielpfad belegt');
 
 /** Exit-Code für "übersprungen" (wird von alle.mjs gezählt, ist kein Fehler). */
 const UEBERSPRUNGEN = 77;

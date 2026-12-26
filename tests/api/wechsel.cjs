@@ -342,6 +342,7 @@ async function probe() {
   }
   neu('config.php', lies('tests/api/wechsel/zugang.php'));
   neu('abgleich.php', lies('tests/api/wechsel/abgleich.php'));
+  neu('AbgleichDaten.php', lies('backend/wechsel/Abgleich.php'));
   if (ausfall) return ausfallprobe(true);
   fs.writeFileSync(entsperrung, zufall(), { flag: 'wx', mode: 0o600 });
   neu('test.enc', lauf(openssl, ['enc','-aes-256-cbc','-salt','-md','sha1','-pass','file:' + entsperrung],

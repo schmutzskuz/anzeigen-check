@@ -109,7 +109,7 @@ ZIEL_SQL = """SELECT @@port,@@datadir,DATABASE(),TABLE_NAME,ENGINE,tcstand.zeuge
     AND @@innodb_flush_log_at_trx_commit=1"""
 
 
-def generation_lesen(seite):
+def stand_lesen():
     # Dasselbe Journal und derselbe Zeuge wie in M2.18d. Niemals initialisieren
     # oder bei einem offenen Auftrag auf den alten Datenbestand zurückgreifen.
     import sqlite3
@@ -120,13 +120,27 @@ def generation_lesen(seite):
         eintraege = journal.execute('SELECT id,quelle,generation,auftrag FROM stand').fetchmany(2)
     require(len(eintraege) == 1)
     nr, quelle, generation, auftrag = eintraege[0]
-    require(nr == 1 and quelle == seite and auftrag == '-' and re.fullmatch('[0-9a-f]{32}', generation))
+    require(nr == 1 and quelle in ('a', 'b') and auftrag == '-' and re.fullmatch('[0-9a-f]{32}', generation))
+    return quelle, generation
+
+
+def generation_lesen(seite):
+    quelle, generation = stand_lesen()
+    require(quelle == seite)
+    if not fehlt(ETC / 'client-a.cnf'):
+        freigabe = WECHSEL / (seite + '.frei')
+        require(freigabe.is_file() and not freigabe.is_symlink() and
+                freigabe.read_bytes() == generation.encode() and
+                fehlt(WECHSEL / ('b.frei' if seite == 'a' else 'a.frei')))
     return generation
 
 
-def ziel_pruefen(db):
+def ziel_pruefen(db, verwaltet=False):
     generation = generation_lesen('b')
-    rows = run(['mariadb', *db, '-BN', '-e', ZIEL_SQL]).decode().splitlines()
+    sql = ZIEL_SQL + " AND (SELECT COUNT(*) FROM tcstand.zeuge)=1"
+    if verwaltet:
+        sql += " AND CURRENT_USER()='tc25_export@127.0.0.1'"
+    rows = run(['mariadb', *db, '-BN', '-e', sql]).decode().splitlines()
     require(len(rows) == len(TABLES) and set(rows) == {
         f'3307\t/var/lib/mysql-tagcheck/\tanzeigen_check\t{t}\tInnoDB\tb:+:{generation}' for t in TABLES})
     return generation
@@ -145,17 +159,24 @@ def lesesperre():
         yield
 
 
+def clientdatei(client):
+    info = client.lstat()
+    require(info.st_uid == 0 and info.st_gid == os.getegid() and info.st_mode == stat.S_IFREG | 0o640)
+    return '--defaults-file=' + str(client)
+
+
+def export_ziel(verwaltet):
+    db = [clientdatei(ETC / 'client-b.cnf'), '--protocol=tcp',
+          '--host=127.0.0.1', '--port=3307', '--database=anzeigen_check']
+    lock(QUEUE)
+    capacity(QUEUE)
+    generation = ziel_pruefen(db, verwaltet)
+    sichern(db, lambda: ziel_pruefen(db, verwaltet) == generation)
+
+
 def export_aktiv():
     with lesesperre():
-        client = ETC / 'client-b.cnf'
-        info = client.lstat()
-        require(info.st_uid == 0 and info.st_gid == os.getegid() and info.st_mode == stat.S_IFREG | 0o640)
-        db = ['--defaults-file=' + str(client), '--protocol=tcp',
-              '--host=127.0.0.1', '--port=3307', '--database=anzeigen_check']
-        lock(QUEUE)
-        capacity(QUEUE)
-        generation = ziel_pruefen(db)
-        sichern(db, lambda: ziel_pruefen(db) == generation)
+        export_ziel(True)
 
 
 def fehlt(pfad):
@@ -172,6 +193,16 @@ def nur_altbestand():
 
 
 def export():
+    # M2.25: getrennter A-Zugang erzwingt die Auswahl unter derselben Sperre.
+    # Beide Seiten sind vorbereitet, nur die aktive SQL-Rolle darf sich anmelden.
+    if not fehlt(ETC / 'client-a.cnf'):
+        require(fehlt(ETC / 'client.cnf'))
+        with lesesperre():
+            clientdatei(ETC / 'client-b.cnf')
+            quelle, generation = stand_lesen()
+            if quelle == 'b':
+                return export_ziel(True)
+            return export_alt(generation, True)
     # Ohne Umschaltverzeichnis gilt ausschließlich die bisherige Installation.
     if fehlt(WECHSEL):
         return export_alt(None)
@@ -179,16 +210,19 @@ def export():
         export_alt(generation_lesen('a'))
 
 
-def export_alt(generation):
+def export_alt(generation, verwaltet=False):
     lock(QUEUE)
     capacity(QUEUE)
-    require(nur_altbestand() == generation)
+    lesen = (lambda: generation_lesen('a')) if verwaltet else nur_altbestand
+    require(lesen() == generation)
+    db = [clientdatei(ETC / 'client-a.cnf'), *DB[1:]] if verwaltet else DB
+    zusatz = " AND CURRENT_USER()='tc25_export@127.0.0.1'" if verwaltet else ''
     # Nur die für diese Quelle geprüften Tabellen, keine systemweiten Rechte.
-    rows = run(['mariadb', *DB, '-BN', '-e',
+    rows = run(['mariadb', *db, '-BN', '-e',
                 "SELECT @@port,@@datadir,DATABASE(),TABLE_NAME,ENGINE FROM information_schema.tables "
-                "WHERE TABLE_SCHEMA=DATABASE()"]).decode().splitlines()
+                "WHERE TABLE_SCHEMA=DATABASE()" + zusatz]).decode().splitlines()
     require(set(rows) == {'3306\t/var/lib/mysql/\tanzeigen_check\t' + t + '\tInnoDB' for t in TABLES})
-    sichern(DB, lambda: nur_altbestand() == generation)
+    sichern(db, lambda: lesen() == generation)
 
 
 def sichern(db, noch_aktiv):

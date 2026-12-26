@@ -19,8 +19,10 @@ if [[ ! -e /usr/sbin/policy-rc.d ]]; then
     chmod 755 /usr/sbin/policy-rc.d
 fi
 apt-get update -qq
+extra=()
+if [[ ${3:-} == true ]]; then extra=(php8.3-sqlite3); fi
 apt-get install -y -qq --no-install-recommends mariadb-server mariadb-client nginx php8.3-cli \
-    php8.3-fpm php8.3-mbstring php8.3-mysql cron gnupg openssl >/dev/null
+    php8.3-fpm php8.3-mbstring php8.3-mysql cron gnupg openssl "${extra[@]}" >/dev/null
 mariadbd --no-defaults --version
 php8.3 -v | head -1
 php8.3 -r 'exit(extension_loaded("pdo_mysql") && extension_loaded("mbstring") && extension_loaded("ctype") ? 0 : 1);'

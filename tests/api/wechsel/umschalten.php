@@ -95,7 +95,7 @@ try {
     if ($alt === "$a:+:$g") zeugeSetzen($von, $alt, "$a:-:$t");
     haltepunkt('quelleZu');
     if (!$bereit) {
-        gleichziehen($von, $nach, false, true, false, 'haltepunkt');
+        gleichziehen($von, $nach, true, null, 'haltepunkt');
         zeugeSetzen($nach, $ziel, "$b:+:$t");
     }
     // Bei bereits markiertem Ziel niemals den alten Stand darüberkopieren.

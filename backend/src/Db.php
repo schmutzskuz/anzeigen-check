@@ -17,7 +17,8 @@ final class Db
             throw new RuntimeException('config.php fehlt');
         }
         $config = require $datei;
-        if (!is_array($config) || empty($config['db']['name']) || empty($config['db']['user'])) {
+        if (!is_array($config) || (($config['db'] ?? null) !== ['wechsel' => true]
+            && (empty($config['db']['name']) || empty($config['db']['user'])))) {
             throw new RuntimeException('config.php: Datenbank-Zugangsdaten fehlen');
         }
         if (strlen((string) ($config['salt'] ?? '')) < self::MIN_SALT_LAENGE) {
@@ -28,6 +29,16 @@ final class Db
 
     public static function verbinde(array $db): PDO
     {
+        if (array_key_exists('wechsel', $db)) {
+            try {
+                if ($db !== ['wechsel' => true]) throw new RuntimeException();
+                require_once __DIR__ . '/Wechsel.php';
+                return Wechsel::zugang();
+            } catch (Throwable) {
+                // Die bestehenden Fehlerwege für API und Cron erhalten, ohne interne Angaben.
+                throw new PDOException('TagCheck: Datenbank nicht freigegeben');
+            }
+        }
         $dsn = sprintf(
             'mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
             $db['host'] ?? 'localhost',

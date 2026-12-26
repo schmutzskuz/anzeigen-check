@@ -18,7 +18,7 @@ jobs:
           test "$(git rev-parse FETCH_HEAD)" = "$GITHUB_SHA"
           mkdir labor
           git archive FETCH_HEAD backend/src backend/cron/cleanup.php backend/public/api.php backend/schema.sql \
-            tests/hilfe.cjs tests/api/wechsel.cjs tests/api/wechsel tests/api/linux \
+            backend/wechsel/Abgleich.php tests/hilfe.cjs tests/api/wechsel.cjs tests/api/wechsel tests/api/linux \
             docs/betrieb/tagcheck-db.cnf.example | tar -x -C labor
           cd labor
           bash tests/api/linux/ausfall.sh
