@@ -2,23 +2,11 @@
 
 ## Stand vor der Freigabe
 
-Version 2.0.1 ist ein lokaler Kandidat für das Update von 2.0.0. Android bleibt bei 2.0.0.
-Ein Push auf main aktualisiert weder einen Store noch den von Plesk verwendeten
-Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrücklicher
-Freigabe.** Die vorgezogene Datenschutzinformation ist keine Release-Ankündigung.
-Für die Ankündigung von 2.0.1 gilt die gesonderte Freigabe nach dem Store-Start.
+**M2.21 · Stand 26.12.2026.** Der Betreiber bestätigt die Veröffentlichung von 2.0.1 (M2.17) nach 2.0.0. Das nächste Browser-Update ist **2.0.2**. Android bleibt bei 2.0.0. Die intern ebenfalls 2.0.1 genannten M2.19-Archive bleiben Testbelege. Beide Archivstände sind für den nächsten Upload gesperrt. [Google verlangt eine höhere Paketversion](https://developer.chrome.com/docs/webstore/update). Keine Umbenennung bestehender ZIPs.
 
-**[M2.19](M2.19.md)** – [Prüfung und Betrieb](DATENSCHUTZ-PRUEFUNG-2.0.1.md) und
-[Portalangaben](STORE.md) haben Vorrang vor den eingefrorenen M2.17-Texten.
-Bestehende Einträge ebenfalls auf korrekte Angaben prüfen. Nach Klärung der
-gemeinsamen Datenschutz- und Betriebsfragen je Store separat entscheiden.
-Chrome und Edge brauchen den Nachweis zu Speicherung und Einwilligung,
-Firefox die geklärten Datenkategorien und den zulässigen Prüferzugang
-oder die von Mozilla bestätigte Alternative. Die Reihenfolge unten ist eine
-Empfehlung. Reine Textänderungen außerhalb der Pakete erfordern keinen Neubau.
-Ein Live-Health-Aufruf verändert die Abrufzählung und benötigt entsprechende Freigabe.
+[Abnahmeliste M2.21](M2.21.md) und [Store-Angaben](STORE.md) vorziehen. Die folgenden Schritte beschreiben einen **späteren**, separat freizugebenden Ablauf. Freigaben für Datenschutzseiten, Paketbau, Upload, Einreichung und Veröffentlichung getrennt behandeln. Ein Push auf main aktualisiert weder den Store noch den Plesk-Branch deploy. Produktive Health-Aufrufe ändern Abrufzähler. Chrome über den bestehenden Artikel unabhängig von offenen AMO-Fragen behandeln.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m219/` |
+| Browser | Ziel für das Update | Vorgesehene Datei im künftigen, neuen Ordner `dist/browser-2.0.2/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -29,6 +17,8 @@ Kein drittes ZIP, keine neue Kennung und keine Änderung der erlaubten Server-Ur
 Firefox erhält seine Signatur über den gelisteten AMO-Eintrag. Keine selbst gehostete XPI.
 
 ## 1. Lokal prüfen
+
+Erst nach Freigabe zur Paketvorbereitung das Erweiterungsmanifest auf 2.0.2 setzen. Changelog, Paketinhalt und Hinweise für das Update von **2.0.1 (M2.17)** abgleichen. Auch den direkten Wechsel von 2.0.0 erhalten. Derzeit erwarten die automatisierten Updateprüfungen in `tests/chrome/store.cjs` und `tests/firefox.cjs` ausdrücklich 2.0.0 als Ausgangsversion. Vor der Abnahme zusätzlich die verifizierte M2.17-Fassung als eigene Testvorversion zulassen und Versions- sowie Identitätsprüfungen beibehalten. Die folgenden Befehle decken nur den bisherigen Pfad ab. Zusätzlich mit der zweiten Vorversion und mit frischem Profil testen.
 
 Im Projektstamm in einer eigenen PowerShell mit Node 26.13.0 arbeiten.
 Die Befehle erstellen Browser-Pakete und aktualisieren generierte Kopien.
@@ -50,20 +40,20 @@ node tests/chrome/rueckmeldung.cjs
 Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
 ```
 
-- Bei einem Fehler anhalten, übersprungene Tests nachholen. Im Release-Ordner
+- Bei einem Fehler anhalten, übersprungene Tests nachholen. Erst die neu geprüften ZIPs in einem eigenen, freien Release-Ordner mit separater Prüfsummenliste ablegen. Dann
   `SHA256SUMS.txt` gegen die ausgewählten ZIPs prüfen. Bei Abweichung die Ursache
   klären. Keine Kandidaten überschreiben. Für die Installation nur die beiden
   Browser-ZIPs verwenden. Für AMO zusätzlich das Quellarchiv getrennt prüfen.
   In einem leeren Ordner nach README.md ohne TAGCHECK_RC neu bauen und das
   erzeugte Firefox-ZIP byteweise mit dem geprüften Kandidaten vergleichen.
   ```powershell
-  Set-Location dist/browser-2.0.1-m219
+  Set-Location dist/browser-2.0.2
   Get-Content SHA256SUMS.txt | ForEach-Object {
     $soll, $name = $_ -split '  ', 2
     if ((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash -ne $soll) { throw $name }
   }
   ```
-- Manifest direkt im ZIP-Stamm, MV3, Version 2.0.1, beide Sprachen, Statusicons,
+- Manifest direkt im ZIP-Stamm, MV3, Version 2.0.2, beide Sprachen, Statusicons,
   festes Backend `https://api.tagcheck.info`. Chrome nutzt einen Service Worker,
   Firefox Hintergrundskripte ab Desktop 140 und Android 142. Keine eigene Chrome-ID
   ins Manifest schreiben. Unveränderte API- und Hostrechte. Die unveränderten optionalen Firefox-Datenfreigaben
@@ -89,7 +79,7 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Keine Bilder öffnen. Unbekannte Strukturen müssen den Import abbrechen.
    Beide Domains (tagcheck.info und api.tagcheck.info) unter
    `/datenschutz.html#de` und `/datenschutz.html#en` gegen die aktuellen Quellen prüfen.
-   Die Änderungen für 2.0.1 aus M2.19 erst nach Freigabe in beide öffentlichen Sprachfassungen übernehmen. Die Limited-Use-Zusage
+   Die in M2.21 vorbereiteten Änderungen für 2.0.1 und das geplante Update 2.0.2 erst nach Freigabe auf beiden Domains veröffentlichen. Die Limited-Use-Zusage
    erst nach Prüfung der tatsächlichen Einhaltung separat freigeben. Die
    offenen Nachweise aus [STORE.md](STORE.md) beachten. Keine Chatdaten als
    Serverübertragung angeben. Keine Store-Änderungen ohne Freigabe.
@@ -119,21 +109,18 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    die automatische Veröffentlichung nach der Prüfung abwählen. Den zurückgestellten
    Status kontrollieren. Für die spätere Veröffentlichung bleiben nach der Genehmigung
    [bis zu 30 Tage](https://developer.chrome.com/docs/webstore/update).
-2. **Firefox nach der Chrome-Genehmigung einreichen.** Im
+2. **Firefox nach eigener Freigabe einreichen.** Im
    [AMO Developer Hub](https://addons.mozilla.org/de/developers/addons) den vorhandenen
    TagCheck-Eintrag öffnen, neue Version hochladen, Firefox-ZIP wählen und den
    gelisteten Kanal beibehalten. Nicht den Kanal für Selbstverteilung wählen. Validierungsbericht prüfen. Versionshinweise DE/EN,
-   Datenschutz und Prüferhinweise übernehmen. Die beiden Firefox-Beschreibungen
-   enthalten den Zusatz zu optionalen Freigaben bereits. Im Quellcodefeld separat `tagcheck-firefox-source.zip`
+   Datenschutz und Prüferhinweise übernehmen. Den Firefox-Zusatz zu den optionalen Freigaben in beiden Sprachen anfügen. Im Quellcodefeld separat `tagcheck-firefox-source.zip`
    mit README.md anhängen. In die Prüferhinweise den vollständigen Inhalt
    aus STORE.md unter „Reviewer notes“ einschließlich Fremdquellen kopieren. Die [AMO-Einreichung](https://extensionworkshop.com/documentation/publish/submitting-an-add-on/)
    kann direkt zur öffentlichen Auslieferung führen. Änderungen am bestehenden
    Beschreibungstext ebenfalls erst passend zum verfügbaren Funktionsumfang speichern.
-3. **Gemeinsamer Start.** Sobald AMO 2.0.1 öffentlich ausliefert, Chrome innerhalb
-   der erteilten Freigabe veröffentlichen. Bei einer Verzögerung Status und Frist
-   im Dashboard kontrollieren. Keinen exakt gleichzeitigen Start versprechen.
+3. **Start je Store.** Chrome nach erfolgreicher Prüfung und ausdrücklicher Freigabe innerhalb der im Dashboard angezeigten Frist veröffentlichen. Firefox kann bereits nach der Prüfung ausgeliefert werden.
 4. **Abnahme.** Beide öffentlichen Einträge, IDs und wirklich installierten Versionen
-   in Chrome, Edge und Firefox kontrollieren. In einem Testprofil mit 2.0.0 die
+   in Chrome, Edge und Firefox kontrollieren. In eigenen Testprofilen mit 2.0.1 und 2.0.0 die
    gespeicherten Werte für Sprache, Darstellung, Teilen und automatische Suche vor
    und nach dem Update vergleichen. Kein Entfernen der Erweiterung. Den einmaligen
    Hinweis und das Panel auf einer bewusst geöffneten Anzeige prüfen. Fotozugriff,
@@ -165,10 +152,10 @@ Für diesen Stand ist der manuelle Weg über die bestehenden Konten vorgesehen.
   setzt ein eigenes Produkt im Partner Center voraus. Sie ist für den verwendeten
   Vertrieb über den Chrome Web Store nicht erforderlich.
 
-## 4. Website erst nach bestätigter Auslieferung
+## 4. Release-Ankündigung erst nach bestätigter Auslieferung
 
 Bis zur getrennten Freigabe bleiben die Website und der deploy-Branch beim bisherigen
-Stand. Nach bestätigter Auslieferung das Freigabedatum im Changelog nachtragen,
-die Browser-Versionsangaben und die bisher Android-exklusiven Beschreibungen
-beider Sprachen prüfen. Den bestehenden [Deployment-Ablauf](DEPLOYMENT.md)
+Stand. Die Datenschutzseiten und die Richtigstellung des öffentlichen Stands 2.0.1 separat behandeln. Nach bestätigter Auslieferung das Freigabedatum im Changelog nachtragen,
+die Browser-Versionsangaben und die Beschreibungen von Chat und Einwilligung in
+beiden Sprachen prüfen. Den bestehenden [Deployment-Ablauf](DEPLOYMENT.md)
 einschließlich der Freigabeliste einhalten.

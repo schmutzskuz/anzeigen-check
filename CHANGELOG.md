@@ -29,9 +29,25 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Verschlüsselte Sicherungen, Wiederherstellung mit neuen Schlüsseln, Bereinigungsrechte und lokale Cachefristen mit synthetischen Daten geprüft. Betriebsplan und Linux-Abnahme ergänzt. Keine Änderung an ausgelieferten Paketen oder produktiven Diensten.
 - Datenflüsse, Rückmeldungen, Sicherungen und Löschfristen auf Deutsch und Englisch präzisiert. Lokale Chatprüfung der App und geplante Browserfunktion getrennt. Hinweise für die Store-Prüfung und einen isolierten Verschlüsselungsversuch ergänzt.
 
-## Erweiterung 2.0.1 – unveröffentlicht
+## Datenschutz und Store-Vorbereitung – 26.12.2026
+
+- M2.21 korrigiert die Zuordnung der Store-Fassungen, aktualisiert beide Datenschutzquellen und bereitet die Chrome-Angaben vor. Die folgenden Änderungen aus M2.19 sind für das nächste Update vorgesehen. Die bestehende Website-Freigabe bleibt unverändert.
+
+## Erweiterung 2.0.2 – unveröffentlicht
 
 - M2.19 trennt Sitzungsergebnisse von Einstellungen, übernimmt Abrufpausen verschlüsselt, entfernt alte Ergebniscaches und prüft die Freigabe vor Anzeigenzugriffen und Netzaufträgen. Firefox behält die nativen Freigaben.
+
+### Für Nutzer
+- In Chrome und Edge entscheidest du, ob TagCheck Anzeigen prüfen darf. Das Speichern von Vergleichsdaten ist in allen Browsern freiwillig und zunächst aus. Ergebnisse bleiben in der laufenden Browsersitzung.
+- Beim Update werden alte Prüfergebnisse entfernt. Deine Sprache und Darstellung bleiben erhalten. TagCheck speichert die Pausen für automatische Abrufe verschlüsselt im Browserprofil.
+
+### For users
+- In Chrome and Edge, choose whether to enable automatic listing checks. Sharing comparison data is now opt-in in all browsers. Results stay in the current browser session.
+- The update removes previous results but keeps your language and appearance preferences. TagCheck encrypts automatic request limits in your browser profile.
+
+## Erweiterung 2.0.1 – veröffentlicht (M2.17)
+
+- Veröffentlichung für Chrome, Edge über den Chrome Web Store und Firefox durch den Betreiber bestätigt. Die Store-Pakete enthalten die lokale Chatprüfung. Ein gemeinsames Freigabedatum für die Website ist hier nicht festgelegt.
 - Geschlossene ImgFraudProtection-Karte vor einer INBOUND-Textblase erkennen, auch bei „Bild anzeigen“ mit zwei verschachtelten div-Containern. Die eingeschränkte Prüfung des Begleittexts muss ausdrücklich bestätigt werden. Unbekannte Anhänge stoppen den Import.
 - Den eingebetteten Kleinanzeigen-Sicherheitshinweis zwischen zweiter INBOUND-Blase und Datum prüfen. Nur die zugehörige „Warum?“-Taste zulassen und den Hinweis getrennt vom Nachrichtentext darstellen.
 - Beim Chatimport die belegte leere INBOUND-Hülle vor einer eingehenden Textblase erkennen. Bei mehrdeutigen oder inhaltstragenden Doppelblasen weiterhin abbrechen.
@@ -41,7 +57,6 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Lokale Schnellprüfung im Popup, einmalige Übergabe an den Detailtab und Fundstellen aus den gemeinsamen Chatregeln. Lesbare Unterhaltungen auch während des Seitenaufbaus prüfen. Keine neuen API-Rechte.
 
 ### Für Nutzer
-- In Chrome und Edge entscheidest du, ob TagCheck Anzeigen prüfen darf. Das Speichern von Vergleichsdaten ist in allen Browsern freiwillig und zunächst aus. Ergebnisse bleiben in der laufenden Browsersitzung.
 - Bei geschützten Bildern mit Begleittext kannst du nur die Textnachrichten prüfen. TagCheck zeigt, welche Bilder ungeprüft bleiben. Screenshots kannst du separat auswählen.
 - In den Chatdetails siehst du, wenn Kleinanzeigen bei einer Nachricht auf ein mögliches Sicherheitsrisiko hinweist. Dieser Hinweis allein ändert die Einschätzung von TagCheck nicht.
 - TagCheck zählt eine eingehende Nachricht jetzt auch dann genau einmal, wenn Kleinanzeigen direkt davor eine leere Blase anzeigt.
@@ -51,7 +66,6 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
-- In Chrome and Edge, choose whether to enable automatic listing checks. Sharing comparison data is now opt-in in all browsers. Results stay in the current browser session.
 - When a protected image comes with a message, you can choose to check text only. TagCheck shows which images were excluded. You can select screenshots separately.
 - Chat details show when Kleinanzeigen flags a message as a possible security risk. This notice alone does not affect TagCheck’s assessment.
 - TagCheck now counts an incoming message exactly once even when Kleinanzeigen displays an empty bubble immediately before it.

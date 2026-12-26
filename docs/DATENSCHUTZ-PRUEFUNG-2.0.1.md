@@ -1,8 +1,8 @@
 # M2.18 · Prüfung vor dem Browser-Update 2.0.1
 
-## Stand nach M2.19
+## Korrigierter Versionsbezug nach M2.21
 
-Für den internen Browserkandidaten 2.0.1 gilt der [aktuelle Datenfluss einschließlich DE/EN-Entwurf](M2.19.md). Automatische Anzeigenprüfung in Chrome und Edge erst nach ausdrücklicher Freigabe. Firefox verwendet native Freigaben. Speicherung für künftige Vergleiche überall zunächst aus. Ergebnisse nur in der Sitzung, kennungsbezogene Abrufpausen verschlüsselt im Profil. Dieser Stand ersetzt die früheren Browserannahmen in der folgenden Planung. Die veröffentlichte 2.0.0 bleibt unverändert. Die Store-Prüfung vor Installation und die Betriebsnachweise bleiben offen.
+2.0.0 ist der Vorgänger. Öffentlich ist **2.0.1 aus M2.17**. Die darunter dokumentierten Risiken dauerhafter Browser-Caches und voreingestellter Vergleichsspeicherung gelten damit auch für den aktuell ausgelieferten Stand. [M2.19](M2.19.md) mit denselben Manifestnummern enthält bereits die für **2.0.2** vorgesehenen Änderungen. Die [vier Chrome-Praxistests](M2.20.md) betreffen diesen internen Stand. [M2.21](M2.21.md) ordnet die vorbereiteten Datenschutzquellen und offenen Entscheidungen zu. Die folgenden Befunde bleiben als zeitbezogene Nachweise erhalten. Keine neue Betriebsprüfung oder Freigabe.
 
 ## Abschlussplanung vom 26.12.2026 vor M2.19
 

@@ -21,7 +21,9 @@ node tests/chrome.mjs
 
 Der Chrome-Gesamttest der Erweiterung, rund 10 Minuten.
 
-### Browser-Datenschutz ab 2.0.1
+### Browser-Datenschutz für das geplante Update 2.0.2
+
+Die M2.19-Tests betreffen den internen Stand mit Manifest 2.0.1. Die veröffentlichte 2.0.1 stammt aus M2.17. Vor der späteren Paketabnahme zusätzlich den Wechsel von M2.17 auf 2.0.2 unter gleicher Kennung abdecken. Der folgende bisherige Test mit Ausgangsversion 2.0.0 allein belegt diesen Wechsel nicht.
 
 - `node/browser-speicher.cjs` prüft alte Einträge, Neustart, Zugriffsfehler und Speichergrenzen. `node/feedback-rechte.cjs` prüft die Nachrichtenwege mit synthetischen Freigaben.
 - `chrome/store.cjs` einmal mit leerem Profil und einmal mit `TAGCHECK_VORVERSION` gemäß [Release-Anleitung](../docs/VEROEFFENTLICHEN.md) starten. Der zweite Durchlauf lädt 2.0.0 unter derselben Test-ID, setzt ausschließlich synthetische Altdaten und prüft das Update. Beide Läufe mit Edge wiederholen. Darauf achten, dass das Berechtigungsfenster der Erstinstallation vor der simulierten Chatauswahl geöffnet wurde.

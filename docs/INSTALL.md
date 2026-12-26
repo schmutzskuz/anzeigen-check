@@ -241,7 +241,9 @@ Ein lokal entpacktes Store-Paket hat eine feste Server-Adresse, bekommt aber
 eine andere Kennung als der Store-Eintrag. Ein HTTP 403 beim Abgleich kann
 daran liegen. Für diesen Test keine produktiven Freigaben ändern.
 
-**Direktimport ab Browser 2.0.1 (Testfassung)**
+**Direktimport seit Browser 2.0.1**
+
+Die öffentliche 2.0.1 stammt aus M2.17. Der interne Stand M2.19 trägt dieselbe Nummer, enthält aber bereits die für 2.0.2 geplante Datenschutzänderung. In dieser Testfassung erlaubst du in Chrome und Edge zuerst ausdrücklich die Anzeigenprüfung, falls du den Verbindungstest oder die Anzeigenprüfung verwenden möchtest. Für Chat und Links ist diese Freigabe entbehrlich.
 
 Für den lokalen Kandidaten mit `TAGCHECK_RC=browser` gilt bei der Installation
 aus Teil B für Chrome und Edge weiterhin `extension/`. Für Firefox wählst du
@@ -322,20 +324,13 @@ Sprache deines Browsers (alles außer Deutsch ergibt Englisch). In den Einstellu
 unter **Sprache** fest **English** oder **Deutsch** wählen; das gilt sofort, auch für schon
 geöffnete Anzeigen.
 
-### Anonyme Hashes teilen
+### Vergleichsdaten speichern
 
-Der Haken ist standardmäßig gesetzt.
+Browser 2.0.0 und die öffentliche 2.0.1 verwenden „Anonyme Hashes teilen“ (anfangs an). Für 2.0.2 ist „Vergleichsdaten freiwillig speichern lassen“ vorgesehen (anfangs aus, auch nach einem Update). Auswahl ändern und speichern.
 
-- **Eingeschaltet:** Zu jeder Anzeige, die du öffnest, speichert der Server Prüfsummen der Fotos
-  und Texte, einen Hash des Verkäufers, Anzeigen-ID, Preis, Kategorie und die ersten zwei Ziffern
-  der Postleitzahl.
-- **Ausgeschaltet:** Der Server vergleicht dieselben Daten nur und speichert sie nicht.
-
-Beim Prüfen der weiteren Anzeigen eines Verkäufers (Teil D) wird immer nur verglichen, nie
-gespeichert.
-
-Fotos, Texte und Verkäufernamen werden nie übertragen. Zum Schutz vor Missbrauch speichert der
-Server für kurze Zeit einen Hash deiner IP-Adresse.
+- Auch ohne Beitrag fragt die aktivierte Anzeigenprüfung bei eingerichtetem Server Vergleichswerte mit Anzeigen-IDs, Prüfsummen und Eckdaten ab. Technische Daten für Abrufgrenzen fallen weiterhin an.
+- Mit Beitrag speichert der Server auch Vergleichsdaten für spätere Prüfungen. Die Fotoabfrage zur Verkäuferliste vergleicht nur. Der separate Satzabgleich kann Prüfsummen aus Textauszügen weiterer Anzeigen beitragen.
+- Der normale Abgleich sendet keine Fotodateien oder Volltexte an TagCheck. Freiwillige Bewertungsmeldungen enthalten auch Titel und Beschreibung. Details zu Freigaben, IP-Prüfsummen und Fristen in der [Datenschutzerklärung](DATENSCHUTZ.md).
 
 ---
 

@@ -1,6 +1,6 @@
 # Privacy policy – TagCheck
 
-Last updated: 21 December 2026
+Last updated: 26 December 2026
 
 TagCheck is a browser extension and an Android app that check an ad on kleinanzeigen.de for typical
 signs of fraud. This policy describes which data is processed. TagCheck is a private project and
@@ -20,9 +20,9 @@ to compare checksums.
 
 ## Summary
 
-- The **Android app 2.0.0** checks chat text and screenshots locally on request.
-  **Browser** release **2.0.0 does not include chat checks**. The browser chat
-  information below describes the planned version **2.0.1**.
+- **The current browser version is 2.0.1** for Chrome, Edge and Firefox. Like the **Android app 2.0.0**, it checks chats and screenshots locally on request. The earlier browser version 2.0.0 lacks this feature.
+- In browser versions **2.0.0 and 2.0.1**, checks start automatically when the extension has site access. Storing contributions for future comparisons is on by default. You can turn off **Share anonymous hashes** and still receive comparisons. Chrome and Edge have no separate listing consent dialog in these versions.
+- **2.0.2 is a planned browser update.** It will require your explicit agreement to listing checks in Chrome and Edge. Contributing to future comparisons will be off by default in all three browsers.
 - The extension reads the ad you have opened yourself. For the **price check** it reads one page
   of Kleinanzeigen search results if needed when you open an ad. It reads the page with the **seller's
   other ads** only on a **warning sign** or when you click. You can switch the automatic requests
@@ -33,34 +33,39 @@ to compare checksums.
   your category and message instead.
 - Registration for the Google Play test has closed. See “Tester sign-up” for details
   about the former registration process.
-- There is no TagCheck account, advertising or tracking. We do not sell data.
+- No TagCheck account is required. The extension includes no ads or tracking services.
   See the section on sharing with third parties for comparison results, reverse image
   searches you start yourself and tester registration.
 - Stored listing data is due for cleanup after **365 days** without a new check
   with sharing enabled. See “Request data deletion”.
-- The **Android app** sends the same data as the extension; the differences are described in the
-  section “Android app”.
+- The **Android app** uses the same hashes and basic details for regular comparisons. See “Android app” for differences.
 
-## Limited Use of extension data
+## How the extension uses data
 
 The extension uses data to flag scams on Kleinanzeigen. This includes checking listings,
-comparing offers and, in the planned release, checking chats locally on request.
+comparing offers and, from browser version 2.0.1, checking chats locally on request.
 Voluntary reports support manual review and improvement of those features. Technical
 data helps prevent abuse. Other users receive only the comparison results described
-below. No sale, advertising or credit scoring. A person can read feedback you explicitly send.
+below. The data is not intended for sale, advertising or credit scoring. The developer can read feedback you explicitly send.
 
 A local check may also process names, contact details, payment information or security
 codes present in the selected text or image. TagCheck looks for warning signs such as
 requests for bank details. Do not enter real credentials or verification codes. Cover
 unnecessary details in screenshots. The chat check attaches none of this to feedback.
 
+## Planned browser update 2.0.2 – your choices
+
+**Chrome and Edge.** If you have not made a choice, Settings opens on installation or update. Only **Agree and check listings** enables reading the open listing and making the requests to Kleinanzeigen and TagCheck described below. If you choose **Decline** or close the page without agreeing, listing checks, connection tests and feedback submissions stay off. You can still check chats and links locally.
+
+Choose **Withdraw consent** in Settings to stop listing checks and further transmissions for these features. TagCheck tries to cancel requests in progress and clears session results. This cannot recall data already sent. See “Request data deletion” below.
+
+**Chrome, Edge and Firefox.** To allow new contributions, select **Contribute data to future comparisons** and save. Your previous choice remains stored but does not enable contributions on update. Uncheck and save to stop future contributions. Enabled comparison requests and voluntary feedback work independently of this setting.
+
 ## Firefox data permissions
 
 To compare listings, TagCheck needs Firefox permissions for **website content**
 and **browsing activity**. The listing ID identifies the listing you check.
-TagCheck does not access the Firefox history database. Turning off “Share anonymous hashes”
-stops new comparison data from being stored on the server.
-Comparison requests continue. Technical data used to run the service is described below.
+TagCheck does not access the Firefox history database. Firefox asks for the required permissions at installation. No additional Chrome dialog is planned for Firefox in 2.0.2. To stop checks entirely, disable the extension. The optional permissions below are separate.
 
 ## Optional feedback in the browser extension from version 2.0.0
 
@@ -89,7 +94,7 @@ cookies) and calculates a checksum (hash) in your browser. If an ad above 300 �
 it also checks in your browser whether it is a product shot with a plain background. The regular comparison keeps this result
 on your device. It may be included in the snapshot if you send assessment feedback.
 
-The extension's local storage contains:
+**Browser versions 2.0.0 and 2.0.1.** The following data is stored in the extension profile and can persist across browser restarts.
 
 - your settings (language, "share anonymous hashes", automatic price check on or off, the server
   address in the developer version),
@@ -111,10 +116,14 @@ The extension's local storage contains:
 - per ad ID the result of the sentence comparison (checksums and numbers of matches, 24 hours),
 - per ad ID, whether you gave feedback and which (180 days).
 
-Expired entries are removed during a later check or search. You can delete the results at once in
-the settings under **Advanced** with **Clear cache**. This leaves your recorded assessment feedback choice
-and its timestamp in place. When you remove the extension, the browser
-deletes all of this data.
+Expired entries are removed during a later check or search. **Settings → Advanced → Clear cache** removes results and automatic search and seller request markers. Your feedback choice and its timestamp remain. Removing the extension removes its browser storage.
+
+### Planned browser update 2.0.2 – storage and migration
+
+- Settings, permissions, appearance, version notices, timestamps and technical request limits remain in the local profile. Strong encryption of browser storage as a whole is not guaranteed.
+- Comparison results, search results and excerpts, seller and sentence comparisons and feedback choices stay in session storage at most until the browser session ends. The periods above are upper limits. Results can expire earlier if space runs low. Restarting the background worker does not end the session. Restarting the browser or choosing **Clear cache** removes results and feedback markers.
+- To avoid repeated automatic requests, TagCheck encrypts the request type, ID and time using **AES-256-GCM**. The wait is 60 days per listing and 24 hours per seller. Clearing the cache preserves these limits. Expired markers are removed on the next worker start or during cleanup. The non-exportable key is stored in IndexedDB in the same browser profile. Someone controlling the entire profile or the running extension may still gain access.
+- On startup after the update, TagCheck removes known old result and feedback entries and encrypts still-valid request limits before removing their old markers. Language, appearance and your automatic search preference are preserved. If preparation fails, listing checks stay off until a retry succeeds. Older profile backups and data stored independently by the browser are unaffected.
 
 ## Price check (searching for similar ads)
 
@@ -125,10 +134,9 @@ variant details such as storage capacity from the description.
   if the attempt fails), or
 - when you click **Search similar listings** in the panel.
 
-You can switch the automatic request off in the settings with **Run the price check
-automatically** (default: on); the search then only runs when you click.
+You can switch the automatic request off in the settings with **Run the price check automatically** (default: on); the search then only runs when you click.
 
-To keep requests to a minimum, the extension remembers each search for 24 hours and reuses it for
+To keep requests to a minimum, the extension keeps query results for up to 24 hours (at most until the session ends in the planned update 2.0.2) and reuses them for
 ads with the same search. It also asks the server for a **market price** that other users have
 determined for the same search (see below); if one is available, no request to Kleinanzeigen is
 needed.
@@ -148,35 +156,32 @@ page in your browser (first page, with your Kleinanzeigen cookies). Warning sign
 family" in the text, an account younger than 30 days, contact details in the text, a sob story, a
 generic seller name such as "Privat", a withheld pickup address with shipping as an alternative,
 or suspicious phrases. The extension evaluates the number of ads, prices, dates, whether items are
-offered as new and whether they are devices – in your browser. Each seller is requested at most
-once in 24 hours; the same minimum interval as for the search applies.
+offered as new and whether they are devices – in your browser. Automatic requests are limited to one per seller in 24 hours. The same minimum interval as for searches applies.
 
 The extension also loads the preview image of each of these ads from `img.kleinanzeigen.de`
-(without cookies), calculates a checksum in your browser and asks the server **in a single
-request** whether these photos appear with other sellers. Only the following is sent: platform,
+(without cookies), calculates a checksum in your browser and asks the server **in a single request** whether these photos appear with other sellers. Only the following is sent: platform,
 number of the open ad, seller hash (see below), up to 50 photo checksums and the numbers of the
 listed ads so that they do not count as matches. The image query stores no comparison records for this list.
 With sharing enabled, a separate text comparison can store ad IDs and sentence hashes.
 
 ## What is sent to the server
 
-The store version of the extension compares with the server `https://api.tagcheck.info` (encrypted
-connection). For an open ad it sends:
+Regular comparisons send neither photo files nor full listing texts to TagCheck. The store version uses HTTPS without cookies to contact `https://api.tagcheck.info`. As needed, it requests matches for listings, photos and sentences and looks up market prices. The table distinguishes query data from additional fields sent when contributions are enabled.
 
 | Data | Explanation |
 |---|---|
 | Platform and ad ID | e.g. "kleinanzeigen" and the number of the ad |
 | Seller hash | SHA-256 of platform, seller name and "active since" date |
-| Title hash and description hash | checksums from which the text cannot be recovered |
+| Title hash and description hash | checksums in place of full texts |
 | Title word hashes | one checksum per word of the ad title (at most 20), without order |
-| Sentence checksums | one checksum per longer sentence of the description (8 words or more, without numbers, title words, specification lines and common phrases, at most 30), plus a checksum of the seller's user number (SHA-256). With "share anonymous hashes" also the same checksums from the text excerpts of similar ads found and of the seller's other ads (at most 8 sentences per ad) – without additional requests. The text itself is not transmitted |
-| Market price | a checksum of the search query and category; with "share anonymous hashes", after your own search, also the median found (in cents) and the number of comparison offers |
+| Sentence checksums | one checksum per longer sentence of the description (8 words or more, without numbers, title words, specification lines and common phrases, at most 30), plus a checksum of the seller's user number (SHA-256). With contributions enabled, also the same checksums from the text excerpts of similar ads found and of the seller's other ads (at most 8 sentences per ad) – without additional requests. The text itself is not transmitted |
+| Market price | a checksum of the search query and category. With contributions enabled, after your own search, also the median found (in cents) and the number of comparison offers |
 | Variant and exclusion words | only if a variant was detected in the description: checksums of the search words and of words such as "Tausch" (swap) or "Hülle" (case); not stored |
 | Photo hashes | one short checksum per checked photo of the open ad (up to 10) |
 | Price | in cents |
 | Category | e.g. "Elektronik > Konsolen" |
 | Postcode | only the first two digits |
-| Share yes/no | your "share anonymous hashes" setting |
+| Share yes/no | whether contributions are enabled |
 
 The hashes are **pseudonyms**, not complete anonymisation: anyone who already knows a seller's
 name and "active since" date can recalculate the corresponding hash. Likewise it can be checked
@@ -184,18 +189,20 @@ whether an already known photo or sentence matches a stored hash; a photo or sen
 recovered from the checksums alone. The title word hashes can be reversed with a word list; they
 reveal which words the (already public) ad title contains, but not their order.
 
-The **Test connection** button in the settings only sends a test request without ad data.
+**Test connection** checks availability and sends synthetic sample data without your listing. This also generates technical connection data.
 
 ## What the server stores
 
-**“Share anonymous hashes” on (default):** The server stores the platform, listing ID,
+**Contributions enabled.** This is the default in browser versions 2.0.0 and 2.0.1 and Android 2.0.0. Contributions will be off by default in the planned browser update 2.0.2.
+
+The server stores the platform, listing ID,
 seller, title and description hashes, price, category, postcode prefix, first and last
 shared comparison times, ordered photo hashes and title word hashes. Sentence hashes
 are stored separately with the platform, listing ID, seller checksum and last submission
 time, including for comparison listings. Market reports retain the last median, offer
 count and submission time per platform, query hash and IP hash. These fields can link records.
 
-**Switched off:** the server only uses the data for the comparison and does not store it.
+**Contributions disabled.** The server compares data without saving new comparison records. Previous contributions retain their existing retention periods.
 
 Regardless of this setting, the server processes technical data for rate limiting and may keep
 server logs. This setting does not control voluntary feedback.
@@ -231,10 +238,9 @@ over HTTPS. Accessing reports, ideas and tester addresses through the administra
 interface requires a separate access key. The application stores pseudonymous hashes
 in place of the connecting IP in the database fields described above.
 
-At the last check, database encryption was disabled. TagCheck adds no encryption of
-its own to local browser or app storage. Database backups support recovery and may
-include older records. Some local copies are encrypted, while other SQL exports are
-unencrypted. Restricted file permissions limit access by other accounts.
+At the last check, database encryption was disabled. Transport encryption and backup encryption are separate. Browser versions 2.0.0 and 2.0.1 and Android 2.0.0 add no encryption of their own to local storage.
+
+Since 26 December 2026, automatic transfer of an encrypted database export from STRATO to a server hosted by netcup has been configured for recovery. The export can include feedback and older records. Healthchecks.io receives status signals and technical server connection data for failure alerts. These signals are designed to exclude database contents and user messages. Other copies have different safeguards. Some SQL exports are unencrypted.
 
 Web server and PHP error logs may contain connection data and technical error messages
 with request details. They support troubleshooting and secure operation. Exact retention
@@ -262,10 +268,10 @@ The link checker examines addresses locally without opening them. If you share
 a clearly identifiable listing with TagCheck, the app requests the listing from
 Kleinanzeigen without including the surrounding text or tracking parameters.
 
-**Planned browser chat check from 2.0.1 (beta).** Only when you select “Check current conversation” does TagCheck read the loaded messages and sender roles from your open Kleinanzeigen conversation once. Your messages provide context. TagCheck can also recognise gaps, certain safety notices, payment events and protected images. It does not load more messages or open attachments. For recognised protected images with accompanying text, you can choose a text-only check. The image remains unchecked. You can also paste text or select up to twelve screenshots yourself. Review recognised text and sender roles. Text recognition and analysis run locally.
+**Browser chat check from 2.0.1 (beta).** Only when you select “Check current conversation” does TagCheck read the loaded messages and sender roles from your open Kleinanzeigen conversation once. Your messages provide context. TagCheck can also recognise gaps, certain safety notices, payment events and protected images. It does not load more messages or open attachments. For recognised protected images with accompanying text, you can choose a text-only check. The image remains unchecked. You can also paste text or select up to twelve screenshots yourself. Review recognised text and sender roles. Text recognition and analysis run locally.
 
 Unknown layouts stop the import. The extension does not monitor chats, upload the content
-being checked or retain chat history. Text recognition uses bundled files. Only the new
+being checked or retain chat history. Chat text and images are kept out of both local extension storage and session storage. Text recognition uses bundled files. Only the new
 details tab can retrieve the snapshot from memory, once within **15 seconds**. This
 limit applies to the handoff, not to viewing time. Reloading cannot retrieve it again.
 Close the view after checking. You control your original files and clipboard.
@@ -315,8 +321,7 @@ automatically and is not shared with other users. The controller may check the l
 save a status and an internal note with the report. This does not extend the retention period. Daily cleanup deletes entries more than
 **180 days** after their last submission.
 
-The “share anonymous hashes” setting does not matter here: you explicitly send each feedback
-yourself.
+Each feedback submission requires your own action, independently of comparison contributions.
 
 ## Website tagcheck.info
 
@@ -350,8 +355,7 @@ following information still applies to the data sent to api.tagcheck.info with y
 ## Android app
 
 The Android app “TagCheck” checks an ad that you send to it from the Kleinanzeigen app via
-**Share → TagCheck**, or whose link or number you paste. It uses the same rules and sends **the
-same checksums and limited details as the extension** for regular comparisons. A snapshot is sent
+**Share → TagCheck**, or whose link or number you paste. It uses the same rules and sends **the same checksums and limited details as the extension** for regular comparisons. A snapshot is sent
 only when you explicitly report an assessment. With “Feedback & ideas”, you send your own message
 and category instead. There is no account, advertising, tracking, analytics or crash reporting service.
 
@@ -359,14 +363,13 @@ Differences from the extension:
 
 - The app loads the page of the shared ad itself from `www.kleinanzeigen.de`, directly from your
   phone and therefore with your IP address, and reads it on the phone. It fetches search results
-  and the seller's “all ads” page in the same way as the extension, with the same intervals and
-  caches.
+  and the seller's “all ads” page in the same way as the extension, with the intervals and caches of browser version 2.0.0.
 - These requests are made **without cookies** and without your Kleinanzeigen login. Kleinanzeigen
   sees your IP address and a browser identifier. So that Kleinanzeigen delivers the complete page,
   the app identifies itself as a desktop browser.
 - The server is fixed (`api.tagcheck.info`). The app identifies itself there with the ID
   `android-app://info.tagcheck.app`.
-- The app stores the same data locally on the phone as the extension does in the browser (see
+- The app stores the comparison data and markers described for browser version 2.0.0 locally on the phone (see
   “What happens in your browser”). It also records that you have seen the introduction and stores local history if enabled. The page
   of the checked ad itself is not stored. The app is
   excluded from Android backups. **Settings → Clear cache** deletes the results immediately;
@@ -386,7 +389,7 @@ The legitimate interests are fraud prevention, improving warnings and keeping th
 available. Listing and seller details come from Kleinanzeigen, including public offers by
 other sellers, and submitted snapshots. The score is automated guidance. TagCheck does
 not decide on purchases or account suspensions. Feedback is voluntary. Server comparisons
-require the listed comparison data. Firefox permissions control transmission in that browser.
+require the listed comparison data. The browser choices above control the features you enable and the data you choose to send.
 
 The tester sign-up is based on your **consent** (Art. 6(1)(a) GDPR), which you gave with the checkbox
 in the form and can withdraw at any time.
@@ -416,7 +419,9 @@ in the form and can withdraw at any time.
 IP hashes for request limits cannot be located using a listing number or tester
 email address. They expire automatically. For possible web server logs, see “IP address”.
 
-**On your device**, open **History** to delete individual entries or clear the entire
+**In the browser**, use the controls described above for your version. Clearing the cache does not delete server records.
+
+**In the Android app**, open **History** to delete individual entries or clear the entire
 history. Turning off history deletes all entries after confirmation. In **Settings**,
 choose **Clear cache and history** if history is enabled, or **Clear cache** otherwise.
 This leaves server data and your original images untouched.
@@ -438,13 +443,12 @@ These periods apply to the active database or the local storage specifically nam
 | Feedback with snapshot (with IP hash) | 180 days after the last submission |
 | Tester address (email, time, language) | after the test, automatic cleanup after 90 days |
 | IP hash for the request limit | during the next daily clean-up, at the earliest after one hour |
-| Server comparison results in the browser | invalid after 24 hours, see above |
-| Search results in the browser | invalid after 60 days, see above |
+| Browser versions 2.0.0 and 2.0.1 | Comparisons and search pages valid for 24 hours, search results per listing for 60 days, feedback markers for 180 days. See cleanup above |
+| Planned browser update 2.0.2 | Results and feedback markers at most until session end. Automatic request limits last 60 days per listing and 24 hours per seller |
 
 ## Disclosure to third parties
 
-The server only passes stored data on to users of the extension and the app as a check result in the form
-described above. No data is sold or used for advertising.
+Other extension and app users receive the comparison results described above. See “Hosting and access controls” for the services involved in hosting, backups and monitoring. The comparison feature does not provide for transfers to advertising services or data brokers.
 
 **Reverse image search:** only when you click **Lens**, **TinEye** or **Bing** does a new tab open
 at the respective provider (Google, TinEye or Microsoft) and the photo address is sent there. Their
@@ -461,17 +465,16 @@ policy applies.
 
 | Permission | Purpose |
 |---|---|
-| Access to `www.kleinanzeigen.de` | read the open ad, show the check result, search for similar ads for the price check, read the seller's other ads on a warning sign, in the planned release 2.0.1 read the loaded messages and sender roles in the open conversation once on request |
+| Access to `www.kleinanzeigen.de` | read the open ad, show the check result, search for similar ads for the price check, read the seller's other ads on a warning sign, from 2.0.1 read the loaded messages and sender roles in the open conversation once on request |
 | Access to `img.kleinanzeigen.de` | load photos to calculate their checksums |
-| Storage (`storage`) | settings, cache and search results |
+| Storage (`storage`) | settings, request limits, results and feedback markers as described under browser storage |
 
 ## Your rights
 
 Under the General Data Protection Regulation you have the right of access, rectification, erasure,
 restriction of processing and objection, as well as the right to lodge a complaint with a data
 protection supervisory authority. There is no TagCheck account. For details of how we locate records, see
-“Request data deletion”. Turning off "share anonymous hashes" stops storage of new comparison
-data. Comparisons remain active. You can withdraw your consent to the tester sign-up at any time by email to
+“Request data deletion”. You can turn off new contributions in Settings. Enabled comparisons continue. You can withdraw your consent to the tester sign-up at any time by email to
 info@tagcheck.info.
 
 Please use the contact details above for questions about stored information.

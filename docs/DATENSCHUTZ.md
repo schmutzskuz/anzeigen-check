@@ -1,6 +1,6 @@
 # Datenschutzerklärung – TagCheck
 
-Stand: 21.12.2026
+Stand: 26.12.2026
 
 TagCheck ist eine Browser-Erweiterung und eine Android-App, die eine Anzeige auf kleinanzeigen.de
 auf typische Betrugsmerkmale prüfen. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
@@ -20,9 +20,9 @@ Prüfsummen abgleichen.
 
 ## Das Wichtigste in Kürze
 
-- In der **Android-App 2.0.0** kannst du Chattexte und Screenshots lokal prüfen.
-  Im **Browser** ist diese Funktion in **2.0.0 nicht verfügbar**. Die Angaben zum
-  Browser-Chat beziehen sich auf die geplante Version **2.0.1**.
+- **Aktuell ist die Browser-Version 2.0.1** für Chrome, Edge und Firefox. Wie in der **Android-App 2.0.0** kannst du Chats und Screenshots auf Wunsch lokal prüfen. In der früheren Browser-Version 2.0.0 fehlt diese Funktion.
+- In den Browser-Versionen **2.0.0 und 2.0.1** beginnt die Anzeigenprüfung bei erteiltem Seitenzugriff automatisch. Das Speichern für künftige Vergleiche ist standardmäßig an. Du kannst es unter **Anonyme Hashes teilen** abschalten. Die Abfragen laufen dann weiter. In diesen Versionen gibt es noch keinen gesonderten Zustimmungsdialog zur Anzeigenprüfung in Chrome und Edge.
+- **2.0.2 ist als Browser-Update geplant.** Erst damit wird in Chrome und Edge deine ausdrückliche Zustimmung zur Anzeigenprüfung nötig. Die freiwillige Vergleichsspeicherung ist dann in allen drei Browsern zunächst aus.
 - Gelesen wird die Anzeige, die du selbst gerade geöffnet hast. Für den **Preisvergleich** liest
   die Erweiterung beim Öffnen einer Anzeige bei Bedarf eine Seite mit Suchergebnissen von
   Kleinanzeigen. Die Seite mit den **weiteren Anzeigen des Verkäufers** liest sie nur bei einem
@@ -33,22 +33,20 @@ Prüfsummen abgleichen.
   Entwickler stattdessen deine Kategorie und Nachricht.
 - Die frühere Tester-Anmeldung für Google Play ist geschlossen. Einzelheiten zur
   damaligen Verarbeitung findest du unter „Tester-Anmeldung“.
-- Es gibt kein TagCheck-Benutzerkonto, keine Werbung und kein Tracking. Wir verkaufen keine Daten.
+- Du brauchst kein TagCheck-Konto. Die Erweiterung enthält keine Werbung oder Trackingdienste.
   Angaben zu Vergleichsergebnissen, der von dir gestarteten Bildersuche und der
   Tester-Anmeldung findest du unter „Weitergabe an Dritte“.
 - Nach **365 Tagen** ohne erneute Prüfung mit Teilen sind die gespeicherten
   Anzeigendaten zur Bereinigung fällig. Siehe „Daten löschen lassen“.
-- Die **Android-App** überträgt dasselbe wie die Erweiterung; was dort anders ist, steht im
-  Abschnitt „Android-App“.
+- Die **Android-App** verwendet für den regulären Abgleich dieselben Prüfsummen und Eckdaten. Unterschiede stehen im Abschnitt „Android-App“.
 
-## Zweckbindung der Erweiterungsdaten (Limited Use)
+## Wofür die Erweiterung Daten verwendet
 
 Die Erweiterung nutzt Daten zur Betrugswarnung bei Kleinanzeigen. Dazu gehören die
-Anzeigenprüfung, der Vergleich mit anderen Angeboten und künftig die lokale Chatprüfung
+Anzeigenprüfung, der Vergleich mit anderen Angeboten und ab Browser 2.0.1 die lokale Chatprüfung
 auf Wunsch. Freiwillige Meldungen dienen der manuellen Prüfung und Verbesserung dieser
 Funktionen. Technische Daten helfen, Missbrauch zu verhindern. Nur die unten beschriebenen
-Vergleichsergebnisse gehen an andere Nutzer. Kein Datenverkauf, keine Werbung, keine
-Bonitätsprüfung. Ein Mensch kann die von dir ausdrücklich gesendeten Rückmeldungen lesen.
+Vergleichsergebnisse gehen an andere Nutzer. Für Datenverkauf, Werbung und Bonitätsprüfungen sind die Daten nicht bestimmt. Der Entwickler kann deine ausdrücklich gesendeten Rückmeldungen lesen.
 
 Eine lokale Prüfung kann auch Namen, Kontaktangaben, Zahlungsinformationen oder
 Sicherheitscodes erfassen, wenn diese im ausgewählten Text oder Bild stehen. TagCheck
@@ -56,14 +54,19 @@ sucht nach Warnzeichen wie der Aufforderung, Bankdaten preiszugeben. Gib keine e
 Zugangsdaten oder Bestätigungscodes ein und decke unnötige Angaben auf Screenshots ab.
 Die Chatprüfung fügt solche Inhalte keiner Rückmeldung hinzu.
 
+## Geplantes Browser-Update 2.0.2 – deine Entscheidung
+
+**Chrome und Edge.** Bei Installation oder Update ohne vorherige Entscheidung öffnen sich die Einstellungen. Erst **Zustimmen und Anzeigen prüfen** erlaubt das Lesen der geöffneten Anzeige und die unten beschriebenen Abrufe bei Kleinanzeigen und TagCheck. Bei **Ablehnen** oder Schließen ohne Zustimmung bleiben Anzeigenprüfung, Verbindungstest und das Senden von Rückmeldungen aus. Chat- und Linkprüfung bleiben lokal nutzbar.
+
+Mit **Einwilligung widerrufen** in den Einstellungen stoppst du die Anzeigenprüfung und weitere Übertragungen dieser Funktionen. TagCheck bricht laufende Anfragen nach Möglichkeit ab und leert die Sitzungsergebnisse. Bereits versandte Daten kannst du damit nicht zurückholen. Für Löschanfragen siehe „Daten löschen lassen“.
+
+**Chrome, Edge und Firefox.** Nur wenn du **Vergleichsdaten freiwillig speichern lassen** anhakst und speicherst, darf der Server neue Vergleichsbeiträge speichern. Die alte Auswahl bleibt gespeichert, aktiviert die Speicherung beim Update aber nicht. Abwählen und Speichern beendet künftige Beiträge. Der freigegebene Abgleich und freiwillige Einsendungen sind davon unabhängig.
+
 ## Datenfreigaben in Firefox
 
 Für den Abgleich benötigt TagCheck die Firefox-Freigaben für **Website-Inhalte**
 und **Surfaktivitäten**. Die Anzeigennummer lässt erkennen, welche Anzeige du prüfst.
-TagCheck greift nicht auf die Chronik von Firefox zu. Schaltest du „Anonyme Hashes teilen“
-aus, fragt sie weiter Vergleichsergebnisse ab, speichert aber keine
-neuen Vergleichsdaten auf dem Server. Die technischen Daten für den Betrieb sind
-unten beschrieben.
+TagCheck greift nicht auf die Chronik von Firefox zu. Firefox fragt die erforderlichen Freigaben bei der Installation selbst ab. Auch für 2.0.2 ist in Firefox kein zusätzlicher Chrome-Dialog vorgesehen. Um die Prüfung ganz zu beenden, deaktiviere die Erweiterung. Die folgenden optionalen Freigaben sind davon getrennt.
 
 ## Freiwillige Rückmeldungen in der Browser-Erweiterung ab Version 2.0.0
 
@@ -95,7 +98,7 @@ Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kle
 Hintergrund ist. Beim regulären Abgleich bleibt diese Einstufung lokal. Wenn du eine
 Bewertungsrückmeldung sendest, kann sie in der Momentaufnahme enthalten sein.
 
-Lokal im Speicher der Erweiterung liegen:
+**Browser 2.0.0 und öffentliche 2.0.1.** Folgende Daten liegen lokal im Erweiterungsprofil und können einen Neustart überdauern.
 
 - deine Einstellungen (Sprache, „Anonyme Hashes teilen“, automatischer Preisvergleich an oder aus,
   bei der Entwicklerfassung die Server-Adresse),
@@ -118,10 +121,14 @@ Lokal im Speicher der Erweiterung liegen:
 - je Anzeigen-ID das Ergebnis des Satz-Abgleichs (Prüfsummen und Trefferzahlen, 24 Stunden),
 - je Anzeigen-ID, ob du eine Rückmeldung gegeben hast und welche (180 Tage).
 
-Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. Du kannst die
-Ergebnisse in den Einstellungen unter **Erweitert** mit **Zwischenspeicher leeren** sofort löschen. Die gespeicherte Auswahl einer
-Bewertungsrückmeldung und deren Zeitpunkt bleiben davon unberührt.
-Beim Entfernen der Erweiterung löscht der Browser alle diese Daten.
+Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. **Einstellungen → Erweitert → Zwischenspeicher leeren** entfernt Ergebnisse und automatische Such- und Verkäufermerker. Deine Rückmeldungsauswahl und ihr Zeitpunkt bleiben erhalten. Bei der Deinstallation entfernt der Browser den Erweiterungsspeicher.
+
+### Geplantes Browser-Update 2.0.2 – Speicher und Wechsel
+
+- Einstellungen, Freigaben, Darstellung, Versionshinweise, Zeitpunkte und technische Abrufgrenzen bleiben im lokalen Profil. Für den lokalen Browserspeicher insgesamt ist keine starke Verschlüsselung zugesichert.
+- Abgleichsergebnisse, Suchtreffer und Textauszüge, Verkäufer- und Satzvergleiche sowie die Rückmeldungsauswahl liegen höchstens für die laufende Browsersitzung im Sitzungsspeicher. Die bisherigen Fristen gelten als Obergrenzen. Bei Platzmangel können Ergebnisse früher verfallen. Ein Neustart des Hintergrunddienstes beendet die Sitzung nicht. Ein Browserneustart oder **Zwischenspeicher leeren** entfernt auch die Rückmeldungsmerker.
+- Gegen wiederholte automatische Abrufe speichert TagCheck Art, Kennung und Zeitpunkt der Abfrage mit **AES-256-GCM** verschlüsselt. Die Pause gilt je Anzeige 60 Tage, je Verkäufer 24 Stunden. Sie bleibt beim Leeren des Zwischenspeichers erhalten. Abgelaufene Merker werden beim nächsten Start des Hintergrunddienstes oder beim Aufräumen entfernt. Der nicht exportierbare Schlüssel liegt in IndexedDB im selben Browserprofil. Wer das vollständige Profil oder die laufende Erweiterung kontrolliert, kann unter Umständen auf die Daten zugreifen.
+- Schon beim Start nach dem Update bereinigt TagCheck bekannte alte Ergebnis- und Rückmeldungseinträge und übernimmt noch gültige Abrufpausen verschlüsselt, bevor es die alten Merker entfernt. Sprache, Darstellung und deine Wahl zur automatischen Suche bleiben erhalten. Scheitert die Vorbereitung, bleibt die Anzeigenprüfung bis zum erfolgreichen erneuten Versuch aus. Frühere Profilsicherungen und Daten, die der Browser selbst speichert, bleiben davon unberührt.
 
 ## Preisvergleich (ähnliche Anzeigen suchen)
 
@@ -132,10 +139,10 @@ Variantenangaben aus der Beschreibung, etwa der Speichergröße.
   höchstens einmal, auch wenn der Versuch scheitert), oder
 - wenn du im Panel auf **Ähnliche Anzeigen suchen** klickst.
 
-Abschalten kannst du den automatischen Abruf in den Einstellungen mit dem Haken **Preisvergleich
-automatisch durchführen** (voreingestellt: an); dann wird nur auf deinen Klick gesucht.
+Abschalten kannst du den automatischen Abruf in den Einstellungen mit dem Haken **Preisvergleich automatisch durchführen** (voreingestellt: an); dann wird nur auf deinen Klick gesucht.
 
-Damit möglichst wenige Abrufe nötig sind, merkt sich die Erweiterung jede Suche 24 Stunden und
+Damit möglichst wenige Abrufe nötig sind, merkt sich die Erweiterung die Ergebnisse einer Suchanfrage bis zu 24 Stunden
+(im geplanten Update 2.0.2 höchstens bis zum Sitzungsende) und
 nutzt sie für Anzeigen mit derselben Suche weiter. Außerdem fragt sie den Server nach einem
 **Marktpreis**, den andere Nutzer für dieselbe Suche ermittelt haben (siehe unten); liegt einer
 vor, entfällt der Abruf bei Kleinanzeigen.
@@ -157,12 +164,11 @@ Kleinanzeigen). Warnsignale sind „Freunde und Familie“ im Text, ein Konto j�
 Kontaktdaten im Text, eine Mitleidsgeschichte, ein allgemeiner Verkäufername wie „Privat“, eine
 zurückgehaltene Abholadresse mit Versand als Alternative oder verdächtige Formulierungen.
 Ausgewertet werden Anzahl, Preise, Datum, ob Artikel als Neuware angeboten werden und ob es Geräte
-sind – in deinem Browser. Je Verkäufer wird höchstens einmal in 24 Stunden abgerufen; es gilt
+sind – in deinem Browser. Automatisch wird je Verkäufer höchstens einmal in 24 Stunden abgerufen; es gilt
 derselbe Mindestabstand wie bei der Suche.
 
 Die Erweiterung lädt zusätzlich das Vorschaubild jeder dieser Anzeigen von `img.kleinanzeigen.de`
-(ohne Cookies), berechnet daraus in deinem Browser eine Prüfsumme und fragt den Server **in einer
-einzigen Anfrage**, ob diese Fotos bei anderen Verkäufern vorkommen. Gesendet werden dabei nur:
+(ohne Cookies), berechnet daraus in deinem Browser eine Prüfsumme und fragt den Server **in einer einzigen Anfrage**, ob diese Fotos bei anderen Verkäufern vorkommen. Gesendet werden dabei nur:
 Plattform, Nummer der geöffneten Anzeige, Verkäufer-Hash (siehe unten), bis zu 50
 Foto-Prüfsummen und die Nummern der aufgelisteten Anzeigen, damit diese nicht als Treffer zählen.
 Die Bildabfrage legt keine Vergleichsdaten der Liste ab. Bei aktiviertem Teilen können
@@ -170,23 +176,22 @@ Anzeigennummern und Satz-Prüfsummen in einem separaten Textabgleich gespeichert
 
 ## Was an den Server übertragen wird
 
-Die Store-Fassung der Erweiterung gleicht mit dem Server `https://api.tagcheck.info` ab
-(verschlüsselte Verbindung). Zu einer geöffneten Anzeige wird gesendet:
+Für den regulären Abgleich sendet TagCheck weder Fotodateien noch vollständige Anzeigentexte. Die Store-Fassung nutzt `https://api.tagcheck.info` über HTTPS ohne Cookies. Je nach Bedarf fragt sie nach ähnlichen Anzeigen, Fotos, Sätzen und Marktpreisen. Die Tabelle unterscheidet die Abfragedaten von zusätzlichen Angaben bei aktiviertem Teilen.
 
 | Angabe | Erläuterung |
 |---|---|
 | Plattform und Anzeigen-ID | z. B. „kleinanzeigen“ und die Nummer der Anzeige |
 | Verkäufer-Hash | SHA-256 aus Plattform, Verkäufername und „Aktiv seit“-Datum |
-| Titel-Hash und Beschreibungs-Hash | Prüfsummen, aus denen sich der Text nicht zurücklesen lässt |
+| Titel-Hash und Beschreibungs-Hash | Prüfsummen anstelle der vollständigen Texte |
 | Titelwort-Hashes | eine Prüfsumme je Wort des Anzeigentitels (höchstens 20), ohne Reihenfolge |
-| Satz-Prüfsummen | eine Prüfsumme je längerem Satz der Beschreibung (ab 8 Wörtern, ohne Zahlen, Titelwörter, Steckbrief-Angaben und übliche Floskeln, höchstens 30), dazu eine Prüfsumme der Nutzernummer des Verkäufers (SHA-256). Mit „Anonyme Hashes teilen“ außerdem dieselben Prüfsummen aus den Textauszügen der gefundenen ähnlichen Anzeigen und der weiteren Anzeigen des Verkäufers (je Anzeige höchstens 8 Sätze) – ohne zusätzliche Abrufe. Der Text selbst wird nicht übertragen |
-| Marktpreis | eine Prüfsumme der Suchanfrage und Kategorie; mit „Anonyme Hashes teilen“ nach einer eigenen Suche außerdem der ermittelte Median (in Cent) und die Zahl der Vergleichsangebote |
+| Satz-Prüfsummen | eine Prüfsumme je längerem Satz der Beschreibung (ab 8 Wörtern, ohne Zahlen, Titelwörter, Steckbrief-Angaben und übliche Floskeln, höchstens 30), dazu eine Prüfsumme der Nutzernummer des Verkäufers (SHA-256). Bei aktiviertem Teilen außerdem dieselben Prüfsummen aus den Textauszügen der gefundenen ähnlichen Anzeigen und der weiteren Anzeigen des Verkäufers (je Anzeige höchstens 8 Sätze) – ohne zusätzliche Abrufe. Der Text selbst wird nicht übertragen |
+| Marktpreis | eine Prüfsumme der Suchanfrage und Kategorie; bei aktiviertem Teilen nach einer eigenen Suche außerdem der ermittelte Median (in Cent) und die Zahl der Vergleichsangebote |
 | Varianten- und Ausschlusswörter | nur bei einer in der Beschreibung erkannten Variante: Prüfsummen der Suchwörter und von Wörtern wie „Tausch“ oder „Hülle“; werden nicht gespeichert |
 | Foto-Hashes | eine kurze Prüfsumme je geprüftem Foto der geöffneten Anzeige (höchstens 10) |
 | Preis | in Cent |
 | Kategorie | z. B. „Elektronik > Konsolen“ |
 | Postleitzahl | nur die ersten zwei Ziffern |
-| Teilen ja/nein | deine Einstellung „Anonyme Hashes teilen“ |
+| Teilen ja/nein | ob du die Vergleichsspeicherung aktiviert hast |
 
 Die Hashes sind **Pseudonyme**, keine vollständige Anonymisierung: Wer Name und „Aktiv
 seit“-Datum eines Verkäufers bereits kennt, kann den zugehörigen Hash nachrechnen. Ebenso lässt
@@ -195,12 +200,13 @@ passt; aus den Prüfsummen allein lässt sich ein Foto oder Satz nicht zurückge
 Titelwort-Hashes lassen sich mit einer Wortliste zurückrechnen; sie verraten also, welche Wörter
 der (ohnehin öffentliche) Anzeigentitel enthält, nicht aber deren Reihenfolge.
 
-Die Schaltfläche **Verbindung testen** in den Einstellungen sendet nur eine Probeanfrage ohne
-Anzeigendaten.
+**Verbindung testen** prüft die Erreichbarkeit und sendet künstliche Beispieldaten ohne deine Anzeige. Auch dabei fallen technische Verbindungsdaten an.
 
 ## Was der Server speichert
 
-**„Anonyme Hashes teilen“ eingeschaltet (Voreinstellung):** Gespeichert werden Plattform,
+**Vergleichsspeicherung eingeschaltet.** Das ist die Voreinstellung in Browser 2.0.0, der veröffentlichten 2.0.1 und Android 2.0.0. Beim geplanten Browser-Update 2.0.2 ist sie zunächst ausgeschaltet.
+
+Gespeichert werden Plattform,
 Anzeigen-ID, Verkäufer-, Titel- und Beschreibungs-Hash, Preis, Kategorie, PLZ-Anfang,
 Zeitpunkt des ersten und letzten Abgleichs mit Teilen, Foto-Hashes mit Reihenfolge sowie
 Titelwort-Hashes. Satz-Hashes werden mit Plattform, Anzeigen-ID, Verkäufer-Prüfsumme
@@ -208,7 +214,7 @@ und letztem Übermittlungszeitpunkt separat gespeichert, auch für Vergleichsanz
 Bei Marktpreisen bleiben pro Plattform, Such- und IP-Hash der letzte Median, die Anzahl
 der Angebote und der Meldezeitpunkt. Mit diesen Angaben lassen sich Datensätze verknüpfen.
 
-**Ausgeschaltet:** Der Server verwendet die Angaben nur für den Vergleich und speichert sie nicht.
+**Ausgeschaltet.** Der Server führt den Abgleich aus, ohne neue Vergleichsbeiträge zu speichern. Frühere Beiträge behalten ihre Fristen.
 
 Unabhängig von der Einstellung fallen technische Daten für die Abrufbegrenzung und
 gegebenenfalls Serverprotokolle an. Die Einstellung steuert keine freiwilligen Rückmeldungen.
@@ -247,11 +253,9 @@ zur API über HTTPS. Die Verwaltungsschnittstelle verlangt für Rückmeldungen, 
 Testeradressen einen gesonderten Zugangsschlüssel. Die Anwendung speichert anstelle der
 Verbindungs-IP in den genannten Datenbankfeldern pseudonyme Prüfsummen.
 
-Bei der letzten Prüfung war die Datenbankverschlüsselung deaktiviert. TagCheck fügt
-dem lokalen Browser- oder App-Speicher keine eigene Verschlüsselung hinzu.
-Zur Wiederherstellung gibt es Datenbanksicherungen. Diese können auch ältere Datensätze
-enthalten. Einzelne lokale Kopien sind verschlüsselt, andere SQL-Exporte sind es nicht.
-Beschränkte Dateirechte schützen vor Zugriffen anderer Konten.
+Bei der letzten Prüfung war die Datenbankverschlüsselung deaktiviert. Sie ist von der Verschlüsselung der Übertragung und der Sicherungen getrennt. Die Browser-Versionen 2.0.0 und 2.0.1 sowie Android 2.0.0 fügen dem lokalen Speicher keine eigene Verschlüsselung hinzu.
+
+Seit dem 26.12.2026 ist für die Wiederherstellung der automatische Versand eines verschlüsselten Datenbankexports von STRATO an einen Server bei netcup eingerichtet. Er kann auch Rückmeldungen und ältere Daten enthalten. Für die Fehlerüberwachung erhält Healthchecks.io Statussignale und technische Verbindungsdaten der Server. In diesen Meldungen sind keine Datenbankinhalte oder Nutzertexte vorgesehen. Für weitere Kopien gelten unterschiedliche Schutzmaßnahmen. Es gibt auch unverschlüsselte SQL-Exporte.
 
 Webserver- und PHP-Fehlerprotokolle können neben Verbindungsdaten technische
 Fehlermeldungen mit Details einer Anfrage enthalten. Sie dienen der Fehleranalyse und
@@ -280,11 +284,11 @@ Die Linkprüfung untersucht Adressen lokal, ohne sie zu öffnen. Teilst du eine
 eindeutig erkennbare Anzeige mit TagCheck, ruft die App die Anzeige bei Kleinanzeigen
 ab. Dabei übernimmt sie weder den Begleittext noch die Trackingparameter des Links.
 
-**Geplante Chatprüfung im Browser ab 2.0.1 (Beta).** Erst mit „Aktuelle Unterhaltung prüfen“ liest TagCheck einmalig die bereits geladenen Texte und Absenderrollen aus deiner offenen Kleinanzeigen-Unterhaltung. Eigene Beiträge liefern Kontext. TagCheck erkennt auch Lücken, bestimmte Sicherheitshinweise, Zahlungsereignisse und geschützte Bildanhänge. Es lädt keine Nachrichten nach und öffnet keine Anhänge. Bei einer erkannten Bildkarte mit Begleittext kannst du die Prüfung auf Texte beschränken. Das Bild bleibt ungeprüft. Alternativ kannst du Text einfügen oder bis zu zwölf Screenshots selbst auswählen. Prüfe den erkannten Text und die Zuordnung. Texterkennung und Auswertung laufen lokal.
+**Chatprüfung im Browser ab 2.0.1 (Beta).** Erst mit „Aktuelle Unterhaltung prüfen“ liest TagCheck einmalig die bereits geladenen Texte und Absenderrollen aus deiner offenen Kleinanzeigen-Unterhaltung. Eigene Beiträge liefern Kontext. TagCheck erkennt auch Lücken, bestimmte Sicherheitshinweise, Zahlungsereignisse und geschützte Bildanhänge. Es lädt keine Nachrichten nach und öffnet keine Anhänge. Bei einer erkannten Bildkarte mit Begleittext kannst du die Prüfung auf Texte beschränken. Das Bild bleibt ungeprüft. Alternativ kannst du Text einfügen oder bis zu zwölf Screenshots selbst auswählen. Prüfe den erkannten Text und die Zuordnung. Texterkennung und Auswertung laufen lokal.
 
 Bei unbekanntem Aufbau bricht der Import ab. Die Erweiterung überwacht keine Chats,
 sendet die Inhalte der Prüfung an keinen Server und speichert keinen Chatverlauf.
-Die Texterkennung nutzt mitgelieferte Dateien. Für die Detailansicht kann nur der
+Chattexte und Bilder werden weder im lokalen Erweiterungsspeicher noch im Sitzungsspeicher abgelegt. Die Texterkennung nutzt mitgelieferte Dateien. Für die Detailansicht kann nur der
 neue Tab den geprüften Stand einmal innerhalb von **15 Sekunden** aus dem
 Arbeitsspeicher abrufen. Diese Frist begrenzt die Übergabe, nicht die Anzeige.
 Ein Neuladen ruft die Daten nicht erneut ab. Schließe die Ansicht nach der Prüfung.
@@ -341,8 +345,7 @@ interne Notiz bei der Meldung speichern. Das verlängert die Aufbewahrungsfrist 
 Beim täglichen Aufräumen werden Rückmeldungen gelöscht, deren letzte Übermittlung
 mehr als **180 Tage** zurückliegt.
 
-Die Einstellung „Anonyme Hashes teilen“ spielt dafür keine Rolle: Eine Rückmeldung sendest du jedes
-Mal ausdrücklich selbst.
+Eine Rückmeldung sendest du jedes Mal ausdrücklich selbst, unabhängig von der Vergleichsspeicherung.
 
 ## Webseite tagcheck.info
 
@@ -389,15 +392,13 @@ Unterschiede zur Erweiterung:
 
 - Die App lädt die Seite der geteilten Anzeige selbst von `www.kleinanzeigen.de`, direkt von deinem
   Handy und damit mit deiner IP-Adresse, und liest sie auf dem Handy aus. Suchergebnisse und die
-  Seite „Alle Anzeigen“ des Verkäufers ruft sie genauso ab wie die Erweiterung, mit denselben
-  Abständen und Zwischenspeichern.
+  Seite „Alle Anzeigen“ des Verkäufers ruft sie genauso ab wie die Erweiterung, mit den Abständen und Zwischenspeichern der Browserfassung 2.0.0.
 - Diese Abrufe laufen **ohne Cookies** und ohne deine Kleinanzeigen-Anmeldung. Kleinanzeigen sieht
   deine IP-Adresse und eine Browserkennung. Damit Kleinanzeigen die vollständige Seite liefert,
   meldet sich die App dabei wie ein Desktop-Browser.
 - Der Server ist fest eingestellt (`api.tagcheck.info`). Die App weist sich dort mit der Kennung
   `android-app://info.tagcheck.app` aus.
-- Lokal im App-Speicher des Handys liegt dasselbe wie im Browser (siehe „Was in deinem Browser
-  passiert“), dazu der Vermerk zur Einführung und bei Aktivierung dein lokaler Anzeigenverlauf. Die Seite der geprüften Anzeige
+- Lokal im App-Speicher des Handys liegen die für Browser 2.0.0 beschriebenen Vergleichsdaten und Merker (siehe „Was in deinem Browser passiert“), dazu der Vermerk zur Einführung und bei Aktivierung dein lokaler Anzeigenverlauf. Die Seite der geprüften Anzeige
   selbst wird nicht gespeichert. Die App ist von der
   Android-Datensicherung ausgenommen. Unter **Einstellungen → Zwischenspeicher leeren** löschst du
   die Ergebnisse sofort; beim Deinstallieren löscht Android alle Daten der App.
@@ -420,7 +421,7 @@ Die Anzeigen- und Verkäuferangaben stammen von Kleinanzeigen, auch aus öffentl
 Angeboten anderer Verkäufer, und aus übermittelten Momentaufnahmen. Der Score ist
 ein automatischer Hinweis. TagCheck entscheidet nicht über Käufe oder Kontosperren.
 Rückmeldungen sind freiwillig. Ohne die für den Abgleich nötigen Angaben fehlen
-Serververgleiche. Firefox-Freigaben steuern die jeweilige Übermittlung im Browser.
+Serververgleiche. Die beschriebenen Browserfreigaben steuern, welche Funktionen du nutzen und welche Daten du dabei übermitteln möchtest.
 
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
 Haken im Formular erteilt hast und jederzeit widerrufen kannst.
@@ -453,7 +454,9 @@ Die IP-Prüfsummen für die Abrufbegrenzung lassen sich über die Anzeigennummer
 Tester-Adresse nicht gezielt zuordnen. Sie verfallen automatisch. Für mögliche
 Webserver-Protokolle gilt der Abschnitt „IP-Adresse“.
 
-**Auf dem Gerät** kannst du unter **Verlauf** einzelne Einträge oder den ganzen Verlauf
+**Im Browser** gelten die oben beschriebenen Löschmöglichkeiten für deine Version. Das Leeren des Zwischenspeichers löscht keine Serverdaten.
+
+**In der Android-App** kannst du unter **Verlauf** einzelne Einträge oder den ganzen Verlauf
 löschen. Beim Abschalten des Verlaufs entfernt die App alle Einträge nach Bestätigung.
 Unter **Einstellungen** heißt die Aktion bei aktivem Verlauf **Zwischenspeicher und Verlauf leeren**,
 sonst **Zwischenspeicher leeren**. Das löscht keine Serverdaten oder Originalbilder.
@@ -476,13 +479,12 @@ die aktive Datenbank oder die unten ausdrücklich genannten lokalen Speicher.
 | Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Übermittlung |
 | Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach Testende, automatische Bereinigung nach 90 Tagen |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
-| Ergebnisse des Server-Abgleichs im Browser | nach 24 Stunden ungültig, siehe oben |
-| Suchergebnisse im Browser | nach 60 Tagen ungültig, siehe oben |
+| Browser 2.0.0 und öffentliche 2.0.1 | Abgleich und Suchseiten 24 Stunden, Suchergebnis je Anzeige 60 Tage, Rückmeldungsmerker 180 Tage gültig. Bereinigung siehe oben |
+| Geplantes Browser-Update 2.0.2 | Ergebnisse und Rückmeldungsmerker höchstens bis Sitzungsende. Automatische Abrufpausen für Anzeigen 60 Tage, für Verkäufer 24 Stunden |
 
 ## Weitergabe an Dritte
 
-Der Server gibt die gespeicherten Daten nur in der oben beschriebenen Form als Prüfergebnis an
-Nutzer der Erweiterung und der App weiter. Es werden keine Daten verkauft oder für Werbung genutzt.
+Andere Nutzer der Erweiterung und der App erhalten die oben beschriebenen Vergleichsergebnisse. Die beteiligten Dienste für Hosting, Sicherung und Überwachung findest du unter „Hosting und Zugriffsschutz“. Die Vergleichsfunktion sieht keine Übermittlung an Werbedienste oder Datenhändler vor.
 
 **Fotos rückwärts suchen:** Erst wenn du auf **Lens**, **TinEye** oder **Bing** klickst, öffnet
 sich ein neuer Tab beim jeweiligen Anbieter (Google, TinEye bzw. Microsoft) und die Adresse des
@@ -499,17 +501,16 @@ die Datenschutzbestimmungen von Ko-fi.
 
 | Berechtigung | Zweck |
 |---|---|
-| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, für den Preisvergleich nach ähnlichen Anzeigen suchen, bei einem Warnsignal die weiteren Anzeigen des Verkäufers lesen, in der geplanten Fassung 2.0.1 auf Klick einmalig die geladenen Nachrichten und Absenderrollen der offenen Unterhaltung lesen |
+| Zugriff auf `www.kleinanzeigen.de` | geöffnete Anzeige lesen, Prüfergebnis einblenden, für den Preisvergleich nach ähnlichen Anzeigen suchen, bei einem Warnsignal die weiteren Anzeigen des Verkäufers lesen, ab 2.0.1 auf Klick einmalig die geladenen Nachrichten und Absenderrollen der offenen Unterhaltung lesen |
 | Zugriff auf `img.kleinanzeigen.de` | Fotos laden, um ihre Prüfsummen zu berechnen |
-| Speicher (`storage`) | Einstellungen, Zwischenspeicher und Suchergebnisse |
+| Speicher (`storage`) | Einstellungen, Abrufgrenzen, Ergebnisse und Rückmeldungsmerker gemäß dem Abschnitt zum Browserspeicher |
 
 ## Deine Rechte
 
 Nach der Datenschutz-Grundverordnung hast du das Recht auf Auskunft, Berichtigung, Löschung,
 Einschränkung der Verarbeitung und Widerspruch sowie das Recht, dich bei einer
 Datenschutz-Aufsichtsbehörde zu beschweren. Es gibt kein TagCheck-Konto. Wie wir Einträge für eine Löschung
-finden können, steht unter „Daten löschen lassen“. Mit „Anonyme Hashes teilen“ schaltest du
-die Speicherung neuer Vergleichsdaten ab. Der Abgleich bleibt aktiv. Deine Einwilligung zur Tester-Anmeldung kannst du jederzeit
+finden können, steht unter „Daten löschen lassen“. Du kannst die Speicherung neuer Vergleichsdaten in den Einstellungen abschalten. Ein freigegebener Abgleich bleibt aktiv. Deine Einwilligung zur Tester-Anmeldung kannst du jederzeit
 per E-Mail an info@tagcheck.info widerrufen.
 
 Bei Fragen zu gespeicherten Angaben kannst du die oben genannte Kontaktadresse nutzen.
