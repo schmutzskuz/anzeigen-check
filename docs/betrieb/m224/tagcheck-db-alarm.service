@@ -1,0 +1,15 @@
+# Lokaler Alarm. Weiterleitung über die Betriebsüberwachung separat abnehmen.
+[Unit]
+Description=TagCheck Datenbankausfall melden
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+SyslogIdentifier=tagcheck-db-alarm
+SyslogLevel=alert
+StandardOutput=journal
+ExecStart=/usr/bin/echo TagCheck Datenbank ausgefallen. Schreibfreigabe und Wiederanlauf prüfen.

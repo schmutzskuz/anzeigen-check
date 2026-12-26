@@ -18,6 +18,7 @@ innodb_encrypt_tables=FORCE
 innodb_encryption_threads=2
 innodb_encryption_rotate_key_age=1
 innodb_encrypt_log=ON
+innodb_flush_log_at_trx_commit=1
 innodb_encrypt_temporary_tables=ON
 encrypt_tmp_files=ON
 encrypt_tmp_disk_tables=ON

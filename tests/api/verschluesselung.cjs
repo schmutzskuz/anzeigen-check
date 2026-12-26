@@ -290,6 +290,30 @@ function fuellen() {
   }
 }
 async function probe() {
+  if (process.argv[2] === '--nur-exportquelle') {
+    // Nur die neue SQL-Abfrage mit den späteren Leserechten. Der Test bleibt ohne TCP.
+    const ablauf = lesen('docs/betrieb/netcup/backup.py');
+    const pruefung = ablauf.match(/ZIEL_SQL = """(SELECT [\s\S]+?)"""/)?.[1];
+    fordere(pruefung && !pruefung.includes(';'), 'Herkunftsabfrage');
+    const dir = tmp + '/exportziel';
+    initialisiere(dir);
+    await starten(dir, schluessel('testwert'));
+    importieren(lesen('backend/schema.sql'));
+    const zeuge = 'b:+:' + zufall().slice(0, 32);
+    sql("CREATE DATABASE tcstand; CREATE TABLE tcstand.zeuge(id INT PRIMARY KEY, wert CHAR(36)) ENGINE=InnoDB;" +
+      "INSERT INTO tcstand.zeuge VALUES(1,'" + zeuge + "'); CREATE USER 'export'@'localhost';" +
+      "GRANT SELECT ON tcprobe.* TO 'export'@'localhost'; GRANT SELECT ON tcstand.zeuge TO 'export'@'localhost';");
+    const zeilen = sql(pruefung, 'export').split('\n').map(z => z.split('\t').slice(2).join('\t')).sort();
+    const soll = tabellen.map(t => ['tcprobe', t, 'InnoDB', zeuge].join('\t')).sort();
+    fordere(JSON.stringify(zeilen) === JSON.stringify(soll), 'Tabellen und aktiver Zeuge');
+    sql('UPDATE tcstand.zeuge SET wert=wert WHERE 0', 'export', /1142/);
+    sql('DELETE FROM feedback WHERE 0', 'export', /1142/);
+    sql('DELETE FROM tcstand.zeuge');
+    fordere(sql(pruefung, 'export') === '', 'Ohne Zeugen gesperrt');
+    await stoppen();
+    console.log('OK: Herkunftsabfrage, neun Tabellen, Export nur lesend, fehlender Zeuge, regulär beendet');
+    return;
+  }
   const dateipfad = empfaenger();
   const quelle = tmp + '/quelle', ziel = tmp + '/ziel', ersatz = tmp + '/ersatz';
   initialisiere(quelle);

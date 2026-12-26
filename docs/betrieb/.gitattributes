@@ -1,3 +1,5 @@
 # Linux-Dienst und Bash-Vorlage auch bei einem Windows-Checkout mit LF ausliefern.
 tagcheck-backup.*.example text eol=lf
+tagcheck-db.*.example text eol=lf
+m224/* text eol=lf
 netcup/* text eol=lf

@@ -1,6 +1,7 @@
 #!/usr/bin/python3 -I
-"""TagCheck-Sicherung für die bisherige Instanz. Rollen und Freigabe siehe M2.18g."""
+"""TagCheck-Sicherung. Bestand siehe M2.18g, separater Zielmodus erst nach M2.24-Abnahme."""
 import base64
+from contextlib import closing, contextmanager, ExitStack
 import fcntl
 import hashlib
 import os
@@ -10,6 +11,7 @@ import resource
 import shutil
 import signal
 import smtplib
+import stat
 import ssl
 import subprocess as sp
 import sys
@@ -21,6 +23,7 @@ ETC = Path('/etc/tc-backup')
 QUEUE = Path('/var/lib/tc-export')
 ACK = Path('/var/lib/tc-send')
 STORE = Path('/var/lib/tc-archive')
+WECHSEL = Path('/var/lib/tagcheck-wechsel')
 MAX = 128 * 1024**2
 RESERVE = 2 * 1024**3
 DB = ['--defaults-file=' + str(ETC / 'client.cnf'), '--protocol=tcp',
@@ -96,21 +99,106 @@ def check(path):
     return stamp, sha, len(prefix)
 
 
+ZIEL_SQL = """SELECT @@port,@@datadir,DATABASE(),TABLE_NAME,ENGINE,tcstand.zeuge.wert
+    FROM information_schema.tables CROSS JOIN tcstand.zeuge
+    WHERE TABLE_SCHEMA=DATABASE() AND tcstand.zeuge.id=1
+    AND @@innodb_encrypt_tables='FORCE' AND @@innodb_encrypt_log=1
+    AND @@innodb_encrypt_temporary_tables=1 AND @@encrypt_tmp_files=1
+    AND @@encrypt_tmp_disk_tables=1 AND @@log_bin=0
+    AND @@general_log=0 AND @@slow_query_log=0
+    AND @@innodb_flush_log_at_trx_commit=1"""
+
+
+def generation_lesen(seite):
+    # Dasselbe Journal und derselbe Zeuge wie in M2.18d. Niemals initialisieren
+    # oder bei einem offenen Auftrag auf den alten Datenbestand zurückgreifen.
+    import sqlite3
+    pfad = WECHSEL / 'stand.sqlite'
+    require(pfad.is_file() and not pfad.is_symlink())
+    with closing(sqlite3.connect(pfad.as_uri() + '?mode=ro', uri=True, timeout=2)) as journal:
+        journal.execute('PRAGMA trusted_schema=OFF')
+        eintraege = journal.execute('SELECT id,quelle,generation,auftrag FROM stand').fetchmany(2)
+    require(len(eintraege) == 1)
+    nr, quelle, generation, auftrag = eintraege[0]
+    require(nr == 1 and quelle == seite and auftrag == '-' and re.fullmatch('[0-9a-f]{32}', generation))
+    return generation
+
+
+def ziel_pruefen(db):
+    generation = generation_lesen('b')
+    rows = run(['mariadb', *db, '-BN', '-e', ZIEL_SQL]).decode().splitlines()
+    require(len(rows) == len(TABLES) and set(rows) == {
+        f'3307\t/var/lib/mysql-tagcheck/\tanzeigen_check\t{t}\tInnoDB\tb:+:{generation}' for t in TABLES})
+    return generation
+
+
+@contextmanager
+def lesesperre():
+    # Gemeinsame Sperren bis einschließlich Veröffentlichung. Der Controller
+    # nimmt zuerst abgleich exklusiv, damit kein Export den Eingang aufstaut.
+    with ExitStack() as stack:
+        for name in ('abgleich', 'tor', 'aktiv'):
+            pfad = WECHSEL / name
+            require(pfad.is_file() and not pfad.is_symlink())
+            datei = stack.enter_context(pfad.open('rb'))
+            fcntl.flock(datei, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        yield
+
+
+def export_aktiv():
+    with lesesperre():
+        client = ETC / 'client-b.cnf'
+        info = client.lstat()
+        require(info.st_uid == 0 and info.st_gid == os.getegid() and info.st_mode == stat.S_IFREG | 0o640)
+        db = ['--defaults-file=' + str(client), '--protocol=tcp',
+              '--host=127.0.0.1', '--port=3307', '--database=anzeigen_check']
+        lock(QUEUE)
+        capacity(QUEUE)
+        generation = ziel_pruefen(db)
+        sichern(db, lambda: ziel_pruefen(db) == generation)
+
+
+def fehlt(pfad):
+    try:
+        pfad.lstat()
+    except FileNotFoundError:
+        return True
+    return False
+
+
+def nur_altbestand():
+    require(fehlt(ETC / 'client-b.cnf'))
+    return None if fehlt(WECHSEL) else generation_lesen('a')
+
+
 def export():
+    # Ohne Umschaltverzeichnis gilt ausschließlich die bisherige Installation.
+    if fehlt(WECHSEL):
+        return export_alt(None)
+    with lesesperre():
+        export_alt(generation_lesen('a'))
+
+
+def export_alt(generation):
     lock(QUEUE)
     capacity(QUEUE)
-    stamp = int(time.time())
+    require(nur_altbestand() == generation)
     # Nur die für diese Quelle geprüften Tabellen, keine systemweiten Rechte.
     rows = run(['mariadb', *DB, '-BN', '-e',
                 "SELECT @@port,@@datadir,DATABASE(),TABLE_NAME,ENGINE FROM information_schema.tables "
                 "WHERE TABLE_SCHEMA=DATABASE()"]).decode().splitlines()
     require(set(rows) == {'3306\t/var/lib/mysql/\tanzeigen_check\t' + t + '\tInnoDB' for t in TABLES})
+    sichern(DB, lambda: nur_altbestand() == generation)
+
+
+def sichern(db, noch_aktiv):
+    stamp = int(time.time())
     recipient = ETC / 'recipient.gpg'
     require(hashlib.sha256(recipient.read_bytes()).hexdigest() ==
             (ETC / 'recipient.sha256').read_text().strip())
     with tempfile.TemporaryDirectory(dir=QUEUE) as work:
         data = Path(work) / 'data.gpg'
-        args = ['mariadb-dump', *DB[:-1], '--single-transaction', '--quick', '--hex-blob',
+        args = ['mariadb-dump', *db[:-1], '--single-transaction', '--quick', '--hex-blob',
                 '--no-tablespaces', '--skip-add-drop-table', '--skip-triggers',
                 '--skip-lock-tables', 'anzeigen_check']
         with sp.Popen(args, stdout=sp.PIPE, stderr=sp.DEVNULL, env=ENV) as dump:
@@ -137,6 +225,7 @@ def export():
             shutil.copyfileobj(payload, f)
         require(check(tmp)[:2] == (stamp, sha))
         tmp.chmod(0o640)
+        require(noch_aktiv())
         publish(tmp, QUEUE / f'{stamp}.tcb')
 
 
@@ -239,7 +328,7 @@ def main():
     elif mode == 'alert':
         alert(sys.argv[2])
     else:
-        {'export': export, 'send': send, 'receive': receive, 'source': lambda: watch(QUEUE),
+        {'export': export, 'export-aktiv': export_aktiv, 'send': send, 'receive': receive, 'source': lambda: watch(QUEUE),
          'archive': lambda: watch(STORE)}[mode]()
 
 

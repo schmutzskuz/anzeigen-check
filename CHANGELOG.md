@@ -8,6 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Datenschutz – 26.12.2026
 
+- M2.24 bereitet die separate TagCheck-Datenbank mit lokaler Schlüsselbereitstellung und den an die aktive Zielgeneration gebundenen Export vor. Keine produktive Umstellung.
 - M2.18 dokumentiert die aktivierten Backup-Timer laut Betreiber, den offenen echten Restore, die Bindung des Exports an die Datenquelle und die getrennten Freigabekriterien für Browser 2.0.1. Keine Änderung der Anwendungen oder des Serverbetriebs.
 
 ## Datenschutz – 24.12.2026
