@@ -137,11 +137,12 @@ for db in a b; do
             fi
             if [[ $rolle = api ]]; then
                 for t in ad_images ad_words testers; do echo "GRANT DELETE ON anzeigen_check.$t TO $konto;"; done
-                echo "GRANT UPDATE(id,seller_hash,title_hash,desc_hash,price_cents,category,plz2,last_seen) ON anzeigen_check.ads TO $konto;
-                GRANT UPDATE(seller_key,last_seen) ON anzeigen_check.ad_sentences TO $konto;
-                GRANT UPDATE(median_cents,price_count,reported_at) ON anzeigen_check.market_reports TO $konto;
-                GRANT UPDATE(count) ON anzeigen_check.rate_limit TO $konto;
-                GRANT UPDATE(client,version,verdict,score,reasons,comment,snapshot,updated_at,status,note) ON anzeigen_check.feedback TO $konto;"
+                # MariaDB prüft beim Upsert auch die Spalten der INSERT-Liste auf UPDATE.
+                echo "GRANT UPDATE(id,platform,ad_id,seller_hash,title_hash,desc_hash,price_cents,category,plz2,last_seen) ON anzeigen_check.ads TO $konto;
+                GRANT UPDATE(platform,ad_id,sentence_hash,seller_key,last_seen) ON anzeigen_check.ad_sentences TO $konto;
+                GRANT UPDATE(platform,query_hash,reporter_hash,median_cents,price_count,reported_at) ON anzeigen_check.market_reports TO $konto;
+                GRANT UPDATE(ip_hash,window_start,count) ON anzeigen_check.rate_limit TO $konto;
+                GRANT UPDATE(platform,ad_id,reporter_hash,client,version,verdict,score,reasons,comment,snapshot,updated_at,status,note) ON anzeigen_check.feedback TO $konto;"
             fi
             if [[ $db = a ]]; then echo "ALTER USER $konto ACCOUNT UNLOCK;"; fi
         } | "$db" 2>/dev/null
