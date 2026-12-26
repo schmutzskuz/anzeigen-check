@@ -101,6 +101,7 @@ groupadd --system tc-leser
 useradd --system --user-group --no-create-home --shell /usr/sbin/nologin tc-cron
 for u in tclab tc-cron tc-export; do usermod -aG tc-leser "$u"; done
 install -d -m2750 -g tc-leser "$w"
+chmod 2750 "$w"
 install -d -m700 /etc/tagcheck-wechsel
 alt=$(openssl rand -hex 16)
 neu=$(openssl rand -hex 16)
@@ -108,6 +109,7 @@ printf '%s' "$alt" > "$w/a.frei"
 printf '%s' "$neu" > "$w/b.bereit"
 touch "$w"/{tor,aktiv,abgleich}
 chmod 640 "$w"/*
+chgrp tc-leser "$w"/*
 b -e "CREATE DATABASE tcstand; CREATE TABLE tcstand.zeuge(id INT PRIMARY KEY,wert CHAR(36) NOT NULL) ENGINE=InnoDB;
 INSERT INTO tcstand.zeuge VALUES(1,'b:-:$neu')"
 for db in a b; do
@@ -181,6 +183,7 @@ nein runuser -u tc-export -- mariadb --defaults-file="$e/client-a.cnf" -h127.0.0
 steuerung() { php8.3 backend/wechsel/steuern.php "$1" "$alt" "$neu"; }
 steuerung start
 nein steuerung start
+[[ $(stat -c '%U:%G:%a' "$w/stand.sqlite") = root:tc-leser:640 ]]
 nein runuser -u tclab -- test -w "$w/stand.sqlite"
 cp "$w/stand.sqlite" "$priv/alt"
 openssl rand -hex 32 > "$priv/verwaltung"
@@ -200,14 +203,30 @@ PHP
 chmod 644 backend/config.php
 nein runuser -u tc-export -- test -r "$w/web.php"
 nein runuser -u tc-cron -- test -r "$w/web.php"
+for rolle in tclab tc-export tc-cron; do
+    for f in tor aktiv abgleich stand.sqlite a.frei; do
+        runuser -u "$rolle" -- test -r "$w/$f"
+        nein runuser -u "$rolle" -- test -w "$w/$f"
+    done
+done
+runuser -u tclab -- php8.3 -d display_errors=0 -d log_errors=0 -r '
+    require "backend/src/Wechsel.php";
+    try {
+        $tor = Wechsel::sperre("tor",false,0);
+        $stand = (new Wechsel())->lesen();
+        $db = Wechsel::rolle("api","a",$stand["generation"]);
+        if ($db->query("SELECT COUNT(*) FROM ads")->fetchColumn()) exit(1);
+        echo "M225 Rollenrechte, Journal und API-Verbindung OK\n";
+    } catch (Throwable $e) {
+        echo "M225 Rollenprobe ",get_class($e)," Zeile ",$e->getLine()," SQL ",(int)($e->errorInfo[1]??0),"\n";
+        exit(1);
+    }'
+install -d -m700 -o tclab -g tclab /run/tclab/web
 cat > "$priv/fpm.conf" <<'FPM'
 [global]
 error_log = /dev/null
 [labor]
-user = tclab
-group = tclab
-listen = /run/tclab/fpm.sock
-listen.owner = tclab
+listen = /run/tclab/web/fpm.sock
 listen.mode = 0600
 pm = static
 pm.max_children = 4
@@ -216,31 +235,37 @@ php_admin_flag[opcache.enable] = on
 php_admin_value[opcache.file_update_protection] = 0
 FPM
 cat > "$priv/nginx.conf" <<NGINX
-user tclab;
-pid /run/tclab/nginx.pid;
+pid /run/tclab/web/nginx.pid;
 error_log /dev/null;
 events {}
 http {
     access_log off;
+    client_body_temp_path /run/tclab/web/body;
+    fastcgi_temp_path /run/tclab/web/fcgi;
+    proxy_temp_path /run/tclab/web/proxy;
+    scgi_temp_path /run/tclab/web/scgi;
+    uwsgi_temp_path /run/tclab/web/uwsgi;
     server {
         listen 127.0.0.1:19025;
         location = /api.php {
             include /etc/nginx/fastcgi_params;
             fastcgi_param SCRIPT_FILENAME $PWD/backend/public/api.php;
-            fastcgi_pass unix:/run/tclab/fpm.sock;
+            fastcgi_pass unix:/run/tclab/web/fpm.sock;
         }
         location / { return 404; }
     }
 }
 NGINX
-php-fpm8.3 -F -y "$priv/fpm.conf" >/dev/null 2>&1 &
+install -m600 -o tclab "$priv/fpm.conf" "$priv/nginx.conf" /run/tclab/web/
+runuser -u tclab -- php-fpm8.3 -F -y /run/tclab/web/fpm.conf >/dev/null 2>&1 &
 fpid=$!
-nginx -c "$priv/nginx.conf" -g 'daemon off;' >/dev/null 2>&1 &
+runuser -u tclab -- nginx -c /run/tclab/web/nginx.conf -g 'daemon off;' >/dev/null 2>&1 &
 npid=$!
 for i in {1..50}; do
-    if [[ -S /run/tclab/fpm.sock && -n $(ss -H -ltn 'sport = :19025') ]]; then break; fi
+    if [[ -S /run/tclab/web/fpm.sock && -n $(ss -H -ltn 'sport = :19025') ]]; then break; fi
     sleep .1
 done
+[[ -S /run/tclab/web/fpm.sock && -n $(ss -H -ltn 'sport = :19025') ]]
 cronprobe() { runuser -u tc-cron -- php8.3 backend/cron/cleanup.php >/dev/null; }
 probe() { /run/tclab/node tests/api/linux/schnittstellen.cjs "$1"; }
 gesperrt() {

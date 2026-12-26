@@ -38,7 +38,13 @@ async function api(aktion, daten, nr = 1) {
   });
   routen.add(aktion);
   if (formular) return assert.ok(r.status === 303 && r.headers.get('location')?.endsWith('#tester-danke'));
-  assert.equal(r.status, 200, aktion);
+  if (r.status !== 200) {
+    const body = await r.json().catch(() => null);
+    const gruppe = ['Datenbank nicht erreichbar','Datenbankfehler','config.php','Herkunft',
+      'Zu viele','Schlüssel','Unbekannte Aktion'].find(x => body?.error?.startsWith(x));
+    console.error('M225 HTTP',r.status,aktion,gruppe || 'sonstige');
+    assert.fail();
+  }
   const j = await r.json();
   assert.ok(j.ok && (aktion === 'health' ? j.version === '1.12.0' : !!j.data));
   return j.data;
