@@ -125,10 +125,13 @@ for db in a b; do
             echo "CREATE USER $konto IDENTIFIED BY '$pw' ACCOUNT LOCK;"
             if [[ $db = b ]]; then echo "GRANT SELECT ON tcstand.zeuge TO $konto;"; fi
             if [[ $rolle = cron ]]; then
-                for t in ads ad_sentences feedback testers market_reports rate_limit general_feedback; do
-                    echo "GRANT SELECT,DELETE ON anzeigen_check.$t TO $konto;"
-                done
-                echo "GRANT UPDATE(daily_slot) ON anzeigen_check.general_feedback TO $konto;"
+                echo "GRANT SELECT(last_seen),DELETE ON anzeigen_check.ads TO $konto;
+                GRANT SELECT(last_seen),DELETE ON anzeigen_check.ad_sentences TO $konto;
+                GRANT SELECT(updated_at),DELETE ON anzeigen_check.feedback TO $konto;
+                GRANT SELECT(created_at),DELETE ON anzeigen_check.testers TO $konto;
+                GRANT SELECT(reported_at),DELETE ON anzeigen_check.market_reports TO $konto;
+                GRANT SELECT(window_start),DELETE ON anzeigen_check.rate_limit TO $konto;
+                GRANT SELECT(created_utc,daily_slot),UPDATE(daily_slot),DELETE ON anzeigen_check.general_feedback TO $konto;"
             else
                 for t in ads ad_words ad_images ad_sentences feedback testers market_reports rate_limit general_feedback; do
                     echo "GRANT SELECT ON anzeigen_check.$t TO $konto;"
@@ -268,6 +271,16 @@ for i in {1..50}; do
 done
 [[ -S /run/tclab/web/fpm.sock && -n $(ss -H -ltn 'sport = :19025') ]]
 cronprobe() { runuser -u tc-cron -- php8.3 backend/cron/cleanup.php >/dev/null; }
+cronrechte() {
+    runuser -u tc-cron -- php8.3 -d display_errors=0 -d log_errors=0 -r '
+        require "backend/src/Db.php";
+        $db=Db::verbinde(Db::config()["db"]);
+        foreach (["SELECT message FROM general_feedback LIMIT 0","SELECT email FROM testers LIMIT 0",
+            "SELECT snapshot FROM feedback LIMIT 0"] as $sql) {
+            try { $db->query($sql); exit(1); }
+            catch (PDOException $e) { if (!in_array($e->errorInfo[1],[1142,1143],true)) exit(2); }
+        }'
+}
 probe() { /run/tclab/node tests/api/linux/schnittstellen.cjs "$1"; }
 gesperrt() {
     [[ $(curl --noproxy '*' -sS --max-time 5 -o /dev/null -w '%{http_code}' 'http://127.0.0.1:19025/api.php?action=health') = 500 ]]
@@ -283,6 +296,7 @@ paket() {
         python3 -I -c 'import sys; s=sys.stdin.buffer.read(); assert b"Vorschlag a" in s and (b"Vorschlag b" in s)==(sys.argv[1]!="1") and s.count(b"CREATE TABLE ")==9' "$1"
 }
 probe a
+cronrechte
 a anzeigen_check -e "INSERT INTO ads(platform,ad_id,seller_hash,last_seen) VALUES ('kleinanzeigen','870000',REPEAT('1',64),NOW()-INTERVAL 400 DAY);
 INSERT INTO ad_images(ad_ref,position,dhash) SELECT id,0,1 FROM ads WHERE ad_id='870000';
 INSERT INTO ad_words SELECT id,1 FROM ads WHERE ad_id='870000'"
@@ -334,6 +348,7 @@ nein steuerung wechsel
 nein mariadb --defaults-file="$e/client-a.cnf" -h127.0.0.1 -P3306 -e 'SELECT 1'
 echo 'M225 Altsitzung, Auftrag, Konflikt nach Markierung und Fortsetzung OK'
 probe b
+cronrechte
 b anzeigen_check -e "INSERT INTO general_feedback(category,message,created_utc) VALUES('idee','abgelaufen',UTC_TIMESTAMP()-INTERVAL 400 DAY)"
 cronprobe
 [[ $(b anzeigen_check -e "SELECT COUNT(*) FROM general_feedback") = 2 ]]
@@ -359,9 +374,12 @@ unset pw
 mariadb --defaults-file="$e/client-b.cnf" -h127.0.0.1 -P3307 anzeigen_check -e 'SELECT COUNT(*) FROM tcstand.zeuge' >/dev/null
 nein systemctl start tc-export.service
 cat "$priv/client" > "$e/client-b.cnf"
+# Für die neue Ausfallprobe nur am nachweislich laufenden Dienst den Zähler
+# der drei vorherigen Teststarts zurücksetzen. Nach dem Stopp kann er entladen sein.
+systemctl is-active --quiet "$unit"
+systemctl reset-failed "$unit"
 systemctl stop "$unit"
 gesperrt 2
-systemctl reset-failed "$unit"
 systemctl start "$unit"
 cronprobe
 sleep 1
