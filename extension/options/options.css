@@ -54,6 +54,10 @@ h1 { color: var(--text); font-size: 22px; letter-spacing: -.6px; font-weight: 70
 
 /* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
 .abschnitt { margin-top: 28px; }
+#freigabe { padding: 18px; background: var(--flaeche); border-radius: 10px; }
+#freigabe p { margin: 8px 0; }
+#freigabe a, #entscheidung { color: var(--akzent); font-weight: 600; }
+#freigabe .knoepfe { flex-wrap: wrap; }
 h2 { margin-bottom: 12px; font-size: 17px; letter-spacing: -.25px; }
 
 label { display: block; margin-bottom: 6px; font-weight: 600; }

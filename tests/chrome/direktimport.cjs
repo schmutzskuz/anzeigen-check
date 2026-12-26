@@ -331,7 +331,7 @@ async function pruefeBildschutz(lies, quelle, pruefe, hole, setze, foto) {
 }
 
 async function pruefeImport(lies, quelle, pruefe, foto = async () => {}) {
-  const speicher = () => lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
+  const speicher = () => lies("Promise.all([chrome.storage.local.get(null),chrome.storage.session.get(null)]).then(v => JSON.stringify(v))");
   const vorher = await speicher();
   const hole = () => lies("document.querySelector('#chat-direkt').onclick().then(() => true)");
   const leer = "!document.querySelector('#chat-vorschau').childElementCount && !document.querySelector('#chat-ergebnis').textContent";

@@ -90,7 +90,7 @@ const server = require('http').createServer((q, a) => {
     sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
   }
   const swS = await verbinde(sw.targetId);
-  await werte(swS, `chrome.storage.local.set({ backendUrl: 'http://127.0.0.1:${server.address().port}', sprache: 'de', autoSuche: false, klappzustand: { suche: true, verkaeufer: true } })`);
+  await werte(swS, `chrome.storage.local.set({ anzeigenFreigabe: true, backendUrl: 'http://127.0.0.1:${server.address().port}', sprache: 'de', autoSuche: false, klappzustand: { suche: true, verkaeufer: true } })`);
   await werte(swS, `(() => { const echt = globalThis.fetch.bind(globalThis); globalThis.fetch = async (url, o) => {
     if (String(url).startsWith('http://127.0.0.1')) return echt(url, o);
     // Ein gleichmäßig gefärbtes Bild hätte keinen aussagekräftigen Hash: Rechtecke je Adresse zufällig

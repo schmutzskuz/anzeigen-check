@@ -109,7 +109,7 @@ const server = require('http').createServer((q, a) => {
     sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
   }
   const swS = await verbinde(sw.targetId);
-  await werte(swS, `chrome.storage.local.set({ backendUrl: 'http://127.0.0.1:${port}', sprache: 'de', autoSuche: false })`);
+  await werte(swS, `chrome.storage.local.set({ anzeigenFreigabe: true, backendUrl: 'http://127.0.0.1:${port}', sprache: 'de', autoSuche: false })`);
   await werte(swS, `(() => {
     const seite = ${JSON.stringify(suchseite)};
     globalThis.__abrufe = [];

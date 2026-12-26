@@ -118,6 +118,7 @@ async function start() {
   await optionenOeffnen();
   if (vorher) pruefe('Ausgangsversion', await lies("browser.runtime.getManifest().version === '2.0.0'"));
   await lies("browser.storage.local.set({sprache:'de',darstellung:'dunkel',teilen:false,autoSuche:false})");
+  if (vorher) await lies("browser.storage.local.set({'anfrage:alt':{text:'Muster'}, 'meldung:91234':{zeit:Date.now()}, 'autosuche:91234':{zeit:Date.now()}})");
   await befehl('browsingContext.close', { context });
   context = startseite;
   await lade('about:blank');
@@ -149,6 +150,10 @@ async function start() {
   pruefe('Automatische Neubewertung', await bis(() => lies("Number(document.querySelector('#ac-panel .ac-zahl').textContent) > 69")));
   const quellKontext = context;
   await optionenOeffnen();
+  pruefe('Native Freigabe, kein zweiter Dialog, Teilen optional', await lies(
+    "document.querySelector('#freigabe').hidden && !document.querySelector('#teilen').checked && !document.querySelector('#feedback-rechte').hidden"));
+  if (vorher) pruefe('Alte Daten entfernt, Abrufpausen verschlüsselt', await lies(
+    "browser.storage.local.get(null).then(w => !!w.abrufpausenV1 && !Object.keys(w).some(k => k.includes(':')))"));
   if (vorher) pruefe('Version und Einstellungen nach Update', await lies(`(async () => {
     const w = await AnzeigenCheck.einstellungen.lade();
     return browser.runtime.getManifest().version === '${manifest.version}' && w.sprache === 'de' &&

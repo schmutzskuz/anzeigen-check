@@ -27,7 +27,9 @@
   let beendet = false;
   let beobachter = null;
   let intervall = null;
-  let letzteUrl = location.href;
+  let letzteUrl = '';
+  let freigegeben = false;
+  let stand = 0;
   let letzterStatus = null;
   let zustand = AC.ablauf.leererZustand(null);
 
@@ -140,7 +142,7 @@
   const ablauf = AC.ablauf.erzeuge({
     sende,
     plane: () => plane(),
-    gueltig: (ziel) => !beendet && ziel === zustand,
+    gueltig: (ziel) => freigegeben && !beendet && ziel === zustand,
     sichtbar: () => document.visibilityState === 'visible',
     autoSucheErlaubt,
   });
@@ -486,6 +488,7 @@
   /* ---------- Ablauf ---------- */
 
   function aktualisiere() {
+    if (!freigegeben) return;
     const anzeigenId = AC.parser.anzeigenIdAusUrl(location.href);
     if (anzeigenId !== zustand.anzeigenId) {
       // Nur auf Anzeigen Änderungen im DOM beobachten. Für die Navigation
@@ -550,6 +553,22 @@
     plane();
   }
 
+  async function freigabeLaden() {
+    const aktuell = ++stand;
+    freigegeben = false;
+    beobachter?.disconnect();
+    zustand = AC.ablauf.leererZustand(null);
+    letzteUrl = '';
+    if (letzterStatus) {
+      entferneAlles();
+      meldeStatus(null);
+    }
+    const erlaubt = await sende({ typ: 'ac:freigabe' });
+    if (aktuell !== stand || beendet || erlaubt !== true) return;
+    freigegeben = true;
+    plane();
+  }
+
   async function start() {
     if (!kontextGueltig()) return;
     try {
@@ -589,6 +608,8 @@
     // Sprachwechsel in den Einstellungen sofort übernehmen
     api.storage.onChanged.addListener((aenderungen, bereich) => {
       if (beendet || bereich !== 'local') return;
+      if (['anzeigenFreigabe', 'vergleichTeilen'].some(k => k in aenderungen &&
+          (aenderungen[k].newValue === true) !== (aenderungen[k].oldValue === true))) freigabeLaden();
       if ('sprache' in aenderungen) AC.i18n.laden(aenderungen.sprache.newValue).then(neuZeichnen);
       if ('darstellung' in aenderungen) {
         darstellung = AC.darstellung.gueltig(aenderungen.darstellung.newValue);
@@ -615,6 +636,7 @@
         beende();
         return;
       }
+      if (!freigegeben) return;
       const urlGewechselt = location.href !== letzteUrl;
       letzteUrl = location.href;
       // Nach einem Seitenwechsel das Symbol in der Werkzeugleiste in jedem Fall neu setzen
@@ -622,7 +644,7 @@
       if (urlGewechselt || (zustand.anzeigenId && !zustand.ergebnis)) plane();
     }, 1000);
 
-    plane();
+    freigabeLaden();
   }
 
   start();

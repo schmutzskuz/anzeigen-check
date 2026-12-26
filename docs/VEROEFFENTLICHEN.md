@@ -8,7 +8,7 @@ Branch deploy. **Upload, Einreichung und Veröffentlichung erst nach ausdrückli
 Freigabe.** Die vorgezogene Datenschutzinformation ist keine Release-Ankündigung.
 Für die Ankündigung von 2.0.1 gilt die gesonderte Freigabe nach dem Store-Start.
 
-**M2.18** – [Prüfung und Betrieb](DATENSCHUTZ-PRUEFUNG-2.0.1.md) und
+**[M2.19](M2.19.md)** – [Prüfung und Betrieb](DATENSCHUTZ-PRUEFUNG-2.0.1.md) und
 [Portalangaben](STORE.md) haben Vorrang vor den eingefrorenen M2.17-Texten.
 Bestehende Einträge ebenfalls auf korrekte Angaben prüfen. Nach Klärung der
 gemeinsamen Datenschutz- und Betriebsfragen je Store separat entscheiden.
@@ -18,7 +18,7 @@ oder die von Mozilla bestätigte Alternative. Die Reihenfolge unten ist eine
 Empfehlung. Reine Textänderungen außerhalb der Pakete erfordern keinen Neubau.
 Ein Live-Health-Aufruf verändert die Abrufzählung und benötigt entsprechende Freigabe.
 
-| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m217/` |
+| Browser | Ziel für das Update | Datei in `dist/browser-2.0.1-m219/` |
 |---|---|---|
 | Chrome und Edge | [Chrome Web Store](https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm) · `bndojpogdagfkjfcdjjapgdmgllpmllm` | `tagcheck-chrome.zip` |
 | Firefox | [Mozilla Add-ons](https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/) · `tagcheck@schmutzskuz` | `tagcheck-firefox.zip` |
@@ -57,7 +57,7 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
   In einem leeren Ordner nach README.md ohne TAGCHECK_RC neu bauen und das
   erzeugte Firefox-ZIP byteweise mit dem geprüften Kandidaten vergleichen.
   ```powershell
-  Set-Location dist/browser-2.0.1-m217
+  Set-Location dist/browser-2.0.1-m219
   Get-Content SHA256SUMS.txt | ForEach-Object {
     $soll, $name = $_ -split '  ', 2
     if ((Get-FileHash -LiteralPath $name -Algorithm SHA256).Hash -ne $soll) { throw $name }
@@ -89,12 +89,11 @@ Get-FileHash dist/browser-build/tagcheck-*.zip -Algorithm SHA256
    Keine Bilder öffnen. Unbekannte Strukturen müssen den Import abbrechen.
    Beide Domains (tagcheck.info und api.tagcheck.info) unter
    `/datenschutz.html#de` und `/datenschutz.html#en` gegen die aktuellen Quellen prüfen.
-   Der Ordner `datenschutz-entwurf/` enthält nur den alten Stand. Die Limited-Use-Zusage
+   Die Änderungen für 2.0.1 aus M2.19 erst nach Freigabe in beide öffentlichen Sprachfassungen übernehmen. Die Limited-Use-Zusage
    erst nach Prüfung der tatsächlichen Einhaltung separat freigeben. Die
    offenen Nachweise aus [STORE.md](STORE.md) beachten. Keine Chatdaten als
    Serverübertragung angeben. Keine Store-Änderungen ohne Freigabe.
-   Im Release-Ordner liegen die Formulartexte unter `texte/` als Archivstand, die Bilder unter
-   `bilder/`. Die vier Aufnahmen in der Reihenfolge aus STORE.md verwenden,
+   Die archivierten Bilder liegen unter `dist/browser-2.0.1-m217/bilder/`. Vor Verwendung die neue Freigabe und abweichende Texte prüfen. Die vier Aufnahmen in der Reihenfolge aus STORE.md verwenden,
    als vierte die synthetische Chatvorschau. Für Chrome Kurztext, Beschreibung,
    Einzelzweck, Begründungen und Datennutzung abgleichen. Für Firefox die
    Firefox-Beschreibungen und Firefox-Versionshinweise mit Datenfreigaben wählen.

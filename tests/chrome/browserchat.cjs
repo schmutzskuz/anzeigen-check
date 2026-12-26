@@ -34,7 +34,7 @@ async function auswahl(texte) {
 module.exports = async function browserchat(lies, pruefe, foto = async () => {}) {
   const bild = texte => lies('(' + auswahl.toString() + ')(' + JSON.stringify(texte) + ')');
   pruefe('Chat-Beta im eigenen Tab', await lies("!!document.querySelector('h1 .chat-beta') && !!document.querySelector('#chat-text')"));
-  const vorher = await lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))");
+  const vorher = await lies("Promise.all([chrome.storage.local.get(null),chrome.storage.session.get(null)]).then(v => JSON.stringify(v))");
   await foto('eingabe');
   // Nur die Antwort des Quelltabs simulieren. Keine Messenger-Seite oder Nutzerdaten.
   pruefe('Chat-Tab hat einen eindeutigen Öffner', await lies(
@@ -173,7 +173,7 @@ module.exports = async function browserchat(lies, pruefe, foto = async () => {})
   pruefe('Keine HTTP(S)-Ressourcen oder Webspeicher im Chat', await lies(`
     !performance.getEntriesByType('resource').some(e => /^https?:/.test(e.name)) &&
     !localStorage.length && !sessionStorage.length`));
-  pruefe('Kein Chat im Erweiterungsspeicher', vorher === await lies("chrome.storage.local.get(null).then(v => JSON.stringify(v))"));
+  pruefe('Kein Chat im Erweiterungsspeicher', vorher === await lies("Promise.all([chrome.storage.local.get(null),chrome.storage.session.get(null)]).then(v => JSON.stringify(v))"));
   pruefe('Verlassen verwirft die Eingabe', await lies(`
     document.querySelector('#chat-neu').click();
     document.querySelector('#chat-text').value='Privatmarker';

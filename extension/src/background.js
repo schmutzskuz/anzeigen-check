@@ -3,7 +3,7 @@
  * Die eigentliche Arbeit – Fotos laden, Hashes bilden, Backend fragen, auf Kleinanzeigen suchen,
  * weitere Anzeigen des Verkäufers abrufen – macht der gemeinsame Dienst in core/dienst.js
  * (dieselbe Datei nutzt die App). Hier stehen nur die Anbindung an den Browser:
- * Abrufe per fetch (Kleinanzeigen mit den Cookies des Nutzers), chrome.storage.local,
+ * Abrufe per fetch (Kleinanzeigen mit den Cookies des Nutzers), Sitzungsspeicher,
  * das Status-Icon in der Werkzeugleiste und die Prüfung der Absender.
  */
 'use strict';
@@ -11,26 +11,35 @@
 // Chrome lädt nur diese Datei. Für Firefox trägt build.mjs die hier genannten Dateien
 // als background.scripts ins Manifest ein – neue Abhängigkeiten also nur hier ergänzen.
 if (typeof importScripts === 'function') {
-  importScripts('ausgabe.js', '../core/selectors.js', '../core/parser.js', 'einstellungen.js', '../core/hash-image.js',
+  importScripts('ausgabe.js', '../core/selectors.js', '../core/parser.js', 'einstellungen.js', 'sitzung.js', '../core/hash-image.js',
     '../core/hash-text.js', '../core/suche.js', '../core/verkaeufer.js', '../core/dienst.js');
 }
 
 (() => {
   const AC = globalThis.AnzeigenCheck;
   const api = globalThis.browser ?? globalThis.chrome;
+  const firefox = api.runtime.getURL('').startsWith('moz-extension:');
+  const optionen = api.runtime.getURL('options/options.html');
+  async function erlaubt() {
+    await AC.sitzung.bereit();
+    return firefox || (await api.storage.local.get('anzeigenFreigabe')).anzeigenFreigabe === true;
+  }
 
   /**
    * Abruf für den Dienst. Text und Bild werden nur bei Erfolg gelesen, JSON immer
    * (der Server schickt auch bei Fehlern { ok: false, error }).
    */
-  async function holen(url, { methode = 'GET', json, art = 'text', cookies = false, zwischenspeicher = false, timeoutMs }) {
+  async function holen(signal, url, { methode = 'GET', json, art = 'text', cookies = false, timeoutMs }) {
+    // Auch nach Wartezeiten in der Abrufschlange die aktuelle Entscheidung prüfen.
+    if (!await erlaubt() || (json?.share && !(await AC.einstellungen.lade()).teilen)) throw Error('Freigabe fehlt');
+    signal.throwIfAborted();
     const antwort = await fetch(url, {
       method: methode,
       ...(json !== undefined ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(json) } : {}),
       // Kleinanzeigen im Browser des Nutzers mit seinen Cookies, Backend und Bilder ohne
       credentials: cookies ? 'include' : 'omit',
-      ...(zwischenspeicher ? { cache: 'force-cache' } : {}),
-      signal: AbortSignal.timeout(timeoutMs),
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
     });
     let daten = null;
     if (art === 'json') daten = await antwort.json().catch(() => null);
@@ -38,13 +47,26 @@ if (typeof importScripts === 'function') {
     return { ok: antwort.ok, status: antwort.status, daten };
   }
 
-  const dienst = AC.dienst.erzeuge({
-    speicher: api.storage.local,
-    holen,
-    stand: api.runtime.getManifest().version,
-    // Für Rückmeldungen: Firefox erkennt man an der Adresse der Erweiterung, Edge zählt als Chrome
-    client: api.runtime.getURL('').startsWith('moz-extension:') ? 'firefox' : 'chrome',
-    version: api.runtime.getManifest().version,
+  let lauf = new AbortController();
+  function neuerDienst(signal) {
+    return AC.dienst.erzeuge({
+      speicher: AC.sitzung.speicher(signal),
+      holen: (url, opts) => holen(signal, url, opts),
+      stand: api.runtime.getManifest().version,
+      // Für Rückmeldungen: Firefox erkennt man an der Adresse der Erweiterung, Edge zählt als Chrome
+      client: firefox ? 'firefox' : 'chrome',
+      version: api.runtime.getManifest().version,
+    });
+  }
+  let dienst = neuerDienst(lauf.signal);
+  AC.sitzung.bereit().catch(() => {}); // beim nächsten Auftrag erneut versuchen
+  api.storage.onChanged.addListener((aenderung, bereich) => {
+    if (bereich !== 'local' || !['anzeigenFreigabe', 'vergleichTeilen'].some(k =>
+      k in aenderung && (aenderung[k].oldValue === true) !== (aenderung[k].newValue === true))) return;
+    lauf.abort();
+    lauf = new AbortController();
+    dienst = neuerDienst(lauf.signal);
+    AC.sitzung.leeren().catch(() => {});
   });
 
   /* ---------- Nach einem Update: einmaliger Hinweis "Neu in Version X" im Panel ---------- */
@@ -54,6 +76,11 @@ if (typeof importScripts === 'function') {
   api.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     const version = api.runtime.getManifest().version;
     if (reason === 'update' && previousVersion !== version) api.storage.local.set({ neuHinweis: version }).catch(() => {});
+    if (!firefox && (reason === 'install' || reason === 'update')) {
+      api.storage.local.get('anzeigenFreigabe').then(w => {
+        if (typeof w.anzeigenFreigabe !== 'boolean') return api.runtime.openOptionsPage();
+      }).catch(() => {});
+    }
   });
 
   /* ---------- Symbol in der Werkzeugleiste ---------- */
@@ -83,7 +110,7 @@ if (typeof importScripts === 'function') {
 
   // Nur Firefox nutzt die optionale Dateneinwilligung. Den aktuellen Stand unmittelbar
   // vor jeder freiwilligen Meldung prüfen, auch nach Entzug in der Add-on-Verwaltung.
-  async function rueckmeldung(nachricht) {
+  async function rueckmeldung(nachricht, dienst) {
     const idee = nachricht.typ === 'ac:idee';
     if (api.runtime.getURL('').startsWith('moz-extension:')) {
       let erlaubt;
@@ -139,15 +166,23 @@ if (typeof importScripts === 'function') {
       antworte(entnehme(absender.tab?.id));
       return false;
     }
-    if (nachricht.typ === 'ac:idee' || nachricht.typ === 'ac:melden') {
-      if (nachricht.typ === 'ac:idee' && absender.url !== api.runtime.getURL('popup/popup.html')) return false;
-      rueckmeldung(nachricht).then(antworte, () => antworte({ ok: false }));
+    if (nachricht.typ === 'ac:cache-leeren' && absender.url === optionen) {
+      AC.sitzung.leeren().then(antworte, () => antworte(null));
       return true;
     }
-    const auftrag = dienst.bearbeite(nachricht);
-    if (auftrag) {
-      auftrag.then(antworte);
-      return true; // Antwort folgt asynchron
+    if (nachricht.typ === 'ac:freigabe') {
+      erlaubt().then(antworte, () => antworte(false));
+      return true;
+    }
+    if (nachricht.typ === 'ac:idee' && absender.url !== api.runtime.getURL('popup/popup.html')) return false;
+    if (nachricht.typ !== 'ac:status-icon' && nachricht.typ !== 'ac:einstellungen') {
+      const aktuell = dienst;
+      erlaubt().then(ok => {
+        if (!ok || dienst !== aktuell) return { ok: false };
+        return nachricht.typ === 'ac:idee' || nachricht.typ === 'ac:melden'
+          ? rueckmeldung(nachricht, aktuell) : aktuell.bearbeite(nachricht);
+      }).then(wert => antworte(aktuell === dienst ? wert : { ok: false }), () => antworte({ ok: false }));
+      return true;
     }
     // Status-Icon in der Werkzeugleiste, nur für den Tab, aus dem die Meldung kommt
     if (nachricht?.typ === 'ac:status-icon' && absender.tab?.id !== undefined) {

@@ -1,6 +1,10 @@
 # M2.18 · Prüfung vor dem Browser-Update 2.0.1
 
-## Abschlussplanung vom 26.12.2026
+## Stand nach M2.19
+
+Für den internen Browserkandidaten 2.0.1 gilt der [aktuelle Datenfluss einschließlich DE/EN-Entwurf](M2.19.md). Automatische Anzeigenprüfung in Chrome und Edge erst nach ausdrücklicher Freigabe. Firefox verwendet native Freigaben. Speicherung für künftige Vergleiche überall zunächst aus. Ergebnisse nur in der Sitzung, kennungsbezogene Abrufpausen verschlüsselt im Profil. Dieser Stand ersetzt die früheren Browserannahmen in der folgenden Planung. Die veröffentlichte 2.0.0 bleibt unverändert. Die Store-Prüfung vor Installation und die Betriebsnachweise bleiben offen.
+
+## Abschlussplanung vom 26.12.2026 vor M2.19
 
 **Entwicklung und interne Tests können weitergehen. Einreichung und Veröffentlichung bleiben offen.** Der Betreiber bestätigt vier aktive Backup-Timer seit 26.12. Die vollständige Rücksicherung eines echten Pakets steht aus. [Nur noch erforderliche Betriebsnachweise](betrieb/M2.18j.md). Kein erneutes Einrichten der Sicherung.
 

@@ -13,9 +13,13 @@ const chrome = spawn(HILFE.chrome(), [
 const direkt = require('./direktimport.cjs');
 let quellS;
 let nummer = 0; const offen = new Map(); let puffer = '';
+const worker = new Map();
 chrome.stdio[4].on('data', (d) => {
   puffer += d.toString('utf8'); let i;
   while ((i = puffer.indexOf('\0')) >= 0) { const m = JSON.parse(puffer.slice(0, i)); puffer = puffer.slice(i + 1);
+    if (m.method === 'ServiceWorker.workerVersionUpdated') {
+      for (const v of m.params.versions) worker.set(v.versionId, v);
+    }
     if (m.method === 'Fetch.requestPaused' && m.sessionId === quellS) {
       cdp('Fetch.fulfillRequest', { requestId: m.params.requestId, responseCode: 200,
         responseHeaders: [{ name: 'Content-Type', value: 'text/html; charset=utf-8' }],
@@ -66,6 +70,12 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const kontext = await verbinde(test.targetId);
       pruefe('Vorversion geladen', await werte(kontext, "chrome.runtime.getManifest().version === '2.0.0'"));
       await werte(kontext, "chrome.storage.local.set({sprache:'de',darstellung:'hell',teilen:false,autoSuche:false})");
+      await werte(kontext, `chrome.storage.local.set({
+        'check:80900': {titel:'Testinhalt'}, 'meldung:80900': {zeit:Date.now()}, 'anfrage:Testinhalt': {},
+        'verkaeufer:80900': {}, 'suche:80900': {}, 'saetze:80900': {},
+        'autosuche:809005': {zeit:Date.now()}, 'autoverkaeufer:80900': {zeit:Date.now()},
+        kleinanzeigenAbrufe:[1], letzteSuche:1, kleinanzeigenSperre:1, panelEingeklappt:true
+      })`);
       await cdp('Target.closeTarget', { targetId: test.targetId });
       fs.cpSync(paket, zielordner, { recursive: true });
     }
@@ -107,6 +117,64 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     const opt = await cdp('Target.createTarget', { url: `chrome-extension://${id}/options/options.html` });
     await warte(1500);
     const o = await verbinde(opt.targetId);
+    if (vorher) pruefe('Altbestand migriert, Einstellungen und technische Pausen erhalten', await werte(o,
+      `chrome.storage.local.get(null).then(w => w.panelEingeklappt && w.letzteSuche === 1 && w.kleinanzeigenAbrufe[0] === 1 &&
+        w.kleinanzeigenSperre === 1 && w.abrufpausenV1.iv.length === 12 && !Object.keys(w).some(k => k.includes(':')) &&
+        !JSON.stringify(w).includes('Testinhalt'))`));
+    const freigabe = () => werte(o, "chrome.runtime.sendMessage({typ:'ac:freigabe'})");
+    const waehle = async id => {
+      await werte(o, "document.getElementById('" + id + "').click()");
+      await warte(350);
+    };
+    pruefe('Keine Vorauswahl oder stille Freigabe', !await freigabe() && await werte(o,
+      "!document.querySelector('#freigabe').hidden && !document.querySelector('#teilen').checked && document.querySelector('#testen').disabled"));
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 900, deviceScaleFactor: 1, mobile: false }, o);
+    await warte(150);
+    pruefe('Offenlegung ohne horizontalen Überlauf', await werte(o,
+      "document.documentElement.scrollWidth <= 360 && !!document.querySelector('#freigabe-titel').innerText"));
+    const hinweis = await cdp('Page.captureScreenshot', { format: 'png' }, o);
+    fs.writeFileSync(path.join(process.env.TAGCHECK_SCHOTS || S, 'freigabe.png'), Buffer.from(hinweis.data, 'base64'));
+    await werte(swS, `globalThis.abgleiche = [];
+      globalThis.fetch = async (url, opts) => {
+        abgleiche.push([JSON.parse(opts.body).share,opts.cache,opts.credentials]);
+        if (abgleiche.length === 3) return new Promise((ok, nein) => opts.signal.addEventListener('abort', () => {
+          globalThis.abgebrochen = true;
+          nein(Error('Abbruch'));
+        }));
+        return Response.json({ok:true,data:{imageMatches:[],textMatches:[]}});
+      }; true`);
+    const auftrag = id => `chrome.runtime.sendMessage({typ:'ac:pruefen',anzeige:{
+      anzeigenId:'80900${id}',titel:'Testinhalt',beschreibung:'Nur Test',bilder:[],
+      verkaeufer:{name:'Beispiel',aktivSeit:'01.01.2018'}
+    }})`;
+    pruefe('Keine Übertragung vor Entscheidung', !(await werte(o, auftrag(0))).ok && await werte(swS,'!abgleiche.length'));
+    await waehle('ablehnen');
+    await werte(o, "document.querySelector('#sprache').value='en';document.querySelector('#sprache').dispatchEvent(new Event('change'));true");
+    await warte(350);
+    pruefe('Ablehnung auch auf Englisch sichtbar', await werte(o, "document.querySelector('#entscheidung').innerText.includes('are off') && document.querySelector('#erlauben').innerText.includes('Agree')"));
+    await werte(o, "document.querySelector('#sprache').value='de';document.querySelector('#sprache').dispatchEvent(new Event('change'));true");
+    await warte(350);
+    pruefe('Ablehnung sperrt auch direkten Dienstauftrag', !await freigabe() && await werte(o,
+      "chrome.runtime.sendMessage({typ:'ac:pruefen',anzeige:{anzeigenId:'123456789'}}).then(w=>w.ok === false)"));
+    await waehle('erlauben');
+    pruefe('Zustimmung ohne optionales Teilen', await freigabe() && await werte(o,
+      "AnzeigenCheck.einstellungen.lade().then(w=>!w.teilen && !document.querySelector('#testen').disabled)"));
+    pruefe('Abgleich ohne Speichern, nur Sitzung', (await werte(o, auftrag(1))).ok &&
+      await werte(o, "chrome.storage.session.get('check:809001').then(w => !!w['check:809001'])") &&
+      await werte(o, "chrome.storage.local.get(null).then(w => !JSON.stringify(w).includes('809001'))"));
+    await werte(o, "document.querySelector('#teilen').click(); document.querySelector('[type=submit]').click()");
+    await warte(400);
+    pruefe('Teilen gesondert aktiviert', await werte(o, "AnzeigenCheck.einstellungen.lade().then(w=>w.teilen)"));
+    pruefe('Nur auf Wunsch mit Teilen, jeweils ohne HTTP-Cache und Cookies', (await werte(o, auftrag(2))).ok &&
+      await werte(swS, "JSON.stringify(abgleiche) === JSON.stringify([[false,'no-store','omit'],[true,'no-store','omit']])"));
+    await werte(o, 'window.laufend = ' + auftrag(3) + ';true');
+    await warte(250);
+    await waehle('ablehnen');
+    pruefe('Widerruf stoppt laufenden Vergleich', await werte(swS, 'globalThis.abgebrochen === true') &&
+      await werte(o, 'window.laufend.then(w=>!w.ok)'));
+    pruefe('Widerruf entfernt Sitzungsdaten und Teilen', !await freigabe() && await werte(o,
+      "chrome.storage.session.get(null).then(w=>!Object.keys(w).length && !document.querySelector('#teilen').checked)"));
+    await waehle('erlauben');
     pruefe('Einstellungen: Adresse nur lesbar', await werte(o, "document.getElementById('backend').readOnly && document.getElementById('backend').value === 'https://api.tagcheck.info'"));
     pruefe('Einstellungen: Kennung ausgeblendet', await werte(o, "document.getElementById('kennung').hidden === true"));
     pruefe('Einstellungen: Erweitert zugeklappt', await werte(o, "document.getElementById('erweitert').open === false && document.querySelector('#erweitert summary').textContent === 'Erweitert'"));
@@ -319,13 +387,46 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
         document.querySelector('#schnell-status').textContent === AnzeigenCheck.i18n.t('chatLaedt');
     })()`));
 
+    // Echter Neustart ohne Neuladen der Erweiterung oder des Profils.
+    await cdp('ServiceWorker.enable', {}, o);
+    await warte(500);
+    const aktiv = [...worker.values()].find(w => w.scriptURL.includes(id) && w.runningStatus === 'running');
+    if (!aktiv) throw Error('Aktiver Hintergrunddienst fehlt');
+    await werte(o, "chrome.storage.session.set({'check:809004':{zeit:1}})");
+    await cdp('Target.detachFromTarget', { sessionId: swS });
+    await cdp('ServiceWorker.stopWorker', { versionId: aktiv.versionId }, o);
+    await warte(500);
+    pruefe('Worker wirklich gestoppt', worker.get(aktiv.versionId).runningStatus === 'stopped');
+    pruefe('Neue Instanz liest Freigabe und Sitzung', await freigabe() &&
+      await werte(o, "chrome.storage.session.get('check:809004').then(w => w['check:809004'].zeit === 1)"));
+    if (vorher) await werte(o, 'chrome.storage.local.set({autoSuche:true})');
+    if (vorher) pruefe('Neustart behält verschlüsselte Automatikpause', await werte(o,
+      "chrome.runtime.sendMessage({typ:'ac:suchen',automatisch:true,anzeige:{anzeigenId:'809005',titel:'Nintendo Switch Zelda'}}).then(w => w.schonVersucht === true)"));
+
     // Entwicklerfassung im selben isolierten Browser, mit eigener Erweiterungs-ID.
     const lokal = await cdp('Extensions.loadUnpacked', { path: path.join(HILFE.WURZEL,'extension') });
+    // Bei Erstinstallation öffnet TagCheck die Entscheidung in einem eigenen Tab.
+    // Erst danach die synthetische Chatquelle aktivieren und das Popup laden.
+    const optionenUrl = 'chrome-extension://' + lokal.id + '/options/options.html';
+    let offen = false;
+    for (let i = 0; i < 50 && !offen; i++) {
+      await warte(100);
+      offen = (await cdp('Target.getTargets')).targetInfos.some(t => t.url === optionenUrl);
+    }
+    pruefe('Erstinstallation öffnet die Freigabe', offen);
     await cdp('Page.reload', {}, quellS);
     await warte(700);
     await cdp('Target.activateTarget', { targetId: q.targetId });
-    await cdp('Page.navigate', { url: 'chrome-extension://' + lokal.id + '/popup/popup.html' }, menue);
-    await warte(700);
+    const popupUrl = 'chrome-extension://' + lokal.id + '/popup/popup.html';
+    await cdp('Page.navigate', { url: popupUrl }, menue);
+    let bereit = false;
+    for (let i = 0; i < 50 && !bereit; i++) {
+      await warte(100);
+      bereit = await werte(menue, `location.href === '${popupUrl}' && !!document.querySelector('#chat-diagnose') && document.querySelector('#ideen').hidden`).catch(() => false);
+    }
+    if (!bereit) throw Error('Entwickler-Popup vor Zustimmung nicht bereit');
+    pruefe('Ohne Anzeigenfreigabe bleibt die lokale Chatprüfung verfügbar', await werte(menue,
+      "!document.querySelector('#chat-bereich').disabled && !document.querySelector('#meldung').hidden"));
     await cdp('Target.activateTarget', { targetId: eng.targetId });
     await direkt.pruefeDiagnose(a => werte(menue,a), a => werte(quellS,a), pruefe, name => schuss(menue,name));
   } catch (e) { console.log('ABBRUCH', e.message); bad++; }

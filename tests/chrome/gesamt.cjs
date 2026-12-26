@@ -87,13 +87,17 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     sw = (await cdp('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id));
   }
   const swS = await verbinde(sw.targetId);
-  pruefe('Module im Worker', (await werte(swS, 'Object.keys(AnzeigenCheck).sort().join()')) === 'ausgabe,bildHash,dienst,einstellungen,parser,selectors,suche,textHash,verkaeuferListe');
+  // Automatikpausen wie der Dienst entschlüsseln, statt nur storage.local zu prüfen.
+  const adapter = "AnzeigenCheck.sitzung.speicher(new AbortController().signal)";
+  const leereTestdaten = muster => werte(swS,
+    `((speicher) => speicher.get(null).then(a => speicher.remove(Object.keys(a).filter(k => ${muster}.test(k)))))(${adapter})`);
+  pruefe('Module im Worker', (await werte(swS, 'Object.keys(AnzeigenCheck).sort().join()')) === 'ausgabe,bildHash,dienst,einstellungen,parser,selectors,sitzung,suche,textHash,verkaeuferListe');
   const ext = await cdp('Target.createTarget', { url: 'chrome://extensions' });
   await warte(1500);
   const extS = await verbinde(ext.targetId);
   const warnungen = await werte(extS, "chrome.developerPrivate.getExtensionsInfo().then((l) => JSON.stringify(l.filter((e) => e.name === 'TagCheck').map((e) => [e.version, e.installWarnings, e.manifestErrors.map((x) => x.message)])))");
   pruefe('Manifest ohne Warnungen', warnungen === JSON.stringify([[VERSION, [], []]]), warnungen);
-  await werte(swS, "chrome.storage.local.set({ backendUrl: '', sprache: 'de', autoSuche: false })");
+  await werte(swS, "chrome.storage.local.set({ anzeigenFreigabe: true, backendUrl: '', sprache: 'de', autoSuche: false })");
   await werte(swS, "(() => { globalThis.__icons = []; const echt = chrome.action.setIcon.bind(chrome.action); chrome.action.setIcon = (d) => { __icons.push([d.tabId, d.path[16]]); return echt(d); }; })()");
 
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
@@ -126,7 +130,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   await oeffne('3582865528');
   pruefe('Button vorhanden', (await suchbereich()) === 'Ähnliche Anzeigen suchen', await panel());
-  pruefe('nichts gesucht ohne Klick', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).sort().join())")) === 'autoSuche,backendUrl,sprache');
+  pruefe('nichts gesucht ohne Klick', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).sort().join())")) === 'anzeigenFreigabe,autoSuche,backendUrl,sprache');
   pruefe('Automatisches Panel mit Statuslogo, Score und beschrifteten Aktionen', await werte(tab, `(() => {
     const p = document.querySelector('#ac-panel');
     const bild = p.querySelector('.ac-marke img');
@@ -180,7 +184,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await klick(2000);
   pruefe('abgelehnt (500)', (await suchbereich()).includes('abgelehnt (HTTP 500)'), await suchbereich());
   pruefe('Fehlgeschlagener Preisvergleich ist als nicht verfügbar markiert', await werte(tab, "document.querySelector('#ac-panel .ac-suche summary .ac-zeile-wert').textContent") === 'nicht verfügbar');
-  pruefe('Fehlschlag wird nicht gemerkt', (await werte(swS, "chrome.storage.local.get('suche:3582865528').then((a) => Object.keys(a).length)")) === 0);
+  pruefe('Fehlschlag wird nicht gemerkt', (await werte(swS, "chrome.storage.session.get('suche:3582865528').then((a) => Object.keys(a).length)")) === 0);
   await warte(10500);
   // Sperrseite (429): Hinweis, 30 Minuten Pause, danach kein Abruf mehr
   await werte(swS, '__p.antwort = 429');
@@ -198,7 +202,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await werte(swS, '__p.antwort = 200');
   await klick(6000);
   const ergebnis = await suchbereich();
-  const gespeichert = await werte(swS, "chrome.storage.local.get('suche:3582865528').then((a) => a['suche:3582865528'])");
+  const gespeichert = await werte(swS, "chrome.storage.session.get('suche:3582865528').then((a) => a['suche:3582865528'])");
   console.log('--- Panel nach der Suche ---\n' + (await panel()) + '\n----------------------------');
   const p = await werte(swS, '__p');
   pruefe('Suchbegriff', decodeURIComponent(p.suchen.at(-1)[0].split('keywords=')[1]) === 'Nintendo Switch Zelda Tears Kingdom', p.suchen.at(-1)[0]);
@@ -237,7 +241,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('ohne eigene Fotos', doppelt[0].daten.fotosVerglichen === false, doppelt[0].daten.fotosVerglichen);
   await werte(optS, "document.getElementById('leeren').click()");
   await warte(500);
-  pruefe('Leeren entfernt Suchergebnisse', (await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).filter((k) => k.startsWith('suche:')).length)")) === 0);
+  pruefe('Leeren entfernt Suchergebnisse', (await werte(swS, "chrome.storage.session.get(null).then((a) => Object.keys(a).filter((k) => k.startsWith('suche:')).length)")) === 0);
 
   // Rückfallprüfung Phase 2: der Datenbank-Abgleich schickt weiterhin die Foto-Hashes
   let koerper = null;
@@ -267,7 +271,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     const k = (u) => u.split('?')[0].split('/').pop(); const eigen = '5da0f258-1064-4c31-a6d1-90a80aad0105';
     const geaendert = s.split(k(e[1].bildUrl)).join(eigen).split(k(e[2].bildUrl)).join(eigen);
     globalThis.fetch = (url, o) => (url.includes('s-suchanfrage') ? vorher(url, o).then((r) => new Response(geaendert, { status: r.status })) : vorher(url, o)); })()`);
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await warte(10500);
   await oeffne('3582865540');
   await klick(6000);
@@ -328,21 +332,21 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   // Zwei Warn-Anzeigen kurz nacheinander: Mindestabstand gilt auch automatisch
   await warte(10500);
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000997');
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000998');
   const wartend = await panel();
   pruefe('Sperre: Wartemeldung, noch nicht gesucht', (await ps()) === 2 && /Die Suche startet in \d+ Sekunden/.test(wartend) && wartend.includes('Vertrauens-Score: 69 von 100'), [await ps(), wartend]);
   await warte(10000);
   pruefe('Sperre: danach von selbst gesucht', (await ps()) === 3 && (await panel()).includes('Vertrauens-Score: 35 von 100'), [await ps(), await panel()]);
-  const zeiten = await werte(swS, "chrome.storage.local.get(['suche:3500000997', 'suche:3500000998']).then((a) => a['suche:3500000998'].zeit - a['suche:3500000997'].zeit)");
+  const zeiten = await werte(swS, "chrome.storage.session.get(['suche:3500000997', 'suche:3500000998']).then((a) => a['suche:3500000998'].zeit - a['suche:3500000997'].zeit)");
   pruefe('mindestens 10 Sekunden Abstand', zeiten >= 10000, zeiten);
 
   // Abgelehnte automatische Suche wird nicht wiederholt
   await warte(10500);
   await werte(swS, 'globalThis.__psStatus = 500');
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000996');
   await warte(1000);
   pruefe('abgelehnt: Meldung', (await ps()) === 4 && (await panel()).includes('abgelehnt (HTTP 500)') && (await panel()).includes('Vertrauens-Score: 69 von 100'), [await ps(), await panel()]);
@@ -352,7 +356,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const erneut = await suchbereich();
   pruefe('abgelehnt: kein zweiter Automatik-Versuch', (await ps()) === 4 && erneut === 'Ähnliche Anzeigen suchen', [await ps(), erneut]);
   await werte(swS, 'globalThis.__psStatus = 200');
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await klick(3000);
   pruefe('von Hand geht es weiterhin', (await ps()) === 5 && (await panel()).includes('Vertrauens-Score: 35 von 100') && !(await suchbereich()).includes('Automatisch gesucht'), [await ps(), await panel()]);
 
@@ -362,7 +366,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await cdp('Target.activateTarget', { targetId: vorne.targetId });
   await warte(500);
   const sicht = await werte(tab, 'document.visibilityState');
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000995');
   await warte(1500);
   if (sicht === 'hidden') {
@@ -371,7 +375,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
     await warte(3000);
     pruefe('beim Sichtbarwerden wird gesucht', (await ps()) === 6, await ps());
   } else console.log('HINWEIS Hintergrund-Tab nicht prüfbar, Sichtbarkeit:', sicht);
-  const keineMerker = await werte(swS, "chrome.storage.local.get(null).then((a) => Object.keys(a).filter((k) => ['autosuche:3582865528', 'autosuche:3582865530', 'autosuche:3582865531', 'autosuche:3500000001'].includes(k)))");
+  const keineMerker = await werte(swS, "AnzeigenCheck.sitzung.speicher(new AbortController().signal).get(null).then((a) => Object.keys(a).filter((k) => ['autosuche:3582865528', 'autosuche:3582865530', 'autosuche:3582865531', 'autosuche:3500000001'].includes(k)))");
   pruefe('unauffällige Anzeigen nie automatisch', keineMerker.length === 0, keineMerker);
 
   // Schalter für die automatische Suche
@@ -392,15 +396,15 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('aus: keine automatische Suche', (await alle()) === vor && (await suchbereich()) === 'Ähnliche Anzeigen suchen', [await alle(), vor, await suchbereich()]);
   const direkt = await werte(eS, "chrome.runtime.sendMessage({ typ: 'ac:suchen', automatisch: true, anzeige: { anzeigenId: '700777', titel: 'Nintendo Switch Zelda', bilder: null, verkaeufer: {} } })");
   pruefe('aus: auch der Hintergrund lehnt ab', direkt.abgeschaltet === true && (await alle()) === vor, direkt);
-  pruefe('aus: kein Vermerk', (await werte(swS, "chrome.storage.local.get(['autosuche:3500000994', 'autosuche:700777']).then((a) => Object.keys(a).length)")) === 0);
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  pruefe('aus: kein Vermerk', (await werte(swS, "AnzeigenCheck.sitzung.speicher(new AbortController().signal).get(null).then(a => ['autosuche:3500000994','autosuche:700777'].filter(k => a[k]).length)")) === 0);
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await klick(3000);
   pruefe('aus: von Hand geht es', (await alle()) === vor + 1 && (await panel()).includes('Vertrauens-Score: 35 von 100'), [await alle(), vor, await panel()]);
   await stelle(true);
   await warte(10500);
   await cdp('Page.bringToFront', {}, tab);
   vor = await alle();
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
+  await werte(swS, "chrome.storage.session.get(null).then((a) => chrome.storage.session.remove(Object.keys(a).filter((k) => k.startsWith('anfrage:'))))");
   await oeffne('3500000993');
   await warteAufAutoSuche();
   pruefe('wieder an: sucht von selbst', (await alle()) === vor + 1, [await alle(), vor]);
@@ -540,7 +544,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   const vk = () => werte(swS, 'globalThis.__vk || 0');
   const abschnittText = () => werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer')?.textContent.replace(/\\s+/g, ' ').trim() ?? ''");
   const kurzVk = () => werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer summary')?.textContent.trim() ?? ''");
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => /^(auto)?verkaeufer:/.test(k))))");
+  await leereTestdaten(/^(auto)?verkaeufer:/);
   console.log('Abrufe der Verkäuferseite bisher (automatisch bei Warnsignal-Anzeigen):', await vk());
   await warte(10500);
   await cdp('Page.bringToFront', {}, tab);
@@ -558,7 +562,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('per Button abgerufen', (await vk()) === vorVk + 1 && (await werte(swS, 'globalThis.__vkUrl')).endsWith('s-bestandsliste.html?userId=55207104'), [await vk(), vorVk]);
   pruefe('Zusammenfassung', /^Weitere Anzeigen \(\d+\)\d+ geprüft/.test(vkText) && /^Weitere Anzeigen \(\d+\)\d+ geprüft$/.test(await kurzVk()) && /11 Anzeigen am \d\d\.\d\d\.\d{4} geprüft/.test(vkText) && vkText.includes('Preise von 30 € bis 89 €') && vkText.includes('Neuwaren über 300 €: 0'), vkText);
   pruefe('Kellerräumung schlägt nicht an', !(await panel()).includes('Plötzlich viele') && !(await panel()).includes('Neuwaren über 300 € an'), await panel());
-  const cache = await werte(swS, "chrome.storage.local.get('verkaeufer:55207104').then((a) => a['verkaeufer:55207104'])");
+  const cache = await werte(swS, "chrome.storage.session.get('verkaeufer:55207104').then((a) => a['verkaeufer:55207104'])");
   pruefe('Cache: nur ID, Preis, Datum, Neuware, Gerät', cache && cache.anzeigen.length === 11 && Object.keys(cache.anzeigen[0]).sort().join() === 'adId,datum,geraet,neuware,preisCent,saetze', cache && Object.keys(cache.anzeigen[0]));
   pruefe('aufgeklappt bleibt beim Neuzeichnen offen', await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open"));
   await oeffne('3582865528');
@@ -573,14 +577,14 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   pruefe('einklappbar', !(await werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer').open")));
   pruefe('Klappzustand nicht gespeichert', (await werte(swS, "chrome.storage.local.get('klappzustand').then((a) => Object.keys(a).length)")) === 0);
   // Warnsignal: automatisch, aber nur einmal je Verkäufer
-  await werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => /^(auto)?(verkaeufer|suche):/.test(k))))");
+  await leereTestdaten(/^(auto)?(verkaeufer|suche):/);
   await warte(10500);
   vorVk = await vk();
   await oeffne('3500000999');
   await warte(14000);
   const autoText = (await abschnittText()).replace(/\u00a0/g, ' ');
   pruefe('Warnsignal: automatisch abgerufen (nach dem Mindestabstand zur Suche)', (await vk()) === vorVk + 1 && autoText.includes('Wegen eines Warnsignals automatisch geprüft.'), [await vk(), vorVk, autoText]);
-  await werte(swS, "chrome.storage.local.remove('verkaeufer:55207104')");
+  await werte(swS, "chrome.storage.session.remove('verkaeufer:55207104')");
   await warte(10500);
   await oeffne('3500000998');
   await warte(4000);
@@ -616,7 +620,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   }).listen(0, '127.0.0.1');
   await new Promise((f) => server3.on('listening', f));
   const adresse = 'http://127.0.0.1:' + server3.address().port;
-  const leere = () => werte(swS, "chrome.storage.local.get(null).then((a) => chrome.storage.local.remove(Object.keys(a).filter((k) => /^(auto)?(verkaeufer|suche):|^check:/.test(k))))");
+  const leere = () => leereTestdaten(/^(auto)?(verkaeufer|suche):|^check:/);
   const sammel = () => anfragen.filter((x) => x.aktion === 'checkImages');
   const vkKnopf = () => werte(tab, "document.querySelector('#ac-panel .ac-verkaeufer .ac-suchen').click()");
   const text = async () => (await abschnittText()).replace(/\u00a0/g, ' ');
@@ -636,7 +640,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await vkKnopf();
   await warte(6000);
   const s1 = sammel();
-  const gespeichert1 = await werte(swS, "chrome.storage.local.get('verkaeufer:55207104').then((a) => a['verkaeufer:55207104'])");
+  const gespeichert1 = await werte(swS, "chrome.storage.session.get('verkaeufer:55207104').then((a) => a['verkaeufer:55207104'])");
   pruefe('ein Seitenabruf, eine Sammelabfrage', (await vk()) === vorVk + 1 && s1.length === 1, [await vk() - vorVk, s1.length]);
   const i1 = s1[0]?.inhalt ?? {};
   pruefe('Anfrage: nur Nummern und Hashes', Object.keys(i1).sort().join() === 'adId,excludeAdIds,imageHashes,platform,sellerHash'
@@ -685,7 +689,7 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
   await warte(6000);
   const t3 = await text();
   pruefe('Fehler: Liste bleibt sichtbar, Meldung', t3.includes('11 Anzeigen am') && t3.includes('Vergleich der Vorschaubilder fehlgeschlagen: Unbekannte Aktion'), t3);
-  pruefe('Fehler wird nicht gemerkt', await werte(swS, "chrome.storage.local.get('verkaeufer:55207104').then((a) => !a['verkaeufer:55207104'].abgleich)"));
+  pruefe('Fehler wird nicht gemerkt', await werte(swS, "chrome.storage.session.get('verkaeufer:55207104').then((a) => !a['verkaeufer:55207104'].abgleich)"));
   attrappe.status = 200;
   await oeffne('3582865528');
   await warte(3500);
@@ -713,7 +717,9 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   // ---------- Unterstützen-Link ----------
   const links = await werte(o3, "[...document.querySelectorAll('a[href]')].map((a) => a.href + '|' + a.textContent + '|' + a.target)");
-  pruefe('Einstellungen: Datenschutz- und Unterstützen-Link', links.length === 2 && links[0] === 'https://tagcheck.info/datenschutz.html|Datenschutz|_blank' && links[1] === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen|_blank', links);
+  pruefe('Einstellungen: Datenschutz- und Unterstützen-Link', links.length === 3 &&
+    links[0] === 'https://tagcheck.info/datenschutz.html|Datenschutz|_blank' && links[1] === links[0] &&
+    links[2] === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen|_blank', links);
   const popLink = await werte(p3, "(async () => { await AnzeigenCheck.i18n.laden(); AnzeigenCheck.i18n.uebersetzeSeite(); const a = document.getElementById('unterstuetzen'); return a.href + '|' + a.textContent; })()");
   pruefe('Popup: Unterstützen-Link', popLink === 'https://ko-fi.com/tagcheck|☕ TagCheck ist kostenlos. Freiwillig unterstützen ↗', popLink);
   pruefe('Panel ohne Unterstützen-Link', await werte(tab, "!document.querySelector('#ac-panel a[href*=\"ko-fi\"]') && !document.getElementById('ac-panel').textContent.includes('☕')"));

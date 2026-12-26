@@ -1,4 +1,46 @@
 {
+  "anzeigenDatenschutz": {
+    "message": "Automatic listing checks"
+  },
+  "anzeigenLokal": {
+    "message": "TagCheck reads listings you open on Kleinanzeigen, checks text and photos and keeps results for this browser session only. Request limits persist across restarts."
+  },
+  "anzeigenVergleich": {
+    "message": "For fraud and price comparisons, the TagCheck server receives listing IDs, price, category, postcode prefix and hashes of text, photos, seller and search terms. Connections expose your IP address and generate technical logs."
+  },
+  "anzeigenAbruf": {
+    "message": "TagCheck loads photos and, when needed, comparable listings and seller pages from Kleinanzeigen. Page requests use your signed-in session. External image search shares the image URL only when you click."
+  },
+  "anzeigenWahl": {
+    "message": "Contributing comparison data is optional. Feedback with listing text or your own messages is sent separately at your request. Withdraw here at any time. Local chat and link checks also work without consent."
+  },
+  "anzeigenErlauben": {
+    "message": "Agree and check listings"
+  },
+  "anzeigenAblehnen": {
+    "message": "Decline"
+  },
+  "anzeigenWiderruf": {
+    "message": "Withdraw consent"
+  },
+  "anzeigenAktiv": {
+    "message": "Listing checks are on."
+  },
+  "anzeigenPausiert": {
+    "message": "Listing checks and feedback are off. Enable them in Settings."
+  },
+  "anzeigenOffen": {
+    "message": "Listing checks stay off until you agree."
+  },
+  "freigabeFehler": {
+    "message": "Change failed. Please reload Settings."
+  },
+  "vergleichLabel": {
+    "message": "Contribute data to future comparisons"
+  },
+  "vergleichInfo": {
+    "message": "Once you save this choice, TagCheck may store listing IDs, hashes, price, category and postcode prefix for up to 365 days since the last report and market prices for up to two days. Others see matches and price comparisons. Comparison works without sharing. Uncheck and save to stop future sharing."
+  },
   "feedbackLesen": {
     "message": "By sending, you allow the TagCheck developer to review the listing snapshot including title and description, the result, your feedback, browser type and TagCheck version. Stored for up to 180 days."
   },

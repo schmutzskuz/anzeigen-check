@@ -31,6 +31,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Erweiterung 2.0.1 – unveröffentlicht
 
+- M2.19 trennt Sitzungsergebnisse von Einstellungen, übernimmt Abrufpausen verschlüsselt, entfernt alte Ergebniscaches und prüft die Freigabe vor Anzeigenzugriffen und Netzaufträgen. Firefox behält die nativen Freigaben.
 - Geschlossene ImgFraudProtection-Karte vor einer INBOUND-Textblase erkennen, auch bei „Bild anzeigen“ mit zwei verschachtelten div-Containern. Die eingeschränkte Prüfung des Begleittexts muss ausdrücklich bestätigt werden. Unbekannte Anhänge stoppen den Import.
 - Den eingebetteten Kleinanzeigen-Sicherheitshinweis zwischen zweiter INBOUND-Blase und Datum prüfen. Nur die zugehörige „Warum?“-Taste zulassen und den Hinweis getrennt vom Nachrichtentext darstellen.
 - Beim Chatimport die belegte leere INBOUND-Hülle vor einer eingehenden Textblase erkennen. Bei mehrdeutigen oder inhaltstragenden Doppelblasen weiterhin abbrechen.
@@ -40,6 +41,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Lokale Schnellprüfung im Popup, einmalige Übergabe an den Detailtab und Fundstellen aus den gemeinsamen Chatregeln. Lesbare Unterhaltungen auch während des Seitenaufbaus prüfen. Keine neuen API-Rechte.
 
 ### Für Nutzer
+- In Chrome und Edge entscheidest du, ob TagCheck Anzeigen prüfen darf. Das Speichern von Vergleichsdaten ist in allen Browsern freiwillig und zunächst aus. Ergebnisse bleiben in der laufenden Browsersitzung.
 - Bei geschützten Bildern mit Begleittext kannst du nur die Textnachrichten prüfen. TagCheck zeigt, welche Bilder ungeprüft bleiben. Screenshots kannst du separat auswählen.
 - In den Chatdetails siehst du, wenn Kleinanzeigen bei einer Nachricht auf ein mögliches Sicherheitsrisiko hinweist. Dieser Hinweis allein ändert die Einschätzung von TagCheck nicht.
 - TagCheck zählt eine eingehende Nachricht jetzt auch dann genau einmal, wenn Kleinanzeigen direkt davor eine leere Blase anzeigt.
@@ -49,6 +51,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 - Text und Bilder bleiben auf deinem Gerät. Du kannst eine Zusammenfassung ohne private Nachrichten kopieren.
 
 ### For users
+- In Chrome and Edge, choose whether to enable automatic listing checks. Sharing comparison data is now opt-in in all browsers. Results stay in the current browser session.
 - When a protected image comes with a message, you can choose to check text only. TagCheck shows which images were excluded. You can select screenshots separately.
 - Chat details show when Kleinanzeigen flags a message as a possible security risk. This notice alone does not affect TagCheck’s assessment.
 - TagCheck now counts an incoming message exactly once even when Kleinanzeigen displays an empty bubble immediately before it.

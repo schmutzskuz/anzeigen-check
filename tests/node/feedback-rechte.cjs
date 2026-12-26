@@ -20,7 +20,7 @@ function pruefe(ist, soll, name) {
 }
 
 function hintergrund(firefox) {
-  let auftrag, schliesse, tab = 0, erlaubt = [];
+  let auftrag, schliesse, tab = 0, erlaubt = [], anzeigenFreigabe;
   const timer = new Map();
   const aufrufe = [];
   const url = firefox ? 'moz-extension://test/' : 'chrome-extension://test/';
@@ -34,7 +34,7 @@ function hintergrund(firefox) {
       async create() { return { id: ++tab }; },
       async update(id) { if (id === 5) throw Error('Tab geschlossen'); },
     },
-    storage: { local: {} },
+    storage: { local: { get: async () => ({ anzeigenFreigabe }) }, onChanged: { addListener() {} } },
     permissions: { async getAll() {
       if (!firefox || erlaubt === null) throw Error('Keine Auskunft');
       return { data_collection: erlaubt };
@@ -48,7 +48,8 @@ function hintergrund(firefox) {
     setTimeout(fn, ms, id) { timer.set(id, () => fn(id)); return id; },
     clearTimeout(id) { timer.delete(id); },
     [firefox ? 'browser' : 'chrome']: api,
-    AnzeigenCheck: { dienst: { erzeuge: () => dienst } },
+    AbortController,
+    AnzeigenCheck: { dienst: { erzeuge: () => dienst }, sitzung: { bereit: async () => true, speicher() {} } },
   });
   const popup = url + 'popup/popup.html';
   const seite = 'https://www.kleinanzeigen.de/';
@@ -60,6 +61,7 @@ function hintergrund(firefox) {
     hole: (id, quelle = url + 'chat/chat.html#details') => sende({ typ: 'ac:chat-abholen' }, quelle, id),
     timer, schliesse,
     freigabe: liste => { erlaubt = liste; },
+    anzeigen: wert => { anzeigenFreigabe = wert; },
     idee: (quelle = popup) => sende({ typ: 'ac:idee', daten: {} }, quelle),
     bewertung: comment => sende({ typ: 'ac:melden', meldung: { comment } }, seite),
     pruefung: () => sende({ typ: 'ac:pruefen' }, seite),
@@ -93,8 +95,18 @@ function hintergrund(firefox) {
   pruefe((await f.idee()).ok, false, 'Widerruf sofort wirksam');
   pruefe(f.aufrufe, ['ac:pruefen', 'ac:melden', 'idee', 'ac:melden'], 'Nur zugelassene Aufträge');
   const c = hintergrund(false);
+  for (const wahl of [undefined, false, 'true', 1]) {
+    c.anzeigen(wahl);
+    pruefe((await c.pruefung()).ok, false, 'Ohne ausdrückliches Ja keine Anzeige');
+    pruefe((await c.idee()).ok, false, 'Keine Idee ohne Freigabe');
+    pruefe((await c.bewertung('Text')).ok, false, 'Keine Rückmeldung ohne Freigabe');
+  }
+  pruefe(c.aufrufe, [], 'Keine Dienstaufrufe vor Zustimmung');
+  c.anzeigen(true);
   pruefe((await c.idee()).ok, true, 'Chromium ohne Mozilla-Abfrage');
   pruefe((await c.bewertung('Text')).ok, true, 'Chromium-Bewertung');
+  c.anzeigen(false);
+  pruefe((await c.pruefung()).ok, false, 'Widerruf sperrt neue Aufträge');
   for (const h of [c,f]) {
     const fremd = 'https://www.kleinanzeigen.de/';
     const stand = h.aufrufe.length;

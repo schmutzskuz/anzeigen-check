@@ -16,6 +16,20 @@
       </div>
     </header>
 
+    <section id="freigabe" class="abschnitt" hidden aria-labelledby="freigabe-titel">
+      <h2 id="freigabe-titel" data-i18n="anzeigenDatenschutz"></h2>
+      <p data-i18n="anzeigenLokal"></p>
+      <p data-i18n="anzeigenVergleich"></p>
+      <p data-i18n="anzeigenAbruf"></p>
+      <p data-i18n="anzeigenWahl"></p>
+      <a id="mehr-datenschutz" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
+      <div class="knoepfe">
+        <button type="button" class="haupt" id="erlauben" data-i18n="anzeigenErlauben"></button>
+        <button type="button" id="ablehnen" data-i18n="anzeigenAblehnen"></button>
+      </div>
+      <p role="status" id="entscheidung"></p>
+    </section>
+
     <section id="bildrecht" class="abschnitt" hidden>
       <p data-i18n="bildrechtText"></p>
       <button type="button" id="bildrecht-erlauben" data-i18n="bildrechtKnopf"></button>
@@ -60,9 +74,9 @@
         <h2 data-i18n="abschnittDatenbank"></h2>
         <label class="haken">
           <input type="checkbox" id="teilen">
-          <span data-i18n="teilenLabel"></span>
+          <span data-i18n="vergleichLabel"></span>
         </label>
-        <p class="erklaerung" data-i18n="teilenHilfe"></p>
+        <p class="erklaerung" data-i18n="vergleichInfo"></p>
       </section>
 
       <div class="knoepfe">

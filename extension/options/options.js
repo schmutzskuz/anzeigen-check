@@ -10,6 +10,32 @@
 
   // Kennung so, wie der Browser sie als "Origin" an den Server schickt
   const eigeneOrigin = api.runtime.getURL('').replace(/\/$/, '');
+  const firefox = eigeneOrigin.startsWith('moz-extension:');
+  let test;
+  async function aktualisiereFreigabe() {
+    const werte = await einstellungen.lade();
+    const aktiv = firefox || werte.anzeigenFreigabe === true;
+    element('freigabe').hidden = firefox;
+    element('erlauben').hidden = aktiv;
+    element('ablehnen').hidden = !firefox && werte.anzeigenFreigabe === false;
+    element('ablehnen').dataset.i18n = aktiv ? 'anzeigenWiderruf' : 'anzeigenAblehnen';
+    element('entscheidung').dataset.i18n = aktiv ? 'anzeigenAktiv' :
+      werte.anzeigenFreigabe === false ? 'anzeigenPausiert' : 'anzeigenOffen';
+    for (const id of ['ablehnen', 'entscheidung']) element(id).textContent = t(element(id).dataset.i18n);
+    element('teilen').disabled = !aktiv;
+    element('teilen').checked = aktiv && werte.teilen;
+    element('testen').disabled = !aktiv;
+    if (!aktiv) test?.abort();
+  }
+
+  async function entscheide(ja) {
+    try {
+      await einstellungen.speichere({ anzeigenFreigabe: ja, vergleichTeilen: false });
+      await aktualisiereFreigabe();
+    } catch {
+      element('entscheidung').textContent = t('freigabeFehler');
+    }
+  }
 
   function status(text, art = '') {
     element('status').textContent = text;
@@ -29,7 +55,7 @@
     if (backendUrl === null) return;
     await einstellungen.speichere({
       backendUrl,
-      teilen: element('teilen').checked,
+      vergleichTeilen: !element('teilen').disabled && element('teilen').checked,
       autoSuche: element('autosuche').checked,
       sprache: element('sprache').value,
       darstellung: darstellung.gueltig(element('darstellung').value),
@@ -56,7 +82,8 @@
   }
 
   async function holeJson(url, optionen) {
-    const antwort = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(TIMEOUT_MS), ...optionen });
+    if (!await api.runtime.sendMessage({ typ: 'ac:freigabe' })) throw new Error(t('anzeigenPausiert'));
+    const antwort = await fetch(url, { credentials: 'omit', cache: 'no-store', signal: AbortSignal.any([test.signal, AbortSignal.timeout(TIMEOUT_MS)]), ...optionen });
     const json = await antwort.json().catch(() => null);
     // Antworten des Servers nur als kurzer Text (ohne Steuerzeichen), nie als HTML
     const kurz = (wert) => (typeof wert === 'string' ? wert.replace(/[\p{C}]/gu, ' ').trim().slice(0, 200) : '');
@@ -72,10 +99,11 @@
       return;
     }
     element('testen').disabled = true;
+    test = new AbortController();
     status(t('testeVerbindung'));
     try {
       const health = await holeJson(`${url}/api.php?action=health`);
-      // Probeanfrage, die nichts speichert: prüft auch den Weg, den die Anzeigenprüfung nimmt
+      // Die Probeanfrage teilt keine Anzeige. Serverseitige Abrufzähler gelten weiterhin.
       await holeJson(`${url}/api.php?action=check`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -91,15 +119,14 @@
         ? t('keineVerbindung', eigeneOrigin)
         : t('serverMeldet', fehler.message), 'schlecht');
     } finally {
-      element('testen').disabled = false;
+      element('testen').disabled = element('teilen').disabled;
     }
   }
 
   async function leeren() {
-    const alles = await api.storage.local.get(null);
-    const eintraege = Object.keys(alles).filter((k) => /^(check|suche|autosuche|verkaeufer|autoverkaeufer|saetze|anfrage):/.test(k));
-    await api.storage.local.remove(eintraege);
-    status(t('cacheGeleert', eintraege.length), 'gut');
+    const zahl = await api.runtime.sendMessage({ typ: 'ac:cache-leeren' }).catch(() => null);
+    if (Number.isInteger(zahl)) status(t('cacheGeleert', zahl), 'gut');
+    else status(t('freigabeFehler'), 'schlecht');
   }
 
   async function pruefeBildRecht() {
@@ -149,6 +176,12 @@
     element('origin').textContent = eigeneOrigin;
     const { ausgabe } = globalThis.AnzeigenCheck;
     element('datenschutz').href = ausgabe.datenschutzUrl;
+    element('mehr-datenschutz').href = ausgabe.datenschutzUrl;
+    element('erlauben').addEventListener('click', () => entscheide(true));
+    element('ablehnen').addEventListener('click', () => entscheide(false));
+    api.storage.onChanged.addListener((felder, art) => {
+      if (art === 'local' && ('anzeigenFreigabe' in felder || 'vergleichTeilen' in felder)) aktualisiereFreigabe();
+    });
     // Store-Fassung: Server fest eingebaut, keine Kennung nötig (sie steht beim Server)
     if (ausgabe.store) {
       element('backend').readOnly = true;
@@ -174,7 +207,7 @@
     element('sprache').value = i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
     element('darstellung').value = darstellung.gueltig(werte.darstellung);
     element('backend').value = werte.backendUrl;
-    element('teilen').checked = werte.teilen !== false;
+    await aktualisiereFreigabe();
     element('autosuche').checked = werte.autoSuche !== false;
     await pruefeBildRecht();
     await feedbackRechte();

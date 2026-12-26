@@ -1,4 +1,46 @@
 {
+  "anzeigenDatenschutz": {
+    "message": "Automatische Anzeigenprüfung"
+  },
+  "anzeigenLokal": {
+    "message": "TagCheck liest geöffnete Kleinanzeigen, prüft Text und Fotos und hält Ergebnisse nur für diese Browsersitzung vor. Abrufpausen bleiben über Neustarts erhalten."
+  },
+  "anzeigenVergleich": {
+    "message": "Zum Betrugs- und Preisvergleich erhält der TagCheck-Server Anzeigen-IDs, Preis, Kategorie, PLZ-Anfang sowie Prüfsummen von Texten, Fotos, Verkäufer und Suchbegriffen. Dabei fallen IP-Adresse und technische Protokolldaten an."
+  },
+  "anzeigenAbruf": {
+    "message": "TagCheck lädt Fotos und bei Bedarf Vergleichsangebote und Verkäuferseiten von Kleinanzeigen. Seitenaufrufe nutzen deine dortige Anmeldung. Die externe Bildersuche übergibt die Bildadresse erst auf Klick."
+  },
+  "anzeigenWahl": {
+    "message": "Dauerhaftes Teilen ist freiwillig. Rückmeldungen mit Anzeigentext oder eigenen Nachrichten sendest du separat. Du kannst hier jederzeit widerrufen. Chat- und Linkprüfung funktionieren auch ohne Zustimmung lokal."
+  },
+  "anzeigenErlauben": {
+    "message": "Zustimmen und Anzeigen prüfen"
+  },
+  "anzeigenAblehnen": {
+    "message": "Ablehnen"
+  },
+  "anzeigenWiderruf": {
+    "message": "Einwilligung widerrufen"
+  },
+  "anzeigenAktiv": {
+    "message": "Die Anzeigenprüfung ist aktiv."
+  },
+  "anzeigenPausiert": {
+    "message": "Anzeigenprüfung und Feedback sind aus. Du kannst sie in den Einstellungen aktivieren."
+  },
+  "anzeigenOffen": {
+    "message": "Bis zu deiner Zustimmung bleibt die Anzeigenprüfung aus."
+  },
+  "freigabeFehler": {
+    "message": "Änderung fehlgeschlagen. Bitte lade die Einstellungen neu."
+  },
+  "vergleichLabel": {
+    "message": "Vergleichsdaten freiwillig speichern lassen"
+  },
+  "vergleichInfo": {
+    "message": "Nach dem Speichern dieser Auswahl darf TagCheck Anzeigen-IDs, Prüfsummen, Preis, Kategorie und PLZ-Anfang bis zu 365 Tage seit der letzten Meldung und Marktpreise bis zu zwei Tage speichern. Andere sehen Treffer und Preisvergleiche. Ohne Haken bleibt der Abgleich aktiv. Abwählen und speichern beendet das Teilen für die Zukunft."
+  },
   "feedbackLesen": {
     "message": "Mit „Senden“ erlaubst du dem TagCheck-Entwickler, die Anzeigenkopie mit Titel und Beschreibung, das Ergebnis, deine Rückmeldung sowie Browsertyp und TagCheck-Version zur Prüfung zu lesen. Speicherung bis zu 180 Tage."
   },

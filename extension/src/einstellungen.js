@@ -6,7 +6,8 @@
 
   const STANDARD = Object.freeze({
     backendUrl: 'https://api.tagcheck.info', // leer = kein Datenbank-Abgleich
-    teilen: true, // anonyme Hashes in der Datenbank speichern
+    vergleichTeilen: false, // Nur eine neue ausdrückliche Auswahl gilt.
+    anzeigenFreigabe: null,
     autoSuche: true, // bei Warnsignalen von selbst nach ähnlichen Anzeigen suchen
     sprache: 'auto', // 'auto' (Browsersprache), 'en' oder 'de'
     darstellung: 'system', // 'system' (wie Browser/Betriebssystem), 'hell' oder 'dunkel'
@@ -35,6 +36,7 @@
   async function lade() {
     const gespeichert = await api.storage.local.get(Object.keys(STANDARD));
     const werte = { ...STANDARD, ...gespeichert };
+    werte.teilen = werte.vergleichTeilen === true;
     if (normalisiereUrl(werte.backendUrl) === FRUEHERER_STANDARD) werte.backendUrl = STANDARD.backendUrl;
     // Store-Fassung: Server-Adresse fest eingebaut (gespeicherte Werte zählen nicht)
     if (AC.ausgabe?.store && AC.ausgabe.backendUrl) werte.backendUrl = AC.ausgabe.backendUrl;

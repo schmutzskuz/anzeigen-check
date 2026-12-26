@@ -41,7 +41,9 @@ Scam alerts for classified ads: checks the open Kleinanzeigen listing for signs 
 ## Ausführliche Beschreibung – Deutsch
 
 ```text
-Öffne eine Anzeige auf kleinanzeigen.de. TagCheck zeigt dir automatisch eine Ampel, einen Vertrauens-Score von 0 bis 100 und die Gründe für die Einschätzung. Je höher der Score, desto weniger Warnsignale hat TagCheck gefunden. Auch bei Grün lohnt sich ein Blick auf die Details.
+In Chrome und Edge entscheidest du zuerst in den Einstellungen, ob du die Anzeigenprüfung und Feedback erlaubst. Du kannst jederzeit widerrufen. Firefox verwendet seine eigenen Datenfreigaben. Chat und Links kannst du lokal prüfen.
+
+Öffne nach der Freigabe eine Anzeige auf kleinanzeigen.de. TagCheck zeigt dir automatisch eine Ampel, einen Vertrauens-Score von 0 bis 100 und die Gründe für die Einschätzung. Je höher der Score, desto weniger Warnsignale hat TagCheck gefunden. Auch bei Grün lohnt sich ein Blick auf die Details.
 
 • Preis vergleichen. Sieh nach, wie viel ähnliche Angebote kosten. TagCheck sucht standardmäßig beim Öffnen einer Anzeige nach ähnlichen Angeboten. Du kannst diese Automatik abschalten.
 • Fotos und Text prüfen. Erfahre, ob andere Verkäufer ähnliche Fotos oder Textpassagen verwenden. Ähnlichkeit allein beweist keine Kopie.
@@ -52,7 +54,7 @@ Scam alerts for classified ads: checks the open Kleinanzeigen listing for signs 
 
 Kopiere eine Kurzfassung im Panel oder im Erweiterungsmenü. Direkt unter dem Score kannst du eine Bewertung kommentieren. Über „Feedback & Ideen“ erreichst du das Projekt auch ohne geöffnete Anzeige.
 
-Für den Abgleich sendet TagCheck die Anzeigennummer, Prüfsummen von Bildern, Text und Verkäuferangaben sowie Eckdaten wie Preis, Kategorie und die ersten beiden PLZ-Ziffern an api.tagcheck.info. Du kannst die Speicherung dieser Vergleichsdaten abschalten. Die Abfrage bleibt aktiv. Beim Preisvergleich sucht TagCheck mit Titelwörtern auf Kleinanzeigen. Bei aktivierter Speicherung können auch Marktpreisstatistiken mit einer Prüfsumme der Suchbegriffe an TagCheck gehen. Erst wenn du eine Bewertung sendest, erhält der Entwickler zur manuellen Prüfung auch Titel, Beschreibung, Prüfergebnis, Browsertyp, TagCheck-Version und gegebenenfalls deinen Kommentar. „Feedback & Ideen“ sendet nur deine Kategorie und Nachricht. Der Entwickler kann deine Nachricht lesen. Die tägliche Bereinigung erfasst Bewertungsmeldungen nach 180 Tagen seit der letzten Einsendung und Ideen ab 179 Tagen. Titel und Beschreibung können Kontaktangaben enthalten. TagCheck verwendet IP-Prüfsummen zum Schutz vor Missbrauch.
+Für den Abgleich sendet TagCheck die Anzeigennummer, Prüfsummen von Bildern, Text und Verkäuferangaben sowie Eckdaten wie Preis, Kategorie und die ersten beiden PLZ-Ziffern an api.tagcheck.info. Das Speichern dieser Daten für künftige Vergleiche ist freiwillig und zunächst aus. Die Abfrage funktioniert auch ohne Teilen. Ergebnisse bleiben in der laufenden Browsersitzung. Beim Preisvergleich sucht TagCheck mit Titelwörtern auf Kleinanzeigen. Bei aktivierter Speicherung können auch Marktpreisstatistiken mit einer Prüfsumme der Suchbegriffe an TagCheck gehen. Erst wenn du eine Bewertung sendest, erhält der Entwickler zur manuellen Prüfung auch Titel, Beschreibung, Prüfergebnis, Browsertyp, TagCheck-Version und gegebenenfalls deinen Kommentar. „Feedback & Ideen“ sendet nur deine Kategorie und Nachricht. Der Entwickler kann deine Nachricht lesen. Die tägliche Bereinigung erfasst Bewertungsmeldungen nach 180 Tagen seit der letzten Einsendung und Ideen ab 179 Tagen. Titel und Beschreibung können Kontaktangaben enthalten. TagCheck verwendet IP-Prüfsummen zum Schutz vor Missbrauch.
 
 Erst beim Klick auf Google Lens, TinEye oder Bing wird die Bildadresse an den gewählten Suchdienst übergeben. Du brauchst kein TagCheck-Konto. Für den Direktimport musst du bei Kleinanzeigen angemeldet sein. Keine Werbung, kein Tracking. Deutsch und Englisch, helle und dunkle Ansicht.
 
@@ -62,7 +64,9 @@ Die automatische Einschätzung ist kein Beweis und garantiert keine Sicherheit. 
 ## Detailed description – English
 
 ```text
-Open a listing on kleinanzeigen.de. TagCheck automatically shows a traffic light, a trust score from 0 to 100 and the reasons behind it. A higher score means fewer warning signs. Even with a green light, take a look at the details.
+In Chrome and Edge, first choose in Settings whether to allow listing checks and feedback. You can withdraw at any time. Firefox uses its own data permissions. Chat and link checks run locally.
+
+Once enabled, open a listing on kleinanzeigen.de. TagCheck automatically shows a traffic light, a trust score from 0 to 100 and the reasons behind it. A higher score means fewer warning signs. Even with a green light, take a look at the details.
 
 • Compare prices. See what similar items cost. By default, TagCheck searches for similar listings when you open an ad. You can turn off automatic comparisons.
 • Check photos and text. Find out if other sellers use similar photos or passages. A match alone does not prove that someone copied the listing.
@@ -73,7 +77,7 @@ Open a listing on kleinanzeigen.de. TagCheck automatically shows a traffic light
 
 Copy a short summary from the panel or extension menu. Rate an assessment just below the score. Use “Feedback & ideas” to reach the project even when no listing is open.
 
-For comparisons, TagCheck sends the listing ID, hashes of photos, text and seller details, and facts such as price, category and the first two postcode digits to api.tagcheck.info. You can turn off storage of comparison data while keeping comparisons active. Price checks search Kleinanzeigen using words from the title. With storage enabled, TagCheck may also receive market statistics with a hash of the search terms. When you send assessment feedback, the developer receives a snapshot including the title and description, the assessment, browser type, TagCheck version and any comment for manual review. “Feedback & ideas” sends only the category and message you submit. The developer can read your message. Daily cleanup targets assessment reports 180 days after the last submission and suggestions from day 179. Listing titles and descriptions can include contact details. TagCheck uses IP hashes to prevent abuse.
+For comparisons, TagCheck sends the listing ID, hashes of photos, text and seller details, and facts such as price, category and the first two postcode digits to api.tagcheck.info. Contributing data for future comparisons is optional and off by default. You can compare without sharing. Results stay in the current browser session. Price checks search Kleinanzeigen using words from the title. With storage enabled, TagCheck may also receive market statistics with a hash of the search terms. When you send assessment feedback, the developer receives a snapshot including the title and description, the assessment, browser type, TagCheck version and any comment for manual review. “Feedback & ideas” sends only the category and message you submit. The developer can read your message. Daily cleanup targets assessment reports 180 days after the last submission and suggestions from day 179. Listing titles and descriptions can include contact details. TagCheck uses IP hashes to prevent abuse.
 
 Only clicking Google Lens, TinEye or Bing shares the image URL with that search provider. No TagCheck account is required. Direct import requires you to be signed in to Kleinanzeigen. No ads or tracking. Available in German and English, with light and dark themes.
 
@@ -85,12 +89,14 @@ The automated assessment is not proof and cannot guarantee safety. TagCheck is a
 **Deutsch**
 
 ```text
+In Chrome und Edge aktivierst du die Anzeigenprüfung in den Einstellungen. Das Speichern von Vergleichsdaten ist in allen Browsern zunächst aus.
 Mit „Chat prüfen“ (Beta) prüfst du auf Klick die geladenen Nachrichten deiner offenen Kleinanzeigen-Unterhaltung. Die Detailansicht markiert Warnsignale und erklärt sie. Geschützte Bilder bleiben ungeprüft. Du kannst nur den Text prüfen, Text einfügen oder Screenshots lokal auslesen und korrigieren. TagCheck speichert keinen Chatverlauf.
 ```
 
 **English**
 
 ```text
+In Chrome and Edge, enable listing checks in Settings. Contributing comparison data is off by default in all browsers.
 Use “Check chat” (beta) to check the loaded messages in your open Kleinanzeigen conversation on request. The details highlight warning signs and explain them. Protected images are not analysed. You can check text only, paste a message or review text recognised locally from screenshots. TagCheck keeps no chat history.
 ```
 
@@ -109,7 +115,7 @@ TagCheck helps users spot scams on Kleinanzeigen by explaining warning signs in 
 
 | Manifest | Begründung DE | Justification EN |
 |---|---|---|
-| `storage` | Speichert Einstellungen, zeitlich begrenzte Prüfergebnisse und Abrufsperren lokal. | Saves preferences, time-limited comparison results and request limits locally to avoid repeated requests. |
+| `storage` | Speichert Einstellungen und Abrufsperren lokal. Ergebnisse und Bewertungsmerker bleiben im Sitzungsspeicher. | Stores preferences and request limits locally. Results and rating markers use session storage. |
 | `https://www.kleinanzeigen.de/*` | Liest die geöffnete Anzeige, zeigt das Panel an und lädt bei Bedarf Vergleichsangebote und weitere Anzeigen des Verkäufers. Liest auf Klick die geladenen Nachrichten der offenen Unterhaltung für die lokale Prüfung. | Reads the open listing, displays the result panel and loads comparable offers and public listings by the seller when needed. On explicit request, reads loaded messages in the open conversation for local review. |
 | `https://img.kleinanzeigen.de/*` | Lädt Angebotsbilder und Vorschaubilder für den lokalen Fotovergleich. | Loads listing and preview images to calculate perceptual hashes locally for comparisons. |
 
@@ -119,12 +125,12 @@ Hostzugriff auf alle Seiten. Die Kopie erfolgt auf Klick ohne zusätzliche Manif
 **Angaben zur Datenverwendung für die Prüfer**
 
 ```text
-The chat check processes messages imported on request from the open conversation, pasted text and selected screenshots locally. It neither uploads them nor keeps a chat history. Recognised protected attachments stay closed and are excluded from text checks. Only a summary is copied on request. TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. Comparison storage is on by default and can be disabled. Listing IDs identify visited listings. Listing records are due for cleanup 365 days after the last shared check. Price checks use title words on Kleinanzeigen and hashed queries on TagCheck. Market reports include median and count when sharing is enabled. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Only explicit submissions allow the developer to review the supplied data. Daily cleanup targets reports 180 days after the last submission and suggestions from day 179. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
+The chat check processes messages imported on request from the open conversation, pasted text and selected screenshots locally. It neither uploads them nor keeps a chat history. Recognised protected attachments stay closed and are excluded from text checks. Only a summary is copied on request. TagCheck compares pseudonymous hashes and listing metadata with https://api.tagcheck.info. In Chrome and Edge, automatic listing checks and feedback require prior in-product consent. Firefox uses its native permissions. Contribution to the comparison database is opt-in. The extension keeps results in session storage and encrypts per-listing and per-seller cooldowns in the profile. Listing IDs identify visited listings. Listing records are due for cleanup 365 days after the last shared check. Price checks use title words on Kleinanzeigen and hashed queries on TagCheck. Market reports include median and count when sharing is enabled. Voluntary assessment reports include a listing snapshot, score, reasons, selection, client type, version and optional comment. The separate Feedback & ideas form sends only category and message. Only explicit submissions allow the developer to review the supplied data. Daily cleanup targets reports 180 days after the last submission and suggestions from day 179. A salted IP hash helps limit abuse. External reverse image searches send the image URL to the provider only when clicked. No sale, advertising, tracking or credit scoring. See https://tagcheck.info/datenschutz.html#en for details.
 ```
 
-### Portalabgleich M2.18 · Freigabe offen
+### Portalabgleich M2.19 · Freigabe offen
 
-**Vor der Einreichung** die Angaben im bereits bestehenden Eintrag korrigieren. Für den noch öffentlichen Stand 2.0.0 keine Chatfunktion versprechen. Die folgenden Absätze können die zu pauschalen Aussagen zu Texten und Verkäufern in beiden bisherigen Einträgen ersetzen. Die vollständigen Beschreibungen weiter oben sind für 2.0.1 bestimmt.
+**Vor der Einreichung** die Angaben im bereits bestehenden Eintrag korrigieren. Für den noch öffentlichen Stand 2.0.0 keine Chatfunktion versprechen. Nur für den öffentlichen Stand **2.0.0** gelten die beiden folgenden Absätze. Sie können die zu pauschalen Aussagen zu Texten und Verkäufern in beiden bisherigen Einträgen ersetzen. Die vollständigen Beschreibungen weiter oben sind für 2.0.1 bestimmt.
 
 > Zum Vergleich übermittelt TagCheck Anzeigen-IDs, Prüfsummen und Eckdaten. Die Speicherung von Vergleichsdaten ist voreingestellt und abschaltbar. Nur eine bewusst gesendete Bewertungsmeldung enthält zusätzlich eine Momentaufnahme mit Titel und Beschreibung, Ergebnis, Browsertyp, Version und gegebenenfalls Kommentar. Texte können Kontaktangaben enthalten. Bei „Feedback & Ideen“ erhält der Entwickler die gewählte Kategorie und Nachricht. Der Entwickler kann deine Einsendungen zur Prüfung lesen. Die Anwendung nutzt IP-Prüfsummen zum Schutz vor Missbrauch.
 
@@ -150,7 +156,7 @@ The chat check processes messages imported on request from the open conversation
 
 4. [Offenlegung](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements) vor Installation und aktive informierte Zustimmung für die Nutzung von Nutzerdaten belegen. Nach [FAQ 3, 9 und 10](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) auch lokale Verarbeitung berücksichtigen und in der Produktoberfläche vor Verarbeitung deutlich informieren und Zustimmung einholen. Store-Text und Datenschutzerklärung allein reichen dafür nicht. Standardübertragung, Abgleich auch ohne Teilen und Speicherumfang erklären. Bei Änderungen der Datenpraxis bestehende Nutzer deutlich informieren. Bei engerer Felddefinition den konkreten Datenfluss im Prüferfeld erklären und Zweifelsfälle mit dem Store klären.
 5. Die Zusicherungen zu Verkauf/Weitergabe, Zweckbindung und Kreditentscheidungen erst bestätigen, wenn der Betreiber alle tatsächlichen Zugriffe und Empfänger geprüft hat. Menschliche Einsicht nur mit konkreter Zustimmung zur jeweiligen Einsendung oder im engen erlaubten Ausnahmefall. Auch Zugriff auf Serverkopien, lokale Auswertungen und Sicherungen einbeziehen. Bis dahin keine Bestätigung oder Einreichung. Unter [Test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions) den angemeldeten Direktimport getrennt vom Test ohne Anmeldung erklären.
-6. **Technische Sperre** für die unbedingte Sicherheitszusage. Datenbank, Protokolle, alte Exporte und [lokale Caches](https://developer.chrome.com/docs/extensions/reference/api/storage) getrennt schützen. Browserprofil und `storage.local` belegen keine starke Verschlüsselung. Empfindliche Einträge möglichst nur flüchtig halten oder abgesicherte Speicherung nachweisen. Bei nötiger Codeänderung neue Freigabe vor Neubau einholen. [Betriebsplan](DATENSCHUTZ-PRUEFUNG-2.0.1.md).
+6. **Technische Sperre** für die unbedingte Sicherheitszusage. Datenbank, Protokolle, alte Exporte und [lokale Caches](https://developer.chrome.com/docs/extensions/reference/api/storage) getrennt schützen. Browserprofil und `storage.local` belegen keine starke Verschlüsselung. M2.19 verwendet Sitzungsspeicher und gesondert verschlüsselte Abrufpausen. Grenzen und offene Nachweise siehe [Browser-Datenwege](M2.19.md). [Betriebsplan](DATENSCHUTZ-PRUEFUNG-2.0.1.md).
 
 #### Mozilla Add-ons
 

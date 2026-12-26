@@ -62,6 +62,11 @@
     await i18n.laden();
     i18n.uebersetzeSeite();
     AC.chatdiagnose?.einrichten(start);
+    if (await api.runtime.sendMessage({ typ: 'ac:freigabe' }).catch(() => false) !== true) {
+      element('ideen').hidden = true;
+      meldung('anzeigenPausiert');
+      return;
+    }
     globalThis.AnzeigenCheck.ideen.erzeuge(element('ideen'), daten => api.runtime.sendMessage({ typ: 'ac:idee', daten }), 'feedbackIdeeHinweis');
     try {
       const status = await api.tabs.sendMessage(await quelle, { typ: 'ac:status' });
