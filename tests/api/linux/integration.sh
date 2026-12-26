@@ -85,10 +85,9 @@ for i in {1..60}; do if a -e 'SELECT 1' >/dev/null 2>&1; then break; fi; sleep .
 a -e "CREATE DATABASE kontrolle; CREATE TABLE kontrolle.probe(id INT PRIMARY KEY); INSERT INTO kontrolle.probe VALUES(25)"
 bash docs/betrieb/netcup/vorbereiten.sh quelle
 # Ausschließlich in der Test-VM keine Alarmzustellung an externe Ziele.
-install -d -m755 "$sys/tc-export.service.d"
-printf '[Unit]\nOnFailure=\n' > "$sys/tc-export.service.d/labor.conf"
+systemctl mask --runtime tc-alert@tc-export.service
 systemctl daemon-reload
-[[ -z $(systemctl show tc-export.service -p OnFailure --value) ]]
+[[ $(systemctl show tc-alert@tc-export.service -p LoadState --value) = masked ]]
 export GNUPGHOME=$priv/gpg
 mkdir "$GNUPGHOME"
 gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'Labor <labor@example.invalid>' rsa3072 encr 1d 2>/dev/null
@@ -185,14 +184,22 @@ nein steuerung start
 nein runuser -u tclab -- test -w "$w/stand.sqlite"
 cp "$w/stand.sqlite" "$priv/alt"
 openssl rand -hex 32 > "$priv/verwaltung"
-cat > backend/config.php <<PHP
+cat > "$w/web.php" <<PHP
 <?php
 return ['db'=>['wechsel'=>true], 'allowed_origins'=>['chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh',
     'moz-extension://*','android-app://info.tagcheck.app'], 'salt'=>'$(openssl rand -hex 32)',
     'feedback_key'=>'$(cat "$priv/verwaltung")','rate_limit'=>120];
 PHP
-chgrp tc-leser backend/config.php
-chmod 640 backend/config.php
+chgrp tclab "$w/web.php"
+chmod 640 "$w/web.php"
+cat > backend/config.php <<'PHP'
+<?php
+if (PHP_SAPI === 'cli') return ['db'=>['wechsel'=>true], 'salt'=>str_repeat('x',32)];
+return require '/var/lib/tagcheck-wechsel/web.php';
+PHP
+chmod 644 backend/config.php
+nein runuser -u tc-export -- test -r "$w/web.php"
+nein runuser -u tc-cron -- test -r "$w/web.php"
 cat > "$priv/fpm.conf" <<'FPM'
 [global]
 error_log = /dev/null
