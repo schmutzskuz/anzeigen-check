@@ -22,8 +22,8 @@ Ein beliebiger Push auf main allein darf die Website nicht ersetzen.
    Cache und Veröffentlichungsdatum in beiden Sprachen kontrollieren.
    Keine undatierten Browser-Neuigkeiten öffentlich aufnehmen.
 3. Nur beauftragte Pfade stagen. `git diff --cached --check` und vollständigen
-   Diff prüfen. `node tools/website-deploy.mjs --index` zeigt zur Kontrolle
-   den kumulierten Umfang gegenüber M2.8i und den Zielbaum. Der Befehl erzeugt
+   Diff prüfen. `node tools/website-deploy.mjs --index` zeigt die Änderungen am aktuellen
+   deploy und den Zielbaum. Die kumulierte Prüfung gegen M2.8i bleibt aktiv. Der Befehl erzeugt
    nur lokale Git-Objekte. Versionen, Browser-Bilder, Serverdateien und neue
    Pfade sind gesperrt, soweit nicht ausdrücklich im Helfer freigegeben.
 4. Nach bestandenen Prüfungen committen, aktuellen Remote-Stand abgleichen,
@@ -56,11 +56,34 @@ getrennter Freigabe die betroffenen Vertriebswege einzeln ausweisen. Erst nach
 Bestätigung den passenden Changelog-Eintrag datieren. Der Website-Build setzt
 Titel, Browsernamen und Versionszeilen. Die drei Store-Links bleiben sichtbar.
 Im Helfer und in den Tests die konkreten Versions-, APK-, Titel- und
-Neuigkeitenprüfungen anpassen. Die Chatprüfung bleibt der Android-App
-vorbehalten. Den normalen Ablauf samt Baumprüfung beibehalten.
+Neuigkeitenprüfungen anpassen. Den normalen Ablauf samt Baumprüfung beibehalten.
 
-Für reine Website-Arbeiten ohne Paketbau im Testprojekt TAGCHECK_WEB_ONLY=1
-setzen und die schnelle Testsuite mit --ohne-build starten.
+## M2.29 · Getrennte Freigaben vom 27.12.2026
+
+Google Play zeigt Android 2.0.1. Chrome Web Store (auch Edge) und AMO
+liefern 2.0.2. Die lokale Chatprüfung ist seit Browser 2.0.1 enthalten.
+Die jüngste GitHub-APK ist weiterhin 2.0.0 (14). Der Changelog-Zusatz
+`(Google Play)` lässt den APK-Updatekanal beim Build unverändert.
+Der Website-Build liest und validiert Downloadziel, Dateiname und Version
+aus der bereits freigegebenen `website/app-version.json`. Erst nach
+separater APK-Freigabe samt Downloadprüfung die Zuordnung, die Hinweise
+auf die ältere Version, den Updatekanal und die Prüfungen zusammen anpassen.
+
+In PowerShell für die sechs Produktseiten ohne Paketbau, Rechtsseiten
+oder neue Versionsdatei im selben Prozess ausführen.
+
+```powershell
+$env:TAGCHECK_WEB_ONLY = '1'
+node build.mjs --webseite
+node tests/alle.mjs --ohne-build
+```
+
+Die ZIP-Probe im isolierten Build-Test entfällt dabei. Für M2.29 übernimmt
+der Helfer ausschließlich index.html, app.html und neu.html in beiden Sprachen.
+Alle übrigen Dateien bleiben auf deploy. Die Datenschutzseiten erfordern
+eine eigene Freigabe und Auswahl. Für einen reinen Dateivergleich ohne
+weiteren API-Aufruf gibt es `node tools/website-deploy.mjs --live --nur-dateien`.
+Die reguläre Live-Prüfung umfasst auch Health und damit den Rate-Limit-Zähler.
 
 ## Store-Badges und Google-Play-Beta
 

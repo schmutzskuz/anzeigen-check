@@ -37,6 +37,8 @@ import { apkName, downloadUrl, leseVersion } from './release-app.mjs';
 const WURZEL = dirname(fileURLToPath(import.meta.url));
 const QUELLE = join(WURZEL, 'extension');
 const nurAndroid = process.argv.includes('--android');
+const nurWeb = process.argv.includes('--webseite');
+const nurProduktseiten = nurWeb && process.env.TAGCHECK_WEB_ONLY === '1';
 const APP_WWW = join(WURZEL, 'app', 'www');
 // Lokale Prüfläufe dürfen vorhandene Store-Pakete nicht überschreiben.
 const DIST = join(WURZEL, 'dist', process.env.TAGCHECK_RC === 'browser' ? 'browser-build' : process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
@@ -124,7 +126,7 @@ function kopiereKern() {
     cpSync(join(kern, '_locales'), locales, { recursive: true, force: true });
     schreibeNeuigkeiten(ordner, ordner.startsWith(APP_WWW) ? 'App' : 'Erweiterung');
   }
-  if (!nurAndroid && !process.argv.includes('--webseite')) {
+  if (!nurAndroid && !nurWeb) {
     // Dieselbe Vorschau, Nachrichtenrekonstruktion und Korrektur wie im Android-Release.
     for (const datei of ['chatbilder.js', 'chatbilder.css']) {
       cpSync(join(WURZEL, 'app/test', datei), join(QUELLE, 'core', datei));
@@ -147,7 +149,7 @@ function kopiereKern() {
   if (existsSync(APP_WWW)) {
     ergaenzeAppTexte();
     schreibeAppFassung();
-    if (!nurAndroid) schreibeAppVersionDatei();
+    if (!nurAndroid && !nurPlay) schreibeAppVersionDatei();
   }
   // Status- und App-Icons der Erweiterung auch für die App
   if (existsSync(APP_WWW)) {
@@ -270,7 +272,11 @@ const gemeinsam = kurz(manifest.version);
 if (!gemeinsam || gemeinsam !== kurz(APP_VERSION.versionName)) {
   abbrechen('App und Erweiterung brauchen dieselbe Haupt- und Nebenversion.');
 }
-const anzahlKern = kopiereKern();
+// Ein reines Play-Release darf den Updatekanal der GitHub-APK nicht vorziehen.
+const changelog = readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
+const nurPlay = changelog.split('\n').some(zeile =>
+  zeile.startsWith(`## App ${APP_VERSION.versionName} (Google Play) – `));
+const anzahlKern = nurWeb ? null : kopiereKern();
 if (nurAndroid) {
   console.log('Android-Webdateien aktualisiert.');
   process.exit(0);
@@ -423,7 +429,7 @@ function zippe(ordner, zipDatei, liste) {
 // Separater Browser-Build für AMO ohne Anbieterdatei oder Website.
 // Der isolierte Webseitentest benötigt keine Browser-Pakete.
 let anzahlChrome, anzahlFirefox;
-if (!process.argv.includes('--webseite')) {
+if (!nurWeb) {
   for (const [name, hash] of Object.entries(OCR)) {
     const daten = readFileSync(join(QUELLE, 'chat/ocr', name));
     if (createHash('sha256').update(daten).digest('hex') !== hash) abbrechen('OCR-Prüfsumme: ' + name);
@@ -607,14 +613,22 @@ function datenschutzSeite() {
 const APK_LINK = /https:\/\/github\.com\/schmutzskuz\/anzeigen-check\/releases\/(?:latest\/download\/tagcheck\.apk|download\/app-v\d+\.\d+\.\d+\/tagcheck-\d+\.\d+\.\d+\.apk)/g;
 
 // Die erste datierte Freigabe je Vertriebsweg zählt. Ein gemeinsamer Eintrag gilt für beide.
-const veroeffentlicht = [...readFileSync(join(WURZEL, 'CHANGELOG.md'), 'utf8')
+// Der Website-Build verwendet die freigegebene APK aus dem bestehenden Updatekanal.
+const apk = JSON.parse(readFileSync(join(WURZEL, 'website', 'app-version.json'), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(apk.versionName) || apk.download !== downloadUrl(apk.versionName) ||
+    !Number.isInteger(apk.versionCode) || apk.versionCode < 1 ||
+    (nurPlay ? apk.versionCode >= APP_VERSION.versionCode || apk.versionName.localeCompare(APP_VERSION.versionName, 'en', { numeric: true }) >= 0
+      : apk.versionName !== APP_VERSION.versionName || apk.versionCode !== APP_VERSION.versionCode)) {
+  abbrechen('APK-Freigabe in website/app-version.json und Google-Play-Stand prüfen.');
+}
+const veroeffentlicht = [...changelog
   .matchAll(/^## (Erweiterung|Firefox) (\d+\.\d+\.\d+)\b.* – \d{2}\.\d{2}\.\d{4}$/gm)];
 const browser = veroeffentlicht.find(m => m[1] === 'Erweiterung')?.[2];
 const firefox = veroeffentlicht[0]?.[2];
 if (!browser || !firefox) abbrechen('Keine veröffentlichte Browser-Version im Changelog.');
 
 /**
- * Setzt in einer Webseite die APK-Links und den Dateinamen auf die aktuelle App-Version und füllt
+ * Setzt in einer Webseite die APK-Links und den Dateinamen auf die freigegebene APK-Version und füllt
  * <!-- versionen --> … <!-- /versionen --> (Versionszeile auf "Was ist neu?") sowie
  * <!-- version:erweiterung|app --> … (Versionsnummer in den Download-Knöpfen).
  */
@@ -624,7 +638,7 @@ function schreibeVersionen(datei, sprache) {
   const v = APP_VERSION.versionName;
   // Auf "Was ist neu?" selbst ohne Link auf sich
   const link = datei.endsWith('neu.html') ? '' : ` · <a href="neu.html">${sprache === 'de' ? 'Was ist neu?' : 'What’s new?'}</a>`;
-  const zeile = `<p class="versionen">Android ${html(v)}<!-- beta:wort --><!-- /beta:wort --> · Firefox ${html(firefox)} · Chrome/Edge ${html(browser)}${link}</p>`;
+  const zeile = `<p class="versionen">Android ${html(v)}${nurPlay ? " (Google Play)" : ""}<!-- beta:wort --><!-- /beta:wort --> · Firefox ${html(firefox)} · Chrome/Edge ${html(browser)}${link}</p>`;
   const de = sprache === 'de';
   const play = APP_VERSION.playStoreUrl;
   const ziel = html(play || 'app.html');
@@ -639,12 +653,12 @@ function schreibeVersionen(datei, sprache) {
   const neu = text
     .replace(/<!-- play:(badge|status|link) -->[\s\S]*?<!-- \/play:\1 -->/g,
       (_, art) => `<!-- play:${art} -->${playTexte[art]}<!-- /play:${art} -->`)
-    .replace(APK_LINK, downloadUrl(v))
-    .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(v)}</strong>`)
+    .replace(APK_LINK, apk.download)
+    .replace(/<strong>tagcheck(?:-\d+\.\d+\.\d+)?\.apk<\/strong>/g, `<strong>${apkName(apk.versionName)}</strong>`)
     .replace(/<!-- versionen -->[\s\S]*?<!-- \/versionen -->/g, `<!-- versionen -->${zeile}<!-- /versionen -->`)
     // Version als zweite Zeile in den Download-Knöpfen
-    .replace(/<!-- version:(erweiterung|firefox|app) -->[\s\S]*?<!-- \/version:\1 -->/g,
-      (_, art) => `<!-- version:${art} -->${html({app: v, erweiterung: browser, firefox}[art])}<!-- /version:${art} -->`);
+    .replace(/<!-- version:(erweiterung|firefox|app|apk) -->[\s\S]*?<!-- \/version:\1 -->/g,
+      (_, art) => `<!-- version:${art} -->${html({app: v, apk: apk.versionName, erweiterung: browser, firefox}[art])}<!-- /version:${art} -->`);
   if (neu !== text) writeFileSync(pfad, neu);
 }
 
@@ -805,13 +819,15 @@ ${anschrift(a.land === 'Deutschland' ? 'Germany' : a.land)}
 
 /* ---------- Ablauf ---------- */
 
-schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
-schreibeAnbieter('PRIVACY.md', 'Email');
-const seite = datenschutzSeite();
-writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
-mkdirSync(join(WURZEL, 'website'), { recursive: true });
-writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
-writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
+if (!nurProduktseiten) {
+  schreibeAnbieter('DATENSCHUTZ.md', 'E-Mail');
+  schreibeAnbieter('PRIVACY.md', 'Email');
+  const seite = datenschutzSeite();
+  writeFileSync(join(WURZEL, 'backend', 'public', 'datenschutz.html'), seite);
+  mkdirSync(join(WURZEL, 'website'), { recursive: true });
+  writeFileSync(join(WURZEL, 'website', 'datenschutz.html'), seite);
+  writeFileSync(join(WURZEL, 'website', 'impressum.html'), impressumSeite());
+}
 for (const [datei, sprache] of [['neu.html', 'de'], ['en/neu.html', 'en']]) {
   const pfad = join(WURZEL, 'website', datei);
   const inhalt = neuSeite(sprache);
@@ -864,9 +880,9 @@ function schreibeStartseite(datei, sprache) {
   const alle = browser === firefox;
   const plattform = alle ? (de ? 'Chrome, Edge und Firefox' : 'Chrome, Edge and Firefox') : 'Firefox';
   const release = {
-    titel: alle ? (de ? 'TagCheck 2.0 ist da!' : 'TagCheck 2.0 is here!')
+    titel: alle ? (de ? 'TagCheck 2.0 im Überblick' : 'TagCheck 2.0 at a glance')
       : (de ? 'TagCheck 2.0 für Android und Firefox' : 'TagCheck 2.0 for Android and Firefox'),
-    untertitel: alle ? (de ? 'Jetzt verfügbar für Android, Chrome, Microsoft Edge und Mozilla Firefox.' : 'Now available for Android, Chrome, Microsoft Edge and Mozilla Firefox.')
+    untertitel: alle ? (de ? 'Für Android, Chrome, Microsoft Edge und Mozilla Firefox.' : 'For Android, Chrome, Microsoft Edge and Mozilla Firefox.')
       : (de ? 'In der App teilst du Ergebnisse, in Firefox kopierst du sie direkt aus dem Prüfbericht.' : 'Share results in the app or copy them directly from the Firefox panel.'),
     status: alle ? '' : (de ? '<small>Für Chrome und Edge ist Version ' + browser + ' verfügbar.</small>'
       : '<small>Version ' + browser + ' is available for Chrome and Edge.</small>'),
@@ -896,11 +912,11 @@ for (const [datei, sprache] of SEITEN) {
 }
 
 console.log(`TagCheck ${manifest.version}`);
-console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);
+if (!nurWeb) console.log(`  Gemeinsamer Kern:        ${anzahlKern} Dateien aus core/ nach extension/core/${existsSync(APP_WWW) ? ' und app/www/core/' : ''}`);
 if (anzahlChrome != null) {
   console.log(`  Firefox zum Entwickeln:  ${join(DIST, 'firefox', 'manifest.json')}`);
   console.log(`  Chrome Web Store:        ${join(DIST, 'tagcheck-chrome.zip')} (${anzahlChrome} Dateien)`);
   console.log(`  addons.mozilla.org:      ${join(DIST, 'tagcheck-firefox.zip')} (${anzahlFirefox} Dateien)`);
 }
-console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'website', 'datenschutz.html')} (und backend/public/)`);
-console.log(`  Impressum:               ${join(WURZEL, 'website', 'impressum.html')}`);
+if (!nurProduktseiten) console.log(`  Datenschutz-Webseite:    ${join(WURZEL, 'website', 'datenschutz.html')} (und backend/public/)`);
+if (!nurProduktseiten) console.log(`  Impressum:               ${join(WURZEL, 'website', 'impressum.html')}`);

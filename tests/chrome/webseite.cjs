@@ -277,6 +277,16 @@ const server = http.createServer(async (req, res) => {
       }
     }
   }
+  for (const pfad of ['/neu.html', '/en/neu.html']) {
+    await cdp('Page.navigate', { url: basis + pfad }, s);
+    await geladen(pfad);
+    for (const width of [320, 390, 1366]) {
+      await cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false }, s);
+      pruefe(pfad + ' aktuelle Store-Versionen ' + width, await lies(`document.documentElement.scrollWidth <= innerWidth &&
+        document.querySelector('.versionen').innerText.includes('Android 2.0.1 (Google Play)') &&
+        document.querySelectorAll('.neu-eintrag h2')[1].innerText.includes('2.0.2')`), true);
+    }
+  }
   // Sprachanker und direkte Löschlinks funktionieren auch ohne das Skript zur Sprachwahl.
   await cdp('Page.navigate', { url: basis + '/datenschutz.html?ohne#de' }, s);
   await geladen('/datenschutz.html?ohne#de');

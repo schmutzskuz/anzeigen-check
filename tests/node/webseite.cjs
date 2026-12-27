@@ -10,9 +10,9 @@ const pruefe = (name, ist, soll) => { n++; if (JSON.stringify(ist) !== JSON.stri
 
 const WEB = path.join(HILFE.WURZEL, 'website');
 const version = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'app/version.json'), 'utf8'));
-const manifest = JSON.parse(fs.readFileSync(path.join(HILFE.WURZEL, 'extension/manifest.json'), 'utf8'));
-const APK_NAME = `tagcheck-${version.versionName}.apk`;
-const APK = `https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v${version.versionName}/${APK_NAME}`;
+
+const APK_NAME = 'tagcheck-2.0.0.apk';
+const APK = `https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/${APK_NAME}`;
 const SEITEN = ['index.html', 'en/index.html', 'app.html', 'en/app.html'];
 const NEU = ['neu.html', 'en/neu.html'];
 const inhalt = Object.fromEntries([...SEITEN, ...NEU].map((s) => [s, fs.readFileSync(path.join(WEB, s), 'utf8')]));
@@ -100,7 +100,7 @@ for (const [seite, sprache] of [['app.html', 'de'], ['en/app.html', 'en']]) {
 }
 // Versionsdatei für den Update-Hinweis der App
 const datei = JSON.parse(fs.readFileSync(path.join(WEB, 'app-version.json'), 'utf8'));
-pruefe('app-version.json passt zu app/version.json', [datei.versionName, datei.versionCode, datei.beta, datei.download], [version.versionName, version.versionCode, version.beta, APK]);
+pruefe('Updatekanal bleibt auf bestätigter GitHub-APK', [datei.versionName, datei.versionCode, datei.beta, datei.download], ['2.0.0', 14, false, APK]);
 pruefe('FAQ: Fehlalarm über „Falsch bewertet“', [/„Falsch bewertet“/.test(inhalt['index.html']), /“Wrong assessment”/.test(inhalt['en/index.html'])], [true, true]);
 
 // Versionen unter den Knöpfen und "Was ist neu?"
@@ -179,11 +179,11 @@ for (const seite of ['index.html', 'en/index.html']) {
   const nummern = (t) => [...t.matchAll(/<!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nr]) => [art, nr]);
   const app = ['app', version.versionName];
   const englisch = seite.startsWith('en/');
-  pruefe(seite + ': gemeinsame produktive Versionen', nummern(zeile), [app, ['firefox', '2.0.0'], ['erweiterung', '2.0.0']]);
+  pruefe(seite + ': gemeinsame produktive Versionen', nummern(zeile), [app, ['firefox', '2.0.2'], ['erweiterung', '2.0.2']]);
   pruefe(seite + ': Marke und aktuelles Firefox-Panel', [html.includes('tagcheck-horizontal.svg'), html.includes('produkt/browser-2-2-gelb.png'), html.includes('panel-gelb.png'), html.includes('class="rot-browser">35/100')], [true, true, false, true]);
   pruefe(seite + ': Gemeinsame Aktion und dauerhafter Link', [html.includes('data-standard href="#tagcheck-20"'), html.includes('class="chat-beta">Beta</span>'), html.split('</header>')[0].includes('Beta')], [true, true, false]);
   const aktion = html.match(/<section class="auftakt"[^>]+data-aktion[^>]+hidden>([\s\S]*?)<\/section>/)?.[1] || '';
-  const titel = englisch ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!';
+  const titel = englisch ? 'TagCheck 2.0 at a glance' : 'TagCheck 2.0 im Überblick';
   pruefe(seite + ': gemeinsame Aktion nur für ausgelieferte Versionen', [
     aktion.includes(titel), aktion.includes('🎉'), html.includes('data-release-start="2026-12-19"'),
     /Android, Chrome, Microsoft Edge (und|and) Mozilla Firefox/.test(aktion), html.includes('1.6.1'), aktion.includes('chromewebstore'),
@@ -192,11 +192,14 @@ for (const seite of ['index.html', 'en/index.html']) {
   const browser = html.match(/<div class="browser-neu">([\s\S]*?)<\/ul>/)?.[1] || '';
   const faq = html.split('<details class="neu-kasten">')[1].split('</details>')[0];
   const plattformen = englisch ? 'Chrome, Edge and Firefox' : 'Chrome, Edge und Firefox';
-  pruefe(seite + ': Browser-Funktionen und Chat nur in der Android-App', [
+  pruefe(seite + ': Chat seit 2.0.1 und separate Freigaben in 2.0.2', [
     browser.includes(plattformen), /kopier|copy/i.test(browser), /PayPal/.test(browser), /Feedback/.test(browser),
-    /Dunkelmodus|dark mode/.test(browser), /Chat|Screenshot/i.test(browser), faq.includes(plattformen) && faq.includes(englisch ? '“In development”' : '„In Arbeit“'),
-    /nur in der Android-App|exclusive to the Android app/.test(faq)
-  ], [true, true, true, true, true, false, true, true]);
+    /Dunkelmodus|dark mode/.test(browser), /Chat|chat/.test(browser) && /screenshots/i.test(browser),
+    faq.includes(plattformen) && faq.includes('2.0.1'), /In Arbeit|In development|nur in der Android-App|exclusive to the Android app/.test(html),
+    html.includes(englisch ? 'Agree and check listings' : 'Zustimmen und Anzeigen prüfen'),
+    html.includes(englisch ? 'Stop contributing' : 'Beiträge beenden'),
+    html.includes(englisch ? 'Withdraw consent' : 'Einwilligung widerrufen')
+  ], [true, true, true, true, true, true, true, false, true, true, true]);
   for (const bild of ['1-gruen', '2-gelb', '3-rot']) {
     pruefe(seite + ': Ampelbild und Zoom ' + bild, html.includes('produkt/browser-2-' + bild + '.png" class="erw'), true);
   }
@@ -206,13 +209,13 @@ for (const seite of ['index.html', 'en/index.html']) {
     pruefe(seite + ': ' + bild, [/alt="[^"]+"/.test(tag), tag.includes('loading="lazy"'), fs.statSync(path.join(WEB, bild)).size < 160000], [true, true, true]);
   }
   const kasten = html.slice(html.indexOf('<section id="neu"'), html.indexOf('</section>', html.indexOf('<section id="neu"')));
-  pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, [['firefox', '2.0.0'], app], true]);
+  pruefe(`${seite}: „Was ist neu?“-Kasten zu, mit Versionen und Link auf neu.html`, [kasten.includes('<details class="neu-kasten">'), nummern(kasten), kasten.includes('href="neu.html"')], [true, [['firefox', '2.0.2'], app], true]);
 }
 for (const [seite, link, knoepfe] of [['app.html', 'Was ist neu?', 1], ['en/app.html', 'What’s new?', 1]]) {
   const html = inhalt[seite];
-  const versionen = [...html.matchAll(/<span class="knopf-version">Version <!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nummer]) => [art, nummer]);
+  const versionen = [...html.matchAll(/<span class="knopf-version">(?:Ältere Version|Older version) <!-- version:(\w+) -->([^<]*)<!-- \/version:\1 -->/g)].map(([, art, nummer]) => [art, nummer]);
   pruefe(`${seite}: Version in jedem Download-Knopf`, versionen.length, knoepfe);
-  pruefe(`${seite}: Versionen aus Manifest und app/version.json`, versionen.every(([art, nummer]) => nummer === (art === 'app' ? version.versionName : manifest.version)), true);
+  pruefe(seite + ': ältere APK und aktuelle Play-Version', [versionen, html.includes('<!-- version:app -->' + version.versionName), /Ältere Version|Older version/.test(html)], [[['apk', '2.0.0']], true, true]);
   pruefe(`${seite}: keine Versionszeile unter den Knöpfen, „${link}“ als Hinweis`, [/class="versionen"/.test(html), html.includes(`<p class="hinweis"><a href="neu.html">${link}</a></p>`)], [false, true]);
 }
 const changelog = fs.readFileSync(path.join(HILFE.WURZEL, 'CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\n');
@@ -224,8 +227,12 @@ for (const [seite, kopf, englisch] of [['neu.html', '### Für Nutzer', false], [
   const html = inhalt[seite];
   pruefe(`${seite}: erzeugt, kein Skript, keine fremden Ressourcen`, [html.includes('Erzeugt von build.mjs aus CHANGELOG.md'), /<script/i.test(html), /<(?:img|link)\b[^>]*?(?:src|href)="https?:\/\/(?!tagcheck\.info)/.test(html)], [true, false, false]);
   pruefe(`${seite}: ein Eintrag je Abschnitt mit "${kopf}"`, [...html.matchAll(/<article class="neu-eintrag">/g)].length, veroeffentlicht.filter(t => t.includes(`\n${kopf}\n`)).length);
+  pruefe(seite + ': beide bestätigten Store-Updates vom 27.12.', [
+    html.includes('<h2>App 2.0.1 (Google Play)</h2>'), html.includes('<h2>' + (englisch ? 'Extension' : 'Erweiterung') + ' 2.0.2</h2>'),
+    html.split(englisch ? '27 December 2026' : '27. Dezember 2026').length - 1
+  ], [true, true, 2]);
   pruefe(seite + ': öffentliche Versionszeile und Neuigkeiten aller Plattformen', [
-    html.includes('Firefox 2.0.0 · Chrome/Edge 2.0.0'), html.includes('<h2>App 2.0.0</h2>'),
+    html.includes('Android 2.0.1 (Google Play)') && html.includes('Firefox 2.0.2 · Chrome/Edge 2.0.2'), html.includes('<h2>App 2.0.0</h2>'),
     /<h2>(Extension|Erweiterung) 2\.0\.0<\/h2>/.test(html), html.includes('<h2>Firefox 2.0.0</h2>'),
     html.includes('Microsoft Edge') && html.includes('Chrome Web Store')
   ], [true, true, true, true, true]);

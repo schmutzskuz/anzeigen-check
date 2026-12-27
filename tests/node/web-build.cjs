@@ -12,7 +12,7 @@ const build = () => execFileSync(process.execPath, ['build.mjs', '--webseite'], 
 const html = ['index.html', 'en/index.html', 'app.html', 'en/app.html', 'neu.html', 'en/neu.html'];
 for (const datei of ['core', 'extension', 'build.mjs', 'release-app.mjs', 'tools/chat-android.mjs',
   'app/test/chatbilder.js', 'app/test/chatbilder.css', 'app/test/texte', 'CHANGELOG.md',
-  'app/version.json', 'website/produkt.css', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
+  'app/version.json', 'website/app-version.json', 'website/produkt.css', 'backend/public/api.php', 'docs/DATENSCHUTZ.md', 'docs/PRIVACY.md',
   ...html.map(datei => 'website/' + datei)]) {
   fs.cpSync(path.join(HILFE.WURZEL, datei), ziel(datei), { recursive: true });
 }
@@ -29,6 +29,8 @@ app.playStoreUrl = app.playTestUrl = '';
 schreiben('backend/public/api.php', lesen('backend/public/api.php').replace("const VERSION = '" + HILFE.backendVersion() + "'", "const VERSION = '" + cache + "'"));
 schreiben('extension/manifest.json', JSON.stringify(manifest));
 schreiben('app/version.json', JSON.stringify(app));
+const download = 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v' + app.versionName + '/tagcheck-' + app.versionName + '.apk';
+schreiben('website/app-version.json', JSON.stringify({ ...app, download }));
 schreiben('CHANGELOG.md', `## Erweiterung ${manifest.version}, App ${app.versionName} – 01.01.2030
 
 ### Für Nutzer
@@ -75,8 +77,8 @@ for (const sprache of ['', 'en/']) {
   pruefe(sichtbar.includes('tagcheck-' + app.versionName + '.apk'), 'APK');
   pruefe(sichtbar.includes('<!-- version:erweiterung -->' + manifest.version) && sichtbar.includes('<!-- version:app -->' + app.versionName), 'Getrennte Versionen');
   pruefe(['start.css', 'produkt.css', 'start.js'].every(name => seite.includes(name + '?v=' + cache)), 'Cache');
-  pruefe(sichtbar.includes(sprache ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!') &&
-    sichtbar.includes(sprache ? 'Now available for Android, Chrome, Microsoft Edge and Mozilla Firefox.' : 'Jetzt verfügbar für Android, Chrome, Microsoft Edge und Mozilla Firefox.') &&
+  pruefe(sichtbar.includes(sprache ? 'TagCheck 2.0 at a glance' : 'TagCheck 2.0 im Überblick') &&
+    sichtbar.includes(sprache ? 'For Android, Chrome, Microsoft Edge and Mozilla Firefox.' : 'Für Android, Chrome, Microsoft Edge und Mozilla Firefox.') &&
     sichtbar.includes('<!-- version:firefox -->' + manifest.version) && sichtbar.includes('Chrome &amp; Edge <!-- version:erweiterung -->' + manifest.version) && !sichtbar.includes('<!-- release:status --><small>'),
     'Gemeinsamer Auftritt nach datierter Freigabe');
   pruefe(sichtbar.includes(punkt) && lesen('website/' + sprache + 'neu.html').includes(punkt), 'Neuigkeiten');
@@ -96,6 +98,19 @@ const vorStil = stilLink();
 schreiben('website/produkt.css', lesen('website/produkt.css') + '\n/* Neuer Stil */');
 build();
 pruefe(stilLink() !== vorStil && lesen('website/en/index.html').includes(stilLink()), 'Neuer Produktstil auch ohne Backend-Update');
+// Eine Play-Freigabe allein ist keine neue APK. Bei widersprüchlichem Updatekanal abbrechen.
+const play = naechste(app.versionName);
+schreiben('app/version.json', JSON.stringify({ ...app, versionName: play, versionCode: app.versionCode + 1, playStoreUrl: 'https://play.google.com/store/apps/details?id=info.tagcheck.app' }));
+schreiben('CHANGELOG.md', '## App ' + play + ' (Google Play) – 02.01.2030\n\n' + lesen('CHANGELOG.md'));
+build();
+pruefe(html.every(f => !lesen('website/' + f).includes('tagcheck-' + play + '.apk')) &&
+  ['index.html', 'en/index.html', 'app.html', 'en/app.html'].every(f => {
+    const t = lesen('website/' + f);
+    return t.includes(download) && t.includes('<!-- version:app -->' + play) && t.includes('<!-- version:apk -->' + app.versionName);
+  }), 'Play-Update lässt den bestätigten APK-Kanal unverändert');
+schreiben('website/app-version.json', JSON.stringify({ ...app, download: 'https://example.invalid/fehler.apk' }));
+assert.throws(build, /APK-Freigabe/);
+n++;
 manifest.version = '99.8.7';
 schreiben('extension/manifest.json', JSON.stringify(manifest));
 assert.throws(build, /Haupt- und Nebenversion/);

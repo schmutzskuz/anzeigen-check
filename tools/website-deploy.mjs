@@ -88,6 +88,10 @@ async function live(rev) {
       ms += performance.now() - start;
     }
   }
+  if (freigabe === '--nur-dateien') {
+    console.log(dateien.length, 'öffentliche Dateien stimmen überein. Kein API-Aufruf.');
+    return;
+  }
   const health = await fetch('https://api.tagcheck.info/api.php?action=health', { redirect: 'error', signal: AbortSignal.timeout(10000) });
   const info = await health.json();
   fordere(health.ok && info.ok === true && info.version === '1.12.0', 'Backend prüfen');
@@ -101,7 +105,7 @@ function pruefeFreigabe(p, html) {
   const en = p.startsWith('website/en/');
   const produktversionen = sichtbar.matchAll(/\b(?:TagCheck|App|Android|Erweiterung|Extension|Firefox|Chrome|Edge)\s*[:·]?\s*(?:version\s+)?(\d+(?:\.\d+)+)/gi);
   for (const [, version] of produktversionen) {
-    fordere(/^(?:1\.\d+\.\d+|2\.0(?:\.0)?)$/.test(version), 'Unbestätigte Produktversion: ' + p);
+    fordere(/^(?:1\.\d+\.\d+|2\.0(?:\.[012])?)$/.test(version), 'Unbestätigte Produktversion: ' + p);
   }
   if (/(?:index|neu|app)\.html$/.test(p)) {
     // Frühere Releases bleiben im Archiv. Die aktuelle Zeile und alle neuen Einträge sind gesperrt für Folgeversionen.
@@ -109,26 +113,29 @@ function pruefeFreigabe(p, html) {
       ? html.replace(/<article class="neu-eintrag">\s*<h2>(?:Erweiterung|Extension|App) 1\.[\s\S]*?<\/article>/g, '')
       : html;
     const nummern = aktuell.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').match(/\b\d+\.\d+(?:\.\d+)*\b/g) || [];
-    fordere(nummern.length && nummern.every(n => n === '2.0' || n === '2.0.0'), 'Nicht freigegebene Version: ' + p);
+    fordere(nummern.length && nummern.every(n => ['2.0', '2.0.0', '2.0.1', '2.0.2'].includes(n)), 'Nicht freigegebene Version: ' + p);
   }
   if (p.endsWith('index.html') || p.endsWith('app.html')) {
     const apk = 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk';
     const downloads = [...html.matchAll(/href="([^"]*\.apk[^"]*)"/g)];
     fordere(downloads.length && downloads.every(m => m[1] === apk), 'APK-Ziel prüfen: ' + p);
-  }
-  if (p.endsWith('index.html')) {
-    const versionen = { erweiterung: '2.0.0', firefox: '2.0.0', app: '2.0.0' };
+    fordere(downloads.every(m => html.slice(m.index).split('</a>')[0].includes('<!-- version:apk -->2.0.0<!-- /version:apk -->')) &&
+      sichtbar.includes(en ? 'Older' : 'Ältere') && !/tagcheck-(?!2\.0\.0\.apk)[\d.]+\.apk/i.test(html), 'Ältere APK kennzeichnen: ' + p);
+    const versionen = { erweiterung: '2.0.2', firefox: '2.0.2', app: '2.0.1', apk: '2.0.0' };
     for (const [art, nr] of Object.entries(versionen)) {
       const anfang = '<!-- version:' + art + ' -->';
       const stellen = html.split(anfang).slice(1);
+      if (p.endsWith('app.html') && ['erweiterung', 'firefox'].includes(art)) continue;
       fordere(stellen.length && stellen.every(t => t.startsWith(nr + '<!-- /version:' + art + ' -->')), 'Versionsfreigabe prüfen: ' + art);
     }
+  }
+  if (p.endsWith('index.html')) {
     const banner = html.match(/<section class="auftakt"[\s\S]*?<\/section>/)?.[0] || '';
-    const titel = en ? 'TagCheck 2.0 is here!' : 'TagCheck 2.0 ist da!';
+    const titel = en ? 'TagCheck 2.0 at a glance' : 'TagCheck 2.0 im Überblick';
     const namen = en ? 'Android, Chrome, Microsoft Edge and Mozilla Firefox' : 'Android, Chrome, Microsoft Edge und Mozilla Firefox';
     fordere(banner.includes('<!-- release:titel -->' + titel + '<!-- /release:titel -->') && banner.includes(namen) &&
       banner.includes('data-release-start="2026-12-19"') && banner.includes('<!-- release:status --><!-- /release:status -->') &&
-      banner.includes(en ? 'exclusive to the Android app' : 'nur in der Android-App') && !banner.includes('chromewebstore'),
+      banner.includes(en ? 'chats and screenshots locally' : 'Chats und Screenshots prüfst du auf Wunsch lokal') && !banner.includes('chromewebstore'),
       'Gemeinsame Freigabe und Zeitraum prüfen');
     const stores = html.match(/<div class="stores">([\s\S]*?)<div class="alternativen">/)?.[1] || '';
     const ziele = [...stores.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1]);
@@ -137,7 +144,7 @@ function pruefeFreigabe(p, html) {
       ziele[2] === 'https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm',
       'Store-Ziele prüfen');
     for (const [name, art] of [['Android', 'app'], ['Firefox', 'firefox'], ['Chrome &amp; Edge', 'erweiterung']]) {
-      fordere(stores.includes('<span>' + name + ' <!-- version:' + art + ' -->2.0.0'), 'Versionsangabe am Badge: ' + name);
+      fordere(stores.includes('<span>' + name + ' <!-- version:' + art + ' -->' + (art === 'app' ? '2.0.1' : '2.0.2')), 'Versionsangabe am Badge: ' + name);
     }
     const programm = html.match(/<aside class="beta-programm"[\s\S]*?<\/aside>/)?.[0] || '';
     fordere(programm.includes('aria-describedby="beta-status" disabled>') && !/<a\s|<form/.test(programm),
@@ -145,19 +152,23 @@ function pruefeFreigabe(p, html) {
     const browser = en ? 'Chrome, Edge and Firefox' : 'Chrome, Edge und Firefox';
     const stellen = html.split('<!-- release:browser -->').slice(1);
     fordere(stellen.length === 3 && stellen.every(t => t.startsWith(browser + '<!-- /release:browser -->')) &&
-      html.includes(en ? '“In development”' : '„In Arbeit“'), 'Browser-Funktionen und Chatstatus prüfen');
+      !/(?:In development|In Arbeit|exclusive to the Android app|nur in der Android-App)/.test(sichtbar) &&
+      sichtbar.includes(en ? 'Agree and check listings' : 'Zustimmen und Anzeigen prüfen') &&
+      sichtbar.includes(en ? 'Stop contributing' : 'Beiträge beenden'), 'Browser-Funktionen und Chatstatus prüfen');
   }
   if (p.endsWith('neu.html')) {
     const titel = [...html.matchAll(/<h2>(.*?)<\/h2>/g)].map(t => t[1]);
-    fordere(sichtbar.includes('Android 2.0.0 · Firefox 2.0.0 · Chrome/Edge 2.0.0') &&
-      titel[0] === (en ? 'Extension 2.0.0' : 'Erweiterung 2.0.0') && titel[1] === 'Firefox 2.0.0' && titel[2] === 'App 2.0.0',
+    fordere(sichtbar.includes('Android 2.0.1 (Google Play) · Firefox 2.0.2 · Chrome/Edge 2.0.2') &&
+      titel[0] === 'App 2.0.1 (Google Play)' && titel[1] === (en ? 'Extension 2.0.2' : 'Erweiterung 2.0.2') &&
+      titel[2] === (en ? 'Extension 2.0.0' : 'Erweiterung 2.0.0') && titel[3] === 'Firefox 2.0.0' && titel[4] === 'App 2.0.0' &&
+      sichtbar.split(en ? '27 December 2026' : '27. Dezember 2026').length === 3,
       'Versionsfreigabe der Neuigkeiten prüfen');
   }
 }
 
 async function ausfuehren() {
-  fordere(['--index', '--pruefen', '--push', '--live'].includes(modus) && !rest.length && (modus === '--push' ? !!freigabe : !freigabe), 'Aufruf siehe docs/DEPLOYMENT.md');
-  const alt = modus === '--index' ? basis : remote('deploy');
+  fordere(['--index', '--pruefen', '--push', '--live'].includes(modus) && !rest.length && (modus === '--push' ? !!freigabe : !freigabe || (modus === '--live' && freigabe === '--nur-dateien')), 'Aufruf siehe docs/DEPLOYMENT.md');
+  const alt = remote('deploy');
   pruefeBaum(alt);
   if (modus === '--live') return live(alt);
   const quelle = modus === '--index' ? text('write-tree') : text('rev-parse', 'HEAD');
@@ -167,12 +178,21 @@ async function ausfuehren() {
   for (const p of dateien.filter(p => !erlaubt(p))) {
     fordere(vorher.includes(p) && !text('diff', '--name-only', alt, quelle, '--', p), 'Geschütztes Ziel: ' + p);
   }
-  const ziel = baum(alt, quelle, dateien.filter(erlaubt));
+  // M2.29: auch im Index nur diese sechs Seiten auf den aktuellen deploy setzen.
+  // Rechtsseiten und der APK-Updatekanal bleiben selbst bei abweichendem main unberührt.
+  const auswahl = dateien.filter(p => erlaubt(p) && /^website\/(?:en\/)?(?:index|app|neu)\.html$/.test(p));
+  fordere(auswahl.length === 6 && auswahl.every(p => vorher.includes(p)), 'Produktseiten prüfen');
+  const kanal = JSON.parse(text('show', alt + ':website/app-version.json'));
+  fordere(kanal.versionName === '2.0.0' && kanal.versionCode === 14 &&
+    kanal.download === 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk',
+    'APK-Updatekanal prüfen');
+  const ziel = baum(alt, quelle, auswahl);
   pruefeBaum(ziel);
   for (const p of dateien.filter(p => p.endsWith('.html'))) {
     pruefeFreigabe(p, text('show', ziel + ':' + p));
   }
   const diff = text('diff', '--name-status', alt, ziel);
+  fordere(!diff || diff.split('\n').every(z => z.startsWith('M\t') && auswahl.includes(z.slice(2))), 'Unbeauftragte Änderung');
   console.log(diff || 'Keine Änderungen', '\nZielbaum', ziel);
   if (modus !== '--push' || !diff) return;
   fordere(freigabe === ziel && text('branch', '--show-current') === 'main' && remote('main') === quelle, 'Geprüfter Baum oder main abweichend');

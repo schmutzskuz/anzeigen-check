@@ -6,6 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Webseite – 27.12.2026
+
+- M2.29 trennt Google Play von der älteren GitHub-APK. Beide Sprachfassungen zeigen die bestätigten Store-Versionen, die separate Wahl für Vergleichsbeiträge und die lokale Chatprüfung.
+
 ## Datenschutz – 26.12.2026
 
 - M2.25 integriert den vorbereiteten Datenbankwechsel für API, Verwaltung, Bereinigung und Export. Nur im isolierten Linux-Labor zur Abnahme vorgesehen. Keine produktive Aktivierung oder Änderung des API-Vertrags.
@@ -36,35 +40,41 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 - M2.21 korrigiert die Zuordnung der Store-Fassungen, aktualisiert beide Datenschutzquellen und bereitet die Chrome-Angaben vor. Die folgenden Änderungen aus M2.19 sind für das nächste Update vorgesehen. Die bestehende Website-Freigabe bleibt unverändert.
 
-## App 2.0.1 – unveröffentlicht
+## App 2.0.1 (Google Play) – 27.12.2026
 
 - M2.27 (27.12.2026) trennt die freiwillige Vergleichsspeicherung vom früheren Standard. Nur die separate Test-App erhält Testcode 26.
 - M2.26 (27.12.2026) hebt nur die separate Test-App auf Testcode 25. Der Wechsel des Debug-Zertifikats erfordert eine Neuinstallation. Die reguläre App und ihre Signatur bleiben unverändert.
 - M2.25c (27.12.2026) korrigiert im gemeinsamen Anzeigencheck die Erkennung der Freunde-Zahlung bei fehlendem Schlussbuchstaben von PayPal. Punkte, Boni und Ampelgrenzen bleiben unverändert.
 
 ### Für Nutzer
-- Nach der Einführung oder dem Update kannst du freiwillig Vergleichsdaten beitragen. Ohne dein Ja bleibt die Speicherung aus. Ein früheres Nein gilt weiter.
-- TagCheck warnt jetzt auch vor einer Zahlung über PayPal Freunde, wenn in der Anzeige das letzte „l“ von PayPal fehlt.
+- Nach der Einführung oder dem Update fragt TagCheck, ob du Daten für künftige Vergleiche beitragen möchtest. Ohne dein Ja bleibt das aus. Ein früheres Nein gilt weiter.
+- Mit „Beiträge beenden“ in den Einstellungen kannst du jederzeit aufhören. Du kannst weiterhin Anzeigen prüfen.
+- TagCheck erkennt weitere Schreibweisen von PayPal Freunde ohne Käuferschutz, etwa wenn das letzte „l“ in PayPal fehlt. Auch kleinere Fehler wurden behoben.
 
 ### For users
-- After setup or an update, choose whether to contribute comparison data. Contributions stay off unless you agree. A previous refusal is respected.
-- TagCheck now also warns about PayPal Friends and Family payments when a listing leaves out the final “l” in PayPal.
+- After setup or an update, TagCheck asks if you’d like to contribute data for future comparisons. Contributions stay off unless you agree. A previous refusal still applies.
+- Choose “Stop contributing” in settings at any time. You can still check listings.
+- TagCheck now recognises more ways of disguising PayPal Friends and Family payments without buyer protection, such as leaving off the final “l” in PayPal. This update also fixes minor bugs.
 
-## Erweiterung 2.0.2 – unveröffentlicht
+## Erweiterung 2.0.2 – 27.12.2026
 
 - M2.27 (27.12.2026) bietet Vergleichsbeiträge direkt in den Einstellungen an und prüft die Freigabe erneut vor dem Versand.
 - M2.19 trennt Sitzungsergebnisse von Einstellungen, übernimmt Abrufpausen verschlüsselt, entfernt alte Ergebniscaches und prüft die Freigabe vor Anzeigenzugriffen und Netzaufträgen. Firefox behält die nativen Freigaben.
 - M2.25c (27.12.2026) übernimmt dieselbe Korrektur der Zahlungserkennung wie App 2.0.1.
 
 ### Für Nutzer
-- In Chrome und Edge entscheidest du, ob TagCheck Anzeigen prüfen darf. Das Speichern von Vergleichsdaten ist in allen Browsern freiwillig und zunächst aus. Ergebnisse bleiben in der laufenden Browsersitzung.
-- Beim Update werden alte Prüfergebnisse entfernt. Deine Sprache und Darstellung bleiben erhalten. TagCheck speichert die Pausen für automatische Abrufe verschlüsselt im Browserprofil.
-- TagCheck warnt jetzt auch vor einer Zahlung über PayPal Freunde, wenn in der Anzeige das letzte „l“ von PayPal fehlt.
+- In Chrome und Edge startet die Anzeigenprüfung erst nach „Zustimmen und Anzeigen prüfen“. Du kannst die Einwilligung in den Einstellungen widerrufen. Firefox nutzt seine eigenen Datenfreigaben.
+- In allen drei Browsern entscheidest du getrennt, ob du Daten für künftige Vergleiche beiträgst. Ohne dein Ja bleibt die Speicherung aus. Mit „Beiträge beenden“ stoppst du neue Beiträge.
+- Prüfergebnisse bleiben in der laufenden Browsersitzung. Das Update entfernt alte Ergebnisse und behält Sprache und Darstellung bei. Die Abrufpausen speichert TagCheck verschlüsselt im Browserprofil.
+- TagCheck erkennt auch verschleierte Aufforderungen zur Zahlung über PayPal Freunde, etwa wenn das letzte „l“ in PayPal fehlt.
+- Wie schon seit Version 2.0.1 kannst du Chats und Screenshots auf Wunsch lokal prüfen. Das geht auch ohne Freigabe zur Anzeigenprüfung in Chrome und Edge.
 
 ### For users
-- In Chrome and Edge, choose whether to enable automatic listing checks. Sharing comparison data is now opt-in in all browsers. Results stay in the current browser session.
-- The update removes previous results but keeps your language and appearance preferences. TagCheck encrypts automatic request limits in your browser profile.
-- TagCheck now also warns about PayPal Friends and Family payments when a listing leaves out the final “l” in PayPal.
+- In Chrome and Edge, listing checks start only after you select “Agree and check listings”. You can withdraw consent in settings. Firefox uses its own data permissions.
+- In all three browsers, you choose separately whether to contribute data for future comparisons. Contributions stay off unless you agree. Choose “Stop contributing” to end future contributions.
+- Results stay in the current browser session. The update removes old results and keeps your language and appearance preferences. TagCheck encrypts request cooldowns in your browser profile.
+- TagCheck detects more disguised requests for PayPal Friends and Family payments, including spellings that omit the final “l” in PayPal.
+- As in version 2.0.1, you can check chats and screenshots locally on request. In Chrome and Edge, this also works without enabling listing checks.
 
 ## Erweiterung 2.0.1 – veröffentlicht (M2.17)
 
