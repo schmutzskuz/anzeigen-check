@@ -85,6 +85,16 @@ eine eigene Freigabe und Auswahl. Für einen reinen Dateivergleich ohne
 weiteren API-Aufruf gibt es `node tools/website-deploy.mjs --live --nur-dateien`.
 Die reguläre Live-Prüfung umfasst auch Health und damit den Rate-Limit-Zähler.
 
+## M2.30a · Freigabe der Datenschutzseiten
+
+Die Auswahl aus M2.29 ist für diese Bereitstellung durch `website/datenschutz.html`
+und `backend/public/datenschutz.html` ersetzt. Der Helfer verlangt für beide
+den geprüften Git-Blob aus `a85e26f`. Kein neuer Build. Vor dem Push müssen im
+Vergleich zum bisherigen deploy genau diese beiden Änderungen stehen.
+Vorher und nachher `--live --nur-dateien` verwenden. Anschließend beide
+HTTP-Antworten bytegenau mit der freigegebenen Datei vergleichen
+(SHA-256 `2f6f066d5cc3473e0f9ecc2fea64f566ee0f4477ea95d40742f3691f4b2558b5`).
+
 ## Store-Badges und Google-Play-Beta
 
 Die Badges bleiben lokal und unverändert. Für Google Play gelten die

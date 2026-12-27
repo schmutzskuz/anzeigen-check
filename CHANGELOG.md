@@ -8,6 +8,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## Datenschutz – 27.12.2026
 
+- M2.30a begrenzt die Bereitstellung auf die beiden geprüften Datenschutzdateien aus M2.30.
 - M2.30 bereitet die deutschen und englischen Datenschutzseiten für Android 2.0.1 (Google Play), die ältere GitHub-APK 2.0.0 und Browser 2.0.2 vor. Die Veröffentlichung erfolgt separat.
 
 ## Webseite – 27.12.2026

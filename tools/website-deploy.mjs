@@ -178,10 +178,11 @@ async function ausfuehren() {
   for (const p of dateien.filter(p => !erlaubt(p))) {
     fordere(vorher.includes(p) && !text('diff', '--name-only', alt, quelle, '--', p), 'Geschütztes Ziel: ' + p);
   }
-  // M2.29: auch im Index nur diese sechs Seiten auf den aktuellen deploy setzen.
-  // Rechtsseiten und der APK-Updatekanal bleiben selbst bei abweichendem main unberührt.
-  const auswahl = dateien.filter(p => erlaubt(p) && /^website\/(?:en\/)?(?:index|app|neu)\.html$/.test(p));
-  fordere(auswahl.length === 6 && auswahl.every(p => vorher.includes(p)), 'Produktseiten prüfen');
+  // M2.30a: Nur die zwei geprüften Kopien aus M2.30, keine Produktseiten.
+  const auswahl = [datenschutz, 'website/datenschutz.html'];
+  const freigegebenerInhalt = '8142b8aa948979d14f23a3f4f5087242e5f9fbc7';
+  fordere(auswahl.every(p => vorher.includes(p) && text('rev-parse', quelle + ':' + p) === freigegebenerInhalt),
+    'Datenschutz entspricht nicht der Freigabe M2.30');
   const kanal = JSON.parse(text('show', alt + ':website/app-version.json'));
   fordere(kanal.versionName === '2.0.0' && kanal.versionCode === 14 &&
     kanal.download === 'https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk',
