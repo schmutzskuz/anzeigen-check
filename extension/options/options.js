@@ -22,18 +22,45 @@
     element('entscheidung').dataset.i18n = aktiv ? 'anzeigenAktiv' :
       werte.anzeigenFreigabe === false ? 'anzeigenPausiert' : 'anzeigenOffen';
     for (const id of ['ablehnen', 'entscheidung']) element(id).textContent = t(element(id).dataset.i18n);
-    element('teilen').disabled = !aktiv;
-    element('teilen').checked = aktiv && werte.teilen;
+    element('vergleich').hidden = !aktiv;
+    const meldung = element('vergleich-status');
+    meldung.dataset.i18n = werte.teilen ? 'vergleichAn' : 'vergleichAus';
+    meldung.textContent = t(meldung.dataset.i18n);
+    element('vergleich-nein').dataset.i18n = werte.teilen ? 'vergleichStop' : 'vergleichNein';
+    element('vergleich-nein').textContent = t(element('vergleich-nein').dataset.i18n);
+    element('vergleich-ja').disabled = werte.teilen;
     element('testen').disabled = !aktiv;
     if (!aktiv) test?.abort();
   }
 
   async function entscheide(ja) {
     try {
-      await einstellungen.speichere({ anzeigenFreigabe: ja, vergleichTeilen: false });
+      const bisher = await einstellungen.lade();
+      await einstellungen.speichere(!ja && bisher.teilen
+        ? { anzeigenFreigabe: false, vergleichTeilen: false } : { anzeigenFreigabe: ja });
       await aktualisiereFreigabe();
+      if (ja && bisher.vergleichOffen) element('vergleich-titel').focus();
     } catch {
       element('entscheidung').textContent = t('freigabeFehler');
+    }
+  }
+
+  async function vergleich(ja) {
+    element('vergleich-ja').disabled = element('vergleich-nein').disabled = true;
+    try {
+      if (ja && !firefox && (await einstellungen.lade()).anzeigenFreigabe !== true) throw Error();
+      try {
+        await einstellungen.speichere({ vergleichTeilen: ja });
+      } catch (fehler) {
+        if (!ja) await api.storage.local.remove('vergleichTeilen');
+        throw fehler;
+      }
+      await aktualisiereFreigabe();
+    } catch {
+      await aktualisiereFreigabe().catch(() => {});
+      element('vergleich-status').textContent = t('freigabeFehler');
+    } finally {
+      element('vergleich-nein').disabled = false;
     }
   }
 
@@ -55,7 +82,6 @@
     if (backendUrl === null) return;
     await einstellungen.speichere({
       backendUrl,
-      vergleichTeilen: !element('teilen').disabled && element('teilen').checked,
       autoSuche: element('autosuche').checked,
       sprache: element('sprache').value,
       darstellung: darstellung.gueltig(element('darstellung').value),
@@ -119,7 +145,7 @@
         ? t('keineVerbindung', eigeneOrigin)
         : t('serverMeldet', fehler.message), 'schlecht');
     } finally {
-      element('testen').disabled = element('teilen').disabled;
+      element('testen').disabled = element('vergleich').hidden;
     }
   }
 
@@ -177,6 +203,9 @@
     const { ausgabe } = globalThis.AnzeigenCheck;
     element('datenschutz').href = ausgabe.datenschutzUrl;
     element('mehr-datenschutz').href = ausgabe.datenschutzUrl;
+    element('vergleich-datenschutz').href = ausgabe.datenschutzUrl;
+    element('vergleich-ja').addEventListener('click', () => vergleich(true));
+    element('vergleich-nein').addEventListener('click', () => vergleich(false));
     element('erlauben').addEventListener('click', () => entscheide(true));
     element('ablehnen').addEventListener('click', () => entscheide(false));
     api.storage.onChanged.addListener((felder, art) => {

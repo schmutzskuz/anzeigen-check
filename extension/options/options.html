@@ -30,6 +30,21 @@
       <p role="status" id="entscheidung"></p>
     </section>
 
+    <section id="vergleich" class="abschnitt" hidden aria-labelledby="vergleich-titel">
+      <h2 id="vergleich-titel" tabindex="-1" data-i18n="vergleichTitel"></h2>
+      <p data-i18n="vergleichVorteil"></p>
+      <p data-i18n="vergleichGrenzen"></p>
+      <p data-i18n="vergleichDaten"></p>
+      <p data-i18n="vergleichInfo"></p>
+      <p data-i18n="vergleichWahl"></p>
+      <a id="vergleich-datenschutz" target="_blank" rel="noopener noreferrer" data-i18n="datenschutzLink"></a>
+      <div class="knoepfe">
+        <button type="button" id="vergleich-ja" data-i18n="vergleichJa"></button>
+        <button type="button" id="vergleich-nein" data-i18n="vergleichNein"></button>
+      </div>
+      <p id="vergleich-status" role="status"></p>
+    </section>
+
     <section id="bildrecht" class="abschnitt" hidden>
       <p data-i18n="bildrechtText"></p>
       <button type="button" id="bildrecht-erlauben" data-i18n="bildrechtKnopf"></button>
@@ -68,15 +83,6 @@
           <span data-i18n="autosucheLabel"></span>
         </label>
         <p class="erklaerung" data-i18n="autosucheHilfe"></p>
-      </section>
-
-      <section class="abschnitt">
-        <h2 data-i18n="abschnittDatenbank"></h2>
-        <label class="haken">
-          <input type="checkbox" id="teilen">
-          <span data-i18n="vergleichLabel"></span>
-        </label>
-        <p class="erklaerung" data-i18n="vergleichInfo"></p>
       </section>
 
       <div class="knoepfe">

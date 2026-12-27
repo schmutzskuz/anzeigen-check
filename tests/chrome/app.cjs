@@ -137,7 +137,11 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     }
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: ersatz }, s);
     await cdp('Page.navigate', { url: `http://127.0.0.1:${PORT}/index.html` }, s);
-    await warte(1500);
+    // Auf den tatsächlichen WebView-Start warten, auch bei hoher Rechnerlast.
+    for (let i = 0; i < 80; i++) {
+      if (await werte(s, "!!window.AnzeigenCheck?.rules && !document.getElementById('einfuehrung')?.hidden")) break;
+      await warte(200);
+    }
 
     if (chatRC) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: startKennung }, s);
     pruefe('App-Kern bewertet verkürzte und verneinte Freunde-Zahlung', await werte(s,
@@ -186,6 +190,26 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(600);
     pruefe('Einführung: Wischen setzt Punkte und Knopf', (await intro()).knopf === 'Los geht’s');
     await klick('intro-weiter');
+    await warte(250);
+    pruefe('Freiwilliger Beitrag nach Einführung ohne Vorauswahl', await werte(s,
+      `AnzeigenCheck.einstellungen.lade().then(w => !w.teilen && document.querySelector('#vergleich-dialog').open &&
+        document.activeElement.id === 'vergleich-titel' && document.querySelector('#vergleich-dialog a').href === 'https://tagcheck.info/datenschutz.html' &&
+        document.querySelector('#vergleich-ja').offsetHeight === document.querySelector('#vergleich-nein').offsetHeight &&
+        document.querySelector('#vergleich-ja').offsetWidth === document.querySelector('#vergleich-nein').offsetWidth &&
+        document.querySelector('#vergleich-ja').offsetTop > document.querySelector('#vergleich-dialog a').offsetTop)`));
+    await foto(s, 'vergleich-de');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 568, deviceScaleFactor: 1, mobile: true }, s);
+    await warte(150);
+    pruefe('Kleines Display: Erklärung scrollbar, beide Antworten vollständig sichtbar', await werte(s,
+      `(() => {
+        const text = document.querySelector('#vergleich-text');
+        const dialog = document.querySelector('#vergleich-dialog');
+        return text.scrollHeight > text.clientHeight && text.scrollWidth <= text.clientWidth &&
+          dialog.scrollHeight <= dialog.clientHeight && document.querySelector('#vergleich-nein').getBoundingClientRect().bottom <= innerHeight;
+      })()`));
+    await foto(s, 'vergleich-klein');
+    await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, s);
+    await klick('vergleich-ja');
     await warte(1200);
     pruefe('Einführung: geschlossen, wartender Link geprüft', !(await intro()).offen && anfragen.some((a) => a.url.endsWith('/s-anzeige/9999999999')), anfragen.map((a) => a.url));
     pruefe('Einführung: gemerkt, Inhalt wieder bedienbar', await werte(s, "AnzeigenCheck.speicher.get('einfuehrungGesehen').then((w) => w.einfuehrungGesehen === true && !document.querySelector('body > main').inert)"));
@@ -459,7 +483,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     const server = anfragen.filter((a) => a.url.startsWith('https://api.tagcheck.info/'));
     pruefe('Server: Origin der App', server.length >= 2 && server.every((a) => a.headers.Origin === 'android-app://info.tagcheck.app'), server.map((a) => [a.url, a.headers.Origin]));
     const check = server.find((a) => a.url.endsWith('action=check'));
-    pruefe('Server: check ohne Klartext', check && Object.keys(check.data).sort().join() === 'adId,category,descHash,excludeWords,imageHashes,platform,plz2,priceCents,sellerHash,share,titleHash,titleWords,variantWords' && check.data.imageHashes.length > 0, check?.data);
+    pruefe('Server: check mit Zustimmung ohne Klartext', check && check.data.share === true && Object.keys(check.data).sort().join() === 'adId,category,descHash,excludeWords,imageHashes,platform,plz2,priceCents,sellerHash,share,titleHash,titleWords,variantWords' && check.data.imageHashes.length > 0, check?.data);
     pruefe('Server: keine Beschreibung im Klartext', !JSON.stringify(server.map((a) => a.data)).includes('funktionsf'));
     const bilder = anfragen.filter((a) => a.url.startsWith('https://img.kleinanzeigen.de/'));
     pruefe('Fotos ohne doppelte Abrufe', new Set(bilder.map((a) => a.url)).size === bilder.length, bilder.length);
@@ -579,7 +603,7 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(300);
     pruefe('Einstellungen: Server fest', await werte(s, "document.getElementById('server').textContent") === 'https://api.tagcheck.info');
     pruefe('Einstellungen: nur der bisherige Unterstützen-Link', (await sichtbareUnterstuetzung()).join() === '☕ Projekt unterstützen');
-    pruefe('Einstellungen: Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
+    pruefe('Einstellungen: gewählter Beitrag und Standardwerte', await werte(s, "document.getElementById('teilen').checked && document.getElementById('autosuche').checked && document.getElementById('sprache').value === 'auto'"));
     pruefe('Verlauf: trotz geprüfter Anzeigen standardmäßig aus und leer', await werte(s,
       "AnzeigenCheck.speicher.get('anzeigenVerlauf').then(w => !w.anzeigenVerlauf && !document.querySelector('#verlauf-aktiv').checked)"));
     pruefe('Einstellungen: Darstellung „Wie System“', await werte(s, "document.getElementById('darstellung').value === 'system' && [...document.getElementById('darstellung').options].map((o) => o.textContent).join('|') === 'Wie System|Hell|Dunkel'"));
@@ -815,6 +839,27 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     pruefe('Simulierter Versionswechsel: Neuigkeiten, kein veralteter Hinweis und Verlauf aus', await werte(s,
       `AnzeigenCheck.speicher.get(null).then(w => w.sprache === 'en' && w.darstellung === 'dunkel' && w.teilen === false &&
         !w.verlaufAktiv && !w.anzeigenVerlauf && document.getElementById('update-hinweis').hidden && !document.getElementById('neu-fenster').hidden)`));
+    await klick('neu-ok');
+    await werte(s, "AnzeigenCheck.speicher.remove('vergleichTeilen')");
+    await info(aktuell.versionName, aktuell.versionCode);
+    pruefe('Früheres Nein respektiert', await werte(s, "!document.querySelector('#vergleich-dialog').open"));
+    await werte(s, "AnzeigenCheck.speicher.set({teilen:true,neuGesehen:'2.0.0'})");
+    await info(aktuell.versionName, aktuell.versionCode);
+    pruefe('Alte Automatik bleibt aus, Neuigkeiten zuerst', await werte(s,
+      "AnzeigenCheck.einstellungen.lade().then(w=>!w.teilen && !document.querySelector('#vergleich-dialog').open)"));
+    await klick('neu-ok');
+    pruefe('Auswahl beim Update auf Englisch', await werte(s,
+      "document.querySelector('#vergleich-dialog').open && document.querySelector('#vergleich-nein').innerText==='No thanks'"));
+    await foto(s, 'vergleich-en');
+    await werte(s, "window.origSet = AnzeigenCheck.speicher.set; AnzeigenCheck.speicher.set = async () => {throw Error()};true");
+    await klick('vergleich-ja');
+    pruefe('Speicherfehler bleibt sichtbar und verhindert Freigabe', await werte(s,
+      "AnzeigenCheck.einstellungen.lade().then(w=>!w.teilen && !document.querySelector('#vergleich-fehler').hidden)"));
+    await werte(s, "AnzeigenCheck.speicher.set = window.origSet; window.__zurueck();true");
+    await warte(250);
+    await info(aktuell.versionName, aktuell.versionCode);
+    pruefe('Schließen bleibt nach Neustart aus', await werte(s,
+      "AnzeigenCheck.speicher.get('vergleichTeilen').then(w=>w.vergleichTeilen===false && !document.querySelector('#vergleich-dialog').open)"));
     pruefe('keine Skriptfehler', fehlerListe.length === 0, fehlerListe);
   } catch (fehler) {
     console.log('ABBRUCH', fehler.stack);

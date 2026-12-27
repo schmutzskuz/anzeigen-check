@@ -76,9 +76,12 @@ if (typeof importScripts === 'function') {
   api.runtime.onInstalled.addListener(({ reason, previousVersion }) => {
     const version = api.runtime.getManifest().version;
     if (reason === 'update' && previousVersion !== version) api.storage.local.set({ neuHinweis: version }).catch(() => {});
-    if (!firefox && (reason === 'install' || reason === 'update')) {
-      api.storage.local.get('anzeigenFreigabe').then(w => {
-        if (typeof w.anzeigenFreigabe !== 'boolean') return api.runtime.openOptionsPage();
+    if (reason === 'install' || (reason === 'update' && previousVersion !== version)) {
+      AC.einstellungen.lade().then(w => {
+        const pruefungOffen = !firefox && typeof w.anzeigenFreigabe !== 'boolean';
+        if (pruefungOffen || ((firefox || w.anzeigenFreigabe === true) && w.vergleichOffen)) {
+          return api.runtime.openOptionsPage();
+        }
       }).catch(() => {});
     }
   });

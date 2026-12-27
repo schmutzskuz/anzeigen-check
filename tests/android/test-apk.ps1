@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m28a-debug.apk'
+$alt = Join-Path $wurzel 'dist/android-2.0.1-m226/tagcheck-test-2.0.1-m226-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -17,17 +17,16 @@ function Get-TagCheckZertifikat([string]$pfad) {
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
     return ($zeilen[0] -split ': ')[-1]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '22C083A691A8CA80C4E7BF7E327803D136318B6EBBDE8F83E78FD18582711A78') 'Bisherige Test-APK'
-# Einmaliger, freigegebener Zertifikatswechsel. Code 25 erfordert eine Neuinstallation.
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '3E7106F2E37BC03ABE45FF25FB790651B3A5C0159555785F29FCC7D60B1ACBA5') 'Bisherige Test-APK'
 # Nur das vorhandene Windows-Debugzertifikat akzeptieren, keinen beliebigen Debug-Schlüssel.
 $bisher = Get-TagCheckZertifikat $alt
 $aktuell = Get-TagCheckZertifikat $Apk
-Test-TagCheckNachweis ($bisher -eq 'd04ccbe67934158f5d394dfca068f0aeeda30cf6951727eb5d21104de518d6e3') 'Zertifikat Code 24'
-Test-TagCheckNachweis ($aktuell -eq 'f8cd6f407dfce556a464d9b187d6f22c432245dcd37d2e89d013706c51bedbac') 'Zertifikat Code 25'
+Test-TagCheckNachweis ($bisher -eq $aktuell) 'Gleiches Zertifikat wie Code 25'
+Test-TagCheckNachweis ($aktuell -eq 'f8cd6f407dfce556a464d9b187d6f22c432245dcd37d2e89d013706c51bedbac') 'Zertifikat Code 26'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {24} else {25}
-    $version = if ($pfad -eq $alt) {'2.0.0'} else {'2.0.1'}
+    $code = if ($pfad -eq $alt) {25} else {26}
+    $version = '2.0.1'
     Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='$([regex]::Escape($version))'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
@@ -90,6 +89,7 @@ try {
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.css').Contains('.ocr-blase')) 'Chatansicht'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrBeides')) 'Getrennte Unsicherheit'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrFragmente')) 'Profilreste'
+    Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/einstellungen.js').Contains('https://test.invalid') -and $html.Contains('vergleich-dialog') -and $start.Contains('waehleVergleich')) 'Testziel und Einwilligung'
     $config = Get-TestEintrag 'assets/capacitor.config.json' | ConvertFrom-Json
     Test-TagCheckNachweis ($config.appId -eq 'info.tagcheck.app.test' -and $config.android.loggingBehavior -eq 'none' -and !$config.android.webContentsDebuggingEnabled) 'Capacitor'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/speicher.js').Contains("DB_NAME = 'tagcheck-test'")) 'Testdatenbank'
@@ -109,5 +109,5 @@ try {
     $archiv.Dispose()
     $sha.Dispose()
 }
-"Anderes Debug-Zertifikat als Code 24. Nur Neuinstallation, kein direktes Update."
+"Gleiche Debug-Signatur wie Code 25. Direktes Update vorgesehen."
 "$script:anzahl / $script:anzahl bestanden"

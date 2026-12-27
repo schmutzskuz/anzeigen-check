@@ -717,9 +717,9 @@ const verkaeuferSeite = fs.readFileSync(SAMPLES + 'verkaeufer1.html', 'utf8');
 
   // ---------- Unterstützen-Link ----------
   const links = await werte(o3, "[...document.querySelectorAll('a[href]')].map((a) => a.href + '|' + a.textContent + '|' + a.target)");
-  pruefe('Einstellungen: Datenschutz- und Unterstützen-Link', links.length === 3 &&
+  pruefe('Einstellungen: Datenschutz- und Unterstützen-Link', links.length === 4 &&
     links[0] === 'https://tagcheck.info/datenschutz.html|Datenschutz|_blank' && links[1] === links[0] &&
-    links[2] === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen|_blank', links);
+    links[2] === links[0] && links[3] === 'https://ko-fi.com/tagcheck|☕ Projekt unterstützen|_blank', links);
   const popLink = await werte(p3, "(async () => { await AnzeigenCheck.i18n.laden(); AnzeigenCheck.i18n.uebersetzeSeite(); const a = document.getElementById('unterstuetzen'); return a.href + '|' + a.textContent; })()");
   pruefe('Popup: Unterstützen-Link', popLink === 'https://ko-fi.com/tagcheck|☕ TagCheck ist kostenlos. Freiwillig unterstützen ↗', popLink);
   pruefe('Panel ohne Unterstützen-Link', await werte(tab, "!document.querySelector('#ac-panel a[href*=\"ko-fi\"]') && !document.getElementById('ac-panel').textContent.includes('☕')"));

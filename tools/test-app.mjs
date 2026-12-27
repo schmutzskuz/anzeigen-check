@@ -37,7 +37,7 @@ const web = assets + 'public/';
 const name = 'TagCheck Test';
 const id = 'info.tagcheck.app.test';
 // Eigene Updatefolge für info.tagcheck.app.test, unabhängig vom Play-Code.
-const testCode = 25;
+const testCode = 26;
 const version = json('app/version.json');
 assert.equal(version.versionName, '2.0.1');
 assert.equal(version.versionCode, 15);

@@ -22,6 +22,7 @@ Prüfsummen abgleichen.
 
 - **Aktuell ist die Browser-Version 2.0.1** für Chrome, Edge und Firefox. Wie in der **Android-App 2.0.0** kannst du Chats und Screenshots auf Wunsch lokal prüfen. In der früheren Browser-Version 2.0.0 fehlt diese Funktion.
 - In den Browser-Versionen **2.0.0 und 2.0.1** beginnt die Anzeigenprüfung bei erteiltem Seitenzugriff automatisch. Das Speichern für künftige Vergleiche ist standardmäßig an. Du kannst es unter **Anonyme Hashes teilen** abschalten. Die Abfragen laufen dann weiter. In diesen Versionen gibt es noch keinen gesonderten Zustimmungsdialog zur Anzeigenprüfung in Chrome und Edge.
+- In der veröffentlichten **Android-App 2.0.0** ist die Vergleichsspeicherung zunächst an. In der geplanten **Android-App 2.0.1** ist sie zunächst aus.
 - **2.0.2 ist als Browser-Update geplant.** Erst damit wird in Chrome und Edge deine ausdrückliche Zustimmung zur Anzeigenprüfung nötig. Die freiwillige Vergleichsspeicherung ist dann in allen drei Browsern zunächst aus.
 - Gelesen wird die Anzeige, die du selbst gerade geöffnet hast. Für den **Preisvergleich** liest
   die Erweiterung beim Öffnen einer Anzeige bei Bedarf eine Seite mit Suchergebnissen von
@@ -60,7 +61,7 @@ Die Chatprüfung fügt solche Inhalte keiner Rückmeldung hinzu.
 
 Mit **Einwilligung widerrufen** in den Einstellungen stoppst du die Anzeigenprüfung und weitere Übertragungen dieser Funktionen. TagCheck bricht laufende Anfragen nach Möglichkeit ab und leert die Sitzungsergebnisse. Bereits versandte Daten kannst du damit nicht zurückholen. Für Löschanfragen siehe „Daten löschen lassen“.
 
-**Chrome, Edge und Firefox.** Nur wenn du **Vergleichsdaten freiwillig speichern lassen** anhakst und speicherst, darf der Server neue Vergleichsbeiträge speichern. Die alte Auswahl bleibt gespeichert, aktiviert die Speicherung beim Update aber nicht. Abwählen und Speichern beendet künftige Beiträge. Der freigegebene Abgleich und freiwillige Einsendungen sind davon unabhängig.
+**Chrome, Edge und Firefox.** In den Einstellungen kannst du unabhängig von der Anzeigenprüfung mit „Ja, ich möchte beitragen“ neue Vergleichsbeiträge erlauben. Die Wahl gilt sofort. Mit „Nein danke“ oder beim Schließen ohne Zustimmung bleibt die Speicherung aus. „Beiträge beenden“ widerruft die Freigabe. Firefox behält seine eigenen Datenfreigaben.
 
 ## Datenfreigaben in Firefox
 
@@ -204,7 +205,11 @@ der (ohnehin öffentliche) Anzeigentitel enthält, nicht aber deren Reihenfolge.
 
 ## Was der Server speichert
 
-**Vergleichsspeicherung eingeschaltet.** Das ist die Voreinstellung in Browser 2.0.0, der veröffentlichten 2.0.1 und Android 2.0.0. Beim geplanten Browser-Update 2.0.2 ist sie zunächst ausgeschaltet.
+**Vergleichsspeicherung eingeschaltet.** Das ist die Voreinstellung in Browser 2.0.0, der veröffentlichten 2.0.1 und Android 2.0.0. In den geplanten Updates für Browser (2.0.2) und Android (2.0.1) ist sie zunächst ausgeschaltet.
+
+**Deine Wahl in den geplanten Updates.** Die Entscheidung wird lokal gespeichert. Das frühere „An“ gilt beim Update nicht als Zustimmung. Ein gespeichertes Nein gilt weiter. Android fragt nach der Einführung oder beim Update nach dem Versionshinweis. Schließen per Zurück gilt als Nein. In den Einstellungen kannst du „Vergleichsdaten freiwillig speichern lassen“ aktivieren und bestätigen oder jederzeit ausschalten.
+
+Für Vergleichsbeiträge fragen wir deinen Namen und deine E-Mail-Adresse nicht ab und speichern sie dafür auch nicht. Vollständige Fotos, Anzeigentexte und Chats sind keine Vergleichsbeiträge. Die folgenden Daten sind pseudonymisiert und können Rückschlüsse auf Anzeigen oder Verkäufer zulassen. Ein Widerruf stoppt neue Beiträge. Bereits versandte Daten unterliegen weiter den unten genannten Fristen. Technische Verbindungsdaten, Abfragen und gesondert eingesandtes Feedback bleiben davon unabhängig.
 
 Gespeichert werden Plattform,
 Anzeigen-ID, Verkäufer-, Titel- und Beschreibungs-Hash, Preis, Kategorie, PLZ-Anfang,

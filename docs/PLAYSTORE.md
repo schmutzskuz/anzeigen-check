@@ -75,7 +75,7 @@ Wichtig:
 • Das ist nur eine erste Einschätzung, kein Urteil und kein Beweis. Auch seriöse Anzeigen können auffallen, und Betrüger können durchrutschen. Verlass dich nie allein auf die Ampel.
 • TagCheck ist ein privates Projekt und nicht mit Kleinanzeigen oder der Adevinta-Gruppe verbunden.
 
-Datenschutz: kein Konto, keine Werbung, kein Tracking, keine Analyse- oder Absturzdienste. Fotos und Verkäufernamen verlassen dein Handy nicht. Für den Abgleich mit anderen Anzeigen werden nur Prüfsummen (Hashes) und wenige Angaben wie Preis und Kategorie übertragen – das Teilen lässt sich in den Einstellungen abschalten. Anzeigentexte gehen nur mit, wenn du selbst „Passt“ oder „Falsch bewertet“ wählst.
+Datenschutz: Für den Abgleich erhält TagCheck Anzeigen-IDs, Prüfsummen und Eckdaten. Ab 2.0.1 kannst du freiwillig „Ja, ich möchte beitragen“ wählen. In 2.0.0 ist die Speicherung voreingestellt. Du kannst sie jederzeit ausschalten. Abfragen bleiben aktiv. Bewertungen mit Anzeigentext oder eigene Nachrichten sendest du separat.
 
 Die App gibt es auf Deutsch und Englisch. Fehler und Wünsche bitte an info@tagcheck.info.
 ```
@@ -104,7 +104,7 @@ Important:
 • This is only a first impression, not a verdict and not proof. Honest listings can stand out, and scammers can slip through. Never rely on the traffic light alone.
 • TagCheck is a private project and is not affiliated with Kleinanzeigen or the Adevinta group.
 
-Privacy: no account, no ads, no tracking, no analytics or crash reporting. Photos and seller names never leave your phone. To compare with other listings, only checksums (hashes) and a few details such as price and category are transmitted – sharing can be switched off in the settings. Listing texts are only sent if you yourself choose “Looks right” or “Wrong assessment”.
+Privacy: TagCheck receives listing IDs, hashes and basic details for comparisons. Starting with 2.0.1, you can opt in by choosing “Yes, I’d like to contribute”. Contributions are on by default in 2.0.0. You can turn them off at any time. Queries continue. You submit reports with listing text or your own messages separately.
 
 The app is available in German and English. Bugs and ideas: info@tagcheck.info.
 ```
@@ -142,6 +142,10 @@ Test freigegeben wird.
 
 ### Datensicherheit (*Data safety*)
 
+M2.27 ist ein Entwurf für 2.0.1. [Google Play](https://support.google.com/googleplay/android-developer/answer/10787469) fasst alle derzeit unter derselben Paketkennung ausgelieferten Versionen zusammen. Auch 2.0.0 mit voreingestellter Speicherung berücksichtigen, solange sie verteilt wird. Vor der Einreichung aktive Gerätevarianten und Testkanäle kontrollieren. Die separate Debug-App zählt hier nicht.
+
+Die Wahl wird lokal gespeichert. Keine neue Datenkategorie allein durch die Auswahl. Den regulären Abgleich mit technischen Verbindungsdaten weiterhin deklarieren. Für irgendeine ausgelieferte Version erforderliche Erhebung bleibt erforderlich. Nur die Speicherung neuer Vergleichsbeiträge wird ab 2.0.1 ausdrücklich bestätigt. Marktpreisberichte mit Median, Anzahl, Such- und IP-Prüfsumme sowie zusätzliche Satzprüfsummen bei Zustimmung mitprüfen. Gesonderte Freitexte, mögliche Kontaktdaten und Zugriffe des Entwicklers bleiben unabhängig. Die folgenden Angaben sind Prüfvorschläge, keine Portalbestätigung.
+
 **Einstiegsfragen**
 
 | Frage | Antwort |
@@ -150,16 +154,15 @@ Test freigegeben wird.
 | Werden alle Nutzerdaten bei der Übertragung verschlüsselt? | **Ja** (nur `https://`, Server `api.tagcheck.info`) |
 | Bieten Nutzer eine Möglichkeit, die Löschung ihrer Daten zu beantragen? | **Ja** – per E-Mail an `info@tagcheck.info`; dazu löscht der Server alle Anzeigendaten automatisch 365 Tage nach der letzten Prüfung (Rückmeldungen nach 180 Tagen). Link für die Löschanfrage: `https://tagcheck.info/datenschutz.html` |
 
-**Datentypen – Diese Haken setzen**
+**Datentypen vor dem Upload prüfen**
 
-Alle anderen Datentypen (Standort, Name, E-Mail, Nutzer-IDs, Kontakte, Fotos und Videos, Audio, Dateien,
-Kalender, Gesundheit, Finanzen, Browserverlauf, Absturzprotokolle, Diagnosedaten usw.) bleiben **leer**.
+Keine pauschalen Ausschlüsse. Name und E-Mail werden für Vergleichsbeiträge nicht abgefragt oder gespeichert. Diese Einschränkung gilt nicht allgemein für freiwillig übermittelte Inhalte.
 
 1. **App-Aktivität → Sonstige Aktionen in der App** (*App activity → Other actions*)
    - Was: Prüfsummen (Hashes) zu Fotos, Titel, Beschreibung und einzelnen Sätzen einer geprüften Anzeige,
      dazu Anzeigennummer, Preis, Kategorie, die ersten zwei Ziffern der Postleitzahl und ein Hash des
      Verkäufers. Ohne Klartext von Fotos, Texten oder Verkäufernamen.
-   - Auch bei ausgeschaltetem „Anonyme Hashes teilen“ findet die Übertragung zum Vergleich statt.
+   - Auch bei ausgeschalteter Vergleichsspeicherung findet die Übertragung zum Vergleich statt.
      Nur die Speicherung für künftige Vergleiche ist abschaltbar. Den Abgleich und die Speicheroption
      bei der Deklaration getrennt betrachten.
    - Weitergegeben: **nein**.

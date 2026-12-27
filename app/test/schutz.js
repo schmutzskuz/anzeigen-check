@@ -4,7 +4,7 @@
   const AC = globalThis.AnzeigenCheck;
   const holen = AC.netz.holen;
   const laden = AC.einstellungen.lade;
-  AC.einstellungen.lade = async () => ({ ...await laden(), teilen: false, backendUrl: 'https://test.invalid' });
+  AC.einstellungen.lade = async () => ({ ...await laden(), backendUrl: 'https://test.invalid' });
   AC.netz.holen = async (url, optionen = {}) => {
     const { methode = 'GET', json } = optionen;
     if (methode === 'POST' && /^https:\/\/test\.invalid\/api\.php\?action=(idee|feedback)$/.test(url)) {
@@ -19,5 +19,4 @@
     }
     return holen(url, optionen);
   };
-  document.getElementById('teilen').disabled = true;
 })();

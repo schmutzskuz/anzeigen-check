@@ -22,6 +22,7 @@ to compare checksums.
 
 - **The current browser version is 2.0.1** for Chrome, Edge and Firefox. Like the **Android app 2.0.0**, it checks chats and screenshots locally on request. The earlier browser version 2.0.0 lacks this feature.
 - In browser versions **2.0.0 and 2.0.1**, checks start automatically when the extension has site access. Storing contributions for future comparisons is on by default. You can turn off **Share anonymous hashes** and still receive comparisons. Chrome and Edge have no separate listing consent dialog in these versions.
+- Contributions are on by default in the released **Android app 2.0.0** and will be off by default in the planned **Android app 2.0.1**.
 - **2.0.2 is a planned browser update.** It will require your explicit agreement to listing checks in Chrome and Edge. Contributing to future comparisons will be off by default in all three browsers.
 - The extension reads the ad you have opened yourself. For the **price check** it reads one page
   of Kleinanzeigen search results if needed when you open an ad. It reads the page with the **seller's
@@ -59,7 +60,7 @@ unnecessary details in screenshots. The chat check attaches none of this to feed
 
 Choose **Withdraw consent** in Settings to stop listing checks and further transmissions for these features. TagCheck tries to cancel requests in progress and clears session results. This cannot recall data already sent. See “Request data deletion” below.
 
-**Chrome, Edge and Firefox.** To allow new contributions, select **Contribute data to future comparisons** and save. Your previous choice remains stored but does not enable contributions on update. Uncheck and save to stop future contributions. Enabled comparison requests and voluntary feedback work independently of this setting.
+**Chrome, Edge and Firefox.** In Settings, “Yes, I’d like to contribute” allows new contributions immediately, separately from listing checks. Choosing “No thanks” or closing without agreeing leaves contributions off. Choose “Stop contributing” to withdraw. Firefox keeps its own data permissions.
 
 ## Firefox data permissions
 
@@ -193,7 +194,11 @@ reveal which words the (already public) ad title contains, but not their order.
 
 ## What the server stores
 
-**Contributions enabled.** This is the default in browser versions 2.0.0 and 2.0.1 and Android 2.0.0. Contributions will be off by default in the planned browser update 2.0.2.
+**Contributions enabled.** This is the default in browser versions 2.0.0 and 2.0.1 and Android 2.0.0. Contributions will be off by default in the planned browser (2.0.2) and Android (2.0.1) updates.
+
+**Your choice in the planned updates.** Your choice is saved locally. The previous “on” setting does not count as consent after an update. A saved refusal is respected. Android asks after setup or after the update notice. Closing with Back counts as declining. You can enable and confirm contributions or switch them off at any time in Settings.
+
+For comparison contributions, we don’t request or store your name or email address. Full photos, listing texts and chats are not stored as contributions. The following pseudonymised data may be linked to listings or sellers. Withdrawal stops future contributions. The retention periods below still apply to data already sent. Technical connection data, comparison queries and separately submitted feedback are independent of this choice.
 
 The server stores the platform, listing ID,
 seller, title and description hashes, price, category, postcode prefix, first and last

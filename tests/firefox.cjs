@@ -153,7 +153,7 @@ async function start() {
   const quellKontext = context;
   await optionenOeffnen();
   pruefe('Native Freigabe, kein zweiter Dialog, Teilen optional', await lies(
-    "document.querySelector('#freigabe').hidden && !document.querySelector('#teilen').checked && !document.querySelector('#feedback-rechte').hidden"));
+    "document.querySelector('#freigabe').hidden && !document.querySelector('#vergleich').hidden && !document.querySelector('#vergleich-ja').disabled && !document.querySelector('#feedback-rechte').hidden"));
   if (vorher) pruefe('Alte Daten entfernt, Abrufpausen verschlüsselt', await lies(
     "browser.storage.local.get(null).then(w => !!w.abrufpausenV1 && !Object.keys(w).some(k => k.includes(':')))"));
   if (vorher) pruefe('Version und Einstellungen nach Update', await lies(`(async () => {
@@ -161,6 +161,11 @@ async function start() {
     return browser.runtime.getManifest().version === '${manifest.version}' && w.sprache === 'de' &&
       w.darstellung === 'dunkel' && w.autoSuche === false && w.teilen === false;
   })()`));
+  await lies("document.querySelector('#vergleich-ja').click()");
+  pruefe('Firefox kann freiwillig beitragen', await bis(() => lies("AnzeigenCheck.einstellungen.lade().then(w=>w.teilen)")));
+  await lies("document.querySelector('#vergleich-nein').click()");
+  pruefe('Firefox beendet Beiträge ohne weitere Anzeigenfreigabe', await bis(() => lies(
+    "AnzeigenCheck.einstellungen.lade().then(w=>!w.teilen && !w.vergleichOffen && w.anzeigenFreigabe===null)")));
   await befehl('browsingContext.navigate', { context: quellKontext, url: direkt.url, wait: 'complete' });
   const popup = context;
   await lies(`(async () => {

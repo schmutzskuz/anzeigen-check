@@ -38,8 +38,38 @@
   "vergleichLabel": {
     "message": "Vergleichsdaten freiwillig speichern lassen"
   },
+  "vergleichTitel": {
+    "message": "Hilf mit, Betrug schneller zu erkennen"
+  },
+  "vergleichVorteil": {
+    "message": "Mit deiner freiwilligen Unterstützung kann TagCheck verdächtige Fotos, Texte und Preise künftig besser erkennen."
+  },
+  "vergleichGrenzen": {
+    "message": "Dein Name und deine E-Mail-Adresse werden dafür nicht abgefragt oder als Vergleichsdaten gespeichert. Auch vollständige Fotos, Anzeigentexte und Chats werden nicht als Vergleichsbeiträge gespeichert."
+  },
+  "vergleichDaten": {
+    "message": "Wir speichern Anzeigen-IDs, Prüfsummen von Fotos, Texten und Verkäuferangaben sowie Preis, Kategorie und PLZ-Anfang. Diese Daten sind nicht vollständig anonym und können Rückschlüsse auf Anzeigen oder Verkäufer ermöglichen."
+  },
   "vergleichInfo": {
-    "message": "Nach dem Speichern dieser Auswahl darf TagCheck Anzeigen-IDs, Prüfsummen, Preis, Kategorie und PLZ-Anfang bis zu 365 Tage seit der letzten Meldung und Marktpreise bis zu zwei Tage speichern. Andere sehen Treffer und Preisvergleiche. Ohne Haken bleibt der Abgleich aktiv. Abwählen und speichern beendet das Teilen für die Zukunft."
+    "message": "Andere sehen Treffer und Preisvergleiche. Beiträge bleiben 365 Tage ab der letzten Übermittlung, Marktpreise mit Such- und IP-Prüfsumme zwei Tage. Ein Widerruf in den Einstellungen stoppt künftige Beiträge."
+  },
+  "vergleichWahl": {
+    "message": "Die Teilnahme ist freiwillig. TagCheck funktioniert auch ohne sie. Abgleich und technische Verbindungsdaten bleiben davon unabhängig. Freiwillige Rückmeldungen und Feedback können zusätzliche Daten enthalten."
+  },
+  "vergleichJa": {
+    "message": "Ja, ich möchte beitragen"
+  },
+  "vergleichNein": {
+    "message": "Nein danke"
+  },
+  "vergleichStop": {
+    "message": "Beiträge beenden"
+  },
+  "vergleichAn": {
+    "message": "Vergleichsspeicherung ist an."
+  },
+  "vergleichAus": {
+    "message": "Vergleichsspeicherung ist aus."
   },
   "feedbackLesen": {
     "message": "Mit „Senden“ erlaubst du dem TagCheck-Entwickler, die Anzeigenkopie mit Titel und Beschreibung, das Ergebnis, deine Rückmeldung sowie Browsertyp und TagCheck-Version zur Prüfung zu lesen. Speicherung bis zu 180 Tage."
@@ -1288,11 +1318,8 @@
   "backendHilfe": {
     "message": "Leer lassen, um ohne Datenbank-Abgleich zu prüfen."
   },
-  "teilenLabel": {
-    "message": "Anonyme Hashes teilen"
-  },
   "teilenHilfe": {
-    "message": "Eingeschaltet: Von den Anzeigen, die du öffnest, werden Prüfsummen der Fotos und Texte, ein Hash des Verkäufers, Preis, Kategorie und die ersten zwei Ziffern der PLZ gespeichert. Ausgeschaltet: Der Server vergleicht nur und speichert nichts davon. Fotos werden nie übertragen, Titel und Beschreibung nur, wenn du über „Passt“ oder „Falsch bewertet“ eine Rückmeldung gibst."
+    "message": "Einschalten öffnet die freiwillige Auswahl. Ausschalten beendet neue Beiträge sofort. Abfragen bleiben aktiv."
   },
   "autosucheLabel": {
     "message": "Preisvergleich automatisch durchführen"

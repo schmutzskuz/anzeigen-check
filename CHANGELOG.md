@@ -38,17 +38,21 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## App 2.0.1 – unveröffentlicht
 
+- M2.27 (27.12.2026) trennt die freiwillige Vergleichsspeicherung vom früheren Standard. Nur die separate Test-App erhält Testcode 26.
 - M2.26 (27.12.2026) hebt nur die separate Test-App auf Testcode 25. Der Wechsel des Debug-Zertifikats erfordert eine Neuinstallation. Die reguläre App und ihre Signatur bleiben unverändert.
 - M2.25c (27.12.2026) korrigiert im gemeinsamen Anzeigencheck die Erkennung der Freunde-Zahlung bei fehlendem Schlussbuchstaben von PayPal. Punkte, Boni und Ampelgrenzen bleiben unverändert.
 
 ### Für Nutzer
+- Nach der Einführung oder dem Update kannst du freiwillig Vergleichsdaten beitragen. Ohne dein Ja bleibt die Speicherung aus. Ein früheres Nein gilt weiter.
 - TagCheck warnt jetzt auch vor einer Zahlung über PayPal Freunde, wenn in der Anzeige das letzte „l“ von PayPal fehlt.
 
 ### For users
+- After setup or an update, choose whether to contribute comparison data. Contributions stay off unless you agree. A previous refusal is respected.
 - TagCheck now also warns about PayPal Friends and Family payments when a listing leaves out the final “l” in PayPal.
 
 ## Erweiterung 2.0.2 – unveröffentlicht
 
+- M2.27 (27.12.2026) bietet Vergleichsbeiträge direkt in den Einstellungen an und prüft die Freigabe erneut vor dem Versand.
 - M2.19 trennt Sitzungsergebnisse von Einstellungen, übernimmt Abrufpausen verschlüsselt, entfernt alte Ergebniscaches und prüft die Freigabe vor Anzeigenzugriffen und Netzaufträgen. Firefox behält die nativen Freigaben.
 - M2.25c (27.12.2026) übernimmt dieselbe Korrektur der Zahlungserkennung wie App 2.0.1.
 

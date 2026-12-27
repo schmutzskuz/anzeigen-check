@@ -38,8 +38,38 @@
   "vergleichLabel": {
     "message": "Contribute data to future comparisons"
   },
+  "vergleichTitel": {
+    "message": "Help detect fraud sooner"
+  },
+  "vergleichVorteil": {
+    "message": "Your voluntary contributions help TagCheck spot suspicious photos, text and prices in future."
+  },
+  "vergleichGrenzen": {
+    "message": "We don’t ask for your name or email address or store them as comparison data. We don’t store full photos, listing texts or chats as contributions either."
+  },
+  "vergleichDaten": {
+    "message": "We store listing IDs, hashes of photos, text and seller details, price, category and postal code prefix. These data are not fully anonymous and may be linked to listings or sellers."
+  },
   "vergleichInfo": {
-    "message": "Once you save this choice, TagCheck may store listing IDs, hashes, price, category and postcode prefix for up to 365 days since the last report and market prices for up to two days. Others see matches and price comparisons. Comparison works without sharing. Uncheck and save to stop future sharing."
+    "message": "Others see matches and price comparisons. We keep contributions for 365 days from the last submission and market prices with search and IP hashes for two days. You can stop future contributions in settings."
+  },
+  "vergleichWahl": {
+    "message": "Participation is optional. TagCheck still works without it. Database queries and processing of technical connection data continue independently. Voluntary reports and feedback may include additional data."
+  },
+  "vergleichJa": {
+    "message": "Yes, I’d like to contribute"
+  },
+  "vergleichNein": {
+    "message": "No thanks"
+  },
+  "vergleichStop": {
+    "message": "Stop contributing"
+  },
+  "vergleichAn": {
+    "message": "Contributions are on."
+  },
+  "vergleichAus": {
+    "message": "Contributions are off."
   },
   "feedbackLesen": {
     "message": "By sending, you allow the TagCheck developer to review the listing snapshot including title and description, the result, your feedback, browser type and TagCheck version. Stored for up to 180 days."
@@ -1288,11 +1318,8 @@
   "backendHilfe": {
     "message": "Leave empty to check without the database comparison."
   },
-  "teilenLabel": {
-    "message": "Share anonymous hashes"
-  },
   "teilenHilfe": {
-    "message": "On: for the listings you open, checksums of the photos and texts, a hash of the seller, price, category and the first two digits of the postcode are stored. Off: the server only compares and stores none of it. Photos are never transmitted; title and description only when you give feedback via “Looks right” or “Wrong assessment”."
+    "message": "Turn on to review your choice. Turn off to stop future contributions immediately. Database queries remain active."
   },
   "autosucheLabel": {
     "message": "Run the price check automatically"

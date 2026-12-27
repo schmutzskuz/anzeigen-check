@@ -142,6 +142,10 @@ Nach gesonderter Freigabe den veralteten Android-Exklusivhinweis ersetzen und di
 
 #### Privacy practices für 2.0.2
 
+M2.27 ersetzt den Haken mit nachträglichem Speichern durch eine sofortige Wahl in den Einstellungen. Chrome und Edge bieten sie nach der allgemeinen Freigabe an. Firefox behält seine nativen Rechte. „Nein danke“ erlaubt weiterhin den Abgleich. Nur „Ja, ich möchte beitragen“ erlaubt neue Beiträge. „Beiträge beenden“ wirkt für die Zukunft. Ein altes Standard-Ja zählt nicht.
+
+Nach [Privacy Practices](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) bleibt die nachstehende Kategorienprüfung erforderlich. Die Auswahl fügt weder Empfänger noch Berechtigungen oder Datentypen hinzu. Keine Kategorie wegen des neuen Standards streichen. Auch bei Nein werden Anzeigen-IDs, Prüfsummen, Eckdaten und technische Verbindungsdaten verarbeitet. Bei Ja kommen ggf. Satzprüfsummen anderer Anzeigen und Marktpreismeldungen hinzu. Rückmeldungen separat prüfen. Portal, öffentliche Datenschutzerklärung und sichtbare Hinweise vor Einreichung abgleichen.
+
 [Google-Formularhilfe](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy) und [Hinweise zu unzutreffenden Angaben](https://developer.chrome.com/docs/webstore/troubleshooting/). Obigen Einzelzweck, die drei Manifestbegründungen und die Datenschutz-URL verwenden. Im geprüften Stand ist **Remote code → No** zutreffend. OCR einschließlich WASM ist gebündelt. Die API liefert Daten. **Nutzerdaten werden verarbeitet.** Die folgenden Vorschläge gelten fachlich auch für 2.0.1. Erst mit dem Wortlaut der tatsächlichen Felder und dem endgültigen Paket abgleichen. Auch ausschließlich lokale Verarbeitung offenlegen. Keine Kategorie allein wegen denkbarer Inhalte beliebiger Freitexte ankreuzen.
 
 | Feld | Zuordnung und Abgrenzung |
@@ -192,7 +196,7 @@ aktualisierte Datenschutzerklärung einfügen. Diese Vorlage allein genügt nich
 Für das [vertrauliche Prüferfeld](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions) diesen Kurztext verwenden. Keine Zugangsdaten in Unterlagen oder ZIPs. Bei nötigem Zugriff auf einen angemeldeten Chat nur einen zulässigen Testweg mit erfundenen Daten nutzen.
 
 ```text
-No TagCheck account required. In Settings decline listing checks. Open a Kleinanzeigen listing and verify no check starts. In the popup select Check chat, paste “Nur PayPal Freunde und Familie” and run the local check. In Settings choose Agree and check listings, leaving contributions off. Open a listing on www.kleinanzeigen.de. Inspect the panel and pricing. Cancel the feedback form before sending. Withdraw consent and verify automatic checks stop. Direct chat import requires a signed-in Kleinanzeigen test conversation. Click Check current conversation to read loaded messages once. Protected images remain closed. No upload of chat content.
+No TagCheck account required. In Settings decline listing checks. Open a Kleinanzeigen listing and verify no check starts. In the popup select Check chat, paste “Nur PayPal Freunde und Familie” and run the local check. In Settings choose Agree and check listings, then select No thanks. Verify that contributions remain off. Open a listing on www.kleinanzeigen.de. Inspect the panel and pricing. Cancel the feedback form before sending. Withdraw consent and verify automatic checks stop. Direct chat import requires a signed-in Kleinanzeigen test conversation. Click Check current conversation to read loaded messages once. Protected images remain closed. No upload of chat content.
 ```
 
 ### Mozilla · Reviewer notes

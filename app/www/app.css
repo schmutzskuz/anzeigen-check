@@ -239,6 +239,15 @@ button.verlauf-eintrag:focus-visible { outline: 2px solid var(--akzent); outline
 #verlauf-detail ul { margin: 16px 0; padding-left: 20px; }
 #verlauf-detail li + li { margin-top: 6px; }
 #verlauf-detail .hinweis { margin-top: 12px; }
+#vergleich-dialog { width: min(460px, 92vw); max-height: 92vh; max-height: 92dvh; margin: auto; overflow: auto; border: 0; color: var(--text); font-size: 14px; }
+#vergleich-dialog[open] { display: flex; flex-direction: column; }
+#vergleich-text { min-height: 4em; overflow-y: auto; }
+#vergleich-dialog h2 { font-size: 19px; line-height: 1.25; text-transform: none; letter-spacing: normal; color: var(--text); }
+#vergleich-dialog p { margin: 10px 0; }
+#vergleich-dialog h2:focus { outline: none; }
+#vergleich-dialog a { display: block; width: fit-content; color: var(--akzent); }
+#vergleich-dialog button.zweit { flex: none; width: 100%; }
+#vergleich-dialog::backdrop { background: rgb(0 0 0 / 45%); }
 #verlauf-dialog { width: min(420px, 90vw); border: none; color: var(--text); }
 #verlauf-dialog::backdrop { background: rgb(0 0 0 / 45%); }
 #verlauf-dialog .knoepfe { margin-top: 16px; }

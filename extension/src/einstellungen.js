@@ -34,8 +34,9 @@
   }
 
   async function lade() {
-    const gespeichert = await api.storage.local.get(Object.keys(STANDARD));
+    const gespeichert = await api.storage.local.get([...Object.keys(STANDARD), 'teilen']);
     const werte = { ...STANDARD, ...gespeichert };
+    werte.vergleichOffen = typeof gespeichert.vergleichTeilen !== 'boolean' && gespeichert.teilen !== false;
     werte.teilen = werte.vergleichTeilen === true;
     if (normalisiereUrl(werte.backendUrl) === FRUEHERER_STANDARD) werte.backendUrl = STANDARD.backendUrl;
     // Store-Fassung: Server-Adresse fest eingebaut (gespeicherte Werte zählen nicht)

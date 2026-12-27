@@ -46,7 +46,7 @@
   const VERKAEUFER_MERKEN_MS = 24 * 60 * 60 * 1000;
   const MAX_SAMMEL = 50; // Hashes bzw. Anzeigen-IDs je Sammelabfrage, wie im Backend
   // Satz-Fingerabdrücke: Ergebnis 24 h je Anzeige; Textauszüge anderer Anzeigen (Suche,
-  // Verkäuferliste) gehen nur mit "Anonyme Hashes teilen" mit, je Anfrage höchstens 40
+  // Verkäuferliste) gehen nur mit aktiver Vergleichsfreigabe mit, je Anfrage höchstens 40
   const SAETZE_PRAEFIX = 'saetze:';
   // Preisvergleich automatisch: Suchergebnisse je Anfrage (normalisierte Suchwörter + Kategorie)
   // 24 h lokal; weitere Anzeigen mit derselben Anfrage nutzen sie ohne neuen Abruf
@@ -389,6 +389,12 @@
     async function frageBackend(backendUrl, aktion, inhalt) {
       let antwort;
       try {
+        // Während der Foto-/Satzberechnung kann die Freigabe widerrufen worden sein.
+        if (inhalt.share === true && (await AC.einstellungen.lade()).teilen !== true) {
+          if (aktion === 'market') return null;
+          inhalt.share = false;
+          if (aktion === 'sentences') inhalt.others = [];
+        }
         antwort = await holen(`${backendUrl}/api.php?action=${aktion}`, {
           methode: 'POST', json: inhalt, art: 'json', cookies: false, timeoutMs: API_TIMEOUT_MS,
         });
@@ -566,11 +572,11 @@
       }
     }
 
-    /** Teilt den selbst ermittelten Marktpreis (nur mit "Anonyme Hashes teilen"). */
+    /** Teilt den selbst ermittelten Marktpreis (nur mit aktiver Vergleichsfreigabe). */
     async function teileMarktpreis(schluessel, { median, anzahl }) {
       const einstellungen = await AC.einstellungen.lade();
       const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
-      if (!backendUrl || einstellungen.teilen === false || !(median > 0) || anzahl < MARKT_MIN_ANZAHL) return;
+      if (!backendUrl || einstellungen.teilen !== true || !(median > 0) || anzahl < MARKT_MIN_ANZAHL) return;
       await frageBackend(backendUrl, 'market', {
         platform: PLATTFORM, queryHash: schluessel, share: true, median, count: Math.min(anzahl, 500),
       }).catch((fehler) => console.warn('[TagCheck] Marktpreis nicht geteilt:', fehler?.message ?? fehler));
@@ -823,7 +829,7 @@
       const backendUrl = AC.einstellungen.normalisiereUrl(einstellungen.backendUrl);
       if (!backendUrl) return { ok: false, aus: true };
       if (!/^\d{1,15}$/.test(String(anzeige.verkaeufer?.id ?? ''))) return { ok: false, ohneVerkaeufer: true };
-      const teilen = einstellungen.teilen !== false;
+      const teilen = einstellungen.teilen === true;
       const eigene = AC.textHash.saetze(anzeige.beschreibung, { titel: anzeige.titel }).map((s) => s.hash);
       const sellerKey = await nutzerSchluessel(anzeige.verkaeufer.id);
       const andere = teilen ? await andereAuszuege(anzeige, sellerKey) : [];
@@ -860,7 +866,7 @@
       if (!anzeige.verkaeufer?.name || !anzeige.verkaeufer?.aktivSeit) {
         return { ok: false, fehler: { schluessel: 'fehlerVerkaeufer', werte: [] } };
       }
-      const teilen = einstellungen.teilen !== false;
+      const teilen = einstellungen.teilen === true;
 
       const schluessel = CACHE_PRAEFIX + anzeige.anzeigenId;
       const eintrag = await lies(schluessel);
@@ -886,7 +892,7 @@
       if (gesperrtBis) return { ok: true, daten, fehlendeFotos: fehlgeschlagen, gesperrt: uhrzeit(gesperrtBis) };
       // Unvollständige Prüfungen nicht merken, damit beim nächsten Aufruf neu versucht wird
       if (!fehlgeschlagen) {
-        await speicher.set({ [schluessel]: { zeit: Date.now(), stand: STAND, backendUrl, teilen, daten } });
+        await speicher.set({ [schluessel]: { zeit: Date.now(), stand: STAND, backendUrl, teilen: inhalt.share, daten } });
         await raeumeCacheAuf();
       }
       return { ok: true, daten, fehlendeFotos: fehlgeschlagen };

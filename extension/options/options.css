@@ -54,10 +54,13 @@ h1 { color: var(--text); font-size: 22px; letter-spacing: -.6px; font-weight: 70
 
 /* Abschnitte: Abstand und kleine graue Überschrift statt Linien */
 .abschnitt { margin-top: 28px; }
-#freigabe { padding: 18px; background: var(--flaeche); border-radius: 10px; }
-#freigabe p { margin: 8px 0; }
-#freigabe a, #entscheidung { color: var(--akzent); font-weight: 600; }
-#freigabe .knoepfe { flex-wrap: wrap; }
+:is(#freigabe, #vergleich) { padding: 18px; background: var(--flaeche); border-radius: 10px; }
+:is(#freigabe, #vergleich) p { margin: 8px 0; }
+:is(#freigabe, #vergleich) a, #entscheidung { color: var(--akzent); font-weight: 600; }
+:is(#freigabe, #vergleich) .knoepfe { flex-wrap: wrap; }
+#vergleich .knoepfe { margin-top: 12px; }
+#vergleich button { flex: 1 1 200px; }
+#vergleich-status { font-weight: 600; }
 h2 { margin-bottom: 12px; font-size: 17px; letter-spacing: -.25px; }
 
 label { display: block; margin-bottom: 6px; font-weight: 600; }

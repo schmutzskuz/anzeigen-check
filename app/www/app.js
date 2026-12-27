@@ -15,7 +15,7 @@
   const DROSSELUNG_MS = 150;
   const STATUS = { gruen: 'gruen', gelb: 'gelb', rot: 'rot' };
   // Einstellungen bleiben beim Leeren des Zwischenspeichers erhalten
-  const BLEIBT = new Set(['teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen',
+  const BLEIBT = new Set(['vergleichTeilen', 'teilen', 'autoSuche', 'sprache', 'darstellung', 'einfuehrungGesehen', 'updatePruefung', 'neuGesehen',
     // Schutz vor Sperren bei Kleinanzeigen: Pause und Abrufzähler bleiben auch nach dem Leeren
     'kleinanzeigenSperre', 'kleinanzeigenAbrufe',
     // Der Verlauf wird getrennt und nur nach Bestätigung geleert.
@@ -130,6 +130,10 @@
   }
 
   function zurueck() {
+    if (vergleichDialog.open) {
+      waehleVergleich(false);
+      return true;
+    }
     if (importChat?.zurueck()) return true;
     if ($('verlauf-dialog').open) {
       schliesseFrage();
@@ -181,10 +185,54 @@
     for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = false;
     erststart = false;
     AC.speicher.set({ einfuehrungGesehen: true }).catch(() => {});
+    bieteVergleichAn();
+  }
+
+  const vergleichDialog = $('vergleich-dialog');
+  let vergleichOffen = false;
+  function zeigeVergleich() {
+    $('vergleich-fehler').hidden = true;
+    vergleichDialog.showModal();
+    vergleichDialog.scrollTop = 0;
+  }
+
+  function bieteVergleichAn() {
+    if (!$('einfuehrung').hidden || !$('neu-fenster').hidden || vergleichDialog.open) return;
+    if (vergleichOffen) {
+      vergleichOffen = false;
+      zeigeVergleich();
+      return;
+    }
     const text = wartenderText;
     wartenderText = null;
     if (text !== null) uebernehme(text);
   }
+
+  async function waehleVergleich(ja) {
+    if ($('teilen').disabled) return;
+    $('teilen').disabled = $('vergleich-ja').disabled = $('vergleich-nein').disabled = true;
+    $('teilen').checked = false;
+    try {
+      await AC.einstellungen.waehleVergleich(ja);
+      $('teilen').checked = ja;
+      $('einstellungen-status').textContent = t('gespeichert');
+    } catch {
+      const fehler = vergleichDialog.open ? $('vergleich-fehler') : $('einstellungen-status');
+      fehler.hidden = false;
+      fehler.textContent = t('freigabeFehler');
+      if (ja) return;
+    } finally {
+      $('teilen').disabled = $('vergleich-ja').disabled = $('vergleich-nein').disabled = false;
+    }
+    if (vergleichDialog.open) vergleichDialog.close();
+    bieteVergleichAn();
+  }
+  $('vergleich-ja').addEventListener('click', () => waehleVergleich(true));
+  $('vergleich-nein').addEventListener('click', () => waehleVergleich(false));
+  vergleichDialog.addEventListener('cancel', ereignis => {
+    ereignis.preventDefault();
+    waehleVergleich(false);
+  });
 
   /** Zurück-Taste: eine Seite zurück; auf der ersten Seite schließen bzw. beim ersten Start die App. */
   function zurueckInEinfuehrung() {
@@ -196,6 +244,10 @@
 
   /** Geteilter Text aus einer anderen App. */
   function empfange(text) {
+    if (vergleichDialog.open || (vergleichOffen && $('einfuehrung').hidden)) {
+      wartenderText = text;
+      return;
+    }
     if (!$('einfuehrung').hidden) {
       if (erststart) {
         wartenderText = text;
@@ -602,7 +654,7 @@
     const werte = await AC.einstellungen.lade();
     $('sprache').value = AC.i18n.SPRACHEN.includes(werte.sprache) ? werte.sprache : 'auto';
     $('autosuche').checked = werte.autoSuche !== false;
-    $('teilen').checked = werte.teilen !== false;
+    $('teilen').checked = werte.teilen === true;
     darstellung = AC.darstellung.gueltig(werte.darstellung);
     $('darstellung').value = darstellung;
     $('server').textContent = AC.einstellungen.SERVER;
@@ -616,7 +668,11 @@
   }
 
   $('autosuche').addEventListener('change', () => speichere({ autoSuche: $('autosuche').checked }));
-  $('teilen').addEventListener('change', () => speichere({ teilen: $('teilen').checked }));
+  $('teilen').addEventListener('change', () => {
+    if (!$('teilen').checked) return waehleVergleich(false);
+    $('teilen').checked = false;
+    zeigeVergleich();
+  });
   $('sprache').addEventListener('change', async () => {
     const sprache = $('sprache').value;
     await speichere({ sprache });
@@ -711,6 +767,7 @@
     for (const el of document.querySelectorAll('body > header, body > main, body > footer')) el.inert = false;
     if (neuVersion) AC.speicher.set({ neuGesehen: neuVersion }).catch(() => {});
     neuVersion = null;
+    bieteVergleichAn();
   }
   $('neu-ok').addEventListener('click', schliesseNeuFenster);
 
@@ -874,7 +931,7 @@
     AC.darstellung.wendeAn(darstellung);
     const [info, gemerkt] = await Promise.all([
       App ? App.getInfo().catch(() => null) : null,
-      AC.speicher.get(['einfuehrungGesehen', 'neuGesehen']).catch(() => ({})),
+      AC.speicher.get(['einfuehrungGesehen', 'neuGesehen', 'vergleichTeilen', 'teilen']).catch(() => ({})),
       AC.i18n.laden(),
       verlauf.lade(),
     ]);
@@ -887,6 +944,8 @@
     zeige('start');
     if (!gemerkt?.einfuehrungGesehen) zeigeEinfuehrung(true);
     pruefeNeuigkeiten(AC.appFassung?.version || version, gemerkt ?? {});
+    vergleichOffen = AC.einstellungen.vergleichOffen(gemerkt ?? {});
+    bieteVergleichAn();
     appBuild = Number.parseInt(info?.build, 10) || null;
     pruefeUpdate();
     importChat?.start();

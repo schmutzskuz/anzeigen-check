@@ -127,7 +127,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       await warte(350);
     };
     pruefe('Keine Vorauswahl oder stille Freigabe', !await freigabe() && await werte(o,
-      "!document.querySelector('#freigabe').hidden && !document.querySelector('#teilen').checked && document.querySelector('#testen').disabled"));
+      "!document.querySelector('#freigabe').hidden && document.querySelector('#vergleich').hidden && document.querySelector('#testen').disabled"));
     await cdp('Emulation.setDeviceMetricsOverride', { width: 360, height: 900, deviceScaleFactor: 1, mobile: false }, o);
     await warte(150);
     pruefe('Offenlegung ohne horizontalen Überlauf', await werte(o,
@@ -162,18 +162,39 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
     pruefe('Abgleich ohne Speichern, nur Sitzung', (await werte(o, auftrag(1))).ok &&
       await werte(o, "chrome.storage.session.get('check:809001').then(w => !!w['check:809001'])") &&
       await werte(o, "chrome.storage.local.get(null).then(w => !JSON.stringify(w).includes('809001'))"));
-    await werte(o, "document.querySelector('#teilen').click(); document.querySelector('[type=submit]').click()");
-    await warte(400);
+    pruefe('Beitrag getrennt, zwei gleich große Aktionen und Datenschutz', await werte(o,
+      `(() => { const [ja, nein] = document.querySelectorAll('#vergleich button');
+        return ja.offsetWidth > 0 && ja.offsetWidth === nein.offsetWidth && ja.offsetHeight === nein.offsetHeight &&
+          document.querySelector('#vergleich-datenschutz').href === 'https://tagcheck.info/datenschutz.html' &&
+          document.documentElement.scrollWidth <= 360; })()`));
+    await werte(o, "document.querySelector('#vergleich').scrollIntoView(); true");
+    const vergleich = await cdp('Page.captureScreenshot', { format: 'png' }, o);
+    fs.writeFileSync(path.join(process.env.TAGCHECK_SCHOTS || S, 'vergleich.png'), Buffer.from(vergleich.data, 'base64'));
+    await waehle('vergleich-nein');
+    pruefe('Nein gespeichert, Anzeigenprüfung bleibt aktiv', await freigabe() && await werte(o,
+      "chrome.storage.local.get('vergleichTeilen').then(w=>w.vergleichTeilen===false)"));
+    await werte(o, "window.originalSpeichern = AnzeigenCheck.einstellungen.speichere; AnzeigenCheck.einstellungen.speichere = async () => { throw Error() }; true");
+    await waehle('vergleich-ja');
+    pruefe('Speicherfehler gewährt kein Teilen', await werte(o,
+      "AnzeigenCheck.einstellungen.lade().then(w=>!w.teilen && document.querySelector('#vergleich-status').textContent.includes('fehlgeschlagen'))"));
+    await werte(o, "AnzeigenCheck.einstellungen.speichere = window.originalSpeichern; true");
+    await waehle('vergleich-ja');
     pruefe('Teilen gesondert aktiviert', await werte(o, "AnzeigenCheck.einstellungen.lade().then(w=>w.teilen)"));
     pruefe('Nur auf Wunsch mit Teilen, jeweils ohne HTTP-Cache und Cookies', (await werte(o, auftrag(2))).ok &&
       await werte(swS, "JSON.stringify(abgleiche) === JSON.stringify([[false,'no-store','omit'],[true,'no-store','omit']])"));
     await werte(o, 'window.laufend = ' + auftrag(3) + ';true');
     await warte(250);
-    await waehle('ablehnen');
+    await waehle('vergleich-nein');
     pruefe('Widerruf stoppt laufenden Vergleich', await werte(swS, 'globalThis.abgebrochen === true') &&
       await werte(o, 'window.laufend.then(w=>!w.ok)'));
+    await werte(o, "document.querySelector('[type=submit]').click(); true");
+    await warte(250);
+    pruefe('Widerruf lässt Abgleich ohne Beiträge zu, Formular reaktiviert nichts', await freigabe() &&
+      (await werte(o, auftrag(4))).ok && await werte(swS, 'abgleiche[3][0] === false'));
+    await waehle('vergleich-ja');
+    await waehle('ablehnen');
     pruefe('Widerruf entfernt Sitzungsdaten und Teilen', !await freigabe() && await werte(o,
-      "chrome.storage.session.get(null).then(w=>!Object.keys(w).length && !document.querySelector('#teilen').checked)"));
+      "chrome.storage.session.get(null).then(w=>!Object.keys(w).length && document.querySelector('#vergleich').hidden)"));
     await waehle('erlauben');
     pruefe('Einstellungen: Adresse nur lesbar', await werte(o, "document.getElementById('backend').readOnly && document.getElementById('backend').value === 'https://api.tagcheck.info'"));
     pruefe('Einstellungen: Kennung ausgeblendet', await werte(o, "document.getElementById('kennung').hidden === true"));
