@@ -6,6 +6,10 @@ App = `versionName` in `app/version.json`.
 Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erscheinen auf der Webseite unter
 „Was ist neu?“ (`website/neu.html`, erzeugt von `build.mjs`). Reine Technik-Änderungen bekommen keinen.
 
+## Datenschutz – 27.12.2026
+
+- M2.30 bereitet die deutschen und englischen Datenschutzseiten für Android 2.0.1 (Google Play), die ältere GitHub-APK 2.0.0 und Browser 2.0.2 vor. Die Veröffentlichung erfolgt separat.
+
 ## Webseite – 27.12.2026
 
 - M2.29 trennt Google Play von der älteren GitHub-APK. Beide Sprachfassungen zeigen die bestätigten Store-Versionen, die separate Wahl für Vergleichsbeiträge und die lokale Chatprüfung.

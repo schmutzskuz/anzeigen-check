@@ -1,6 +1,6 @@
 # Datenschutzerklärung – TagCheck
 
-Stand: 26.12.2026
+Stand: 27.12.2026
 
 TagCheck ist eine Browser-Erweiterung und eine Android-App, die eine Anzeige auf kleinanzeigen.de
 auf typische Betrugsmerkmale prüfen. Diese Erklärung beschreibt, welche Daten dabei verarbeitet werden.
@@ -20,10 +20,10 @@ Prüfsummen abgleichen.
 
 ## Das Wichtigste in Kürze
 
-- **Aktuell ist die Browser-Version 2.0.1** für Chrome, Edge und Firefox. Wie in der **Android-App 2.0.0** kannst du Chats und Screenshots auf Wunsch lokal prüfen. In der früheren Browser-Version 2.0.0 fehlt diese Funktion.
-- In den Browser-Versionen **2.0.0 und 2.0.1** beginnt die Anzeigenprüfung bei erteiltem Seitenzugriff automatisch. Das Speichern für künftige Vergleiche ist standardmäßig an. Du kannst es unter **Anonyme Hashes teilen** abschalten. Die Abfragen laufen dann weiter. In diesen Versionen gibt es noch keinen gesonderten Zustimmungsdialog zur Anzeigenprüfung in Chrome und Edge.
-- In der veröffentlichten **Android-App 2.0.0** ist die Vergleichsspeicherung zunächst an. In der geplanten **Android-App 2.0.1** ist sie zunächst aus.
-- **2.0.2 ist als Browser-Update geplant.** Erst damit wird in Chrome und Edge deine ausdrückliche Zustimmung zur Anzeigenprüfung nötig. Die freiwillige Vergleichsspeicherung ist dann in allen drei Browsern zunächst aus.
+- **Android 2.0.1 (Google Play)**, **Chrome und Edge 2.0.2 (Chrome Web Store)** und **Firefox 2.0.2 (Mozilla Add-ons)** bieten die freiwillige Vergleichsspeicherung an. Sie ist standardmäßig ausgeschaltet. Auch ohne eigene Beiträge kannst du Anzeigen prüfen und Preise vergleichen.
+- In Chrome und Edge entscheidest du zuerst, ob du die Anzeigenprüfung erlaubst. Firefox fragt seine eigenen Datenfreigaben ab. Die lokale Chat- und Linkprüfung in Chrome und Edge kannst du auch ohne Zustimmung zur Anzeigenprüfung nutzen.
+- **Ältere Android-APK 2.0.0 (GitHub-Direktdownload).** Hier ist die Vergleichsspeicherung standardmäßig eingeschaltet. Du kannst sie unter „Anonyme Hashes teilen“ abschalten. Der Abgleich bleibt möglich. Trotz des früheren Namens können die Daten Rückschlüsse auf Personen zulassen.
+- Auch die früheren Browser-Versionen 2.0.0 und 2.0.1 hatten diese Voreinstellung. Bei erteiltem Seitenzugriff prüften sie Anzeigen automatisch, in Chrome und Edge ohne gesonderte Zustimmung zur Anzeigenprüfung.
 - Gelesen wird die Anzeige, die du selbst gerade geöffnet hast. Für den **Preisvergleich** liest
   die Erweiterung beim Öffnen einer Anzeige bei Bedarf eine Seite mit Suchergebnissen von
   Kleinanzeigen. Die Seite mit den **weiteren Anzeigen des Verkäufers** liest sie nur bei einem
@@ -55,19 +55,19 @@ sucht nach Warnzeichen wie der Aufforderung, Bankdaten preiszugeben. Gib keine e
 Zugangsdaten oder Bestätigungscodes ein und decke unnötige Angaben auf Screenshots ab.
 Die Chatprüfung fügt solche Inhalte keiner Rückmeldung hinzu.
 
-## Geplantes Browser-Update 2.0.2 – deine Entscheidung
+## Browser 2.0.2 – deine Entscheidung
 
 **Chrome und Edge.** Bei Installation oder Update ohne vorherige Entscheidung öffnen sich die Einstellungen. Erst **Zustimmen und Anzeigen prüfen** erlaubt das Lesen der geöffneten Anzeige und die unten beschriebenen Abrufe bei Kleinanzeigen und TagCheck. Bei **Ablehnen** oder Schließen ohne Zustimmung bleiben Anzeigenprüfung, Verbindungstest und das Senden von Rückmeldungen aus. Chat- und Linkprüfung bleiben lokal nutzbar.
 
-Mit **Einwilligung widerrufen** in den Einstellungen stoppst du die Anzeigenprüfung und weitere Übertragungen dieser Funktionen. TagCheck bricht laufende Anfragen nach Möglichkeit ab und leert die Sitzungsergebnisse. Bereits versandte Daten kannst du damit nicht zurückholen. Für Löschanfragen siehe „Daten löschen lassen“.
+Mit **Einwilligung widerrufen** in den Einstellungen stoppst du die Anzeigenprüfung, aktive Vergleichsbeiträge und weitere Übertragungen dieser Funktionen. TagCheck versucht, laufende Anfragen abzubrechen, und leert die Sitzungsergebnisse. Bereits versandte Daten kannst du damit nicht zurückholen. Für Löschanfragen siehe „Daten löschen lassen“.
 
-**Chrome, Edge und Firefox.** In den Einstellungen kannst du unabhängig von der Anzeigenprüfung mit „Ja, ich möchte beitragen“ neue Vergleichsbeiträge erlauben. Die Wahl gilt sofort. Mit „Nein danke“ oder beim Schließen ohne Zustimmung bleibt die Speicherung aus. „Beiträge beenden“ widerruft die Freigabe. Firefox behält seine eigenen Datenfreigaben.
+**Freiwillige Beiträge in allen drei Browsern.** In Chrome und Edge erscheint die separate Wahl nach deiner Zustimmung zur Anzeigenprüfung. In Firefox findest du sie ebenfalls in den TagCheck-Einstellungen. Erst „Ja, ich möchte beitragen“ erlaubt die Speicherung neuer Vergleichsbeiträge. Mit „Nein danke“ oder beim Schließen ohne Zustimmung bleibt sie aus. Die Wahl gilt sofort. Mit „Beiträge beenden“ stoppst du jederzeit neue Beiträge. Die Anzeigenprüfung bleibt aktiv.
 
 ## Datenfreigaben in Firefox
 
 Für den Abgleich benötigt TagCheck die Firefox-Freigaben für **Website-Inhalte**
 und **Surfaktivitäten**. Die Anzeigennummer lässt erkennen, welche Anzeige du prüfst.
-TagCheck greift nicht auf die Chronik von Firefox zu. Firefox fragt die erforderlichen Freigaben bei der Installation selbst ab. Auch für 2.0.2 ist in Firefox kein zusätzlicher Chrome-Dialog vorgesehen. Um die Prüfung ganz zu beenden, deaktiviere die Erweiterung. Die folgenden optionalen Freigaben sind davon getrennt.
+TagCheck greift nicht auf die Chronik von Firefox zu. Firefox fragt die erforderlichen Freigaben bei der Installation selbst ab. Sie erlauben den Abgleich, schalten die freiwillige Vergleichsspeicherung aber nicht ein. In Firefox entfällt der zusätzliche Dialog zur Anzeigenprüfung aus Chrome und Edge. Um die Prüfung ganz zu beenden, deaktiviere die Erweiterung. Die folgenden optionalen Freigaben sind davon getrennt.
 
 ## Freiwillige Rückmeldungen in der Browser-Erweiterung ab Version 2.0.0
 
@@ -99,7 +99,7 @@ Für den Foto-Vergleich lädt die Erweiterung die Fotos der Anzeige von `img.kle
 Hintergrund ist. Beim regulären Abgleich bleibt diese Einstufung lokal. Wenn du eine
 Bewertungsrückmeldung sendest, kann sie in der Momentaufnahme enthalten sein.
 
-**Browser 2.0.0 und öffentliche 2.0.1.** Folgende Daten liegen lokal im Erweiterungsprofil und können einen Neustart überdauern.
+**Frühere Browser-Versionen 2.0.0 und 2.0.1.** Folgende Daten können in diesen Versionen im Erweiterungsprofil einen Neustart überdauern. Für Browser 2.0.2 gelten die Änderungen im nächsten Abschnitt.
 
 - deine Einstellungen (Sprache, „Anonyme Hashes teilen“, automatischer Preisvergleich an oder aus,
   bei der Entwicklerfassung die Server-Adresse),
@@ -124,7 +124,7 @@ Bewertungsrückmeldung sendest, kann sie in der Momentaufnahme enthalten sein.
 
 Abgelaufene Einträge werden bei einer späteren Prüfung oder Suche entfernt. **Einstellungen → Erweitert → Zwischenspeicher leeren** entfernt Ergebnisse und automatische Such- und Verkäufermerker. Deine Rückmeldungsauswahl und ihr Zeitpunkt bleiben erhalten. Bei der Deinstallation entfernt der Browser den Erweiterungsspeicher.
 
-### Geplantes Browser-Update 2.0.2 – Speicher und Wechsel
+### Browser 2.0.2 – Speicher und Wechsel
 
 - Einstellungen, Freigaben, Darstellung, Versionshinweise, Zeitpunkte und technische Abrufgrenzen bleiben im lokalen Profil. Für den lokalen Browserspeicher insgesamt ist keine starke Verschlüsselung zugesichert.
 - Abgleichsergebnisse, Suchtreffer und Textauszüge, Verkäufer- und Satzvergleiche sowie die Rückmeldungsauswahl liegen höchstens für die laufende Browsersitzung im Sitzungsspeicher. Die bisherigen Fristen gelten als Obergrenzen. Bei Platzmangel können Ergebnisse früher verfallen. Ein Neustart des Hintergrunddienstes beendet die Sitzung nicht. Ein Browserneustart oder **Zwischenspeicher leeren** entfernt auch die Rückmeldungsmerker.
@@ -143,7 +143,7 @@ Variantenangaben aus der Beschreibung, etwa der Speichergröße.
 Abschalten kannst du den automatischen Abruf in den Einstellungen mit dem Haken **Preisvergleich automatisch durchführen** (voreingestellt: an); dann wird nur auf deinen Klick gesucht.
 
 Damit möglichst wenige Abrufe nötig sind, merkt sich die Erweiterung die Ergebnisse einer Suchanfrage bis zu 24 Stunden
-(im geplanten Update 2.0.2 höchstens bis zum Sitzungsende) und
+(in Version 2.0.2 höchstens bis zum Sitzungsende) und
 nutzt sie für Anzeigen mit derselben Suche weiter. Außerdem fragt sie den Server nach einem
 **Marktpreis**, den andere Nutzer für dieselbe Suche ermittelt haben (siehe unten); liegt einer
 vor, entfällt der Abruf bei Kleinanzeigen.
@@ -194,22 +194,17 @@ Für den regulären Abgleich sendet TagCheck weder Fotodateien noch vollständig
 | Postleitzahl | nur die ersten zwei Ziffern |
 | Teilen ja/nein | ob du die Vergleichsspeicherung aktiviert hast |
 
-Die Hashes sind **Pseudonyme**, keine vollständige Anonymisierung: Wer Name und „Aktiv
-seit“-Datum eines Verkäufers bereits kennt, kann den zugehörigen Hash nachrechnen. Ebenso lässt
-sich prüfen, ob ein bereits bekanntes Foto oder ein bekannter Satz zu einem gespeicherten Hash
-passt; aus den Prüfsummen allein lässt sich ein Foto oder Satz nicht zurückgewinnen. Die
-Titelwort-Hashes lassen sich mit einer Wortliste zurückrechnen; sie verraten also, welche Wörter
-der (ohnehin öffentliche) Anzeigentitel enthält, nicht aber deren Reihenfolge.
+Die Prüfsummen sind **Pseudonyme**. Wer den Namen und das „Aktiv seit“-Datum eines Verkäufers kennt, kann den zugehörigen Hash nachrechnen. Auch bekannte Fotos oder Sätze können mit gespeicherten Prüfsummen verglichen werden. Eine Wortliste kann verraten, welche Wörter im Anzeigentitel stehen. Die Reihenfolge wird dabei nicht übermittelt.
 
 **Verbindung testen** prüft die Erreichbarkeit und sendet künstliche Beispieldaten ohne deine Anzeige. Auch dabei fallen technische Verbindungsdaten an.
 
 ## Was der Server speichert
 
-**Vergleichsspeicherung eingeschaltet.** Das ist die Voreinstellung in Browser 2.0.0, der veröffentlichten 2.0.1 und Android 2.0.0. In den geplanten Updates für Browser (2.0.2) und Android (2.0.1) ist sie zunächst ausgeschaltet.
+**Deine Wahl in Android 2.0.1 und Browser 2.0.2.** Die Vergleichsspeicherung ist standardmäßig aus. Nur deine ausdrückliche Zustimmung schaltet sie ein. TagCheck merkt sich die Entscheidung lokal. Eine früher automatisch aktivierte Einstellung gilt beim Update nicht als Zustimmung. Ein gespeichertes Nein bleibt erhalten.
 
-**Deine Wahl in den geplanten Updates.** Die Entscheidung wird lokal gespeichert. Das frühere „An“ gilt beim Update nicht als Zustimmung. Ein gespeichertes Nein gilt weiter. Android fragt nach der Einführung oder beim Update nach dem Versionshinweis. Schließen per Zurück gilt als Nein. In den Einstellungen kannst du „Vergleichsdaten freiwillig speichern lassen“ aktivieren und bestätigen oder jederzeit ausschalten.
+**Ohne Beiträge** funktioniert die normale Anzeigenprüfung einschließlich Preisvergleich und Datenbankabgleich, sofern du die Anzeigenprüfung selbst erlaubt hast. TagCheck sendet dafür die benötigten Abfragedaten aus der Tabelle. Der Server vergleicht sie, ohne neue Vergleichsbeiträge zu speichern. Satzlisten aus anderen Anzeigen und eigene Marktpreisberichte entfallen. Fotoabfragen bleiben möglich.
 
-Für Vergleichsbeiträge fragen wir deinen Namen und deine E-Mail-Adresse nicht ab und speichern sie dafür auch nicht. Vollständige Fotos, Anzeigentexte und Chats sind keine Vergleichsbeiträge. Die folgenden Daten sind pseudonymisiert und können Rückschlüsse auf Anzeigen oder Verkäufer zulassen. Ein Widerruf stoppt neue Beiträge. Bereits versandte Daten unterliegen weiter den unten genannten Fristen. Technische Verbindungsdaten, Abfragen und gesondert eingesandtes Feedback bleiben davon unabhängig.
+**Mit Beiträgen** kann TagCheck die folgenden Daten für spätere Vergleiche speichern. Dafür fragen wir weder deinen persönlichen Namen noch deine E-Mail-Adresse ab und speichern beides nicht als Vergleichsdaten. Vollständige Fotos, Anzeigentexte und Chats gehören nicht zu den Beiträgen. Anzeigen-IDs und Prüfsummen können eine Zuordnung zu Anzeigen oder Verkäufern ermöglichen.
 
 Gespeichert werden Plattform,
 Anzeigen-ID, Verkäufer-, Titel- und Beschreibungs-Hash, Preis, Kategorie, PLZ-Anfang,
@@ -219,7 +214,7 @@ und letztem Übermittlungszeitpunkt separat gespeichert, auch für Vergleichsanz
 Bei Marktpreisen bleiben pro Plattform, Such- und IP-Hash der letzte Median, die Anzahl
 der Angebote und der Meldezeitpunkt. Mit diesen Angaben lassen sich Datensätze verknüpfen.
 
-**Ausgeschaltet.** Der Server führt den Abgleich aus, ohne neue Vergleichsbeiträge zu speichern. Frühere Beiträge behalten ihre Fristen.
+**Widerruf.** Du kannst die Teilnahme jederzeit in den Einstellungen beenden. Das verhindert künftige freiwillige Beiträge. Bereits übermittelte Daten werden dadurch nicht automatisch gelöscht. Für sie gelten weiter die Fristen unter „Speicherdauer“. Bereits an die Android-Netzwerkschnittstelle oder den Server übergebene Daten lassen sich nicht zurückrufen.
 
 Unabhängig von der Einstellung fallen technische Daten für die Abrufbegrenzung und
 gegebenenfalls Serverprotokolle an. Die Einstellung steuert keine freiwilligen Rückmeldungen.
@@ -242,7 +237,7 @@ Für Anfragelimits, Marktpreise und Bewertungsrückmeldungen speichert die Anwen
 einen Hash aus IP-Adresse und geheimem Zusatz statt der IP im Klartext.
 Bei Bewertungen gilt eine Meldung je Anzeige und IP-Hash und ein Tageslimit von 30.
 Für das Anfragelimit erfasst die Datenbank Zeitfenster und Anzahl der Abrufe.
-Die tägliche Bereinigung entfernt mehr als eine Stunde alte Zeitfenster.
+Die tägliche Bereinigung erfasst Zeitfenster, die älter als eine Stunde sind.
 Für das Anfragelimit, für Marktpreise und für
 Bewertungsrückmeldungen wird derselbe IP-Hash verwendet. Diese Einträge sind daher
 untereinander verknüpfbar. Mehrere Personen können dieselbe IP-Adresse nutzen.
@@ -258,7 +253,9 @@ zur API über HTTPS. Die Verwaltungsschnittstelle verlangt für Rückmeldungen, 
 Testeradressen einen gesonderten Zugangsschlüssel. Die Anwendung speichert anstelle der
 Verbindungs-IP in den genannten Datenbankfeldern pseudonyme Prüfsummen.
 
-Bei der letzten Prüfung war die Datenbankverschlüsselung deaktiviert. Sie ist von der Verschlüsselung der Übertragung und der Sicherungen getrennt. Die Browser-Versionen 2.0.0 und 2.0.1 sowie Android 2.0.0 fügen dem lokalen Speicher keine eigene Verschlüsselung hinzu.
+Bei der letzten Prüfung war die Datenbankverschlüsselung deaktiviert. Der Schutz bei der Übertragung und in verschlüsselten Sicherungsdateien erstreckt sich nicht auf die Speicherung in der aktiven Datenbank. Die kontrollierte Inbetriebnahme der verschlüsselten Datenbank und die vollständige Sicherheitsprüfung im produktiven Betrieb einschließlich Wiederanlauf stehen noch aus.
+
+Die Android-App in den Versionen 2.0.0 und 2.0.1 sowie die früheren Browser-Versionen 2.0.0 und 2.0.1 fügen dem lokalen Speicher keine eigene Verschlüsselung hinzu. In Browser 2.0.2 gilt der oben beschriebene Schutz für die automatischen Abrufpausen.
 
 Seit dem 26.12.2026 ist für die Wiederherstellung der automatische Versand eines verschlüsselten Datenbankexports von STRATO an einen Server bei netcup eingerichtet. Er kann auch Rückmeldungen und ältere Daten enthalten. Für die Fehlerüberwachung erhält Healthchecks.io Statussignale und technische Verbindungsdaten der Server. In diesen Meldungen sind keine Datenbankinhalte oder Nutzertexte vorgesehen. Für weitere Kopien gelten unterschiedliche Schutzmaßnahmen. Es gibt auch unverschlüsselte SQL-Exporte.
 
@@ -266,7 +263,7 @@ Webserver- und PHP-Fehlerprotokolle können neben Verbindungsdaten technische
 Fehlermeldungen mit Details einer Anfrage enthalten. Sie dienen der Fehleranalyse und
 dem sicheren Betrieb. Die genauen Löschfristen für Protokolle und Sicherungskopien und
 eine durchgängige Verschlüsselung dieser Bestände sind derzeit nicht bestätigt.
-Eine Löschung in der aktiven Datenbank entfernt diese Kopien nicht automatisch.
+Eine Löschung in der aktiven Datenbank entfernt diese Kopien nicht automatisch. Die vollständige Wiederherstellung einer echten Sicherung in einer isolierten Umgebung und die Überprüfung der tatsächlich eingehaltenen Aufbewahrungsfristen stehen noch aus.
 
 ## Feedback & Ideen
 
@@ -393,6 +390,12 @@ Erweiterung. Nur wenn du ausdrücklich eine Bewertung meldest, geht eine Momenta
 Bei „Feedback & Ideen“ sendest du stattdessen deine eigene Nachricht und die Kategorie.
 Es gibt kein Konto, keine Werbung, kein Tracking und keine Analyse- oder Absturzdienste.
 
+**Android 2.0.1 über Google Play.** Nach der Einführung kannst du entscheiden, ob du beitragen möchtest. Bei einem Update erscheint die Frage gegebenenfalls nach dem Versionshinweis. „Ja, ich möchte beitragen“ erlaubt die Vergleichsspeicherung. „Nein danke“ und die Zurück-Taste gelten als Ablehnung. Unter „Vergleichsdaten freiwillig speichern lassen“ in den Einstellungen kannst du die Teilnahme später ausdrücklich bestätigen oder jederzeit ausschalten. Preisvergleich und Datenbankabgleich funktionieren unabhängig davon.
+
+**Ältere Android-APK 2.0.0 über GitHub.** Diese Version verwendet noch die standardmäßig aktive Einstellung „Anonyme Hashes teilen“. Die neue Abfrage zur Teilnahme fehlt.
+
+**Beide Android-Versionen** prüfen Chattexte, Links und ausgewählte Screenshots lokal. Die Texterkennung (OCR), den optionalen lokalen Anzeigenverlauf und das Teilen von Ergebnissen erklären wir unter „Linkprüfung, Chatprüfung, Teilen und Verlauf“.
+
 Unterschiede zur Erweiterung:
 
 - Die App lädt die Seite der geteilten Anzeige selbst von `www.kleinanzeigen.de`, direkt von deinem
@@ -426,7 +429,7 @@ Die Anzeigen- und Verkäuferangaben stammen von Kleinanzeigen, auch aus öffentl
 Angeboten anderer Verkäufer, und aus übermittelten Momentaufnahmen. Der Score ist
 ein automatischer Hinweis. TagCheck entscheidet nicht über Käufe oder Kontosperren.
 Rückmeldungen sind freiwillig. Ohne die für den Abgleich nötigen Angaben fehlen
-Serververgleiche. Die beschriebenen Browserfreigaben steuern, welche Funktionen du nutzen und welche Daten du dabei übermitteln möchtest.
+Serververgleiche. Die beschriebenen Freigaben in der App und im Browser steuern, welche Funktionen du nutzen und welche Daten du dabei übermitteln möchtest.
 
 Die Tester-Anmeldung beruht auf deiner **Einwilligung** (Art. 6 Abs. 1 lit. a DSGVO), die du mit dem
 Haken im Formular erteilt hast und jederzeit widerrufen kannst.
@@ -479,13 +482,14 @@ die aktive Datenbank oder die unten ausdrücklich genannten lokalen Speicher.
 |---|---|
 | Anzeigendaten und Foto-Hashes | 365 Tage nach der letzten Prüfung mit eingeschaltetem Teilen |
 | Satz-Prüfsummen | 365 Tage, nachdem der Satz zuletzt mit Teilen übermittelt wurde |
-| Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen gelöscht |
+| Marktpreis-Meldungen (mit IP-Hash) | zählen 24 Stunden, nach 2 Tagen zur Bereinigung fällig |
 | Feedback & Ideen | Bereinigung ab 179 Tagen, ab 180 Tagen nicht mehr über die Verwaltung abrufbar |
 | Rückmeldungen mit Momentaufnahme (mit IP-Hash) | 180 Tage nach der letzten Übermittlung |
 | Tester-Adresse (E-Mail, Zeitpunkt, Sprache) | nach Testende, automatische Bereinigung nach 90 Tagen |
 | IP-Hash für das Anfragelimit | beim nächsten täglichen Aufräumen, frühestens nach einer Stunde |
-| Browser 2.0.0 und öffentliche 2.0.1 | Abgleich und Suchseiten 24 Stunden, Suchergebnis je Anzeige 60 Tage, Rückmeldungsmerker 180 Tage gültig. Bereinigung siehe oben |
-| Geplantes Browser-Update 2.0.2 | Ergebnisse und Rückmeldungsmerker höchstens bis Sitzungsende. Automatische Abrufpausen für Anzeigen 60 Tage, für Verkäufer 24 Stunden |
+| Frühere Browser-Versionen 2.0.0 und 2.0.1 sowie lokaler App-Speicher in Android 2.0.0 und 2.0.1 | Abgleich und Suchseiten 24 Stunden, Suchergebnis je Anzeige 60 Tage, Rückmeldungsmerker 180 Tage gültig. Bereinigung siehe oben |
+| Browser 2.0.2 | Ergebnisse und Rückmeldungsmerker höchstens bis Sitzungsende. Automatische Abrufpausen für Anzeigen 60 Tage, für Verkäufer 24 Stunden |
+| Optionaler Android-Verlauf | Bis zu 50 Prüfungen für bis zu 30 Tage, Bereinigung spätestens beim nächsten App-Start nach Ablauf |
 
 ## Weitergabe an Dritte
 

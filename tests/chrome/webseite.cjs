@@ -295,12 +295,21 @@ const server = http.createServer(async (req, res) => {
     else await lies(`location.hash = '${anker}'`);
     await geladen('/datenschutz.html?ohne#' + anker);
     pruefe('Datenschutz #' + anker, await lies(`[...document.querySelectorAll('article')].filter(a => a.offsetWidth).map(a => a.id)`), [sprache]);
-    pruefe('Datenschutz ' + anker + ' Übergabe, Versionsgrenze und Sicherheit', await lies(`(() => {
-      const t = document.querySelector('article:target, article:has(:target)').innerText;
-      return t.includes('2.0.0') && t.includes('2.0.1') && /${sprache === 'de' ? 'geplante' : 'planned'}/i.test(t)
-        && /${sprache === 'de' ? '15 Sekunden' : '15 seconds'}/.test(t)
-        && t.includes('${sprache === 'de' ? 'Datenbankverschlüsselung deaktiviert' : 'database encryption was disabled'}');
-    })()`), true);
+    const t = await lies("document.querySelector('article:target, article:has(:target)').innerText");
+    const de = sprache === 'de';
+    const versionen = ['Android 2.0.1 (Google Play)', 'Firefox 2.0.2 (Mozilla Add-ons)',
+      de ? 'Chrome und Edge 2.0.2 (Chrome Web Store)' : 'Chrome and Edge 2.0.2 (Chrome Web Store)',
+      de ? 'Android-APK 2.0.0 (GitHub-Direktdownload)' : 'Android APK 2.0.0 (direct download from GitHub)'];
+    pruefe('Datenschutz ' + anker + ' veröffentlichte Versionen', versionen.every(wort => t.includes(wort)) &&
+      !/(?:geplant|planned)[^.\n]{0,40}2\.0\.[12]|2\.0\.[12][^.\n]{0,40}(?:geplant|planned)/i.test(t), true);
+    const wahl = de
+      ? ['Zustimmen und Anzeigen prüfen', 'Ja, ich möchte beitragen', 'Beiträge beenden', 'standardmäßig ausgeschaltet', 'standardmäßig eingeschaltet',
+        'gilt beim Update nicht als Zustimmung', 'werden dadurch nicht automatisch gelöscht']
+      : ['Agree and check listings', 'Yes, I’d like to contribute', 'Stop contributing', 'off by default', 'on by default',
+        'does not count as consent', 'does not automatically delete data already sent'];
+    pruefe('Datenschutz ' + anker + ' getrennte Freigaben und Widerruf', wahl.every(wort => t.includes(wort)), true);
+    pruefe('Datenschutz ' + anker + ' Übergabe und Sicherheit', t.includes(de ? '15 Sekunden' : '15 seconds') &&
+      t.includes(de ? 'Datenbankverschlüsselung deaktiviert' : 'database encryption was disabled'), true);
   }
   pruefe('Skriptfehler', fehler, 0);
   console.log(`${n - bad} / ${n} bestanden`);
