@@ -18,7 +18,9 @@ Firefox erhält seine Signatur über den gelisteten AMO-Eintrag. Keine selbst ge
 
 ## 1. Lokal prüfen
 
-Erst nach Freigabe zur Paketvorbereitung das Erweiterungsmanifest auf 2.0.2 setzen. Changelog, Paketinhalt und Hinweise für das Update von **2.0.1 (M2.17)** abgleichen. Auch den direkten Wechsel von 2.0.0 erhalten. Derzeit erwarten die automatisierten Updateprüfungen in `tests/chrome/store.cjs` und `tests/firefox.cjs` ausdrücklich 2.0.0 als Ausgangsversion. Vor der Abnahme zusätzlich die verifizierte M2.17-Fassung als eigene Testvorversion zulassen und Versions- sowie Identitätsprüfungen beibehalten. Die folgenden Befehle decken nur den bisherigen Pfad ab. Zusätzlich mit der zweiten Vorversion und mit frischem Profil testen.
+M2.25c bereitet das Manifest 2.0.2 und die Korrektur der Zahlungserkennung vor. Die öffentliche Android-App ist weiter 2.0.0, der Entwicklungsstand 2.0.1 mit Code 15. Beim vollständigen Build entstehen auch lokale Website-Dateien mit dem künftigen APK-Link. Bis zur separaten Freigabe und Bereitstellung der APK diese Dateien aus dem Commit heraushalten.
+
+Für die Paketabnahme Erstinstallation und beide Updatewege prüfen. Die folgenden Befehle verwenden 2.0.0. Für **2.0.1 (M2.17)** beide damaligen ZIPs gegen die Prüfsummen der Abnahme prüfen und getrennt als `chrome/` und `firefox/` entpacken. Für die Store-Tests mit Chrome, Edge und Firefox `TAGCHECK_VORVERSION` auf deren gemeinsamen Ordner und `TAGCHECK_VORVERSION_NUMMER` auf `2.0.1` setzen. Für eine Erstinstallation beide Variablen weglassen.
 
 Im Projektstamm in einer eigenen PowerShell mit Node 26.13.0 arbeiten.
 Die Befehle erstellen Browser-Pakete und aktualisieren generierte Kopien.
@@ -28,6 +30,7 @@ Keine Android-Veröffentlichung und kein Hochladen.
 $env:TAGCHECK_RC = 'browser'
 # Entpackte, verifizierte Store-Version 2.0.0 mit chrome/ und firefox/
 $env:TAGCHECK_VORVERSION = 'dist/prueflauf/m216/vorher'
+$env:TAGCHECK_VORVERSION_NUMMER = '2.0.0'
 node build.mjs
 node tests/alle.mjs
 node tests/chrome.mjs

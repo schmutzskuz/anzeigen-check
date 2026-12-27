@@ -62,7 +62,13 @@ const tempOrdner = (name) => fs.mkdtempSync(path.join(os.tmpdir(), `tagcheck-${n
 
 /** Version aus extension/manifest.json bzw. backend/public/api.php. */
 const erweiterungsVersion = () => JSON.parse(fs.readFileSync(`${WURZEL}/extension/manifest.json`, 'utf8')).version;
+// Die erwartete Vorversion unabhängig vom geladenen Paket vorgeben.
+function erwarteteVorversion() {
+  const version = process.env.TAGCHECK_VORVERSION_NUMMER ?? '2.0.0';
+  if (!['2.0.0', '2.0.1'].includes(version) || version === erweiterungsVersion()) throw Error('Unerwartete Test-Vorversion');
+  return version;
+}
 const backendVersion = () => fs.readFileSync(`${WURZEL}/backend/public/api.php`, 'utf8').match(/const VERSION = '([^']+)'/)[1];
 
 const DIST = path.join(WURZEL, 'dist', process.env.TAGCHECK_RC === 'browser' ? 'browser-build' : process.env.TAGCHECK_RC === '1' ? 'rc-build' : '');
-module.exports = { WURZEL, DIST, SAMPLES, UEBERSPRUNGEN, beispiel, ueberspringe, brauche, chrome, tempOrdner, erweiterungsVersion, backendVersion };
+module.exports = { WURZEL, DIST, SAMPLES, UEBERSPRUNGEN, beispiel, ueberspringe, brauche, chrome, tempOrdner, erweiterungsVersion, erwarteteVorversion, backendVersion };

@@ -36,17 +36,30 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 - M2.21 korrigiert die Zuordnung der Store-Fassungen, aktualisiert beide Datenschutzquellen und bereitet die Chrome-Angaben vor. Die folgenden Änderungen aus M2.19 sind für das nächste Update vorgesehen. Die bestehende Website-Freigabe bleibt unverändert.
 
+## App 2.0.1 – unveröffentlicht
+
+- M2.25c (27.12.2026) korrigiert im gemeinsamen Anzeigencheck die Erkennung der Freunde-Zahlung bei fehlendem Schlussbuchstaben von PayPal. Punkte, Boni und Ampelgrenzen bleiben unverändert.
+
+### Für Nutzer
+- TagCheck warnt jetzt auch vor einer Zahlung über PayPal Freunde, wenn in der Anzeige das letzte „l“ von PayPal fehlt.
+
+### For users
+- TagCheck now also warns about PayPal Friends and Family payments when a listing leaves out the final “l” in PayPal.
+
 ## Erweiterung 2.0.2 – unveröffentlicht
 
 - M2.19 trennt Sitzungsergebnisse von Einstellungen, übernimmt Abrufpausen verschlüsselt, entfernt alte Ergebniscaches und prüft die Freigabe vor Anzeigenzugriffen und Netzaufträgen. Firefox behält die nativen Freigaben.
+- M2.25c (27.12.2026) übernimmt dieselbe Korrektur der Zahlungserkennung wie App 2.0.1.
 
 ### Für Nutzer
 - In Chrome und Edge entscheidest du, ob TagCheck Anzeigen prüfen darf. Das Speichern von Vergleichsdaten ist in allen Browsern freiwillig und zunächst aus. Ergebnisse bleiben in der laufenden Browsersitzung.
 - Beim Update werden alte Prüfergebnisse entfernt. Deine Sprache und Darstellung bleiben erhalten. TagCheck speichert die Pausen für automatische Abrufe verschlüsselt im Browserprofil.
+- TagCheck warnt jetzt auch vor einer Zahlung über PayPal Freunde, wenn in der Anzeige das letzte „l“ von PayPal fehlt.
 
 ### For users
 - In Chrome and Edge, choose whether to enable automatic listing checks. Sharing comparison data is now opt-in in all browsers. Results stay in the current browser session.
 - The update removes previous results but keeps your language and appearance preferences. TagCheck encrypts automatic request limits in your browser profile.
+- TagCheck now also warns about PayPal Friends and Family payments when a listing leaves out the final “l” in PayPal.
 
 ## Erweiterung 2.0.1 – veröffentlicht (M2.17)
 

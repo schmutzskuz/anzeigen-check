@@ -107,6 +107,44 @@ pruefe('Nachrechnen: alter Zeitpunkt zählt (Konto damals neu)', nachrechnen({ .
     Object.assign(test.snapshot.anzeige, { beschreibung, bilderAnzahl: 8, abzeichen: [] });
     return nachrechnen(test);
   };
+  // Synthetische Anzeigen mit mehreren Entlastungen. Nur die Zahlungsart wechselt.
+  const angebot = (beschreibung, saetze = 0, anzahl = 0, anzeigenOnline = 5) => {
+    const daten = { ...anzeige, titel: 'Leselampe', beschreibung, bilder: ['1', '2', '3', '4', '5'],
+      abzeichen: ['Freundlich', 'Zuverlässig'], sicherBezahlen: true, preisCent: 15000,
+      verkaeufer: { aktivSeit: '2019-01-01', anzeigenOnline } };
+    const treffer = { imageMatches: [], textMatches: [],
+      satzTreffer: Array.from({ length: saetze }, (_, i) => ({ satz: 'Beispielsatz ' + i, sellers: 1, adIds: [] })),
+      suchPreis: { median: 30000, anzahl, kategorie: '123' } };
+    return AC.rules.bewerte(daten, { jetzt, treffer });
+  };
+  for (const [text, saetze, anzahl, vorher, jetztScore] of [
+    ['Zahlung: PayPa Freunde oder Überweisung.', 0, 5, 85, 35],
+    ['Bei Versand bitte per PayPa Freunde zahlen.', 1, 0, 100, 65],
+    ['Bezahlung nur mit PAYPA Freunde.', 2, 0, 100, 35],
+  ]) {
+    const harmlos = angebot('Bezahlung per PayPal Waren und Dienstleistungen.', saetze, anzahl);
+    pruefe('Geschützte Zahlung behält bisherige Bewertung', harmlos.vertrauen, vorher);
+    const r = angebot(text, saetze, anzahl);
+    pruefe('Zahlung ohne Schlussbuchstaben wie vollständige Schreibweise', r,
+      angebot(text.replace(/paypa/i, 'PayPal'), saetze, anzahl));
+    pruefe('Ein Zahlungsgrund, keine Boni, bestehende Deckel', [r.vertrauen, r.ampel, r.warnsignal,
+      r.gruende.filter(g => g.id === 'freunde-familie').map(g => g.punkte), r.gruende.some(g => g.punkte < 0)],
+      [jetztScore, jetztScore === 35 ? 'rot' : 'gelb', true, [20], false]);
+  }
+  pruefe('Zahlungsforderung allein bleibt gelb', angebot('Zahlung per PayPa Freunde').vertrauen, 69);
+  pruefe('Zahlungsalternative bleibt erkennbar', angebot('Bei Versand ist PayPa Freunde möglich.').vertrauen, 69);
+  pruefe('Verneinung gilt nur für die erste Zahlungsart',
+    angebot('Kein Bargeld. Bitte per PayPa Freunde überweisen.').vertrauen, 69);
+  pruefe('Vier Preise lösen keinen Alarm aus', angebot('Abholung möglich.', 0, 4, 1).vertrauen, 100);
+  const auffaellig = angebot('Abholung möglich.', 0, 5, 1);
+  pruefe('Preis und Übernahmemuster bleiben rot', [auffaellig.vertrauen, hat(auffaellig, 'gehacktes-konto')], [35, true]);
+  for (const text of ['Bitte nicht per PayPa Freunde zahlen.', 'Kein PayPa Freunde und Familie.',
+    'Zahlung per PayPa Freunde ist ausgeschlossen.', 'Zahlung per PayPa mit Käuferschutz.',
+    'PayPa Waren und Dienstleistungen. Freunde können abholen.', 'Geschenk für Freunde und Familie.',
+    'PayPa Freundeskreis', 'Zahlung per MyPayPa Freunde', 'Mit PayPa Freunde treffen.', 'Geschenk für PayPa Freunde.',
+    'Zahlung per PayPa Freunde mit Käuferschutz.', 'PayPa', 'Zahlung per PayP Freunde.']) {
+    pruefe('Keine ungeschützte Forderung: ' + text, hat(angebot(text), 'freunde-familie'), false);
+  }
   for (const text of ['Versand per РауРаl als Freund.', 'Bitte per PayPal als Freund bezahlen.',
     'Zahlung via PаyРаl als Freunde', 'Mit РауРаl Freunde', 'per PAYPAL als Freund!']) {
     const ergebnis = zahlung(text);

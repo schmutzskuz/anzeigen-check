@@ -215,12 +215,14 @@
     // Nur im Zahlungsbegriff auch kyrillische Doppelgänger von p, a und y erkennen.
     // „als Freund“ nur mit Zahlungsbezug, damit das Hinzufügen eines Kontakts nicht zählt.
     /[p\u0440][a\u0430][y\u0443]\s?[p\u0440][a\u0430]l[\s-]*freunde/giu,
+    // Fehlendes Schluss-l nur beim Zahlungsbegriff, nicht in Namen oder „Freunde treffen“.
+    /(?<![\p{L}\d])(?<!für\s)paypa[ \t-]+freunde(?=[ \t]*(?:$|[.,;:!)/]|(?:oder|zahlen|bezahlen|überweisen|möglich|ohne\s+käuferschutz)\b))/gimu,
     /(?<=(?:\bper|\bmit|\bvia|(?<!\p{L})über|\bzahlung|\bbezahlen)\s)[p\u0440][a\u0430][y\u0443]\s?[p\u0440][a\u0430]l\s+als\s+freunde?(?![\p{L}\d])/giu,
     /(?<![\p{L}\d])f\s?(?:&|\+|u\.)\s?f(?![\p{L}\d])/giu,
     /\bper\s+freunde\b/gi,
   ];
   // "kein Freunde und Familie", "bitte nicht per PayPal F&F" bzw. "F&F ist nicht möglich"
-  const VERNEINT_DAVOR = /(?:^|[^\p{L}])(?:kein\p{L}*|nicht|ohne|niemals|nie)\s+(?:(?:per|über|via|an|mit|als|bei|die|das|mehr|paypal|pay\s?pal|zahlung\p{L}*|bezahlung\p{L}*|option)[\s\-„"“]+)*[„"“]?$/iu;
+  const VERNEINT_DAVOR = /(?:^|[^\p{L}])(?:kein\p{L}*|nicht|ohne|niemals|nie)\s+(?:(?:per|über|via|an|mit|als|bei|die|das|mehr|paypa|pay\s?pal|zahlung\p{L}*|bezahlung\p{L}*|option)[\s\-„"“]+)*[„"“]?$/iu;
   const VERNEINT_DANACH = /^[“"”]?\s*(?:(?:wird|werden|ist|geht|zahlung\p{L}*|bezahlung\p{L}*)\s+)*(?:nicht|ausgeschlossen)(?!\p{L})/iu;
 
   /* ---------- Textanalyse ---------- */

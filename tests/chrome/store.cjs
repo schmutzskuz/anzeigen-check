@@ -68,7 +68,7 @@ const pruefe = (name, ok, info) => { n++; if (!ok) bad++; console.log(ok ? 'ok  
       const test = await cdp('Target.createTarget', { url: 'chrome-extension://' + alt.id + '/options/options.html' });
       await warte(700);
       const kontext = await verbinde(test.targetId);
-      pruefe('Vorversion geladen', await werte(kontext, "chrome.runtime.getManifest().version === '2.0.0'"));
+      pruefe('Vorversion geladen', await werte(kontext, 'chrome.runtime.getManifest().version') === HILFE.erwarteteVorversion());
       await werte(kontext, "chrome.storage.local.set({sprache:'de',darstellung:'hell',teilen:false,autoSuche:false})");
       await werte(kontext, `chrome.storage.local.set({
         'check:80900': {titel:'Testinhalt'}, 'meldung:80900': {zeit:Date.now()}, 'anfrage:Testinhalt': {},

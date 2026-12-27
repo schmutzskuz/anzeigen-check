@@ -116,7 +116,7 @@ async function start() {
   await lade(anzeige);
   await bis(() => lies("!!document.querySelector('.ac-optionen')"));
   await optionenOeffnen();
-  if (vorher) pruefe('Ausgangsversion', await lies("browser.runtime.getManifest().version === '2.0.0'"));
+  if (vorher) pruefe('Ausgangsversion', await lies('browser.runtime.getManifest().version') === H.erwarteteVorversion());
   await lies("browser.storage.local.set({sprache:'de',darstellung:'dunkel',teilen:false,autoSuche:false})");
   if (vorher) await lies("browser.storage.local.set({'anfrage:alt':{text:'Muster'}, 'meldung:91234':{zeit:Date.now()}, 'autosuche:91234':{zeit:Date.now()}})");
   await befehl('browsingContext.close', { context });
@@ -148,6 +148,8 @@ async function start() {
   pruefe('Ohne Absendung geschlossen', await bis(() => lies("!document.querySelector('#ac-panel .ac-melde-text')")));
   await lies("document.querySelector('#viewad-description-text').textContent = 'Nur Abholung'");
   pruefe('Automatische Neubewertung', await bis(() => lies("Number(document.querySelector('#ac-panel .ac-zahl').textContent) > 69")));
+  await lies("document.querySelector('#viewad-description-text').textContent = 'Zahlung per PayPa Freunde.'");
+  pruefe('Verkürzte Zahlungsart begrenzt den Score', await bis(() => lies("document.querySelector('#ac-panel .ac-zahl').textContent === '69'")));
   const quellKontext = context;
   await optionenOeffnen();
   pruefe('Native Freigabe, kein zweiter Dialog, Teilen optional', await lies(

@@ -23,10 +23,10 @@ Der Chrome-Gesamttest der Erweiterung, rund 10 Minuten.
 
 ### Browser-Datenschutz für das geplante Update 2.0.2
 
-Die M2.19-Tests betreffen den internen Stand mit Manifest 2.0.1. Die veröffentlichte 2.0.1 stammt aus M2.17. Vor der späteren Paketabnahme zusätzlich den Wechsel von M2.17 auf 2.0.2 unter gleicher Kennung abdecken. Der folgende bisherige Test mit Ausgangsversion 2.0.0 allein belegt diesen Wechsel nicht.
+Die veröffentlichte 2.0.1 stammt aus M2.17. Ihre ZIP-Prüfsummen vor dem Entpacken mit der damaligen Abnahme abgleichen. Der gleich nummerierte interne M2.19-Stand enthält bereits die Datenschutzänderungen und ist als Vorversion ungeeignet.
 
 - `node/browser-speicher.cjs` prüft alte Einträge, Neustart, Zugriffsfehler und Speichergrenzen. `node/feedback-rechte.cjs` prüft die Nachrichtenwege mit synthetischen Freigaben.
-- `chrome/store.cjs` einmal mit leerem Profil und einmal mit `TAGCHECK_VORVERSION` gemäß [Release-Anleitung](../docs/VEROEFFENTLICHEN.md) starten. Der zweite Durchlauf lädt 2.0.0 unter derselben Test-ID, setzt ausschließlich synthetische Altdaten und prüft das Update. Beide Läufe mit Edge wiederholen. Darauf achten, dass das Berechtigungsfenster der Erstinstallation vor der simulierten Chatauswahl geöffnet wurde.
+- `chrome/store.cjs` mit leerem Profil und mit beiden Vorversionen gemäß [Release-Anleitung](../docs/VEROEFFENTLICHEN.md) starten. Die Updateläufe laden die jeweilige Vorversion unter derselben Test-ID und setzen ausschließlich synthetische Altdaten. `TAGCHECK_VORVERSION` zeigt auf den Ordner mit den entpackten Unterordnern `chrome` und `firefox`. `TAGCHECK_VORVERSION_NUMMER` gibt die erwartete Version vor (Standard 2.0.0, für M2.17 ausdrücklich 2.0.1). Alle Läufe mit Edge wiederholen. Darauf achten, dass das Berechtigungsfenster der Erstinstallation vor der simulierten Chatauswahl geöffnet wurde.
 - `node tests/firefox.cjs` prüft die Firefox-Fassung mit eigener Datenfreigabe. Für die temporäre Installation ein vorhandenes Firefox-Programm über `TAGCHECK_FIREFOX` angeben. Ohne Vorversion zusätzlich die Erstinstallation prüfen.
 - Die Kurz- und Langtests verwenden Testprofile. Keine bestehenden Browserprofile oder echten Privatnachrichten verwenden. Der automatische Anzeigenabruf der Store-Fassung bleibt in den Prüfungen vom produktiven Backend getrennt.
 
