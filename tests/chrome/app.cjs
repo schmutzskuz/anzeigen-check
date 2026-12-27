@@ -140,6 +140,9 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
     await warte(1500);
 
     if (chatRC) await cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier: startKennung }, s);
+    pruefe('App-Kern bewertet verkürzte und verneinte Freunde-Zahlung', await werte(s,
+      `AnzeigenCheck.rules.bewerte({ beschreibung: 'Zahlung per PayPa Freunde.' }).vertrauen === 69 &&
+       !AnzeigenCheck.rules.verlangtFreundeFamilie('Nicht per PayPa Freunde zahlen.')`));
     if (testfassung) {
       const vorgaenger = process.env.TAGCHECK_TEST_ALT;
       const wechsel = vorgaenger ? alt => { webOrdner = alt ? path.resolve(vorgaenger) : WWW; } : null;
@@ -149,9 +152,6 @@ const foto = async (s, name) => { const { data } = await cdp('Page.captureScreen
       return;
     }
     // ---------- Einführung beim ersten Start ----------
-    pruefe('App-Kern bewertet verkürzte und verneinte Freunde-Zahlung', await werte(s,
-      `AnzeigenCheck.rules.bewerte({ beschreibung: 'Zahlung per PayPa Freunde.' }).vertrauen === 69 &&
-       !AnzeigenCheck.rules.verlangtFreundeFamilie('Nicht per PayPa Freunde zahlen.')`));
     const intro = () => werte(s, "({ offen: !document.getElementById('einfuehrung').hidden, seite: [...document.querySelectorAll('.punkte span')].findIndex((p) => p.classList.contains('aktiv')), knopf: document.getElementById('intro-weiter').textContent, titel: [...document.querySelectorAll('.intro-seite h2')].map((h) => h.textContent), links: Math.round(document.getElementById('intro-bahn').scrollLeft / document.getElementById('intro-bahn').clientWidth) })");
     const klick = (id) => werte(s, `document.getElementById('${id}').click(); 'ok'`);
     let e = await intro();

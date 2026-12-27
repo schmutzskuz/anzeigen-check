@@ -36,13 +36,14 @@ const assets = modul + 'src/main/assets/';
 const web = assets + 'public/';
 const name = 'TagCheck Test';
 const id = 'info.tagcheck.app.test';
-const testCode = 24;
+// Eigene Updatefolge für info.tagcheck.app.test, unabhängig vom Play-Code.
+const testCode = 25;
 const version = json('app/version.json');
-assert.equal(version.versionName, '2.0.0');
-assert(version.versionCode >= 14);
+assert.equal(version.versionName, '2.0.1');
+assert.equal(version.versionCode, 15);
 assert(lesen('app/www/fassung.js').includes(JSON.stringify(version.versionName)));
 // Eine unveränderte Versionsnummer beweist keinen aktuellen Webstand.
-for (const datei of ['chatansicht.js', 'chatpruefung.js', 'chat.css', 'linkpruefung.js', 'teilen.js', 'i18n.js']) {
+for (const datei of ['rules.js', 'dienst.js', 'chatansicht.js', 'chatpruefung.js', 'chat.css', 'linkpruefung.js', 'teilen.js', 'i18n.js']) {
   const kopie = lesen('app/www/core/' + datei);
   assert.equal(kopie.slice(kopie.indexOf('\n') + 1), lesen('core/' + datei), datei + ' veraltet – node build.mjs ausführen');
 }

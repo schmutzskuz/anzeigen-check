@@ -3,7 +3,7 @@ param([Parameter(Mandatory)][string]$Apk)
 $ErrorActionPreference = 'Stop'
 $wurzel = node -p "require(process.argv[1]).WURZEL" (Join-Path $PSScriptRoot '../hilfe.cjs')
 if ($LASTEXITCODE -ne 0) { throw 'Projekt nicht gefunden' }
-$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m27i-debug.apk'
+$alt = Join-Path $wurzel 'dist/tagcheck-test-2.0.0-m28a-debug.apk'
 $bt = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0'
 $script:anzahl = 0
 function Test-TagCheckNachweis([bool]$ok, [string]$name) {
@@ -13,16 +13,22 @@ function Test-TagCheckNachweis([bool]$ok, [string]$name) {
 function Get-TagCheckZertifikat([string]$pfad) {
     $signatur = & "$bt/apksigner.bat" verify --print-certs $pfad
     Test-TagCheckNachweis ($LASTEXITCODE -eq 0 -and !!($signatur -match 'CN=Android Debug')) 'Debug-Signatur'
-    $zeilen = @($signatur -match 'certificate SHA-256 digest:')
+    $zeilen = @($signatur -match '^Signer #\d+ certificate SHA-256 digest: [0-9a-f]{64}$')
     Test-TagCheckNachweis ($zeilen.Count -eq 1) 'Genau ein Signaturzertifikat'
-    return $zeilen[0]
+    return ($zeilen[0] -split ': ')[-1]
 }
-Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq 'CB66952F2285254EAC156F3013C106CB11FA5B514119BB65AB2E7F70C1F7E4D8') 'Bisherige Test-APK'
-Test-TagCheckNachweis ((Get-TagCheckZertifikat $Apk) -eq (Get-TagCheckZertifikat $alt)) 'Identisches Zertifikat'
+Test-TagCheckNachweis ((Get-FileHash $alt).Hash -eq '22C083A691A8CA80C4E7BF7E327803D136318B6EBBDE8F83E78FD18582711A78') 'Bisherige Test-APK'
+# Einmaliger, freigegebener Zertifikatswechsel. Code 25 erfordert eine Neuinstallation.
+# Nur das vorhandene Windows-Debugzertifikat akzeptieren, keinen beliebigen Debug-Schlüssel.
+$bisher = Get-TagCheckZertifikat $alt
+$aktuell = Get-TagCheckZertifikat $Apk
+Test-TagCheckNachweis ($bisher -eq 'd04ccbe67934158f5d394dfca068f0aeeda30cf6951727eb5d21104de518d6e3') 'Zertifikat Code 24'
+Test-TagCheckNachweis ($aktuell -eq 'f8cd6f407dfce556a464d9b187d6f22c432245dcd37d2e89d013706c51bedbac') 'Zertifikat Code 25'
 foreach ($pfad in $alt, $Apk) {
     $daten = & "$bt/aapt.exe" dump badging $pfad
-    $code = if ($pfad -eq $alt) {23} else {24}
-    Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='2\.0\.0'")) 'ID und Version'
+    $code = if ($pfad -eq $alt) {24} else {25}
+    $version = if ($pfad -eq $alt) {'2.0.0'} else {'2.0.1'}
+    Test-TagCheckNachweis (!!($daten -match "^package: name='info\.tagcheck\.app\.test' versionCode='$code' versionName='$([regex]::Escape($version))'")) 'ID und Version'
     Test-TagCheckNachweis (!!($daten -match "^launchable-activity: .*label='TagCheck Test'")) 'Name'
     Test-TagCheckNachweis (!!($daten -match '^application-debuggable')) 'Debug'
     Test-TagCheckNachweis (@($daten -match '^uses-permission' -notmatch "name='(android\.permission\.INTERNET|info\.tagcheck\.app\.test\.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION)'").Count -eq 0) 'Keine Zusatzrechte'
@@ -77,7 +83,7 @@ try {
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/index.html').Contains('chatBeta')) 'Chat-Beta'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrLesegrenzen')) 'Screenshot-Hinweis'
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/core/chatpruefung.js').Contains('chatKlaeren')) 'Klaerung'
-    foreach ($datei in 'icons/icon.svg','core/chatansicht.js','core/chatpruefung.js','core/rules.js','core/teilen.js') {
+    foreach ($datei in 'fassung.js','icons/icon.svg','core/chatansicht.js','core/chatpruefung.js','core/rules.js','core/dienst.js','core/teilen.js') {
         Test-TagCheckNachweis ((Get-TestHash "assets/public/$datei") -eq (Get-FileHash (Join-Path $wurzel "app/www/$datei")).Hash) $datei
     }
     Test-TagCheckNachweis ((Get-TestEintrag 'assets/public/chatbilder.js').Contains('ocrSicherheit')) 'Plattformhinweise'
@@ -103,4 +109,5 @@ try {
     $archiv.Dispose()
     $sha.Dispose()
 }
+"Anderes Debug-Zertifikat als Code 24. Nur Neuinstallation, kein direktes Update."
 "$script:anzahl / $script:anzahl bestanden"

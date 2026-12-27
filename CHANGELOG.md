@@ -38,6 +38,7 @@ Die Abschnitte „Für Nutzer“ / „For users“ in einfacher Sprache erschein
 
 ## App 2.0.1 – unveröffentlicht
 
+- M2.26 (27.12.2026) hebt nur die separate Test-App auf Testcode 25. Der Wechsel des Debug-Zertifikats erfordert eine Neuinstallation. Die reguläre App und ihre Signatur bleiben unverändert.
 - M2.25c (27.12.2026) korrigiert im gemeinsamen Anzeigencheck die Erkennung der Freunde-Zahlung bei fehlendem Schlussbuchstaben von PayPal. Punkte, Boni und Ampelgrenzen bleiben unverändert.
 
 ### Für Nutzer

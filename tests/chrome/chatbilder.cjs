@@ -1,6 +1,6 @@
 // Synthetische Inhalte, optional mit Windows-OCR aus dem Bildtest. Android-Brücke simuliert.
 exports.bruecke = `
-window.testInfo = { version:'2.0.0', build:'24' };
+window.testInfo = { version:'2.0.1', build:'25' };
 window.zeile = (text, oben) => ({text, links:.06, rechts:.61, oben, hoehe:.04});
 window.ocr = {
   anzahl:1, gelesen:0,
@@ -15,7 +15,7 @@ window.ocr = {
 exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, wechsel, standSkript }) => {
   const q = exp => werte(s,exp);
   const click = id => q("document.getElementById('"+id+"').click();true");
-  pruefe('Testname und Version ohne allgemeines Beta',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.0' && !AnzeigenCheck.appFassung.beta && !document.querySelector('.beta-schild')"));
+  pruefe('Testname und Version ohne allgemeines Beta',await q("document.querySelector('.kopf-zeile .name').textContent==='TagCheck Test' && AnzeigenCheck.appFassung.version==='2.0.1' && !AnzeigenCheck.appFassung.beta && !document.querySelector('.beta-schild')"));
   pruefe('Einführung mit Testbezeichnung',await q("!document.querySelector('#einfuehrung').hidden && document.querySelector('#einfuehrung').innerText.includes('TagCheck Test')"));
   await click('intro-ueberspringen');await warte(450);
   pruefe('Kaltstart öffnet keinen Chat', await q("document.querySelector('#ansicht-chat').hidden && ocr.gelesen===0"));
@@ -46,7 +46,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   const direkt = `(e=>e.getBoundingClientRect().top>=document.querySelector('.kopfleiste').getBoundingClientRect().bottom &&
     e.getBoundingClientRect().bottom<=innerHeight && e.offsetWidth>0)(${stand})`;
   await check('Diagnose schon vor der ersten Bildwahl sichtbar',
-    `${direkt} && ${stand}.innerText.includes('App 24 · Web 24') && ${stand}.innerText.includes('Lokale Diagnose aktiv') && !${stand}.querySelector('.stand-fehler')`);
+    `${direkt} && ${stand}.innerText.includes('App 25 · Web 25') && ${stand}.innerText.includes('Lokale Diagnose aktiv') && !${stand}.querySelector('.stand-fehler')`);
   await foto(s,'stand-de');
   await q(`window.scans=0; const scan=AnzeigenCheck.chatpruefung.pruefe;
     AnzeigenCheck.chatpruefung.pruefe=(t,k)=>{scans++;return scan(t,k)};
@@ -281,7 +281,7 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
   await diagnose();
   await q("window.zahl=key=>document.querySelector('#ocr-diagnose [data-i18n='+key+'] + dd')?.innerText;true");
   await check('Lokale Diagnose mit beiden Buildständen, ohne Chattext',
-    "document.querySelector('#ocr-diagnose summary strong').innerText==='App 24 · Web 24' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
+    "document.querySelector('#ocr-diagnose summary strong').innerText==='App 25 · Web 25' && !/Kauffunktion|eingerichtet/.test(document.querySelector('#ocr-diagnose').innerText)");
   await check('Duplikat und bestätigten Eigenbeitrag getrennt gezählt',
     "zahl('ocrBilder')==='1' && zahl('ocrBeitraege')==='2' && zahl('ocrGeprueft')==='1'");
   await check('Antwortbezug, Berechnung und Anzeige bestätigt',
@@ -422,35 +422,41 @@ exports.pruefung = async ({ s, cdp, werte, foto, pruefe, warte, anfragen, ID, we
 
   // Native Einspeisung vor den Seitenskripten nachbilden, auch bei älterem HTML.
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: standSkript }, s);
-  const neuLaden = async build => {
+  const neuLaden = async (build, neueVersion) => {
     const {identifier} = await cdp('Page.addScriptToEvaluateOnNewDocument', {
       source: 'window.testInfo.build=' + JSON.stringify(build) + ';'
     },s);
     await cdp('Page.reload',{ignoreCache:true},s);
     await warte(1200);
     await cdp('Page.removeScriptToEvaluateOnNewDocument',{identifier},s);
+    // Beim Wechsel der Webversion liegt der Hinweis vor dem Chatmenü.
+    if (neueVersion) {
+      await check('Neuigkeiten zur Webversion ' + neueVersion,
+        `!document.getElementById('neu-fenster').hidden && document.getElementById('neu-titel').innerText.includes('${neueVersion}')`);
+      await click('neu-ok');
+    }
     await click('zu-chat');
     await warte(100);
   };
   await cdp('Emulation.setDeviceMetricsOverride',{width:360,height:740,deviceScaleFactor:2,mobile:true},s);
-  await neuLaden('25');
+  await neuLaden('26');
   await check('Abweichender nativer Stand mit Warnung',
-    `${direkt} && ${stand}.innerText.includes('App 25 · Web 24') && ${stand}.innerText.includes('Versions do not match')`);
+    `${direkt} && ${stand}.innerText.includes('App 26 · Web 25') && ${stand}.innerText.includes('Versions do not match')`);
   await foto(s,'stand-abweichung');
   await neuLaden(null);
-  await check('Keine erfundene Paketversion', `${stand}.innerText.includes('App ? · Web 24') && ${stand}.innerText.includes('Version information incomplete')`);
+  await check('Keine erfundene Paketversion', `${stand}.innerText.includes('App ? · Web 25') && ${stand}.innerText.includes('Version information incomplete')`);
   if (wechsel) {
     wechsel(true);
-    await neuLaden('24');
-    await check('Ältere Weboberfläche 23 bei Paket 24 erkannt',
-      `${direkt} && ${stand}.innerText.includes('App 24 · Web 23') && ${stand}.innerText.includes('Versions do not match')`);
+    await neuLaden('25', '2.0.0');
+    await check('Ältere Weboberfläche 24 bei Paket 25 erkannt',
+      `${direkt} && ${stand}.innerText.includes('App 25 · Web 24') && ${stand}.innerText.includes('Versions do not match')`);
     await q("window.__zurueck(); document.querySelector('#ocr-diagnose').remove();true");
     await click('zu-chat');
     await check('Versionsanzeige auch ohne Diagnoseelement im alten HTML',
-      "document.querySelector('#teststand').textContent.includes('App 24 · Web 23') && document.querySelector('#teststand').offsetHeight>0");
+      "document.querySelector('#teststand').textContent.includes('App 25 · Web 24') && document.querySelector('#teststand').offsetHeight>0");
     await q("AnzeigenCheck.speicher.set({verlaufAktiv:true,sprache:'de',darstellung:'hell'})");
     wechsel(false);
-    await neuLaden('24');
+    await neuLaden('25', '2.0.1');
     await check('Einstellungen und Verlauf beim Wechsel der Webdateien erhalten',
       "AnzeigenCheck.speicher.get(null).then(d=>d.verlaufAktiv && d.sprache==='de' && d.darstellung==='hell' && !!d.anzeigenVerlauf?.length)");
     await check('Stand nach Wechsel einmalig und direkt sichtbar',
