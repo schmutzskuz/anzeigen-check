@@ -44,10 +44,10 @@
       <p class="nutzen">Send a listing from the Kleinanzeigen app to TagCheck and see at once what to watch out for.</p>
       <div class="knoepfe">
         <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="../assets/google-play-en.png" width="206" height="80" alt="Get it on Google Play"></a><!-- /play:badge -->
-        <!-- APP-LINK: build.mjs setzt die APK der aktuellen Version aus app/version.json (siehe docs/APP.md) -->
-        <a class="knopf zweit" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk"><span>APK from GitHub</span><span class="knopf-version">Version <!-- version:app -->2.0.0<!-- /version:app --></span></a>
+        <!-- APK und Google Play haben getrennte Versionsangaben. -->
+        <a class="knopf zweit" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk"><span>APK from GitHub</span><span class="knopf-version">Older version <!-- version:apk -->2.0.0<!-- /version:apk --></span></a>
       </div>
-      <p class="hinweis">For Android 7 or newer. TagCheck is not available for iPhone yet.</p>
+      <p class="hinweis">Google Play · version <!-- version:app -->2.0.1<!-- /version:app -->. For Android 7 or newer. TagCheck is not available for iPhone yet.</p>
       <!-- beta:hinweis --><!-- /beta:hinweis -->
       <p class="hinweis"><a href="neu.html">What’s new?</a></p>
     </div>
@@ -58,12 +58,13 @@
           <h2>1. Install the app</h2>
           <p>Open TagCheck on <!-- play:link --><a href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /play:link --> on your Android phone. Tap <strong>Install</strong>, then <strong>Open</strong>. Google Play handles updates.</p>
           <h3>Alternative without Google Play</h3>
+          <p>GitHub offers the older APK <!-- version:apk -->2.0.0<!-- /version:apk -->. This version saves comparison data by default. You can turn off “Share anonymous hashes” in settings.</p>
           <ol>
             <li>Tap <strong>APK from GitHub</strong> above. Open <strong>tagcheck-2.0.0.apk</strong> in your <strong>Downloads</strong> folder.</li>
             <li>If Android asks for permission, turn on <strong>Allow from this source</strong> for the app you used. Tap <strong>Install</strong>, then turn that permission off again.</li>
             <li>If Play Protect blocks the installation, stop and use Google Play.</li>
           </ol>
-          <p>If you installed the APK, TagCheck lets you know when an update is available. Install the new APK from this page over the existing version. The source code is <a href="https://github.com/schmutzskuz/anzeigen-check">on GitHub</a>.</p>
+          <p>If you installed TagCheck from Google Play, keep using Google Play for updates. The source code is <a href="https://github.com/schmutzskuz/anzeigen-check">on GitHub</a>.</p>
         </div>
       </div>
     </section>
@@ -123,9 +124,9 @@
         <div>
           <h2>Your data</h2>
           <ul>
-            <li>Photos and texts stay on your phone – unless you report an assessment; then the listing data is sent along for review (without seller name and photos).</li>
-            <li>Only checksums and a few details such as listing number, price and category go to the server.</li>
-            <li>No account, no tracking.</li>
+            <li>Chat checks process messages and screenshots locally.</li>
+            <li>The server receives hashes and details such as the listing number, price and category for comparisons. Sending feedback on a rating also includes the listing title and description.</li>
+            <li>In the Play version <!-- version:app -->2.0.1<!-- /version:app -->, you decide after setup or an update whether to contribute data for future comparisons. This stays off unless you agree. Select “Stop contributing” in settings to end future contributions.</li>
           </ul>
           <p>The app loads the listing and the search for the price comparison directly from your phone from Kleinanzeigen, without your login. All details are in the <a href="../datenschutz.html#en">privacy policy</a>.</p>
         </div>
@@ -143,7 +144,7 @@
         <div class="fragen">
           <details>
             <summary>“App not installed”</summary>
-            <p>Usually an older test version signed differently is still on the phone. Uninstall TagCheck and then install the new file.</p>
+            <p>A version or signature conflict can prevent installation. Stop and use the same source you originally installed the app from for updates.</p>
           </details>
           <details>
             <summary>TagCheck is missing in the share menu</summary>

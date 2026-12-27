@@ -58,9 +58,9 @@
   <main id="inhalt">
     <div class="downloadbereich">
       <section class="auftakt" data-aktion data-release-start="2026-12-19" aria-labelledby="release-titel" hidden>
-        <span class="ausgabe">New in TagCheck <!-- version:firefox -->2.0.0<!-- /version:firefox --></span>
-        <h2 id="release-titel"><!-- release:titel -->TagCheck 2.0 is here!<!-- /release:titel --></h2>
-        <p><!-- release:untertitel -->Now available for Android, Chrome, Microsoft Edge and Mozilla Firefox.<!-- /release:untertitel --> Chat checks from screenshots are exclusive to the Android app.&nbsp;<span class="chat-beta">Beta</span></p>
+        <span class="ausgabe">Listing and chat checks</span>
+        <h2 id="release-titel"><!-- release:titel -->TagCheck 2.0 at a glance<!-- /release:titel --></h2>
+        <p><!-- release:untertitel -->For Android, Chrome, Microsoft Edge and Mozilla Firefox.<!-- /release:untertitel --> Check chats and screenshots locally when you choose.&nbsp;<span class="chat-beta">Beta</span></p>
         <a class="release-mehr" href="#tagcheck-20">See what’s new <span aria-hidden="true">→</span></a>
         <!-- release:status --><!-- /release:status -->
       </section>
@@ -68,18 +68,18 @@
         <div class="stores">
           <div>
             <!-- play:badge --><a class="play-badge" href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer"><img src="../assets/google-play-en.png" width="206" height="80" alt="Get it on Google Play"></a><!-- /play:badge -->
-            <span>Android <!-- version:app -->2.0.0<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span>
+            <span>Android <!-- version:app -->2.0.1<!-- /version:app --><!-- beta:wort --><!-- /beta:wort --></span>
           </div>
           <div>
             <a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer"><img src="../assets/firefox-addon.svg" width="172" height="60" alt="Get the Firefox add-on"></a>
-            <span>Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox --></span>
+            <span>Firefox <!-- version:firefox -->2.0.2<!-- /version:firefox --></span>
           </div>
           <div>
             <a href="https://chromewebstore.google.com/detail/tagcheck/bndojpogdagfkjfcdjjapgdmgllpmllm" target="_blank" rel="noopener noreferrer"><img src="../assets/chrome-web-store.png" width="496" height="150" alt="Get it for Chrome and Edge in the Chrome Web Store"></a>
-            <span>Chrome &amp; Edge <!-- version:erweiterung -->2.0.0<!-- /version:erweiterung --></span>
+            <span>Chrome &amp; Edge <!-- version:erweiterung -->2.0.2<!-- /version:erweiterung --></span>
           </div>
         </div>
-        <div class="alternativen"><a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Download APK directly</a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
+        <div class="alternativen"><a class="apk-link" href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">Older APK <!-- version:apk -->2.0.0<!-- /version:apk --></a> · <a href="neu.html" target="_blank" rel="noopener noreferrer">What’s new? ↗</a></div>
       </div>
     </div>
     <section class="einfuehrung">
@@ -139,22 +139,28 @@
       </figure>
     </section>
     <section class="abschnitt neuheiten" id="tagcheck-20" aria-labelledby="neuheiten-titel">
-      <h2 id="neuheiten-titel">New in TagCheck 2.0</h2>
+      <h2 id="neuheiten-titel">What’s new in TagCheck 2.0?</h2>
       <div class="browser-neu">
         <div>
-          <h3 class="stufe-name gruen-dunkel"><!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.0<!-- /version:firefox --></h3>
+          <h3 class="stufe-name gruen-dunkel"><!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.2<!-- /version:firefox --></h3>
           <ul>
-            <li>Open a listing. The redesigned panel automatically shows the trust score, reasons and practical advice.</li>
-            <li>TagCheck also detects some disguised requests for PayPal payments without buyer protection.</li>
+            <li>In Chrome and Edge, first select “Agree and check listings”. Firefox asks for permissions itself. The panel then shows the score and reasons when you open a listing.</li>
+            <li>TagCheck recognises more disguised requests for PayPal Friends and Family payments without buyer protection.</li>
             <li>Copy the result from the panel or the extension menu. The menu also includes “Feedback &amp; ideas”.</li>
-            <li>A new logo, clearer German and English text and a new design for light and dark modes.</li>
+            <li>Contributing data for future comparisons is a separate choice. It stays off unless you agree.</li>
+            <li>Results stay in your browser session. TagCheck encrypts saved request cooldowns.</li>
+            <li>Check chats and screenshots locally. TagCheck only reads the open conversation when you ask it to. Light and dark modes are still available.</li>
           </ul>
         </div>
         <a href="../assets/produkt/browser-2-2-gelb.png" target="_blank" rel="noopener noreferrer">
           <img src="../assets/produkt/browser-2-2-gelb.png" width="1280" height="800" loading="lazy" decoding="async" alt="Enlarge Firefox example in German. Similar photos, 65 out of 100.">
         </a>
       </div>
-      <h3 class="stufe-name gruen-dunkel">Android app · <!-- version:app -->2.0.0<!-- /version:app --></h3>
+      <h3 class="stufe-name gruen-dunkel">Android app · Google Play <!-- version:app -->2.0.1<!-- /version:app --></h3>
+      <ul>
+        <li>After setup or an update, you can choose to contribute comparison data. Contributions stay off unless you agree.</li>
+        <li>TagCheck also recognises more disguised requests for PayPal Friends and Family payments.</li>
+      </ul>
       <div class="app-einblicke">
         <article>
           <div>
@@ -254,7 +260,7 @@
                 </ol>
                 <ol class="schritte" aria-label="Browser extension">
                   <li><b>Open a listing</b> With the extension installed, open a listing on kleinanzeigen.de.</li>
-                  <li><b>TagCheck checks automatically</b> The extension reads the listing as it loads. No click on the toolbar icon is needed.</li>
+                  <li><b>Allow listing checks</b> Enable checks in Chrome or Edge. Firefox asks during installation. Checks then start automatically.</li>
                   <li><b>Look at the top right</b> The panel appears as soon as the listing can be read. The assessment updates as comparisons come in.</li>
                   <li><b>Read the reasons</b> In this example, a similar photo from another seller is a warning sign. The score is 65/100.</li>
                 </ol>
@@ -375,7 +381,7 @@
         <details id="am-rechner">
           <summary>Browser · Why 65 out of 100?</summary>
           <ol>
-            <li><b>Open a listing on desktop</b><p>A smartphone is listed for €280 on kleinanzeigen.de. The browser extension starts the check automatically.</p></li>
+            <li><b>Open a listing on desktop</b><p>A smartphone is listed for €280 on kleinanzeigen.de. After you grant permission, the extension checks it automatically.</p></li>
             <li><b>Enough to compare?</b><p>The price check is still pending in this screenshot. The score reflects the photo match.</p></li>
             <li><b>What does the text say?</b><p>The description mentions storage and shipping. TagCheck finds no pressure to act quickly or pay in advance.</p></li>
             <li><b>Check the seller’s history</b><p>The account has good ratings and dates back to 2025. A new account without ratings would raise more concern.</p></li>
@@ -417,14 +423,14 @@
     <section id="datenschutz" class="band-dunkel">
       <div class="abschnitt">
         <h2>Privacy in plain words</h2>
-        <p class="einleitung-klein">TagCheck works almost entirely on your device. Comparing listings only takes checksums.</p>
+        <p class="einleitung-klein">You can check listings without contributing comparison data. TagCheck contacts the server to compare listings. Chat and screenshot checks run on your device.</p>
         <div class="zwei">
           <div>
             <h3>Stays with you</h3>
             <ul class="linien">
               <li>Photos of the listing</li>
               <li>Title and description, unless you give feedback on a listing</li>
-              <li>The seller’s name</li>
+              <li>Chat messages and screenshots during local checks</li>
               <li>Your Kleinanzeigen login</li>
               <li>Optional Android history</li>
             </ul>
@@ -432,16 +438,16 @@
           <div>
             <h3>Sent to the server</h3>
             <ul class="linien">
-              <li>Checksums (hashes) of photos, title words and sentences – not the photos or texts themselves</li>
+              <li>For comparisons, hashes of photos, text and seller details</li>
               <li>Listing number, price, category, first two digits of the postcode</li>
-              <li>The seller only as a checksum, never by name</li>
-              <li>From the price comparison, only the median price</li>
-              <li>Only if you choose “Looks right” or “Wrong assessment”: the listing data for review, without seller name and photos</li>
-              <li>In the Android app and in <!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser -->, “Feedback &amp; ideas” sends just the category you select and your message, for up to 180 days</li>
+              <li>Your IP address and technical request data when connecting</li>
+              <li>For price comparisons, data including hashes of search terms. Voluntary contributions also include price statistics.</li>
+              <li>Only when you send feedback on a rating, the listing title and description and any comment you add</li>
+              <li>In the Android app and in <!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser -->, “Feedback &amp; ideas” sends the category you select and your message</li>
             </ul>
           </div>
         </div>
-        <p class="nachsatz">No account, no ads, no cookies. Stored checksums are deleted after 365 days, and “Share anonymous hashes” in the settings turns storing off completely. All details are in the <a href="../datenschutz.html#en" target="_blank" rel="noopener noreferrer">privacy policy</a>. The <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">source code</a> is public – anyone can check what TagCheck does.</p>
+        <p class="nachsatz">In the current Play app and browser extensions, saving data for future comparisons is off by default. You only contribute if you agree. Select “Stop contributing” in settings to end future contributions. In the older APK <!-- version:apk -->2.0.0<!-- /version:apk -->, “Share anonymous hashes” is still on by default. All details are in the <a href="../datenschutz.html#en" target="_blank" rel="noopener noreferrer">privacy policy</a>. The <a href="https://github.com/schmutzskuz/anzeigen-check" target="_blank" rel="noopener noreferrer">source code</a> is public – anyone can check what TagCheck does.</p>
       </div>
     </section>
     <section id="faq" class="abschnitt schmal">
@@ -455,7 +461,7 @@
           <h3 class="mit-symbol">Browser extension</h3>
           <ol class="nummern">
             <li><span class="nr" aria-hidden="true">1</span><div><b>Open the store</b><span>Choose the Chrome Web Store for Chrome and Edge or the Firefox add-on above.</span></div></li>
-            <li><span class="nr" aria-hidden="true">2</span><div><b>Add it</b><span>Click “Add to Chrome” or “Add to Firefox” in the store. In Edge, allow extensions from other stores if prompted. In Firefox, review the data permissions.</span></div></li>
+            <li><span class="nr" aria-hidden="true">2</span><div><b>Add it</b><span>Click “Add to Chrome” or “Add to Firefox” in the store. In Edge, allow extensions from other stores if prompted. Enable listing checks in Chrome or Edge. In Firefox, review the data permissions.</span></div></li>
             <li><span class="nr" aria-hidden="true">3</span><div><b>Open a listing</b><span>Open any listing on kleinanzeigen.de – the result appears in the top right corner.</span></div></li>
           </ol>
         </div>
@@ -464,13 +470,17 @@
           <ol class="nummern">
             <li><span class="nr" aria-hidden="true">1</span><div><b>Install the app</b><span><!-- android:schritt -->Tap “Google Play” above, then tap “Install”.<!-- /android:schritt --></span></div></li>
             <li><span class="nr" aria-hidden="true">2</span><div><b>Share a listing</b><span>Open a listing in the Kleinanzeigen app and tap “Share”.</span></div></li>
-            <li><span class="nr" aria-hidden="true">3</span><div><b>Pick TagCheck</b><span>Tap “TagCheck” in the list – the check starts right away. Links from the chat work the same way.</span></div></li>
+            <li><span class="nr" aria-hidden="true">3</span><div><b>Pick TagCheck</b><span>Tap “TagCheck” in the list – complete setup on first use. Links from the chat work the same way.</span></div></li>
           </ol>
         </div>
       </div>
         <p class="testlink"><a href="https://addons.mozilla.org/firefox/addon/tagcheck-scam-alerts/" target="_blank" rel="noopener noreferrer">Extension for Firefox on Android</a></p>
         <p class="randnotiz">Chrome shows a warning during installation? Read the <a href="#frage-chrome">FAQ</a>. Detailed guide for the app: <a href="app.html" target="_blank" rel="noopener noreferrer">Android app step by step</a>.</p>
         <p><a href="#neu">Latest changes at a glance</a></p>
+      </details>
+      <details>
+        <summary>Do listing checks work without contributions?</summary>
+        <p>Yes. “No thanks” keeps listing checks enabled. “Stop contributing” ends future contributions. In Chrome and Edge, “Withdraw consent” switches off listing checks. Local chat and link checks remain available.</p>
       </details>
       <details>
         <summary>Does it cost anything?</summary>
@@ -482,7 +492,7 @@
       </details>
       <details>
         <summary>Which browsers are supported?</summary>
-        <p>Chrome and Microsoft Edge (both <!-- version:erweiterung -->2.0.0<!-- /version:erweiterung --> via the Chrome Web Store) and Firefox <!-- version:firefox -->2.0.0<!-- /version:firefox -->, on desktop computers. The extension is also available for Firefox on Android. Other Chromium-based browsers such as Brave or Vivaldi should work as well but are not tested.</p>
+        <p>Chrome and Microsoft Edge (both <!-- version:erweiterung -->2.0.2<!-- /version:erweiterung --> via the Chrome Web Store) and Firefox <!-- version:firefox -->2.0.2<!-- /version:firefox -->, on desktop computers. The extension is also available for Firefox on Android. Other Chromium-based browsers such as Brave or Vivaldi should work as well but are not tested.</p>
       </details>
       <details id="frage-chrome">
         <summary>Chrome warns during installation that the extension is not trusted. Is that dangerous?</summary>
@@ -494,7 +504,7 @@
       </details>
       <details>
         <summary>How do I install TagCheck on Android?</summary>
-        <p>The easiest way is through <!-- play:link --><a href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /play:link -->. Alternatively, download the <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">APK from GitHub</a>. If Play Protect blocks the installation, stop and use Google Play. The <a href="app.html" target="_blank" rel="noopener noreferrer">installation guide</a> covers both options.</p>
+        <p>The easiest way is through <!-- play:link --><a href="https://play.google.com/store/apps/details?id=info.tagcheck.app" target="_blank" rel="noopener noreferrer">Google Play</a><!-- /play:link -->. Alternatively, download the <a href="https://github.com/schmutzskuz/anzeigen-check/releases/download/app-v2.0.0/tagcheck-2.0.0.apk" target="_blank" rel="noopener noreferrer">older APK <!-- version:apk -->2.0.0<!-- /version:apk --> from GitHub</a>. If Play Protect blocks the installation, stop and use Google Play. The <a href="app.html" target="_blank" rel="noopener noreferrer">installation guide</a> covers both options.</p>
       </details>
       <details>
         <summary>Is TagCheck made by Kleinanzeigen?</summary>
@@ -508,15 +518,13 @@
     <section id="neu" class="abschnitt schmal">
       <details class="neu-kasten">
         <summary><span class="neu-titel">What’s new?<small>TagCheck 2.0</small></span></summary>
-        <h3><!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.0<!-- /version:firefox --></h3>
-        <p>The redesigned panel shows the score, reasons and tips automatically. Copy the result or send suggestions via “Feedback &amp; ideas”. Chat checks are marked “In development” in the browser. Screenshot recognition is exclusive to the Android app.</p>
-        <h3>Android app · <!-- version:app -->2.0.0<!-- /version:app --></h3>
+        <h3><!-- release:browser -->Chrome, Edge and Firefox<!-- /release:browser --> · <!-- version:firefox -->2.0.2<!-- /version:firefox --></h3>
+        <p>Chrome and Edge ask for consent before the first listing check. Firefox uses its own permissions. Comparison contributions are optional and off by default in all three browsers. Results stay in the current session. Local chat checks with screenshots have been available since version 2.0.1.</p>
+        <h3>Android app · Google Play <!-- version:app -->2.0.1<!-- /version:app --></h3>
         <!-- neu:punkte --><ul>
-          <li>The Android app has a new logo and a redesigned interface. Check suspicious links without opening them.</li>
-          <li>With chat checks (Beta), paste a message or read text from screenshots on your device.</li>
-          <li>Share a summary of your result. Optionally keep up to 50 checks for 30 days.</li>
-          <li>Send suggestions and report technical issues via “Feedback &amp; ideas”.</li>
-          <li>The app recognises more ways of spelling PayPal payments without buyer protection. We improved the English text and fixed bugs.</li>
+          <li>After setup or an update, TagCheck asks if you’d like to contribute data for future comparisons. Contributions stay off unless you agree. A previous refusal still applies.</li>
+          <li>Choose “Stop contributing” in settings at any time. You can still check listings.</li>
+          <li>TagCheck now recognises more ways of disguising PayPal Friends and Family payments without buyer protection, such as leaving off the final “l” in PayPal. This update also fixes minor bugs.</li>
         </ul><!-- /neu:punkte -->
         <p><a href="neu.html" target="_blank" rel="noopener noreferrer">See all changes</a></p>
       </details>
